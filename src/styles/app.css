@@ -252,9 +252,7 @@ a {
   gap: 6px;
   padding: calc(8px + var(--safe-t)) 12px 8px;
   min-height: 56px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 .topbar-title {
@@ -720,6 +718,12 @@ a {
   grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
   gap: 8px;
 }
+.stats.n3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.stats.n3 .stat-value {
+  font-size: 20px;
+}
 .stat {
   background: var(--card);
   border-radius: 14px;
@@ -802,6 +806,7 @@ a {
 .routine-actions {
   display: flex;
   gap: 4px;
+  flex: none;
 }
 .empty-card {
   text-align: left;

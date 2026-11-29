@@ -345,7 +345,7 @@ export function ExerciseScreen({ id }: { id: string }) {
 
         {hist.length > 0 ? (
           <>
-            <div class="stats">{kinds.map(tile)}</div>
+            <div class={`stats n${kinds.map(tile).filter(Boolean).length}`}>{kinds.map(tile)}</div>
             <section class="card">
               <div class="row-between wrap">
                 <h2>

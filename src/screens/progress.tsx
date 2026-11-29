@@ -356,13 +356,18 @@ export function ProgressScreen() {
             </div>
             <section class="card">
               <h2>Workouts per {monthly ? 'month' : 'week'}</h2>
+              <p class="muted small-text">
+                {monthly ? 'This month' : 'This week'}: {bars.workouts[bars.workouts.length - 1]?.value ?? 0} · best {Math.max(0, ...bars.workouts.map((b) => b.value))}
+              </p>
               <ColumnChart bars={bars.workouts} label="Workouts" fmt={(v) => String(Math.round(v))} tickLabel={(b) => (monthly ? new Intl.DateTimeFormat('en-US', { month: 'short' }).format(b.key) : fmtShortDate(b.key))} />
             </section>
             <section class="card">
               <h2>
                 Volume per {monthly ? 'month' : 'week'} ({wu})
               </h2>
-              <p class="muted small-text">Weight × reps of all working sets.</p>
+              <p class="muted small-text">
+                Weight × reps of all working sets. {monthly ? 'This month' : 'This week'}: {compact(bars.volume[bars.volume.length - 1]?.value ?? 0)} {wu}
+              </p>
               <ColumnChart bars={bars.volume} label={`Volume (${wu})`} fmt={(v) => compact(v)} tickLabel={(b) => (monthly ? new Intl.DateTimeFormat('en-US', { month: 'short' }).format(b.key) : fmtShortDate(b.key))} />
             </section>
             <section class="card">

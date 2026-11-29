@@ -177,6 +177,12 @@ export function LineChart(props: {
   )
 }
 
+/** A value label on the last column's cap fits if it is no wider than the slot, or the column to its left is lower. */
+function capFits(text: string, slot: number, prev: number, value: number): boolean {
+  const w = text.length * 7 + 4
+  return w <= slot || prev < value * 0.8
+}
+
 export interface Bar {
   key: number
   value: number
@@ -242,7 +248,7 @@ export function ColumnChart(props: { bars: Bar[]; height?: number; fmt: (v: numb
                 </g>
               )
             })}
-            {n > 0 && props.bars[lastIdx].value > 0 && (
+            {n > 0 && props.bars[lastIdx].value > 0 && capFits(props.fmt(props.bars[lastIdx].value), slot, lastIdx > 0 ? props.bars[lastIdx - 1].value : 0, props.bars[lastIdx].value) && (
               <text class="value-label" x={pad.l + lastIdx * slot + slot / 2} y={sy(props.bars[lastIdx].value) - 5} text-anchor="middle">
                 {props.fmt(props.bars[lastIdx].value)}
               </text>

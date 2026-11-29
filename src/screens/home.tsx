@@ -165,7 +165,7 @@ export function HomeScreen() {
           <div class="band-stats">
             <Stat label="Workouts" value={thisWeek.length} />
             <Stat label="Sets" value={sets} />
-            <Stat label={streak === 1 ? 'Week streak' : 'Weeks streak'} value={streak} />
+            <Stat label="Week streak" value={streak} />
           </div>
         </div>
         {activeSession.value ? (
