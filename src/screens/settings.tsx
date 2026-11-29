@@ -1,12 +1,14 @@
-import { Download, FileSpreadsheet, ImageDown, Trash2, Upload } from 'lucide-preact'
+import { Download, FileSpreadsheet, ImageDown, Tag, Trash2, Upload } from 'lucide-preact'
 import { useRef, useState } from 'preact/hooks'
 import { Gem } from '../components/gem'
+import { ManageTags } from '../components/tags'
 import { confirm, Segmented, toast, Toggle, TopBar } from '../components/ui'
 import { backupJson, importBackup, saveFile, setsCsv } from '../lib/backup'
 import { library } from '../lib/exercises'
 import { go } from '../lib/router'
 import { history, memoryOnly, persistent, settings, updateSettings, wipeAll } from '../lib/state'
-import { fmtDate } from '../lib/util'
+import { allTags, historyFilter } from '../lib/tags'
+import { fmtDate, plural } from '../lib/util'
 
 async function cachePhotos(onProgress: (done: number, total: number) => void): Promise<number> {
   const folders = [...new Set(library.value.map((e) => e.img).filter(Boolean))] as string[]
@@ -36,6 +38,7 @@ export function SettingsScreen() {
   const st = settings.value
   const fileRef = useRef<HTMLInputElement>(null)
   const [photoProgress, setPhotoProgress] = useState<string | null>(null)
+  const [tagsOpen, setTagsOpen] = useState(false)
   const stamp = new Date().toISOString().slice(0, 10)
   return (
     <div>
@@ -100,6 +103,21 @@ export function SettingsScreen() {
           <Toggle label="Log effort (RPE)" hint="Adds an RPE column to every set" checked={st.rpe} onChange={(v) => updateSettings({ rpe: v })} />
           <Toggle label="Keep screen on during workouts" checked={st.keepAwake} onChange={(v) => updateSettings({ keepAwake: v })} />
           <Toggle label="Include warm-ups in the Strava text" checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
+        </section>
+
+        <section class="card">
+          <h2>Tags</h2>
+          <p class="muted small-text">
+            {allTags.value.length
+              ? `${plural(allTags.value.length, 'tag')}: ${allTags.value
+                  .slice(0, 6)
+                  .map((t) => t.name)
+                  .join(', ')}${allTags.value.length > 6 ? '…' : ''}`
+              : 'Tag workouts with who you trained with, the place or anything else, then filter your history by tag.'}
+          </p>
+          <button class="btn btn-ghost" onClick={() => setTagsOpen(true)}>
+            <Tag size={18} /> Manage tags
+          </button>
         </section>
 
         <section class="card">
@@ -190,6 +208,15 @@ export function SettingsScreen() {
           </p>
         </section>
       </div>
+      <ManageTags
+        open={tagsOpen}
+        onClose={() => setTagsOpen(false)}
+        onShow={(tag) => {
+          historyFilter.value = { tags: [tag], mode: 'any' }
+          setTagsOpen(false)
+          go('history')
+        }}
+      />
     </div>
   )
 }

@@ -74,6 +74,8 @@ export interface Session {
   entries: Entry[]
   note?: string
   routineId?: string
+  /** free tags, e.g. "Personal trainer", the name of a training partner */
+  tags?: string[]
 }
 
 export interface RoutineItem {
@@ -91,6 +93,8 @@ export interface Routine {
   name: string
   note?: string
   items: RoutineItem[]
+  /** tags given to every workout started from this routine */
+  tags?: string[]
   created: number
   updated: number
   lastUsed?: number
@@ -120,6 +124,8 @@ export interface Settings {
   weekStart: 0 | 1
   lastBackup?: number
   installDismissed?: boolean
+  /** tags created by the user (also kept when no workout uses them) */
+  tags?: string[]
 }
 
 export const DEFAULT_SETTINGS: Settings = {

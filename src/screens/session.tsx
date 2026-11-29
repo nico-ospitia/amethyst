@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Check, Ellipsis, History, Link2, Plus, Replace, Sti
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { ExercisePicker, StravaBadge } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
+import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, Sheet, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { back, go } from '../lib/router'
@@ -654,6 +655,7 @@ export function SessionScreen({ id }: { id: string }) {
             </label>
           </div>
         )}
+        <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t))} hint="Add tags: trainer, partner, place…" />
         {s.entries.length === 0 && (
           <Empty title="Add your first exercise">Search in English or Spanish, or filter by muscle and equipment.</Empty>
         )}

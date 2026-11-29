@@ -67,7 +67,8 @@ export function startWorkout(opts: { routine?: Routine; from?: Session } = {}): 
       return e
     })
   }
-  const s: Session = { id: uid(), name, start: now, entries, routineId: opts.routine?.id }
+  const tags = opts.routine?.tags ?? opts.from?.tags
+  const s: Session = { id: uid(), name, start: now, entries, routineId: opts.routine?.id, ...(tags?.length ? { tags: [...tags] } : {}) }
   upsertSession(s, true)
   return s
 }

@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Ellipsis, Link2, Minus, Play, Plus, Trash2, Unlink2 } from 'lucide-preact'
 import { useState } from 'preact/hooks'
 import { ExercisePicker, Thumb } from '../components/exercise-ui'
+import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { back, go } from '../lib/router'
@@ -79,6 +80,7 @@ export function RoutineScreen({ id }: { id: string }) {
           <span>Name</span>
           <input value={draft.name} placeholder="Push day, Legs, Full body…" onInput={(e) => set((r) => (r.name = e.currentTarget.value))} />
         </label>
+        <TagRow tags={draft.tags} onChange={(t) => set((r) => (r.tags = t))} hint="Tags for these workouts (e.g. Personal trainer)" />
         {draft.items.length === 0 && <Empty title="No exercises yet">Add the exercises you do in this routine.</Empty>}
         {blocks(draft.items).map((group) => (
           <div class={group.length > 1 ? 'superset' : ''} key={group[0].id}>

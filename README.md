@@ -7,6 +7,7 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 - **"Last time" built in**: every set shows what you did last time. Tap ✓ on an empty set to repeat it.
 - **Records**: estimated 1RM (Epley), heaviest weight, best set volume, most reps, longest time/distance. A banner appears the moment you beat one.
 - **Routines**: start a saved workout with one tap. It fills in last time's sets.
+- **Tags**, Letterboxd style: tag workouts with whoever you trained with ("Personal trainer", a friend's name), the place or anything else. Create tags as you type, give routines default tags, filter History by one or more tags (any or all of them) and see time, sets and volume for those workouts. Rename, merge or delete tags from History → Tags or Settings.
 - **1,282 exercises**: all 656 exercises from Strava's list, plus 626 more from the Free Exercise DB, 937 of them with photos. Every exercise has an English and a Spanish name. Search finds both languages and common gym words ("jalón", "lagartijas", "pesa rusa", "rdl"). Filter by muscle, equipment, movement, type, "in Strava" and "with photo".
 - **Strava text**: uses Strava's exact exercise names. An exercise Strava doesn't have is exported as the closest Strava exercise, and the summary lists those substitutions.
 - **Progress**: workouts and volume per week, sets per muscle, a training calendar, records, most-trained exercises, body weight, body fat and measurements.

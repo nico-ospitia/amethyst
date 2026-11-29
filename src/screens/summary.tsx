@@ -1,9 +1,10 @@
 import { Copy, Ellipsis, Pencil, Repeat, Save, StickyNote, Trash2, Trophy } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
+import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, Sheet, Stat, toast, Toggle, TopBar } from '../components/ui'
 import { exById, exName, getEx } from '../lib/exercises'
 import { go } from '../lib/router'
-import { activeSession, deleteSession, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
+import { activeSession, deleteSession, editSession, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
 import { RECORD_LABEL, recordSets, sessionTotals } from '../lib/stats'
 import { stravaExport } from '../lib/strava'
 import { compact, kgTo, weightUnit } from '../lib/units'
@@ -153,6 +154,7 @@ export function SummaryScreen({ id }: { id: string }) {
       />
       <div class="page">
         {fresh && <h2 class="hero-name">{s.name}</h2>}
+        <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t), true)} hint="Add tags: trainer, partner, place…" />
         <div class="stats">
           <Stat label="Duration" value={fmtLength(t.duration)} />
           <Stat label="Sets" value={t.sets} />

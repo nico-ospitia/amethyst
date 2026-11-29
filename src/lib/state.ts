@@ -100,6 +100,21 @@ export function editSession(id: string, fn: (draft: Session) => void, immediate 
   upsertSession(draft, immediate)
 }
 
+/** Save several changed sessions and routines at once (tag rename / delete). */
+export async function saveMany(changed: Session[], changedRoutines: Routine[] = []): Promise<void> {
+  if (changed.length) {
+    const byId = new Map(changed.map((s) => [s.id, s]))
+    sessions.value = sessions.value.map((s) => byId.get(s.id) ?? s)
+    for (const s of changed) pending.delete(s.id)
+    await db.putMany('sessions', changed)
+  }
+  if (changedRoutines.length) {
+    const byId = new Map(changedRoutines.map((r) => [r.id, r]))
+    routines.value = routines.value.map((r) => byId.get(r.id) ?? r)
+    await db.putMany('routines', changedRoutines)
+  }
+}
+
 export async function deleteSession(id: string): Promise<void> {
   pending.delete(id)
   sessions.value = sessions.value.filter((s) => s.id !== id)

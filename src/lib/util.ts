@@ -48,10 +48,11 @@ export function fmtLength(ms: number): string {
   return h ? `${h} h ${m} min` : `${m} min`
 }
 
+/** For use inside a sentence: "today", "yesterday", "3 days ago", "Nov 20". */
 export function relativeDay(ts: number): string {
   const days = Math.round((startOfDay(Date.now()) - startOfDay(ts)) / DAY)
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Yesterday'
+  if (days === 0) return 'today'
+  if (days === 1) return 'yesterday'
   if (days < 7) return `${days} days ago`
   return fmtShortDate(ts)
 }

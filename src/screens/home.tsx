@@ -123,7 +123,7 @@ function RoutineCard({ r }: { r: Routine }) {
         <span class="muted small-text routine-list">{names.slice(0, 5).join(' · ') || 'No exercises yet'}{names.length > 5 ? ` · +${names.length - 5}` : ''}</span>
         <span class="muted small-text">
           {plural(r.items.length, 'exercise')}
-          {r.lastUsed ? ` · last done ${relativeDay(r.lastUsed).toLowerCase()}` : ''}
+          {r.lastUsed ? ` · last done ${relativeDay(r.lastUsed)}` : ''}
         </span>
       </button>
       <div class="routine-actions">
