@@ -306,7 +306,7 @@ export function ExerciseScreen({ id }: { id: string }) {
               </>
             )}
             <dt>Equipment</dt>
-            <dd>{ex.eq.map((e) => label(EQUIPMENT_LABEL, e, lang)).join(', ')}</dd>
+            <dd>{ex.eq.map((e) => label(EQUIPMENT_LABEL, e, lang)).join(', ') || (lang === 'es' ? 'Cualquiera' : 'Any')}</dd>
             <dt>Logged as</dt>
             <dd>{TRACKING_LABEL[ex.t]}</dd>
           </dl>

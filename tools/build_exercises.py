@@ -273,7 +273,14 @@ LOAD_EQ = {"barbell", "dumbbell", "kettlebell", "cable", "machine", "smith machi
            "landmine", "plate", "medicine ball", "sled", "sandbag"}
 
 
+LOADED_GROUPS = {"Bench Press", "Calf Raise", "Curl", "Deadlift", "Flye", "Hip Raise", "Hip Swing", "Lateral Raise",
+                 "Leg Curl", "Lunge", "Olympic Lift", "Row", "Shoulder Press", "Shrug", "Squat", "Triceps Extension",
+                 "Hip Thrust", "Chop", "Quad Extension", "Hyperextension"}
+
+
 def strava_tracking(sid: str, group: str, eq: list[str]) -> str:
+    if sid.endswith("_GENERIC") and not eq and group in LOADED_GROUPS:
+        return "wr"
     if sid in DIST_IDS:
         return "dist"
     if sid in WDIST_IDS:
@@ -351,6 +358,8 @@ for group, ids in strava_groups.items():
         fid = merged_into.get(sid)
         f = fedb_by_id.get(fid) if fid else None
         eq = strava_equipment(sid)
+        if sid.endswith("_GENERIC") and eq == ["bodyweight"] and group in LOADED_GROUPS:
+            eq = []  # a generic "Row" or "Curl" can be done with anything
         pm, sm = strava_muscles(sid, group)
         if f and sid not in EQUIP_OVERRIDE:
             fe = FEDB_EQUIP[f["equipment"]]
