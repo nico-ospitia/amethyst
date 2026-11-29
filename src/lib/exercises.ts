@@ -1,0 +1,349 @@
+import { computed, signal } from '@preact/signals'
+import type { Exercise, Settings } from './types'
+
+/** Base library (Strava's exercises + the open exercise database), loaded once from data/exercises.json. */
+export const library = signal<Exercise[]>([])
+export const libraryError = signal<string | null>(null)
+export const customExercises = signal<Exercise[]>([])
+export const MUSCLES_ORDER = signal<string[]>([])
+export const GROUPS = signal<string[]>([])
+
+export const allExercises = computed(() => [...customExercises.value, ...library.value])
+export const exById = computed(() => {
+  const m = new Map<string, Exercise>()
+  for (const e of allExercises.value) m.set(e.id, e)
+  return m
+})
+
+const UNKNOWN: Exercise = { id: '?', en: 'Unknown exercise', es: 'Ejercicio desconocido', g: 'Total Body', c: 'strength', eq: [], pm: [], sm: [], t: 'wr', st: 'Total Body', sx: 0 }
+export const getEx = (id: string): Exercise => exById.value.get(id) ?? { ...UNKNOWN, id }
+
+export async function loadLibrary(): Promise<void> {
+  try {
+    const res = await fetch('data/exercises.json')
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = (await res.json()) as { groups: string[]; muscles: string[]; ex: Exercise[] }
+    GROUPS.value = data.groups
+    MUSCLES_ORDER.value = data.muscles
+    library.value = data.ex
+    buildIndex(data.ex)
+  } catch (e) {
+    libraryError.value = String(e)
+  }
+}
+
+let instructionsCache: Promise<Record<string, string[]>> | null = null
+export function loadInstructions(): Promise<Record<string, string[]>> {
+  instructionsCache ??= fetch('data/instructions.json')
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}))
+  return instructionsCache
+}
+
+export const imgUrl = (ex: Exercise, which: 't' | '0' | '1') => (ex.img ? `img/ex/${encodeURIComponent(ex.img)}/${which}.webp` : undefined)
+
+export const exName = (ex: Exercise, lang: Settings['lang']) => (lang === 'es' ? ex.es : ex.en)
+export const exAltName = (ex: Exercise, lang: Settings['lang']) => (lang === 'es' ? ex.en : ex.es)
+
+// ------------------------------------------------------------------ labels (EN / ES)
+export const MUSCLE_CHIPS: { key: string; en: string; es: string; muscles: string[] }[] = [
+  { key: 'chest', en: 'Chest', es: 'Pecho', muscles: ['chest'] },
+  { key: 'back', en: 'Back', es: 'Espalda', muscles: ['lats', 'middle back'] },
+  { key: 'shoulders', en: 'Shoulders', es: 'Hombros', muscles: ['shoulders'] },
+  { key: 'biceps', en: 'Biceps', es: 'Bíceps', muscles: ['biceps'] },
+  { key: 'triceps', en: 'Triceps', es: 'Tríceps', muscles: ['triceps'] },
+  { key: 'forearms', en: 'Forearms', es: 'Antebrazos', muscles: ['forearms'] },
+  { key: 'abs', en: 'Abs', es: 'Abdomen', muscles: ['abdominals'] },
+  { key: 'quads', en: 'Quads', es: 'Cuádriceps', muscles: ['quadriceps'] },
+  { key: 'hamstrings', en: 'Hamstrings', es: 'Isquiotibiales', muscles: ['hamstrings'] },
+  { key: 'glutes', en: 'Glutes', es: 'Glúteos', muscles: ['glutes'] },
+  { key: 'calves', en: 'Calves', es: 'Pantorrillas', muscles: ['calves'] },
+  { key: 'adductors', en: 'Adductors', es: 'Aductores', muscles: ['adductors'] },
+  { key: 'abductors', en: 'Abductors', es: 'Abductores', muscles: ['abductors'] },
+  { key: 'lowerback', en: 'Lower back', es: 'Lumbares', muscles: ['lower back'] },
+  { key: 'traps', en: 'Traps', es: 'Trapecios', muscles: ['traps'] },
+  { key: 'neck', en: 'Neck', es: 'Cuello', muscles: ['neck'] },
+  { key: 'full', en: 'Full body', es: 'Cuerpo completo', muscles: ['full body'] },
+]
+
+export const MUSCLE_LABEL: Record<string, { en: string; es: string }> = {
+  abdominals: { en: 'Abs', es: 'Abdomen' },
+  abductors: { en: 'Abductors', es: 'Abductores' },
+  adductors: { en: 'Adductors', es: 'Aductores' },
+  biceps: { en: 'Biceps', es: 'Bíceps' },
+  calves: { en: 'Calves', es: 'Pantorrillas' },
+  chest: { en: 'Chest', es: 'Pecho' },
+  forearms: { en: 'Forearms', es: 'Antebrazos' },
+  glutes: { en: 'Glutes', es: 'Glúteos' },
+  hamstrings: { en: 'Hamstrings', es: 'Isquiotibiales' },
+  lats: { en: 'Lats', es: 'Dorsales' },
+  'lower back': { en: 'Lower back', es: 'Lumbares' },
+  'middle back': { en: 'Mid back', es: 'Espalda media' },
+  neck: { en: 'Neck', es: 'Cuello' },
+  quadriceps: { en: 'Quads', es: 'Cuádriceps' },
+  shoulders: { en: 'Shoulders', es: 'Hombros' },
+  traps: { en: 'Traps', es: 'Trapecios' },
+  triceps: { en: 'Triceps', es: 'Tríceps' },
+  'full body': { en: 'Full body', es: 'Cuerpo completo' },
+}
+
+export const EQUIPMENT_LABEL: Record<string, { en: string; es: string }> = {
+  barbell: { en: 'Barbell', es: 'Barra' },
+  dumbbell: { en: 'Dumbbell', es: 'Mancuernas' },
+  kettlebell: { en: 'Kettlebell', es: 'Kettlebell' },
+  cable: { en: 'Cable', es: 'Polea' },
+  machine: { en: 'Machine', es: 'Máquina' },
+  'smith machine': { en: 'Smith machine', es: 'Máquina Smith' },
+  'ez bar': { en: 'EZ bar', es: 'Barra Z' },
+  'trap bar': { en: 'Trap bar', es: 'Barra hexagonal' },
+  landmine: { en: 'Landmine', es: 'Landmine' },
+  bodyweight: { en: 'Bodyweight', es: 'Peso corporal' },
+  'pull-up bar': { en: 'Pull-up bar', es: 'Barra de dominadas' },
+  band: { en: 'Band', es: 'Banda' },
+  'medicine ball': { en: 'Medicine ball', es: 'Balón medicinal' },
+  'swiss ball': { en: 'Swiss ball', es: 'Fitball' },
+  plate: { en: 'Plate', es: 'Disco' },
+  suspension: { en: 'Suspension (TRX)', es: 'Suspensión (TRX)' },
+  sled: { en: 'Sled', es: 'Trineo' },
+  sandbag: { en: 'Sandbag', es: 'Saco de arena' },
+  box: { en: 'Box', es: 'Cajón' },
+  'foam roller': { en: 'Foam roller', es: 'Rodillo' },
+  'cardio machine': { en: 'Cardio machine', es: 'Máquina de cardio' },
+  other: { en: 'Other', es: 'Otro' },
+}
+
+export const EQUIPMENT_ORDER = Object.keys(EQUIPMENT_LABEL)
+
+export const CATEGORY_LABEL: Record<string, { en: string; es: string }> = {
+  strength: { en: 'Strength', es: 'Fuerza' },
+  cardio: { en: 'Cardio', es: 'Cardio' },
+  stretching: { en: 'Stretching', es: 'Estiramiento' },
+  plyometrics: { en: 'Plyometrics', es: 'Pliometría' },
+  olympic: { en: 'Olympic lifting', es: 'Halterofilia' },
+  powerlifting: { en: 'Powerlifting', es: 'Powerlifting' },
+  strongman: { en: 'Strongman', es: 'Strongman' },
+}
+
+export const GROUP_ES: Record<string, string> = {
+  'Bench Press': 'Press de banca', 'Calf Raise': 'Pantorrillas', Cardio: 'Cardio', Carry: 'Acarreos',
+  Chop: 'Leñador', Core: 'Core', Curl: 'Curl', Deadlift: 'Peso muerto', Flye: 'Aperturas',
+  'Hip Raise': 'Elevación de cadera', 'Hip Stability': 'Estabilidad de cadera', 'Hip Swing': 'Swing',
+  Hyperextension: 'Hiperextensión', 'Lateral Raise': 'Elevaciones de hombro', 'Leg Curl': 'Curl femoral',
+  'Leg Raise': 'Elevación de piernas', Lunge: 'Zancadas', 'Olympic Lift': 'Olímpicos', Plank: 'Plancha',
+  Plyo: 'Pliometría', 'Pull Up': 'Dominadas y jalones', 'Push Up': 'Flexiones', Row: 'Remo',
+  'Shoulder Press': 'Press de hombros', 'Shoulder Stability': 'Estabilidad de hombro', Shrug: 'Encogimientos',
+  'Sit Up': 'Abdominales', Squat: 'Sentadillas', 'Total Body': 'Cuerpo completo',
+  'Triceps Extension': 'Tríceps', 'Warm Up': 'Calentamiento y estiramientos', 'Hip Thrust': 'Hip thrust',
+  'Lower Leg': 'Tibiales', 'Quad Extension': 'Extensión de cuádriceps',
+}
+
+export const label = (map: Record<string, { en: string; es: string }>, key: string, lang: Settings['lang']) =>
+  map[key]?.[lang] ?? key
+export const groupLabel = (g: string, lang: Settings['lang']) => (lang === 'es' ? (GROUP_ES[g] ?? g) : g)
+
+// ------------------------------------------------------------------ search
+/** lowercase, strip accents, collapse punctuation */
+export function norm(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+/** Multi-word phrases rewritten before tokenising the query. */
+const PHRASES: [RegExp, string][] = [
+  [/\bpesa rusa\b/g, 'kettlebell'],
+  [/\bbarra z\b/g, 'ez'],
+  [/\bbarra ez\b/g, 'ez'],
+  [/\bpush ups?\b/g, 'push'],
+  [/\bpull ups?\b/g, 'pull'],
+  [/\bchin ups?\b/g, 'chin'],
+  [/\bsit ups?\b/g, 'sit'],
+  [/\bpeso muerto\b/g, 'deadlift'],
+  [/\bde pie\b/g, 'standing'],
+  [/\bpress banca\b/g, 'bench press'],
+]
+
+/** Bilingual synonym groups (single tokens, already normalised). */
+const SYNONYMS: string[][] = [
+  ['dumbbell', 'dumbbells', 'db', 'mancuerna', 'mancuernas', 'pesa', 'pesas'],
+  ['barbell', 'bb', 'barra'],
+  ['kettlebell', 'kettlebells', 'kb'],
+  ['cable', 'cables', 'polea', 'poleas'],
+  ['machine', 'maquina', 'maquinas'],
+  ['band', 'banded', 'bands', 'banda', 'bandas', 'liga', 'ligas', 'elastico', 'elastica'],
+  ['smith', 'multipower'],
+  ['bench', 'banco'],
+  ['incline', 'inclinado', 'inclinada'],
+  ['decline', 'declinado', 'declinada'],
+  ['seated', 'sentado', 'sentada'],
+  ['standing', 'parado', 'parada'],
+  ['lying', 'acostado', 'acostada', 'tumbado', 'tumbada'],
+  ['squat', 'squats', 'sentadilla', 'sentadillas'],
+  ['lunge', 'lunges', 'zancada', 'zancadas', 'estocada', 'estocadas', 'desplante', 'desplantes'],
+  ['deadlift', 'deadlifts', 'rdl'],
+  ['row', 'rows', 'remo', 'remos'],
+  ['curl', 'curls'],
+  ['push', 'pushup', 'pushups', 'flexion', 'flexiones', 'lagartija', 'lagartijas'],
+  ['pull', 'pullup', 'pullups', 'dominada', 'dominadas'],
+  ['chin', 'chinup', 'chinups', 'supina'],
+  ['dip', 'dips', 'fondo', 'fondos'],
+  ['fly', 'flye', 'flyes', 'flys', 'apertura', 'aperturas'],
+  ['raise', 'raises', 'elevacion', 'elevaciones'],
+  ['calf', 'calves', 'pantorrilla', 'pantorrillas', 'gemelo', 'gemelos'],
+  ['glute', 'glutes', 'gluteo', 'gluteos'],
+  ['hamstring', 'hamstrings', 'femoral', 'femorales', 'isquio', 'isquiotibiales'],
+  ['quad', 'quads', 'quadriceps', 'cuadriceps'],
+  ['abs', 'ab', 'abdominal', 'abdominales', 'crunch', 'crunches'],
+  ['chest', 'pecho', 'pectoral', 'pectorales'],
+  ['back', 'espalda'],
+  ['shoulder', 'shoulders', 'hombro', 'hombros', 'deltoid', 'deltoides'],
+  ['biceps', 'bicep'],
+  ['triceps', 'tricep'],
+  ['forearm', 'forearms', 'antebrazo', 'antebrazos', 'wrist', 'muneca'],
+  ['lat', 'lats', 'dorsal', 'dorsales'],
+  ['trap', 'traps', 'trapecio', 'trapecios'],
+  ['neck', 'cuello'],
+  ['plank', 'plancha'],
+  ['twist', 'giro'],
+  ['jump', 'jumps', 'salto', 'saltos'],
+  ['run', 'running', 'correr', 'trotar', 'jogging'],
+  ['walk', 'walking', 'caminata', 'caminar'],
+  ['stretch', 'stretching', 'estiramiento', 'estiramientos'],
+  ['pulldown', 'jalon'],
+  ['pushdown', 'pressdown'],
+  ['hip', 'cadera'],
+  ['bridge', 'puente'],
+  ['shrug', 'shrugs', 'encogimiento'],
+  ['kickback', 'patada'],
+  ['rope', 'cuerda'],
+  ['plate', 'disco'],
+  ['sled', 'trineo'],
+  ['box', 'cajon'],
+  ['step', 'escalon'],
+  ['bike', 'bicicleta', 'bicycle'],
+  ['leg', 'legs', 'pierna', 'piernas'],
+  ['arm', 'arms', 'brazo', 'brazos'],
+  ['single', 'one', 'unilateral'],
+  ['skull', 'rompecraneos', 'frances'],
+]
+const SYN_INDEX = new Map<string, string[]>()
+for (const group of SYNONYMS) for (const w of group) SYN_INDEX.set(w, group)
+
+interface Indexed {
+  en: string[]
+  es: string[]
+  /** aliases (both languages) */
+  al: string[]
+  alFull: string[]
+  enFull: string
+  esFull: string
+}
+const INDEX = new Map<string, Indexed>()
+
+function indexOne(e: Exercise): Indexed {
+  const enFull = norm(e.en)
+  const esFull = norm(e.es)
+  const alFull = [...(e.ae ?? []), ...(e.as ?? [])].map(norm).filter(Boolean)
+  const al = alFull.join(' ').split(' ').filter(Boolean)
+  const ix = { en: enFull.split(' '), es: esFull.split(' '), al, alFull, enFull, esFull }
+  INDEX.set(e.id, ix)
+  return ix
+}
+function buildIndex(list: Exercise[]) {
+  for (const e of list) indexOne(e)
+}
+const getIndex = (e: Exercise) => INDEX.get(e.id) ?? indexOne(e)
+export const reindex = (e: Exercise) => indexOne(e)
+
+function queryTokens(q: string): string[][] {
+  let s = norm(q)
+  for (const [re, rep] of PHRASES) s = s.replace(re, rep)
+  return s
+    .split(' ')
+    .filter(Boolean)
+    .map((t) => SYN_INDEX.get(t) ?? [t])
+}
+
+const tokenHit = (alts: string[], toks: string[]) => toks.some((tk) => alts.some((a) => tk.startsWith(a)))
+
+export interface Filters {
+  muscles: string[] // MUSCLE_CHIPS keys
+  equipment: string[]
+  groups: string[]
+  categories: string[]
+  stravaOnly: boolean
+  photoOnly: boolean
+}
+export const EMPTY_FILTERS: Filters = { muscles: [], equipment: [], groups: [], categories: [], stravaOnly: false, photoOnly: false }
+
+export const activeFilterCount = (f: Filters) =>
+  f.muscles.length + f.equipment.length + f.groups.length + f.categories.length + (f.stravaOnly ? 1 : 0) + (f.photoOnly ? 1 : 0)
+
+export function passesFilters(e: Exercise, f: Filters): boolean {
+  if (f.stravaOnly && !e.sx) return false
+  if (f.photoOnly && !e.img) return false
+  if (f.categories.length && !f.categories.includes(e.c)) return false
+  if (f.groups.length && !f.groups.includes(e.g)) return false
+  if (f.equipment.length && !e.eq.some((q) => f.equipment.includes(q))) return false
+  if (f.muscles.length) {
+    const wanted = MUSCLE_CHIPS.filter((m) => f.muscles.includes(m.key)).flatMap((m) => m.muscles)
+    if (!e.pm.some((m) => wanted.includes(m))) return false
+  }
+  return true
+}
+
+/**
+ * Search the library. Every query word must match (prefix) a word of the English or Spanish
+ * name or an alias; synonyms work across languages ("remo mancuerna" finds "Dumbbell Row").
+ * Results matching the selected language rank first.
+ */
+export function search(
+  list: Exercise[],
+  query: string,
+  filters: Filters,
+  lang: Settings['lang'],
+  usage: Map<string, number>,
+): Exercise[] {
+  const q = queryTokens(query)
+  const nq = norm(query)
+  const out: { e: Exercise; s: number }[] = []
+  for (const e of list) {
+    if (!passesFilters(e, filters)) continue
+    let s = 0
+    if (q.length) {
+      const ix = getIndex(e)
+      const primary = lang === 'es' ? ix.es : ix.en
+      const secondary = lang === 'es' ? ix.en : ix.es
+      let ok = true
+      let inPrimary = 0
+      for (const alts of q) {
+        if (tokenHit(alts, primary)) inPrimary++
+        else if (!tokenHit(alts, secondary) && !tokenHit(alts, ix.al)) {
+          ok = false
+          break
+        }
+      }
+      if (!ok) continue
+      const full = lang === 'es' ? ix.esFull : ix.enFull
+      const other = lang === 'es' ? ix.enFull : ix.esFull
+      s += inPrimary * 4
+      if (inPrimary === q.length) s += 6
+      if (full.startsWith(nq)) s += 12
+      else if (full.includes(nq)) s += 5
+      else if (other.startsWith(nq)) s += 6
+      if (full === nq || other === nq) s += 20
+      if (ix.alFull.some((a) => a === nq)) s += 18
+      else if (ix.alFull.some((a) => a.startsWith(nq))) s += 8
+      s -= Math.min(full.split(' ').length, 10) * 0.6
+    }
+    if (e.sx) s += 1.5
+    const used = usage.get(e.id)
+    if (used) s += Math.min(8, 2 + Math.log2(used + 1) * 2)
+    out.push({ e, s })
+  }
+  out.sort((a, b) => b.s - a.s || (lang === 'es' ? a.e.es : a.e.en).localeCompare(lang === 'es' ? b.e.es : b.e.en))
+  return out.map((o) => o.e)
+}

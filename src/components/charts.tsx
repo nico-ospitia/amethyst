@@ -1,0 +1,358 @@
+import type { ComponentChildren } from 'preact'
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+
+/*
+ * Small SVG charts drawn at real pixel size. Specs: 2px lines, ≥8px markers with a 2px surface ring,
+ * columns ≤24px with a 4px rounded data end, hairline solid grid, one tooltip layer, a table twin.
+ */
+
+function useWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [w, setW] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(([e]) => setW(Math.floor(e.contentRect.width)))
+    ro.observe(el)
+    setW(Math.floor(el.getBoundingClientRect().width))
+    return () => ro.disconnect()
+  }, [])
+  return [ref, w] as const
+}
+
+/** Round axis ticks: 0, step, 2·step… covering [min, max]. */
+function niceTicks(min: number, max: number, count = 4): number[] {
+  if (min === max) {
+    const pad = Math.abs(min) * 0.1 || 1
+    min -= pad
+    max += pad
+  }
+  const raw = (max - min) / count
+  const mag = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw
+  const lo = Math.floor(min / step) * step
+  const out: number[] = []
+  for (let v = lo; v <= max + step * 0.5; v += step) out.push(Math.round(v * 1e6) / 1e6)
+  return out
+}
+
+interface Tip {
+  x: number
+  y: number
+  title: string
+  value: string
+}
+
+function Tooltip({ tip, width }: { tip: Tip | null; width: number }) {
+  if (!tip) return null
+  const left = Math.min(Math.max(tip.x, 70), Math.max(70, width - 70))
+  return (
+    <div class="tip" style={{ left: `${left}px`, top: `${Math.max(tip.y - 8, 0)}px` }}>
+      <strong>{tip.value}</strong>
+      <span>{tip.title}</span>
+    </div>
+  )
+}
+
+function DataTable(props: { head: [string, string]; rows: [string, string][] }) {
+  return (
+    <details class="table-twin">
+      <summary>Show data</summary>
+      <table>
+        <thead>
+          <tr>
+            <th>{props.head[0]}</th>
+            <th class="num">{props.head[1]}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {props.rows.map((r, i) => (
+            <tr key={i}>
+              <td>{r[0]}</td>
+              <td class="num">{r[1]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  )
+}
+
+export interface Pt {
+  x: number
+  y: number
+}
+
+/** Single-series trend line over time (the card title names the series). */
+export function LineChart(props: {
+  points: Pt[]
+  height?: number
+  fmtY: (v: number) => string
+  /** axis tick format (defaults to fmtY) */
+  fmtTick?: (v: number) => string
+  fmtX: (x: number) => string
+  label: string
+  zero?: boolean
+}) {
+  const [ref, width] = useWidth<HTMLDivElement>()
+  const [tip, setTip] = useState<Tip | null>(null)
+  const H = props.height ?? 180
+  const pts = [...props.points].sort((a, b) => a.x - b.x)
+  const pad = { l: 8, r: 40, t: 14, b: 24 }
+  const geo = useMemo(() => {
+    if (!pts.length || !width) return null
+    const ys = pts.map((p) => p.y)
+    const ticks = niceTicks(props.zero ? 0 : Math.min(...ys), Math.max(...ys))
+    const y0 = ticks[0]
+    const y1 = ticks[ticks.length - 1]
+    const x0 = pts[0].x
+    const x1 = pts[pts.length - 1].x
+    const iw = width - pad.l - pad.r
+    const ih = H - pad.t - pad.b
+    const sx = (x: number) => pad.l + (x1 === x0 ? iw / 2 : ((x - x0) / (x1 - x0)) * iw)
+    const sy = (y: number) => pad.t + ih - ((y - y0) / (y1 - y0 || 1)) * ih
+    return { ticks, sx, sy, iw, ih }
+  }, [pts.map((p) => `${p.x}:${p.y}`).join(), width, H])
+
+  const onMove = (e: PointerEvent) => {
+    if (!geo) return
+    const rect = (e.currentTarget as SVGElement).getBoundingClientRect()
+    const mx = e.clientX - rect.left
+    let best = pts[0]
+    for (const p of pts) if (Math.abs(geo.sx(p.x) - mx) < Math.abs(geo.sx(best.x) - mx)) best = p
+    setTip({ x: geo.sx(best.x), y: geo.sy(best.y), title: props.fmtX(best.x), value: props.fmtY(best.y) })
+  }
+
+  const showDots = pts.length <= 40
+  const last = pts[pts.length - 1]
+  return (
+    <div class="chart">
+      <div class="fig" ref={ref} style={{ height: `${H}px` }}>
+        {geo && (
+          <svg
+            width={width}
+            height={H}
+            role="img"
+            aria-label={`${props.label}: ${pts.length} points, latest ${props.fmtY(last.y)}`}
+            onPointerMove={onMove}
+            onPointerDown={onMove}
+            onPointerLeave={() => setTip(null)}
+          >
+            {geo.ticks.map((t) => (
+              <g key={t}>
+                <line class="grid" x1={pad.l} x2={width - pad.r} y1={geo.sy(t)} y2={geo.sy(t)} />
+                <text class="axis" x={width - pad.r + 6} y={geo.sy(t) + 4}>
+                  {(props.fmtTick ?? props.fmtY)(t)}
+                </text>
+              </g>
+            ))}
+            <text class="axis" x={pad.l} y={H - 6}>
+              {props.fmtX(pts[0].x)}
+            </text>
+            {pts.length > 1 && (
+              <text class="axis" x={width - pad.r} y={H - 6} text-anchor="end">
+                {props.fmtX(last.x)}
+              </text>
+            )}
+            {pts.length > 1 && (
+              <>
+                <path
+                  class="area"
+                  d={`M${geo.sx(pts[0].x)},${geo.sy(geo.ticks[0])} ${pts.map((p) => `L${geo.sx(p.x)},${geo.sy(p.y)}`).join(' ')} L${geo.sx(last.x)},${geo.sy(geo.ticks[0])} Z`}
+                />
+                <path class="line" d={pts.map((p, i) => `${i ? 'L' : 'M'}${geo.sx(p.x)},${geo.sy(p.y)}`).join(' ')} />
+              </>
+            )}
+            {(showDots ? pts : [last]).map((p) => (
+              <circle key={p.x} class="dot" cx={geo.sx(p.x)} cy={geo.sy(p.y)} r={4} />
+            ))}
+            {tip && <line class="crosshair" x1={tip.x} x2={tip.x} y1={pad.t} y2={H - pad.b} />}
+            {tip && <circle class="dot dot-hot" cx={tip.x} cy={tip.y} r={5} />}
+          </svg>
+        )}
+        <Tooltip tip={tip} width={width} />
+      </div>
+      <DataTable head={['Date', props.label]} rows={[...pts].reverse().map((p) => [props.fmtX(p.x), props.fmtY(p.y)])} />
+    </div>
+  )
+}
+
+export interface Bar {
+  key: number
+  value: number
+  label: string
+}
+
+/** Single-series columns (e.g. workouts per week). The latest column carries its value. */
+export function ColumnChart(props: { bars: Bar[]; height?: number; fmt: (v: number) => string; label: string; tickLabel: (b: Bar) => string }) {
+  const [ref, width] = useWidth<HTMLDivElement>()
+  const [hot, setHot] = useState<number | null>(null)
+  const H = props.height ?? 160
+  const pad = { l: 4, r: 36, t: 18, b: 22 }
+  const n = props.bars.length
+  const max = Math.max(...props.bars.map((b) => b.value), 0)
+  const ticks = niceTicks(0, max || 1, 3)
+  const top = ticks[ticks.length - 1]
+  const iw = Math.max(0, width - pad.l - pad.r)
+  const ih = H - pad.t - pad.b
+  const slot = n ? iw / n : 0
+  const bw = Math.max(2, Math.min(24, slot - 2))
+  const sy = (v: number) => pad.t + ih - (v / top) * ih
+  const lastIdx = n - 1
+  const hotBar = hot != null ? props.bars[hot] : null
+  return (
+    <div class="chart">
+      <div class="fig" ref={ref} style={{ height: `${H}px` }}>
+        {width > 0 && (
+          <svg width={width} height={H} role="img" aria-label={`${props.label}, ${n} columns`} onPointerLeave={() => setHot(null)}>
+            {ticks.map((t) => (
+              <g key={t}>
+                <line class="grid" x1={pad.l} x2={width - pad.r} y1={sy(t)} y2={sy(t)} />
+                <text class="axis" x={width - pad.r + 6} y={sy(t) + 4}>
+                  {props.fmt(t)}
+                </text>
+              </g>
+            ))}
+            {props.bars.map((b, i) => {
+              const x = pad.l + i * slot + (slot - bw) / 2
+              const y = sy(b.value)
+              const h = pad.t + ih - y
+              const r = Math.min(4, h, bw / 2)
+              return (
+                <g key={b.key}>
+                  {b.value > 0 && (
+                    <path
+                      class={`bar ${hot === i ? 'bar-hot' : ''}`}
+                      d={`M${x},${pad.t + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${pad.t + ih} Z`}
+                    />
+                  )}
+                  <rect
+                    class="hit"
+                    x={pad.l + i * slot}
+                    y={pad.t}
+                    width={slot}
+                    height={ih}
+                    tabIndex={0}
+                    aria-label={`${b.label}: ${props.fmt(b.value)}`}
+                    onPointerEnter={() => setHot(i)}
+                    onPointerDown={() => setHot(i)}
+                    onFocus={() => setHot(i)}
+                    onBlur={() => setHot(null)}
+                  />
+                </g>
+              )
+            })}
+            {n > 0 && props.bars[lastIdx].value > 0 && (
+              <text class="value-label" x={pad.l + lastIdx * slot + slot / 2} y={sy(props.bars[lastIdx].value) - 5} text-anchor="middle">
+                {props.fmt(props.bars[lastIdx].value)}
+              </text>
+            )}
+            {n > 0 &&
+              [0, Math.floor(lastIdx / 2), lastIdx]
+                .filter((v, i, a) => a.indexOf(v) === i)
+                .map((i) => (
+                  <text key={i} class="axis" x={pad.l + i * slot + slot / 2} y={H - 6} text-anchor={i === 0 ? 'start' : i === lastIdx ? 'end' : 'middle'}>
+                    {props.tickLabel(props.bars[i])}
+                  </text>
+                ))}
+          </svg>
+        )}
+        {hotBar && hot != null && (
+          <Tooltip tip={{ x: pad.l + hot * slot + slot / 2, y: sy(hotBar.value), title: hotBar.label, value: props.fmt(hotBar.value) }} width={width} />
+        )}
+      </div>
+      <DataTable head={['Week', props.label]} rows={[...props.bars].reverse().map((b) => [b.label, props.fmt(b.value)])} />
+    </div>
+  )
+}
+
+/** Horizontal bars as HTML rows (ranked, single series). */
+export function RankBars(props: { rows: { key: string; label: string; value: number }[]; fmt: (v: number) => string; label: string }) {
+  const max = Math.max(...props.rows.map((r) => r.value), 1)
+  return (
+    <div class="chart">
+      <ul class="rank" aria-label={props.label}>
+        {props.rows.map((r) => (
+          <li key={r.key}>
+            <span class="rank-label">{r.label}</span>
+            <span class="rank-track">
+              <span class="rank-bar" style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} />
+            </span>
+            <span class="rank-value">{props.fmt(r.value)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Training calendar: one column per week, one cell per day; 4 sequential purple steps. */
+export function CalendarHeat(props: {
+  weeks: number[]
+  /** 0 = rest day, 1–4 = ramp step */
+  level: (day: number) => number
+  describe: (day: number) => string
+  weekStart: 0 | 1
+  fmtDay: (ts: number) => string
+  children?: ComponentChildren
+}) {
+  const [tip, setTip] = useState<Tip | null>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (el) el.scrollLeft = el.scrollWidth
+  }, [props.weeks.length])
+  const cell = 14
+  const gap = 3
+  const days = props.weekStart === 1 ? ['M', '', 'W', '', 'F', '', ''] : ['', 'M', '', 'W', '', 'F', '']
+  const W = props.weeks.length * (cell + gap)
+  const H = 7 * (cell + gap)
+  const today = Date.now()
+  return (
+    <div class="chart heat">
+      <div class="heat-days" aria-hidden="true">
+        {days.map((d, i) => (
+          <span key={i} style={{ height: `${cell + gap}px` }}>
+            {d}
+          </span>
+        ))}
+      </div>
+      <div class="heat-scroll" ref={scroller} onPointerLeave={() => setTip(null)}>
+        <div class="fig" style={{ width: `${W}px`, height: `${H}px`, minHeight: 0 }}>
+          <svg width={W} height={H} role="img" aria-label="Training calendar">
+            {props.weeks.map((w, c) =>
+              Array.from({ length: 7 }, (_, r) => {
+                const d = new Date(w)
+                d.setDate(d.getDate() + r)
+                const ts = d.getTime()
+                if (ts > today) return null
+                const lv = props.level(ts)
+                const x = c * (cell + gap)
+                const y = r * (cell + gap)
+                const show = () => setTip({ x: x + cell / 2, y, title: props.fmtDay(ts), value: props.describe(ts) })
+                return (
+                  <rect
+                    key={ts}
+                    class={`heat-cell h${lv}`}
+                    x={x}
+                    y={y}
+                    width={cell}
+                    height={cell}
+                    rx={3}
+                    tabIndex={lv ? 0 : -1}
+                    aria-label={`${props.fmtDay(ts)}: ${props.describe(ts)}`}
+                    onPointerEnter={show}
+                    onPointerDown={show}
+                    onFocus={show}
+                  />
+                )
+              }),
+            )}
+          </svg>
+          <Tooltip tip={tip} width={W} />
+        </div>
+      </div>
+      {props.children}
+    </div>
+  )
+}

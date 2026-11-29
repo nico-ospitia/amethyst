@@ -1,0 +1,805 @@
+# free-exercise-db id -> Strava exercise id
+#   m = same exercise: merge into the Strava record (photos, muscles, instructions; fedb name kept as alias)
+#   n = different exercise, kept as its own record; Strava text uses this nearest Strava name
+#   x = drop the auto exact match (keep as own record, nearest chosen by rules)
+# Lines starting with @ give a Strava record photos borrowed from a fedb record: @STRAVA_ID fedb_id
+# Exact name matches are merged automatically unless listed here.
+
+# --- overrides of automatic exact matches
+Leg_Extensions m MACHINE_LEG_EXTENSION
+Bench_Press_-_Powerlifting n BARBELL_BENCH_PRESS
+Incline_Push-Up_Medium n INCLINE_PUSH_UP
+Pushups_Close_and_Wide_Hand_Positions n PUSH_UP_GENERIC
+Romanian_Deadlift m BARBELL_ROMANIAN_DEADLIFT
+Hyperextensions_Back_Extensions m BACK_EXTENSION
+
+# --- cardio
+Bicycling n CARDIO_GENERIC
+Bicycling_Stationary n CARDIO_GENERIC
+Elliptical_Trainer n CARDIO_GENERIC
+Jogging_Treadmill n RUNNING
+Prowler_Sprint n SLED_PUSH
+Recumbent_Bike n CARDIO_GENERIC
+Rowing_Stationary m ROWING_MACHINE
+Running_Treadmill m RUNNING
+Skating n CARDIO_GENERIC
+Step_Mill n STAIRMASTER
+Trail_Running_Walking n RUNNING
+Walking_Treadmill n CARDIO_GENERIC
+
+# --- olympic weightlifting
+Clean_Deadlift n BARBELL_DEADLIFT
+Clean_from_Blocks n CLEAN
+Clean_Pull n BARBELL_HANG_PULL
+Clean_Shrug n CLEAN
+Frankenstein_Squat n BARBELL_FRONT_SQUAT
+Hang_Clean n BARBELL_HANG_POWER_CLEAN
+Hang_Clean_-_Below_the_Knees n BARBELL_HANG_POWER_CLEAN
+Hang_Snatch n BARBELL_HANG_SQUAT_SNATCH
+Hang_Snatch_-_Below_Knees n BARBELL_HANG_SQUAT_SNATCH
+Heaving_Snatch_Balance n SNATCH_BALANCE
+Jerk_Balance n SPLIT_JERK
+Jerk_Dip_Squat n PUSH_JERK
+Kneeling_Jump_Squat n BODY_WEIGHT_JUMP_SQUAT
+Olympic_Squat n BARBELL_BACK_SQUAT
+Power_Clean_from_Blocks n BARBELL_POWER_CLEAN
+Power_Jerk n PUSH_JERK
+Power_Snatch m BARBELL_POWER_SNATCH
+Power_Snatch_from_Blocks n BARBELL_POWER_SNATCH
+Push_Press_-_Behind_the_Neck n BARBELL_PUSH_PRESS
+Rack_Delivery n CLEAN
+Romanian_Deadlift_from_Deficit n BARBELL_ROMANIAN_DEADLIFT
+Snatch m BARBELL_SNATCH
+Snatch_from_Blocks n BARBELL_SNATCH
+Snatch_Shrug n BARBELL_SHRUG
+Split_Clean n CLEAN
+Split_Snatch n BARBELL_SNATCH
+Wide_Stance_Stiff_Legs n STRAIGHT_LEG_DEADLIFT
+
+# --- plyometrics
+Alternate_Leg_Diagonal_Bound n PLYO_GENERIC
+Backward_Medicine_Ball_Throw n MEDICINE_BALL_OVERHEAD_THROWS
+Bench_Jump n BOX_JUMP
+Bench_Sprint n PLYO_GENERIC
+Box_Skip n PLYO_GENERIC
+Carioca_Quick_Step n AGILITY_LADDER
+Catch_and_Overhead_Throw n MEDICINE_BALL_OVERHEAD_THROWS
+Chest_Push_multiple_response n PLYO_GENERIC
+Chest_Push_single_response n PLYO_GENERIC
+Chest_Push_from_3_point_stance n PLYO_GENERIC
+Chest_Push_with_Run_Release n PLYO_GENERIC
+Depth_Jump_Leap n DEPTH_JUMP
+Double_Leg_Butt_Kick n PLYO_GENERIC
+Drop_Push n CLAP_PUSH_UPS
+Dumbbell_Seated_Box_Jump n SEATED_START_BOX_JUMP
+Fast_Skipping n DL_SKIPPING
+Front_Box_Jump n BOX_JUMP
+Front_Cone_Hops_or_hurdle_hops n HURDLE_HOPS
+Heavy_Bag_Thrust n PLYO_GENERIC
+Incline_Push-Up_Depth_Jump n CLAP_PUSH_UPS
+Knee_Tuck_Jump n PLYO_GENERIC
+Kneeling_Arm_Drill n PLYO_GENERIC
+Lateral_Bound n LATERAL_LEAP_AND_HOP
+Lateral_Cone_Hops n LATERAL_LEAP_AND_HOP
+Linear_3-Part_Start_Technique n PLYO_GENERIC
+Linear_Acceleration_Wall_Drill n PLYO_GENERIC
+Linear_Depth_Jump n DEPTH_JUMP
+Medicine_Ball_Chest_Pass n PLYO_GENERIC
+Medicine_Ball_Full_Twist n RUSSIAN_TWIST
+Medicine_Ball_Scoop_Throw n MEDICINE_BALL_OVERHEAD_THROWS
+Moving_Claw_Series n PLYO_GENERIC
+Overhead_Slam m MEDICINE_BALL_SLAM
+Plyo_Push-up n CLAP_PUSH_UPS
+Quick_Leap n PLYO_GENERIC
+Return_Push_from_Stance n PLYO_GENERIC
+Rocket_Jump n PLYO_GENERIC
+Scissors_Jump n ALTERNATING_JUMP_LUNGE
+Side_Hop-Sprint n LATERAL_LEAP_AND_HOP
+Side_Standing_Long_Jump n BROAD_JUMP
+Side_to_Side_Box_Shuffle n PLYO_GENERIC
+Single_Leg_Butt_Kick n PLYO_GENERIC
+Single_Leg_Push-off n PLYO_GENERIC
+Single-Cone_Sprint_Drill n PLYO_GENERIC
+Single-Leg_Hop_Progression n PLYO_GENERIC
+Single-Leg_Lateral_Hop n LATERAL_LEAP_AND_HOP
+Single-Leg_Stride_Jump n PLYO_GENERIC
+Sledgehammer_Swings n TOTAL_BODY_GENERIC
+Split_Jump n ALTERNATING_JUMP_LUNGE
+Standing_Two-Arm_Overhead_Throw n MEDICINE_BALL_OVERHEAD_THROWS
+Star_Jump m FULL_STAR_JUMPS
+Stride_Jump_Crossover n PLYO_GENERIC
+Supine_Chest_Throw n PLYO_GENERIC
+Supine_One-Arm_Overhead_Throw n MEDICINE_BALL_OVERHEAD_THROWS
+Supine_Two-Arm_Overhead_Throw n MEDICINE_BALL_OVERHEAD_THROWS
+Vertical_Swing n HIP_SWING_GENERIC
+
+# --- powerlifting
+Band_Good_Morning n GOOD_MORNING
+Band_Good_Morning_Pull_Through n GOOD_MORNING
+Barbell_Glute_Bridge m BARBELL_HIP_THRUST_ON_FLOOR
+Bench_Press_with_Chains n BARBELL_BENCH_PRESS
+Board_Press n BARBELL_BENCH_PRESS
+Box_Squat m BARBELL_BOX_SQUAT
+Box_Squat_with_Bands n BARBELL_BOX_SQUAT
+Chain_Handle_Extension n TRICEPS_EXTENSION_GENERIC
+Chain_Press n BENCH_PRESS_GENERIC
+Deadlift_with_Bands n BARBELL_DEADLIFT
+Deadlift_with_Chains n BARBELL_DEADLIFT
+Deficit_Deadlift n BARBELL_DEADLIFT
+Floor_Press m BARBELL_FLOOR_PRESS
+Floor_Press_with_Chains n BARBELL_FLOOR_PRESS
+Good_Morning_off_Pins n BARBELL_GOOD_MORNING
+Hanging_Bar_Good_Morning n BARBELL_GOOD_MORNING
+Hip_Lift_with_Band n HIP_RAISE_GENERIC
+Kneeling_Squat n BARBELL_SQUAT
+Pin_Presses n BARBELL_BENCH_PRESS
+Rack_Pull_with_Bands n RACK_PULL
+Reverse_Band_Bench_Press n BARBELL_BENCH_PRESS
+Reverse_Band_Box_Squat n BARBELL_BOX_SQUAT
+Reverse_Band_Deadlift n BARBELL_DEADLIFT
+Reverse_Band_Power_Squat n BARBELL_SQUAT
+Reverse_Band_Sumo_Deadlift n SUMO_DEADLIFT
+Seated_Good_Mornings n BARBELL_GOOD_MORNING
+Speed_Box_Squat n BARBELL_BOX_SQUAT
+Squat_with_Bands n BARBELL_SQUAT
+Squat_with_Chains n BARBELL_SQUAT
+Sumo_Deadlift_with_Bands n SUMO_DEADLIFT
+Sumo_Deadlift_with_Chains n SUMO_DEADLIFT
+
+# --- strength
+3_4_Sit-Up n SIT_UP_GENERIC
+Ab_Roller m AB_WHEEL_ROLLOUT
+Advanced_Kettlebell_Windmill n KETTLEBELL_WINDMILL
+Air_Bike m BICYCLE_CRUNCH
+Alternate_Hammer_Curl n DUMBBELL_HAMMER_CURL
+Alternate_Heel_Touchers m HEEL_TAPS
+Alternate_Incline_Dumbbell_Curl n INCLINE_DUMBBELL_BICEPS_CURL
+Alternating_Cable_Shoulder_Press n SHOULDER_PRESS_GENERIC
+Alternating_Deltoid_Raise n LATERAL_RAISE_GENERIC
+Alternating_Floor_Press n FLOOR_BENCH_PRESS
+Alternating_Hang_Clean n KETTLEBELL_CLEAN
+Alternating_Kettlebell_Press n STANDING_SINGLE_ARM_SHOULDER_PRESS
+Alternating_Kettlebell_Row n KETTLEBELL_ROW
+Alternating_Renegade_Row m RENEGADE_ROW
+Anti-Gravity_Press n SHOULDER_PRESS_GENERIC
+Arnold_Dumbbell_Press m ARNOLD_PRESS
+Around_The_Worlds n FLYE_GENERIC
+Back_Flyes_-_With_Bands n BAND_PULLAPARTS
+Balance_Board n WARM_UP_GENERIC
+Ball_Leg_Curl n SLIDING_LEG_CURL
+Band_Assisted_Pull-Up n ASSISTED_CHIN_UP
+Band_Hip_Adductions n STANDING_ADDUCTION
+Band_Pull_Apart m BAND_PULLAPARTS
+Band_Skull_Crusher n SKULL_CRUSHER
+Barbell_Ab_Rollout m BARBELL_ROLLOUT
+Barbell_Ab_Rollout_-_On_Knees n BARBELL_ROLLOUT
+Barbell_Curl m BARBELL_BICEPS_CURL
+Barbell_Curls_Lying_Against_An_Incline n BARBELL_BICEPS_CURL
+Barbell_Full_Squat m BARBELL_BACK_SQUAT
+Barbell_Guillotine_Bench_Press n BARBELL_BENCH_PRESS
+Barbell_Hack_Squat n SQUAT_GENERIC
+Barbell_Incline_Shoulder_Raise n SERRATUS_SHRUG
+Barbell_Rear_Delt_Row n BENT_OVER_BARBELL_ROW
+Barbell_Rollout_from_Bench n BARBELL_ROLLOUT
+Barbell_Seated_Calf_Raise n SEATED_CALF_RAISE
+Barbell_Shoulder_Press n OVERHEAD_BARBELL_PRESS
+Barbell_Shrug_Behind_The_Back n BARBELL_SHRUG
+Barbell_Side_Bend n SIDE_BEND
+Barbell_Side_Split_Squat n SIDE_LUNGE
+Barbell_Squat_To_A_Bench n BARBELL_BOX_SQUAT
+Barbell_Walking_Lunge n WALKING_LUNGE
+Bench_Press_-_With_Bands n BENCH_PRESS_GENERIC
+Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench n DUMBBELL_REAR_DELT_FLY
+Bent_Over_Low-Pulley_Side_Lateral n CABLE_REAR_DELT_FLY
+Bent_Over_One-Arm_Long_Bar_Row n MEADOWS_ROW
+Bent_Over_Two-Arm_Long_Bar_Row m LANDMINE_ROW
+Bent_Over_Two-Dumbbell_Row m BENT_OVER_DUMBBELL_ROW
+Bent_Over_Two-Dumbbell_Row_With_Palms_In n BENT_OVER_DUMBBELL_ROW
+Bent_Press n STANDING_SINGLE_ARM_SHOULDER_PRESS
+Bent-Arm_Barbell_Pullover n DUMBBELL_PULLOVER
+Bent-Arm_Dumbbell_Pullover m DUMBBELL_PULLOVER
+Bent-Knee_Hip_Raise n REVERSE_CRUNCH
+Body_Tricep_Press n TRICEPS_EXTENSION_GENERIC
+Body-Up n PLANK_GENERIC
+Bodyweight_Flyes n FLYE_GENERIC
+Bodyweight_Mid_Row n INVERTED_ROW
+Bodyweight_Squat m AIR_SQUAT
+Bodyweight_Walking_Lunge m WALKING_LUNGE
+Bosu_Ball_Cable_Crunch_With_Side_Bends n CABLE_CRUNCH
+Bottoms_Up n REVERSE_CRUNCH
+Bottoms-Up_Clean_From_The_Hang_Position n KETTLEBELL_CLEAN
+Box_Squat_with_Chains n BARBELL_BOX_SQUAT
+Bradford_Rocky_Presses n OVERHEAD_BARBELL_PRESS
+Butt_Lift_Bridge m GLUTE_BRIDGE
+Butt-Ups n PLANK_GENERIC
+Butterfly m PEC_DECK_BUTTERFLY
+Cable_Chest_Press n CHEST_PRESS
+Cable_Deadlifts n DEADLIFT_GENERIC
+Cable_Hammer_Curls_-_Rope_Attachment m CABLE_HAMMER_CURL
+Cable_Hip_Adduction n STANDING_ADDUCTION
+Cable_Incline_Pushdown n STRAIGHT_ARM_PULLDOWN
+Cable_Incline_Triceps_Extension n TRICEPS_EXTENSION_GENERIC
+Cable_Internal_Rotation n SHOULDER_STABILITY_GENERIC
+Cable_Iron_Cross n CABLE_CROSSOVER
+Cable_Judo_Flip n CABLE_WOODCHOP
+Cable_Lying_Triceps_Extension n TRICEPS_EXTENSION_GENERIC
+Cable_One_Arm_Tricep_Extension n CABLE_SINGLE_ARM_TRICEPS_PUSHDOWN
+Cable_Preacher_Curl n CABLE_CURL
+Cable_Reverse_Crunch n REVERSE_CRUNCH
+Cable_Rope_Overhead_Triceps_Extension m CABLE_OVERHEAD_TRICEPS_EXTENSION
+Cable_Rope_Rear-Delt_Rows n FACE_PULL
+Cable_Russian_Twists n RUSSIAN_TWIST
+Cable_Seated_Crunch n CABLE_CRUNCH
+Cable_Seated_Lateral_Raise n CABLE_LATERAL_RAISE
+Cable_Shoulder_Press n SHOULDER_PRESS_GENERIC
+Cable_Shrugs n SHRUG_GENERIC
+Cable_Wrist_Curl n BARBELL_WRIST_CURL
+Calf_Press m MACHINE_CALF_PRESS
+Calf_Press_On_The_Leg_Press_Machine n MACHINE_CALF_PRESS
+Calf_Raise_On_A_Dumbbell n CALF_RAISE_GENERIC
+Calf_Raises_-_With_Bands n CALF_RAISE_GENERIC
+Calf-Machine_Shoulder_Shrug n SHRUG_GENERIC
+Car_Drivers n PLATE_FRONT_RAISE
+Chair_Squat n SQUAT_GENERIC
+Chin-Up n CLOSE_GRIP_CHIN_UP
+Clean_and_Press m DOUBLE_ARM_CLEAN_AND_PRESS_BARBELL
+Clock_Push-Up n PUSH_UP_GENERIC
+Close-Grip_Dumbbell_Press m CLOSE_GRIP_DUMBBELL_CHEST_PRESS
+Close-Grip_EZ_Bar_Curl n STANDING_EZ_BAR_BICEPS_CURL
+Close-Grip_EZ-Bar_Curl_with_Band n STANDING_EZ_BAR_BICEPS_CURL
+Close-Grip_EZ-Bar_Press n CLOSE_GRIP_BARBELL_BENCH_PRESS
+Close-Grip_Front_Lat_Pulldown m CABLE_LAT_PULLDOWN_CLOSE_GRIP
+Close-Grip_Push-Up_off_of_a_Dumbbell n DIAMOND_PUSH_UP
+Close-Grip_Standing_Barbell_Curl n BARBELL_BICEPS_CURL
+Cocoons n CORE_GENERIC
+Cross_Over_-_With_Bands n BAND_CHEST_FLY
+Cross-Body_Crunch n OBLIQUE_CRUNCH
+Crunch_-_Hands_Overhead n CRUNCH
+Crunch_-_Legs_On_Exercise_Ball n CRUNCH
+Cuban_Press n SHOULDER_STABILITY_GENERIC
+Decline_Barbell_Bench_Press n BARBELL_BENCH_PRESS
+Decline_Close-Grip_Bench_To_Skull_Crusher n SKULL_CRUSHER
+Decline_Dumbbell_Flyes n DUMBBELL_FLYE
+Decline_Dumbbell_Triceps_Extension n DUMBBELL_SKULLCRUSHER
+Decline_EZ_Bar_Triceps_Extension n SKULL_CRUSHER
+Decline_Oblique_Crunch n OBLIQUE_CRUNCH
+Decline_Reverse_Crunch n REVERSE_CRUNCH
+Decline_Smith_Press n MACHINE_DECLINE_BENCH_PRESS
+Dip_Machine m SEATED_DIP_MACHINE
+Dips_-_Triceps_Version m TRICEP_DIP
+Donkey_Calf_Raises n CALF_RAISE_GENERIC
+Double_Kettlebell_Alternating_Hang_Clean n KETTLEBELL_CLEAN
+Double_Kettlebell_Jerk n PUSH_JERK
+Double_Kettlebell_Push_Press n PUSH_PRESS
+Double_Kettlebell_Snatch n DOUBLE_ARM_SNATCH
+Double_Kettlebell_Windmill n KETTLEBELL_WINDMILL
+Downward_Facing_Balance n CORE_GENERIC
+Dumbbell_Alternate_Bicep_Curl n STANDING_DUMBBELL_BICEPS_CURL
+Dumbbell_Bicep_Curl m STANDING_DUMBBELL_BICEPS_CURL
+Dumbbell_Incline_Row m CHEST_SUPPORTED_ROW
+Dumbbell_Incline_Shoulder_Raise n SERRATUS_SHRUG
+Dumbbell_Lunges n LUNGE_GENERIC
+Dumbbell_Lying_One-Arm_Rear_Lateral_Raise n DUMBBELL_REAR_DELT_FLY
+Dumbbell_Lying_Pronation n DUMBBELL_WRIST_CURL
+Dumbbell_Lying_Rear_Lateral_Raise n DUMBBELL_REAR_DELT_FLY
+Dumbbell_Lying_Supination n DUMBBELL_WRIST_CURL
+Dumbbell_One-Arm_Shoulder_Press m STANDING_SINGLE_ARM_SHOULDER_PRESS
+Dumbbell_One-Arm_Upright_Row n BARBELL_UPRIGHT_ROW
+Dumbbell_Prone_Incline_Curl n SPIDER_CURL
+Dumbbell_Raise n LATERAL_RAISE_GENERIC
+Dumbbell_Scaption n LATERAL_RAISE_GENERIC
+Dumbbell_Seated_One-Leg_Calf_Raise n SEATED_DUMBBELL_CALF_RAISE
+Dumbbell_Shoulder_Press m OVERHEAD_DUMBBELL_PRESS
+Dumbbell_Squat_To_A_Bench n DUMBBELL_SQUAT
+Dumbbell_Step_Ups n STEP_UP
+Dumbbell_Tricep_Extension_-Pronated_Grip n DUMBBELL_SKULLCRUSHER
+Elevated_Back_Lunge n BARBELL_REVERSE_LUNGE
+Elevated_Cable_Rows n SEATED_CABLE_ROW
+Exercise_Ball_Crunch n CRUNCH
+Exercise_Ball_Pull-In m SWISS_BALL_JACKKNIFE
+Extended_Range_One-Arm_Kettlebell_Floor_Press n SINGLE_ARM_DUMBBELL_FLOOR_PRESS
+External_Rotation n SHOULDER_STABILITY_GENERIC
+External_Rotation_with_Band n SHOULDER_STABILITY_GENERIC
+External_Rotation_with_Cable n FORTY_FIVE_DEGREE_CABLE_EXTERNAL_ROTATION
+EZ-Bar_Curl m STANDING_EZ_BAR_BICEPS_CURL
+EZ-Bar_Skullcrusher m SKULL_CRUSHER
+Finger_Curls n BARBELL_WRIST_CURL
+Flat_Bench_Cable_Flyes n FLYE_GENERIC
+Flat_Bench_Leg_Pull-In n LYING_KNEE_RAISE
+Flat_Bench_Lying_Leg_Raise m LYING_STRAIGHT_LEG_RAISE
+Flexor_Incline_Dumbbell_Curls n INCLINE_DUMBBELL_BICEPS_CURL
+Floor_Glute-Ham_Raise m NORDIC_CURL
+Freehand_Jump_Squat m BODY_WEIGHT_JUMP_SQUAT
+Frog_Sit-Ups n SIT_UP_GENERIC
+Front_Barbell_Squat m BARBELL_FRONT_SQUAT
+Front_Barbell_Squat_To_A_Bench n BARBELL_FRONT_SQUAT
+Front_Cable_Raise n FRONT_RAISE
+Front_Dumbbell_Raise m FRONT_RAISE
+Front_Incline_Dumbbell_Raise n FRONT_RAISE
+Front_Plate_Raise m PLATE_FRONT_RAISE
+Front_Raise_And_Pullover n FRONT_RAISE
+Front_Squat_Clean_Grip n BARBELL_FRONT_SQUAT
+Front_Squats_With_Two_Kettlebells m KB_FRONT_RACKED_SQUAT
+Front_Two-Dumbbell_Raise n FRONT_RAISE
+Full_Range-Of-Motion_Lat_Pulldown n LAT_PULLDOWN
+Gironda_Sternum_Chins m GIRONDA_STERNUM_PULL_UP
+Glute_Kickback m GLUTE_KICKBACK_ON_FLOOR
+Gorilla_Chin_Crunch n PULL_UP_GENERIC
+Hack_Squat m MACHINE_HACK_SQUAT
+Hammer_Curls m DUMBBELL_HAMMER_CURL
+Hammer_Grip_Incline_DB_Bench_Press m NEUTRAL_GRIP_DUMBBELL_INCLINE_BENCH_PRESS
+Hanging_Pike n TOES_TO_BAR
+High_Cable_Curls n CABLE_CURL
+Hip_Extension_with_Bands n CABLE_KICKBACK
+Hip_Flexion_with_Band n KNEE_DRIVE
+Hyperextensions_With_No_Hyperextension_Bench n BACK_EXTENSION
+Incline_Barbell_Triceps_Extension n SKULL_CRUSHER
+Incline_Bench_Pull n SEAL_ROW
+Incline_Cable_Chest_Press n CHEST_PRESS
+Incline_Dumbbell_Bench_With_Palms_Facing_In n NEUTRAL_GRIP_DUMBBELL_INCLINE_BENCH_PRESS
+Incline_Dumbbell_Curl m INCLINE_DUMBBELL_BICEPS_CURL
+Incline_Dumbbell_Flyes_-_With_A_Twist n INCLINE_DUMBBELL_FLYE
+Incline_Dumbbell_Press m INCLINE_DUMBBELL_BENCH_PRESS
+Incline_Hammer_Curls n DUMBBELL_HAMMER_CURL
+Incline_Inner_Biceps_Curl n INCLINE_DUMBBELL_BICEPS_CURL
+Incline_Push-Up_Close-Grip n INCLINE_PUSH_UP
+Incline_Push-Up_Reverse_Grip n INCLINE_PUSH_UP
+Incline_Push-Up_Wide n INCLINE_PUSH_UP
+Internal_Rotation_with_Band n SHOULDER_STABILITY_GENERIC
+Inverted_Row_with_Straps m SUSPENSION_LOW_ROW
+Iron_Cross n LATERAL_RAISE_GENERIC
+Isometric_Neck_Exercise_-_Front_And_Back n NECK_TILTS
+Isometric_Neck_Exercise_-_Sides n NECK_TILTS
+Isometric_Wipers n PUSH_UP_GENERIC
+Jackknife_Sit-Up n V_UP
+Janda_Sit-Up n SIT_UP_GENERIC
+Jefferson_Squats n SQUAT_GENERIC
+Kettlebell_Arnold_Press n ARNOLD_PRESS
+Kettlebell_Dead_Clean n KETTLEBELL_CLEAN
+Kettlebell_Figure_8 m FIGURE_OF_8S
+Kettlebell_Halo_With_Overhead_Extension n KETTLEBELL_HALO
+Kettlebell_Hang_Clean m KETTLEBELL_CLEAN
+Kettlebell_One-Legged_Deadlift n SINGLE_LEG_ROMANIAN_DEADLIFTS
+Kettlebell_Overhead_Triceps_Extension n OVERHEAD_DUMBBELL_TRICEPS_EXTENSION
+Kettlebell_Pass_Between_The_Legs n FIGURE_OF_8S
+Kettlebell_Pirate_Ships n CORE_GENERIC
+Kettlebell_Pistol_Squat n PISTOL_SQUAT
+Kettlebell_Seated_Press n FLOOR_SEATED_DOUBLE_ARM_SHOULDER_PRESS
+Kettlebell_Seesaw_Press n STANDING_SINGLE_ARM_SHOULDER_PRESS
+Kettlebell_Sumo_High_Pull n KETTLEBELL_UPRIGHT_ROW
+Kettlebell_Thruster n THRUSTERS
+Kettlebell_Turkish_Get-Up_Lunge_style m TURKISH_GET_UP
+Kettlebell_Turkish_Get-Up_Squat_style n TURKISH_GET_UP
+Kipping_Muscle_Up n BAR_MUSCLE_UP
+Knee_Hip_Raise_On_Parallel_Bars m LEG_RAISE_PARALLEL_BARS
+Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists n CABLE_CRUNCH
+Kneeling_Cable_Triceps_Extension n CABLE_OVERHEAD_TRICEPS_EXTENSION
+Kneeling_High_Pulley_Row n LAT_PULLDOWN
+Kneeling_Single-Arm_High_Pulley_Row n SINGLE_ARM_LAT_PULLDOWN
+Landmine_180s n CORE_GENERIC
+Landmine_Linear_Jammer n LANDMINE_SQUAT_AND_PRESS
+Lateral_Raise_-_With_Bands n LATERAL_RAISE_GENERIC
+Leg_Pull-In n LYING_KNEE_RAISE
+Leg-Over_Floor_Press n FLOOR_BENCH_PRESS
+Leverage_Chest_Press m MACHINE_CHEST_PRESS
+Leverage_Deadlift n DEADLIFT_GENERIC
+Leverage_Decline_Chest_Press m MACHINE_DECLINE_BENCH_PRESS
+Leverage_High_Row m MACHINE_ISOLATERAL_HIGH_ROW
+Leverage_Incline_Chest_Press m MACHINE_INCLINE_CHEST_PRESS
+Leverage_Iso_Row m MACHINE_SEATED_ROW
+Leverage_Shoulder_Press n MACHINE_SEATED_SHOULDER_PRESS
+Leverage_Shrug n SHRUG_GENERIC
+London_Bridges n ROPE_CLIMB
+Low_Cable_Crossover m LOW_CABLE_FLY_CROSSOVERS
+Low_Cable_Triceps_Extension n CABLE_OVERHEAD_TRICEPS_EXTENSION
+Low_Pulley_Row_To_Neck n FACE_PULL
+Lunge_Pass_Through n KETTLEBELL_LUNGE
+Lunge_Sprint n LUNGE_GENERIC
+Lying_Cable_Curl n CABLE_CURL
+Lying_Cambered_Barbell_Row n SEAL_ROW
+Lying_Close-Grip_Bar_Curl_On_High_Pulley n CABLE_CURL
+Lying_Close-Grip_Barbell_Triceps_Extension_Behind_The_Head n SKULL_CRUSHER
+Lying_Close-Grip_Barbell_Triceps_Press_To_Chin n SKULL_CRUSHER
+Lying_Dumbbell_Tricep_Extension m DUMBBELL_SKULLCRUSHER
+Lying_Face_Down_Plate_Neck_Resistance n NECK_TILTS
+Lying_Face_Up_Plate_Neck_Resistance n NECK_TILTS
+Lying_High_Bench_Barbell_Curl n BARBELL_BICEPS_CURL
+Lying_Leg_Curls n LEG_CURL_GENERIC
+Lying_Machine_Squat n MACHINE_HACK_SQUAT
+Lying_One-Arm_Lateral_Raise n LATERAL_RAISE_GENERIC
+Lying_Rear_Delt_Raise n DUMBBELL_REAR_DELT_FLY
+Lying_Supine_Dumbbell_Curl n CURL_GENERIC
+Lying_T-Bar_Row n T_BAR_ROW
+Lying_Triceps_Press n SKULL_CRUSHER
+Machine_Bench_Press n MACHINE_CHEST_PRESS
+Machine_Shoulder_Military_Press m MACHINE_SEATED_SHOULDER_PRESS
+Middle_Back_Shrug n SCAPULAR_RETRACTION
+Mixed_Grip_Chin n PULL_UP_GENERIC
+Monster_Walk n LATERAL_WALK
+Narrow_Stance_Hack_Squats n MACHINE_HACK_SQUAT
+Narrow_Stance_Leg_Press n LEG_PRESS
+Narrow_Stance_Squats n BARBELL_SQUAT
+Natural_Glute_Ham_Raise n GLUTE_HAM_RAISE
+Neck_Press n BARBELL_BENCH_PRESS
+Oblique_Crunches_-_On_The_Floor n OBLIQUE_CRUNCH
+One_Arm_Chin-Up n PULL_UP_GENERIC
+One_Arm_Dumbbell_Preacher_Curl n CURL_GENERIC
+One_Arm_Floor_Press n BARBELL_FLOOR_PRESS
+One_Arm_Pronated_Dumbbell_Triceps_Extension n DUMBBELL_SINGLE_ARM_TRICEP_EXTENSION
+One_Arm_Supinated_Dumbbell_Triceps_Extension n DUMBBELL_SINGLE_ARM_TRICEP_EXTENSION
+One_Leg_Barbell_Squat n BARBELL_BULGARIAN_SPLIT_SQUAT
+One-Arm_Dumbbell_Row m DUMBBELL_ROW
+One-Arm_Flat_Bench_Dumbbell_Flye n DUMBBELL_FLYE
+One-Arm_High-Pulley_Cable_Side_Bends n CABLE_SIDE_BEND
+One-Arm_Incline_Lateral_Raise n LATERAL_RAISE_GENERIC
+One-Arm_Kettlebell_Clean n KETTLEBELL_CLEAN
+One-Arm_Kettlebell_Clean_and_Jerk n SINGLE_ARM_CLEAN_AND_PRESS
+One-Arm_Kettlebell_Floor_Press n SINGLE_ARM_DUMBBELL_FLOOR_PRESS
+One-Arm_Kettlebell_Jerk n PUSH_JERK
+One-Arm_Kettlebell_Military_Press_To_The_Side n STANDING_SINGLE_ARM_SHOULDER_PRESS
+One-Arm_Kettlebell_Para_Press n STANDING_SINGLE_ARM_SHOULDER_PRESS
+One-Arm_Kettlebell_Push_Press n PUSH_PRESS
+One-Arm_Kettlebell_Row n KETTLEBELL_ROW
+One-Arm_Kettlebell_Split_Jerk n SPLIT_JERK
+One-Arm_Kettlebell_Split_Snatch n ONE_HAND_DUMBBELL_SPLIT_SNATCH
+One-Arm_Long_Bar_Row m MEADOWS_ROW
+One-Arm_Medicine_Ball_Slam n MEDICINE_BALL_SLAM
+One-Arm_Open_Palm_Kettlebell_Clean n KETTLEBELL_CLEAN
+One-Arm_Overhead_Kettlebell_Squats n OVERHEAD_SQUAT
+One-Arm_Side_Deadlift n DEADLIFT_GENERIC
+One-Arm_Side_Laterals n LATERAL_RAISE_GENERIC
+One-Legged_Cable_Kickback m CABLE_KICKBACK
+Open_Palm_Kettlebell_Clean n KETTLEBELL_CLEAN
+Otis-Up n SIT_UP_GENERIC
+Pallof_Press_With_Rotation n PALLOF_PRESS
+Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench m DUMBBELL_REVERSE_WRIST_CURL
+Palms-Down_Wrist_Curl_Over_A_Bench m BARBELL_REVERSE_WRIST_CURL
+Palms-Up_Barbell_Wrist_Curl_Over_A_Bench m BARBELL_WRIST_CURL
+Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench m DUMBBELL_WRIST_CURL
+Parallel_Bar_Dip m BODY_WEIGHT_DIP
+Physioball_Hip_Bridge n GLUTE_BRIDGE
+Plate_Pinch n CARRY_GENERIC
+Plate_Twist n RUSSIAN_TWIST
+Platform_Hamstring_Slides n SLIDING_LEG_CURL
+Plie_Dumbbell_Squat m SUMO_SQUAT
+Plyo_Kettlebell_Pushups n CLAP_PUSH_UPS
+Power_Clean m BARBELL_POWER_CLEAN
+Power_Partials n LATERAL_RAISE_GENERIC
+Preacher_Curl m EZ_BAR_PREACHER_CURL
+Preacher_Hammer_Dumbbell_Curl n DUMBBELL_HAMMER_CURL
+Press_Sit-Up n SIT_UP_GENERIC
+Prone_Manual_Hamstring n LEG_CURL_GENERIC
+Pull_Through n CABLE_GOOD_MORNING
+Push_Up_to_Side_Plank n PLANK_TO_PUSH_UP
+Push-Up_Wide n PUSH_UP_GENERIC
+Push-Ups_-_Close_Triceps_Position m DIAMOND_PUSH_UP
+Push-Ups_With_Feet_Elevated n DECLINE_PUSH_UP
+Push-Ups_With_Feet_On_An_Exercise_Ball n DECLINE_PUSH_UP
+Reverse_Barbell_Preacher_Curls n BARBELL_REVERSE_CURL
+Reverse_Flyes m DUMBBELL_REAR_DELT_FLY
+Reverse_Flyes_With_External_Rotation n DUMBBELL_REAR_DELT_FLY
+Reverse_Grip_Bent-Over_Rows m REVERSE_GRIP_BARBELL_ROW
+Reverse_Grip_Triceps_Pushdown n TRICEPS_PRESSDOWN
+Reverse_Hyperextension m REVERSE_HYPER
+Reverse_Machine_Flyes m MACHINE_REAR_DELT_REVERSE_FLY
+Reverse_Plate_Curls n PLATE_CURL
+Reverse_Triceps_Bench_Press n CLOSE_GRIP_BARBELL_BENCH_PRESS
+Rocking_Standing_Calf_Raise n STANDING_CALF_RAISE
+Rocky_Pull-Ups_Pulldowns n PULL_UP_GENERIC
+Rope_Crunch n CABLE_CRUNCH
+Rope_Straight-Arm_Pulldown n STRAIGHT_ARM_PULLDOWN
+Scapular_Pull-Up n PULL_UP_GENERIC
+Seated_Band_Hamstring_Curl m BANDED_HAMSTRING_CURL
+Seated_Barbell_Military_Press m SEATED_BARBELL_PRESS
+Seated_Barbell_Twist n RUSSIAN_TWIST
+Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension n DUMBBELL_KICKBACK
+Seated_Bent-Over_Rear_Delt_Raise n DUMBBELL_REAR_DELT_FLY
+Seated_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension n DUMBBELL_KICKBACK
+Seated_Cable_Shoulder_Press n SHOULDER_PRESS_GENERIC
+Seated_Close-Grip_Concentration_Barbell_Curl n CONCENTRATION_CURL
+Seated_Dumbbell_Curl n STANDING_DUMBBELL_BICEPS_CURL
+Seated_Dumbbell_Inner_Biceps_Curl n STANDING_DUMBBELL_BICEPS_CURL
+Seated_Dumbbell_Palms-Down_Wrist_Curl n DUMBBELL_REVERSE_WRIST_CURL
+Seated_Dumbbell_Palms-Up_Wrist_Curl m SEATED_PALMS_UP_WRIST_CURL
+Seated_Dumbbell_Press m SEATED_DUMBBELL_SHOULDER_PRESS
+Seated_Flat_Bench_Leg_Pull-In n CORE_GENERIC
+Seated_Head_Harness_Neck_Resistance n NECK_TILTS
+Seated_Leg_Curl m MACHINE_LEG_CURL_SEATED
+Seated_Leg_Tucks n CORE_GENERIC
+Seated_One-arm_Cable_Pulley_Rows n SEATED_CABLE_ROW
+Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl n DUMBBELL_REVERSE_WRIST_CURL
+Seated_One-Arm_Dumbbell_Palms-Up_Wrist_Curl n DUMBBELL_WRIST_CURL
+Seated_Palm-Up_Barbell_Wrist_Curl n BARBELL_WRIST_CURL
+Seated_Palms-Down_Barbell_Wrist_Curl n BARBELL_REVERSE_WRIST_CURL
+Seated_Side_Lateral_Raise m SEATED_DUMBBELL_LATERAL_RAISE
+Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl n BARBELL_WRIST_CURL
+See-Saw_Press_Alternating_Side_Press n STANDING_SINGLE_ARM_SHOULDER_PRESS
+Shotgun_Row n SEATED_CABLE_ROW
+Shoulder_Press_-_With_Bands n SHOULDER_PRESS_GENERIC
+Side_Bridge m SIDE_PLANK
+Side_Jackknife n OBLIQUE_CRUNCH
+Side_Lateral_Raise m LATERAL_RAISE_GENERIC
+Side_Laterals_to_Front_Raise n LATERAL_RAISE_GENERIC
+Side_To_Side_Chins n ARCHER_PULL_UP
+Single_Dumbbell_Raise n FRONT_RAISE
+Single-Arm_Cable_Crossover n CABLE_CROSSOVER
+Single-Arm_Linear_Jammer n LANDMINE_SQUAT_AND_PRESS
+Single-Leg_High_Box_Squat n PISTOL_SQUAT
+Single-Leg_Leg_Extension m MACHINE_SINGLE_LEG_QUAD_EXTENSION
+Sled_Overhead_Backward_Walk n SLED_PULL
+Sled_Overhead_Triceps_Extension n TRICEPS_EXTENSION_GENERIC
+Sled_Reverse_Flye n SLED_PULL
+Sled_Row n SLED_PULL
+Smith_Incline_Shoulder_Raise n SERRATUS_SHRUG
+Smith_Machine_Behind_the_Back_Shrug n BARBELL_SHRUG
+Smith_Machine_Bench_Press n BENCH_PRESS_GENERIC
+Smith_Machine_Bent_Over_Row m SMITH_MACHINE_ROW
+Smith_Machine_Calf_Raise n STANDING_CALF_RAISE
+Smith_Machine_Close-Grip_Bench_Press n CLOSE_GRIP_BARBELL_BENCH_PRESS
+Smith_Machine_Decline_Press n MACHINE_DECLINE_BENCH_PRESS
+Smith_Machine_Hang_Power_Clean n BARBELL_HANG_POWER_CLEAN
+Smith_Machine_Hip_Raise n REVERSE_CRUNCH
+Smith_Machine_Leg_Press n LEG_PRESS
+Smith_Machine_One-Arm_Upright_Row n BARBELL_UPRIGHT_ROW
+Smith_Machine_Overhead_Shoulder_Press m SMITH_MACHINE_OVERHEAD_PRESS
+Smith_Machine_Pistol_Squat n PISTOL_SQUAT
+Smith_Machine_Reverse_Calf_Raises n TIBIALIS_RAISE
+Smith_Machine_Stiff-Legged_Deadlift n STRAIGHT_LEG_DEADLIFT
+Smith_Machine_Upright_Row n BARBELL_UPRIGHT_ROW
+Smith_Single-Leg_Split_Squat n SMITH_MACHINE_LUNGE
+Snatch_Pull n BARBELL_HIGH_PULL
+Speed_Band_Overhead_Triceps n TRICEPS_EXTENSION_GENERIC
+Speed_Squats n BARBELL_SQUAT
+Spell_Caster n CORE_GENERIC
+Spider_Crawl n BEAR_CRAWL
+Squat_Jerk n PUSH_JERK
+Squat_with_Plate_Movers n BARBELL_SQUAT
+Squats_-_With_Bands n SQUAT_GENERIC
+Standing_Alternating_Dumbbell_Press n OVERHEAD_DUMBBELL_PRESS
+Standing_Barbell_Calf_Raise n STANDING_CALF_RAISE
+Standing_Barbell_Press_Behind_Neck m BARBELL_BEHIND_THE_HEAD_SHOULDER_PRESS
+Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension n DUMBBELL_KICKBACK
+Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension n DUMBBELL_KICKBACK
+Standing_Biceps_Cable_Curl m CABLE_BICEPS_CURL
+Standing_Bradford_Press n OVERHEAD_BARBELL_PRESS
+Standing_Cable_Chest_Press n CHEST_PRESS
+Standing_Cable_Lift m DOWN_TO_UP_CABLE_TWIST
+Standing_Cable_Wood_Chop m CABLE_WOODCHOP
+Standing_Concentration_Curl n CONCENTRATION_CURL
+Standing_Dumbbell_Calf_Raise n CALF_RAISE_GENERIC
+Standing_Dumbbell_Press m STANDING_DOUBLE_ARM_SHOULDER_PRESS
+Standing_Dumbbell_Reverse_Curl n BARBELL_REVERSE_CURL
+Standing_Dumbbell_Straight-Arm_Front_Delt_Raise_Above_Head n FRONT_RAISE
+Standing_Dumbbell_Triceps_Extension m OVERHEAD_DUMBBELL_TRICEPS_EXTENSION
+Standing_Dumbbell_Upright_Row n BARBELL_UPRIGHT_ROW
+Standing_Front_Barbell_Raise_Over_Head n FRONT_RAISE
+Standing_Inner-Biceps_Curl n STANDING_DUMBBELL_BICEPS_CURL
+Standing_Low-Pulley_Deltoid_Raise m CABLE_LATERAL_RAISE
+Standing_Low-Pulley_One-Arm_Triceps_Extension n CABLE_OVERHEAD_TRICEPS_EXTENSION
+Standing_Military_Press m OVERHEAD_BARBELL_PRESS
+Standing_Olympic_Plate_Hand_Squeeze n CARRY_GENERIC
+Standing_One-Arm_Cable_Curl n CABLE_CURL
+Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench n CONCENTRATION_CURL
+Standing_One-Arm_Dumbbell_Triceps_Extension n DUMBBELL_SINGLE_ARM_TRICEP_EXTENSION
+Standing_Overhead_Barbell_Triceps_Extension n SEATED_BARBELL_OVERHEAD_TRICEPS_EXTENSION
+Standing_Palm-In_One-Arm_Dumbbell_Press n STANDING_SINGLE_ARM_SHOULDER_PRESS
+Standing_Palms-In_Dumbbell_Press n STANDING_DOUBLE_ARM_SHOULDER_PRESS
+Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl m BARBELL_BEHIND_THE_BACK_BICEP_WRIST_CURL
+Standing_Rope_Crunch n CABLE_CRUNCH
+Standing_Towel_Triceps_Extension n TRICEPS_EXTENSION_GENERIC
+Step-up_with_Knee_Raise m STEP_UP_AND_KNEE_DRIVE
+Stiff_Leg_Barbell_Good_Morning n BARBELL_GOOD_MORNING
+Stiff-Legged_Dumbbell_Deadlift n STRAIGHT_LEG_DEADLIFT
+Straight_Bar_Bench_Mid_Rows n BENT_OVER_BARBELL_ROW
+Straight_Raises_on_Incline_Bench n FRONT_RAISE
+Straight-Arm_Dumbbell_Pullover n DUMBBELL_PULLOVER
+Suspended_Fallout n AB_WHEEL_ROLLOUT
+Suspended_Push-Up n PUSH_UP_GENERIC
+Suspended_Reverse_Crunch n REVERSE_CRUNCH
+Suspended_Row n SUSPENSION_LOW_ROW
+Suspended_Split_Squat n REAR_LEG_RAISED_LUNGE
+Svend_Press m SVEND_PRESS_PLATE_SQUEEZE
+T-Bar_Row_with_Handle m T_BAR_ROW
+Tate_Press m DUMBBELL_WIDEELBOW_TRICEPS_PRESS
+Thigh_Abductor m MACHINE_HIP_ABDUCTION
+Thigh_Adductor m MACHINE_HIP_ADDUCTION
+Tricep_Dumbbell_Kickback m DUMBBELL_KICKBACK
+Triceps_Overhead_Extension_with_Rope n CABLE_OVERHEAD_TRICEPS_EXTENSION
+Triceps_Pushdown m TRICEPS_PRESSDOWN
+Triceps_Pushdown_-_Rope_Attachment m CABLE_TRICEPS_PUSHDOWN
+Triceps_Pushdown_-_V-Bar_Attachment n CABLE_TRICEPS_PUSHDOWN
+Tuck_Crunch n CRUNCH
+Two-Arm_Dumbbell_Preacher_Curl n EZ_BAR_PREACHER_CURL
+Two-Arm_Kettlebell_Clean n KETTLEBELL_CLEAN
+Two-Arm_Kettlebell_Jerk n PUSH_JERK
+Two-Arm_Kettlebell_Military_Press n STANDING_DOUBLE_ARM_SHOULDER_PRESS
+Two-Arm_Kettlebell_Row n KETTLEBELL_ROW
+Underhand_Cable_Pulldowns m UNDERHAND_LAT_PULLDOWN
+Upright_Barbell_Row m BARBELL_UPRIGHT_ROW
+Upright_Cable_Row m CABLE_UPRIGHT_ROW
+Upright_Row_-_With_Bands n BARBELL_UPRIGHT_ROW
+V-Bar_Pulldown n CABLE_LAT_PULLDOWN_CLOSE_GRIP
+V-Bar_Pullup n NEUTRAL_GRIP_PULL_UP
+Weighted_Ball_Hyperextension n BACK_EXTENSION
+Weighted_Ball_Side_Bend n SIDE_BEND
+Weighted_Bench_Dip n BENCH_DIP
+Weighted_Crunches n CRUNCH
+Weighted_Jump_Squat n BODY_WEIGHT_JUMP_SQUAT
+Weighted_Pull_Ups n WEIGHTED_CHIN_UP
+Weighted_Sissy_Squat m SISSY_SQUAT
+Weighted_Sit-Ups_-_With_Bands n SIT_UP_GENERIC
+Weighted_Squat m BELT_SQUAT
+Wide_Stance_Barbell_Squat n BARBELL_SQUAT
+Wide-Grip_Decline_Barbell_Bench_Press n WIDE_GRIP_BARBELL_BENCH_PRESS
+Wide-Grip_Decline_Barbell_Pullover n DUMBBELL_PULLOVER
+Wide-Grip_Lat_Pulldown m LAT_PULLDOWN
+Wide-Grip_Pulldown_Behind_The_Neck n LAT_PULLDOWN
+Wide-Grip_Rear_Pull-Up m WIDE_PULL_UP
+Wide-Grip_Standing_Barbell_Curl n BARBELL_BICEPS_CURL
+Wind_Sprints n HANGING_LEG_RAISE
+Wrist_Rotations_with_Straight_Bar n WRIST_ROLLER
+Zottman_Curl m DUMBBELL_ZOTTMAN_CURL
+Zottman_Preacher_Curl n DUMBBELL_ZOTTMAN_CURL
+
+# --- strongman
+Atlas_Stone_Trainer n TOTAL_BODY_GENERIC
+Atlas_Stones n TOTAL_BODY_GENERIC
+Axle_Deadlift n BARBELL_DEADLIFT
+Backward_Drag n SLED_PULL
+Bear_Crawl_Sled_Drags n BEAR_CRAWL
+Car_Deadlift n DEADLIFT_GENERIC
+Circus_Bell n SINGLE_ARM_CLEAN_AND_PRESS
+Conans_Wheel n CARRY_GENERIC
+Crucifix n CARRY_GENERIC
+Forward_Drag_with_Press n SLED_PUSH
+Keg_Load n TOTAL_BODY_GENERIC
+Log_Lift n DOUBLE_ARM_CLEAN_AND_PRESS_BARBELL
+Power_Stairs n TOTAL_BODY_GENERIC
+Rickshaw_Carry n FARMERS_CARRY
+Rickshaw_Deadlift n TRAP_BAR_DEADLIFT
+Sandbag_Load n TOTAL_BODY_GENERIC
+Sled_Drag_-_Harness n SLED_PULL
+Yoke_Walk n CARRY_GENERIC
+
+# --- stretching (default: nearest = STRETCH)
+Ankle_Circles m ANKLE_CIRCLES
+Arm_Circles m ARM_CIRCLES
+Worlds_Greatest_Stretch m WORLDS_GREATEST_STRETCH
+Childs_Pose n CHILDS_POSE_LAT_STRETCH
+Cat_Stretch m CAT_COW
+Standing_Hip_Circles m STANDING_HIP_CIRCLES
+Shoulder_Circles n SHOULDER_ROTATIONS
+Hamstring_Stretch n STANDING_HAMSTRING_STRETCH
+Lying_Hamstring m LYING_HAMSTRING_STRETCH
+Seated_Hamstring m SEATED_HAMSTRING_STRETCH
+Quad_Stretch m STANDING_QUAD_STRETCH
+On_Your_Side_Quad_Stretch m SIDE_LYING_QUAD_STRETCH
+Lying_Prone_Quadriceps m PRONE_QUAD_STRETCH
+Kneeling_Hip_Flexor m KNEELING_HIP_FLEXOR_STRETCH
+Overhead_Triceps m OVERHEAD_TRICEP_STRETCH
+Overhead_Lat m LAT_STRETCH
+Shoulder_Stretch m CROSS_BODY_SHOULDER_STRETCH
+Standing_Soleus_And_Achilles_Stretch m SOLEUS_STRETCH
+Chest_And_Front_Of_Shoulder_Stretch n WALL_CHEST_STRETCH
+One_Arm_Against_Wall n WALL_CHEST_STRETCH
+Standing_Biceps_Stretch n WALL_BICEP_STRETCH
+Inchworm m WALKOUT
+Spinal_Stretch n LYING_SPINAL_TWIST
+Lying_Crossover n LYING_SPINAL_TWIST
+Lying_Glute n LYING_PIRIFORMIS_STRETCH
+Hip_Circles_prone n STANDING_HIP_CIRCLES
+Superman m SUPERMAN
+Front_Leg_Raises n FORWARD_AND_BACKWARD_LEG_SWINGS
+Side_Leg_Raises n SIDE_LEG_SWINGS
+Rear_Leg_Raises n FORWARD_AND_BACKWARD_LEG_SWINGS
+Knee_Circles n STANDING_LEG_CIRCLES
+Elbow_Circles n ARM_CIRCLES
+Toe_Touchers n STANDING_HAMSTRING_STRETCH
+Standing_Toe_Touches n STANDING_HAMSTRING_STRETCH
+Groiners n WORLDS_GREATEST_STRETCH
+Crossover_Reverse_Lunge n REVERSE_LUNGE
+Split_Squats n STATIC_LUNGE
+Sit_Squats n AIR_SQUAT
+Frog_Hops n PLYO_GENERIC
+Scissor_Kick n FLUTTER_KICKS
+Dynamic_Chest_Stretch n CROSS_BODY_ARM_SWING
+Chin_To_Chest_Stretch n NECK_TILTS
+Side_Neck_Stretch n NECK_TILTS
+Stomach_Vacuum n CORE_GENERIC
+Standing_Hamstring_and_Calf_Stretch n STANDING_HAMSTRING_STRETCH
+Seated_Floor_Hamstring_Stretch n SEATED_HAMSTRING_STRETCH
+Leg-Up_Hamstring_Stretch n LYING_HAMSTRING_STRETCH
+90_90_Hamstring n LYING_HAMSTRING_STRETCH
+Standing_Gastrocnemius_Calf_Stretch n TOES_AGAINST_WALL_CALF_STRETCH
+Calf_Stretch_Elbows_Against_Wall n TOES_AGAINST_WALL_CALF_STRETCH
+Calf_Stretch_Hands_Against_Wall n TOES_AGAINST_WALL_CALF_STRETCH
+Seated_Calf_Stretch n HEEL_DROP_CALF_STRETCH
+Triceps_Stretch n OVERHEAD_TRICEP_STRETCH
+Tricep_Side_Stretch n OVERHEAD_TRICEP_STRETCH
+Standing_Hip_Flexors n KNEELING_HIP_FLEXOR_STRETCH
+Intermediate_Hip_Flexor_and_Quad_Stretch n KNEELING_HIP_FLEXOR_STRETCH
+Standing_Elevated_Quad_Stretch n STANDING_QUAD_STRETCH
+All_Fours_Quad_Stretch n PRONE_QUAD_STRETCH
+On-Your-Back_Quad_Stretch n SIDE_LYING_QUAD_STRETCH
+Behind_Head_Chest_Stretch n WALL_CHEST_STRETCH
+Chest_Stretch_on_Stability_Ball n WALL_CHEST_STRETCH
+Round_The_World_Shoulder_Stretch n SHOULDER_ROTATIONS
+Seated_Front_Deltoid n WALL_CHEST_STRETCH
+Seated_Biceps n WALL_BICEP_STRETCH
+Upper_Back_Stretch n THREAD_THE_NEEDLE_STRETCH
+Middle_Back_Stretch n THORACIC_ROTATION
+Seated_Glute n LYING_PIRIFORMIS_STRETCH
+Ankle_On_The_Knee n LYING_PIRIFORMIS_STRETCH
+Knee_Across_The_Body n LYING_SPINAL_TWIST
+IT_Band_and_Glute_Stretch n LYING_PIRIFORMIS_STRETCH
+
+# --- photos borrowed by Strava-only records (same movement, photo from a fedb record)
+@ROMANIAN_DEADLIFTS Romanian_Deadlift
+@PLANK_HOLD Plank
+@HYPEREXTENSION_GENERIC Hyperextensions_Back_Extensions
+@FARMERS_CARRY Farmers_Walk
+@STRAIGHT_LEG_DEADLIFT Stiff-Legged_Barbell_Deadlift
+@MACHINE_LEG_PRESS Leg_Press
+@DUMBBELL_GOBLET_SQUATS Goblet_Squat
+@GOBLET_SQUATS Goblet_Squat
+@BARBELL_GOOD_MORNING Good_Morning
+@BARBELL_PUSH_PRESS Push_Press
+@STANDING_BARBELL_PRESS Standing_Military_Press
+@CONVENTIONAL_DEADLIFTS Barbell_Deadlift
+@DEADLIFT_GENERIC Barbell_Deadlift
+@BENCH_PRESS_GENERIC Barbell_Bench_Press_-_Medium_Grip
+@SQUAT_GENERIC Barbell_Squat
+@SIDE_PLANK_HOLD Side_Bridge
+@LUNGE_GENERIC Dumbbell_Lunges
+@CURL_GENERIC Barbell_Curl
+@ROW_GENERIC Bent_Over_Barbell_Row
+@BENT_OVER_ROW Bent_Over_Barbell_Row
+@SHOULDER_PRESS_GENERIC Standing_Military_Press
+@TRICEPS_EXTENSION_GENERIC Standing_Dumbbell_Triceps_Extension
+@FLYE_GENERIC Dumbbell_Flyes
+@DUMBBELL_CHEST_FLY Dumbbell_Flyes
+@CALF_RAISE_GENERIC Standing_Calf_Raises
+@HIP_RAISE_GENERIC Butt_Lift_Bridge
+@HIP_RAISE Butt_Lift_Bridge
+@HIP_THRUST Barbell_Hip_Thrust
+@BARBELL_HIP_THRUST_WITH_BENCH Barbell_Hip_Thrust
+@SHRUG_GENERIC Barbell_Shrug
+@LEG_CURL_GENERIC Lying_Leg_Curls
+@HIP_SWING_GENERIC One-Arm_Kettlebell_Swings
+@KETTLEBELL_SWING One-Arm_Kettlebell_Swings
+@WEIGHTED_CHIN_UP Weighted_Pull_Ups
+@CLOSE_GRIP_CHIN_UP Chin-Up
+@ASSISTED_CHIN_UP Band_Assisted_Pull-Up
+@REVERSE_LUNGE Dumbbell_Rear_Lunge
+@STEP_UP Dumbbell_Step_Ups
+@STEP_UPS Dumbbell_Step_Ups
+@KETTLEBELL_ROW One-Arm_Kettlebell_Row
+@CABLE_REAR_DELT_REVERSE_FLY Cable_Rear_Delt_Fly
+@INCLINE_REVERSE_FLY Reverse_Flyes
+@WEIGHTED_CHEST_DIP Dips_-_Chest_Version
+@ASSISTED_CHEST_DIP Dips_-_Chest_Version
+@STRAIGHT_LEG_BENCH_DIP Bench_Dips
+@CHAIR_DIPS Bench_Dips
+@CABLE_CURL Standing_Biceps_Cable_Curl
+@PULL_UP_GENERIC Pullups
+@OLYMPIC_LIFT_GENERIC Clean_and_Jerk
+@CHEST_PRESS Cable_Chest_Press
+@LATERAL_WALK Monster_Walk
+@THRUSTERS Kettlebell_Thruster
+@THRUSTER Kettlebell_Thruster
+@SMITH_MACHINE_LUNGE Smith_Single-Leg_Split_Squat
+@WALKING_LUNGE_TWIST Bodyweight_Walking_Lunge
+@DUMBBELL_WALKING_LUNGES Dumbbell_Lunges
+@MACHINE_CHEST_FLY Butterfly
+@SIT_UP_GENERIC Sit-Up
+@CORE_GENERIC Crunches
+@STRETCH Hamstring_Stretch
+@WARM_UP_GENERIC Arm_Circles
+@PLANK_GENERIC Plank
+@CARRY_GENERIC Farmers_Walk
+@CARDIO_GENERIC Running_Treadmill
+@TOTAL_BODY_GENERIC Tire_Flip
+@PLYO_GENERIC Box_Jump_Multiple_Response
+@PUSH_UP_GENERIC Pushups
+@SUPERMAN_FROM_FLOOR Superman
+@BARBELL_LUNGE Barbell_Lunge

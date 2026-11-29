@@ -1,0 +1,39 @@
+# id|extra English search aliases (;)
+BARBELL_BENCH_PRESS|flat bench;bench
+OVERHEAD_BARBELL_PRESS|ohp;military press;overhead press
+LAT_PULLDOWN|pulldown;lat pull down;wide grip pulldown
+SKULL_CRUSHER|lying triceps extension;french press
+DUMBBELL_ROW|one arm row;single arm dumbbell row;db row
+ROMANIAN_DEADLIFTS|rdl
+BARBELL_ROMANIAN_DEADLIFT|rdl;barbell rdl
+DUMBBELL_ROMANIAN_DEADLIFTS|db rdl
+PEC_DECK_BUTTERFLY|pec fly machine;butterfly machine
+TRICEPS_PRESSDOWN|pushdown;tricep pushdown
+CABLE_TRICEPS_PUSHDOWN|rope pushdown
+MACHINE_LEG_EXTENSION|leg extension;quad extension
+MACHINE_LEG_CURL_SEATED|seated leg curl
+BODY_WEIGHT_DIP|dips;parallel bar dips
+PULL_UP_GENERIC|pullups;pull-ups;chin
+PUSH_UP_GENERIC|pushups;push-ups;press up
+HIP_THRUST|glute thrust
+BARBELL_BACK_SQUAT|back squat
+BARBELL_SQUAT|squat
+LEG_PRESS|leg press machine
+CABLE_CROSSOVER|cable fly;cable flye
+KETTLEBELL_SWING|kb swing;russian swing
+FARMERS_WALK|farmers carry
+JUMP_ROPE|skipping rope;skipping
+SEATED_CABLE_ROW|cable row;low row
+BENT_OVER_BARBELL_ROW|barbell row;bb row
+INCLINE_DUMBBELL_BENCH_PRESS|incline db press
+DUMBBELL_BENCH_PRESS|db bench;db press
+OVERHEAD_DUMBBELL_PRESS|db shoulder press
+LATERAL_RAISE_GENERIC|side raise;side lateral raise;lateral raises
+DUMBBELL_REAR_DELT_FLY|reverse fly;rear delt raise
+DUMBBELL_HAMMER_CURL|hammer curl
+BARBELL_BICEPS_CURL|barbell curl;bb curl
+STANDING_DUMBBELL_BICEPS_CURL|dumbbell curl;db curl;bicep curl
+GLUTE_BRIDGE|hip bridge
+AB_WHEEL_ROLLOUT|ab roller
+MACHINE_HIP_ABDUCTION|abductor machine;hip abductor
+MACHINE_HIP_ADDUCTION|adductor machine;hip adductor

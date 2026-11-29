@@ -1,0 +1,114 @@
+import { batch } from '@preact/signals'
+import * as db from './db'
+import { customExercises, getEx, reindex } from './exercises'
+import { body, flush, routines, sessions, settings, updateSettings } from './state'
+import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
+import { fmtDuration } from './units'
+
+interface BackupFile {
+  app: 'amethyst'
+  version: 1
+  exportedAt: number
+  settings: Settings
+  sessions: Session[]
+  routines: Routine[]
+  body: BodyEntry[]
+  customExercises: Exercise[]
+}
+
+export async function backupJson(): Promise<Blob> {
+  await flush()
+  const data: BackupFile = {
+    app: 'amethyst',
+    version: 1,
+    exportedAt: Date.now(),
+    settings: settings.value,
+    sessions: sessions.value,
+    routines: routines.value,
+    body: body.value,
+    customExercises: customExercises.value,
+  }
+  return new Blob([JSON.stringify(data)], { type: 'application/json' })
+}
+
+const csvCell = (v: unknown) => {
+  const s = v == null ? '' : String(v)
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+}
+
+/** One row per set, metric units. */
+export function setsCsv(): Blob {
+  const rows = [['date', 'workout', 'exercise', 'strava_name', 'set', 'type', 'weight_kg', 'reps', 'time', 'distance_m', 'rpe']]
+  const list = [...sessions.value].filter((s) => s.end).sort((a, b) => a.start - b.start)
+  for (const s of list) {
+    const date = new Date(s.start).toISOString().slice(0, 16).replace('T', ' ')
+    for (const e of s.entries) {
+      const ex = getEx(e.ex)
+      e.sets.forEach((set, i) => {
+        if (!set.done) return
+        rows.push([date, s.name, ex.en, ex.st, String(i + 1), set.type, String(set.w ?? ''), String(set.r ?? ''), set.t ? fmtDuration(set.t) : '', String(set.d ?? ''), String(set.rpe ?? '')])
+      })
+    }
+  }
+  return new Blob([rows.map((r) => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' })
+}
+
+/** Save a file: share sheet where supported (iOS home-screen apps), otherwise a download. */
+export async function saveFile(blob: Blob, name: string): Promise<'shared' | 'downloaded'> {
+  const file = new File([blob], name, { type: blob.type })
+  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
+  if (nav.canShare?.({ files: [file] }) && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    try {
+      await nav.share({ files: [file], title: name })
+      return 'shared'
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'shared'
+    }
+  }
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  return 'downloaded'
+}
+
+export interface ImportResult {
+  sessions: number
+  routines: number
+  body: number
+  exercises: number
+}
+
+/** Merge a backup into the current data. Items with the same id are replaced by the backup's copy. */
+export async function importBackup(file: File): Promise<ImportResult> {
+  const data = JSON.parse(await file.text()) as Partial<BackupFile>
+  if (data.app !== 'amethyst' || !Array.isArray(data.sessions)) throw new Error('This is not an Amethyst backup file.')
+  const merge = <T extends { id: string }>(cur: T[], inc: T[] = []) => {
+    const m = new Map(cur.map((x) => [x.id, x]))
+    for (const x of inc) if (x && typeof x.id === 'string') m.set(x.id, x)
+    return [...m.values()]
+  }
+  const s = merge(sessions.value, data.sessions)
+  const r = merge(routines.value, data.routines)
+  const b = merge(body.value, data.body)
+  const x = merge(customExercises.value, data.customExercises)
+  await Promise.all([db.putMany('sessions', s), db.putMany('routines', r), db.putMany('body', b), db.putMany('exercises', x)])
+  x.forEach(reindex)
+  batch(() => {
+    sessions.value = s
+    routines.value = r
+    body.value = b
+    customExercises.value = x
+  })
+  if (data.settings) await updateSettings({ ...data.settings, lastBackup: settings.value.lastBackup })
+  return {
+    sessions: data.sessions.length,
+    routines: data.routines?.length ?? 0,
+    body: data.body?.length ?? 0,
+    exercises: data.customExercises?.length ?? 0,
+  }
+}

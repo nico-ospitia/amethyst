@@ -1,0 +1,158 @@
+import { batch, computed, signal } from '@preact/signals'
+import * as db from './db'
+import { customExercises, reindex } from './exercises'
+import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
+import { DEFAULT_SETTINGS } from './types'
+import { clone } from './util'
+
+export const ready = signal(false)
+export const persistent = signal<boolean | null>(null)
+export const memoryOnly = signal(false)
+
+export const settings = signal<Settings>({ ...DEFAULT_SETTINGS })
+export const sessions = signal<Session[]>([])
+export const routines = signal<Routine[]>([])
+export const body = signal<BodyEntry[]>([])
+
+export const activeSession = computed(() => sessions.value.find((s) => !s.end))
+/** Finished sessions, newest first. */
+export const history = computed(() => sessions.value.filter((s) => s.end).sort((a, b) => b.start - a.start))
+export const bodySorted = computed(() => [...body.value].sort((a, b) => a.date - b.date))
+
+/** How often each exercise was used — boosts search ranking. */
+export const usage = computed(() => {
+  const m = new Map<string, number>()
+  for (const s of sessions.value) for (const e of s.entries) m.set(e.ex, (m.get(e.ex) ?? 0) + 1)
+  return m
+})
+
+export async function loadAll(): Promise<void> {
+  const ok = await db.initStorage()
+  memoryOnly.value = !ok
+  const [s, r, b, x, st] = await Promise.all([
+    db.getAll<Session>('sessions'),
+    db.getAll<Routine>('routines'),
+    db.getAll<BodyEntry>('body'),
+    db.getAll<Exercise>('exercises'),
+    db.getKV<Settings>('settings'),
+  ])
+  x.forEach(reindex)
+  batch(() => {
+    sessions.value = s
+    routines.value = r
+    body.value = b
+    customExercises.value = x
+    settings.value = { ...DEFAULT_SETTINGS, ...(st ?? {}) }
+    ready.value = true
+  })
+  if (navigator.storage?.persist) {
+    try {
+      persistent.value = (await navigator.storage.persisted()) || (await navigator.storage.persist())
+    } catch {
+      persistent.value = false
+    }
+  }
+}
+
+// ------------------------------------------------------------------ writes
+// Session edits happen on every keystroke during a workout, so writes are coalesced per session
+// and flushed when the app is hidden.
+const pending = new Map<string, Session>()
+let timer: ReturnType<typeof setTimeout> | undefined
+
+function schedule(s: Session) {
+  pending.set(s.id, s)
+  if (timer) clearTimeout(timer)
+  timer = setTimeout(flush, 350)
+}
+
+export async function flush(): Promise<void> {
+  if (timer) clearTimeout(timer)
+  timer = undefined
+  const items = [...pending.values()]
+  pending.clear()
+  if (items.length) await db.putMany('sessions', items)
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void flush()
+  })
+  addEventListener('pagehide', () => void flush())
+}
+
+export function upsertSession(s: Session, immediate = false): void {
+  const list = sessions.value
+  const i = list.findIndex((x) => x.id === s.id)
+  sessions.value = i === -1 ? [...list, s] : list.map((x) => (x.id === s.id ? s : x))
+  if (immediate) {
+    pending.delete(s.id)
+    void db.put('sessions', s)
+  } else schedule(s)
+}
+
+/** Apply a change to a session copy and save it. */
+export function editSession(id: string, fn: (draft: Session) => void, immediate = false): void {
+  const cur = sessions.value.find((s) => s.id === id)
+  if (!cur) return
+  const draft = clone(cur)
+  fn(draft)
+  upsertSession(draft, immediate)
+}
+
+export async function deleteSession(id: string): Promise<void> {
+  pending.delete(id)
+  sessions.value = sessions.value.filter((s) => s.id !== id)
+  await db.remove('sessions', id)
+}
+
+export async function saveRoutine(r: Routine): Promise<void> {
+  const list = routines.value
+  routines.value = list.some((x) => x.id === r.id) ? list.map((x) => (x.id === r.id ? r : x)) : [...list, r]
+  await db.put('routines', r)
+}
+
+export async function deleteRoutine(id: string): Promise<void> {
+  routines.value = routines.value.filter((r) => r.id !== id)
+  await db.remove('routines', id)
+}
+
+export async function saveBody(e: BodyEntry): Promise<void> {
+  const list = body.value
+  body.value = list.some((x) => x.id === e.id) ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e]
+  await db.put('body', e)
+}
+
+export async function deleteBody(id: string): Promise<void> {
+  body.value = body.value.filter((b) => b.id !== id)
+  await db.remove('body', id)
+}
+
+export async function saveCustomExercise(e: Exercise): Promise<void> {
+  reindex(e)
+  const list = customExercises.value
+  customExercises.value = list.some((x) => x.id === e.id) ? list.map((x) => (x.id === e.id ? e : x)) : [e, ...list]
+  await db.put('exercises', e)
+}
+
+export async function deleteCustomExercise(id: string): Promise<void> {
+  customExercises.value = customExercises.value.filter((x) => x.id !== id)
+  await db.remove('exercises', id)
+}
+
+export async function updateSettings(patch: Partial<Settings>): Promise<void> {
+  settings.value = { ...settings.value, ...patch }
+  await db.setKV('settings', settings.value)
+}
+
+export async function wipeAll(): Promise<void> {
+  pending.clear()
+  await db.clearAll()
+  batch(() => {
+    sessions.value = []
+    routines.value = []
+    body.value = []
+    customExercises.value = []
+    settings.value = { ...DEFAULT_SETTINGS }
+  })
+}

@@ -1,0 +1,267 @@
+import { signal } from '@preact/signals'
+import { ChevronLeft } from 'lucide-preact'
+import type { ComponentChildren, JSX } from 'preact'
+import { createPortal } from 'preact/compat'
+import { useEffect, useId, useRef } from 'preact/hooks'
+import { back, type Route } from '../lib/router'
+
+// ------------------------------------------------------------------ toasts
+export interface Toast {
+  id: number
+  text: string
+  kind?: 'info' | 'record' | 'error'
+  action?: { label: string; run: () => void }
+}
+export const toasts = signal<Toast[]>([])
+let toastId = 0
+export function toast(text: string, kind: Toast['kind'] = 'info', action?: Toast['action'], ms = 3200): void {
+  const t = { id: ++toastId, text, kind, action }
+  toasts.value = [...toasts.value.slice(-2), t]
+  setTimeout(() => (toasts.value = toasts.value.filter((x) => x.id !== t.id)), ms)
+}
+
+export function Toasts() {
+  return (
+    <div class="toasts" role="status" aria-live="polite">
+      {toasts.value.map((t) => (
+        <div key={t.id} class={`toast toast-${t.kind ?? 'info'}`}>
+          <span>{t.text}</span>
+          {t.action && (
+            <button
+              class="toast-action"
+              onClick={() => {
+                t.action!.run()
+                toasts.value = toasts.value.filter((x) => x.id !== t.id)
+              }}
+            >
+              {t.action.label}
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ sheet (bottom drawer)
+export function Sheet(props: {
+  open: boolean
+  onClose: () => void
+  title?: string
+  children: ComponentChildren
+  full?: boolean
+  footer?: ComponentChildren
+  class?: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  useEffect(() => {
+    if (!props.open) return
+    const prev = document.activeElement as HTMLElement | null
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') props.onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    document.documentElement.classList.add('locked')
+    requestAnimationFrame(() => {
+      // Focus an explicit [autofocus] control, otherwise the dialog itself (no surprise keyboard on phones).
+      const el = ref.current?.querySelector<HTMLElement>('[autofocus]') ?? ref.current
+      el?.focus({ preventScroll: true })
+    })
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      if (!document.querySelector('.sheet')) document.documentElement.classList.remove('locked')
+      prev?.focus?.({ preventScroll: true })
+    }
+  }, [props.open])
+  if (!props.open) return null
+  return createPortal(
+    <div class="sheet-wrap" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
+      <div
+        ref={ref}
+        class={`sheet ${props.full ? 'sheet-full' : ''} ${props.class ?? ''}`}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={props.title ? titleId : undefined}
+      >
+        <div class="sheet-grip" aria-hidden="true" />
+        {props.title && (
+          <div class="sheet-head">
+            <h2 id={titleId}>{props.title}</h2>
+            <button class="btn-text" onClick={props.onClose}>
+              Close
+            </button>
+          </div>
+        )}
+        <div class="sheet-body">{props.children}</div>
+        {props.footer && <div class="sheet-foot">{props.footer}</div>}
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+// ------------------------------------------------------------------ confirm / action menus
+interface ConfirmState {
+  title: string
+  body?: string
+  ok: string
+  danger?: boolean
+  resolve: (v: boolean) => void
+}
+const confirmState = signal<ConfirmState | null>(null)
+export function confirm(title: string, opts: { body?: string; ok?: string; danger?: boolean } = {}): Promise<boolean> {
+  return new Promise((resolve) => {
+    confirmState.value = { title, body: opts.body, ok: opts.ok ?? 'OK', danger: opts.danger, resolve }
+  })
+}
+
+export interface MenuItem {
+  label: string
+  icon?: JSX.Element
+  danger?: boolean
+  run: () => void
+  hint?: string
+}
+const menuState = signal<{ title?: string; items: MenuItem[] } | null>(null)
+export const openMenu = (items: MenuItem[], title?: string) => (menuState.value = { items, title })
+
+export function Dialogs() {
+  const c = confirmState.value
+  const m = menuState.value
+  const close = (v: boolean) => {
+    c?.resolve(v)
+    confirmState.value = null
+  }
+  return (
+    <>
+      <Sheet open={!!c} onClose={() => close(false)}>
+        {c && (
+          <div class="confirm">
+            <h2>{c.title}</h2>
+            {c.body && <p class="muted">{c.body}</p>}
+            <div class="row-gap">
+              <button class="btn btn-ghost grow" onClick={() => close(false)}>
+                Cancel
+              </button>
+              <button class={`btn grow ${c.danger ? 'btn-danger' : 'btn-primary'}`} onClick={() => close(true)} autofocus>
+                {c.ok}
+              </button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+      <Sheet open={!!m} onClose={() => (menuState.value = null)} title={m?.title}>
+        {m && (
+          <ul class="menu">
+            {m.items.map((it) => (
+              <li key={it.label}>
+                <button
+                  class={`menu-item ${it.danger ? 'danger' : ''}`}
+                  onClick={() => {
+                    menuState.value = null
+                    it.run()
+                  }}
+                >
+                  {it.icon}
+                  <span class="grow">
+                    {it.label}
+                    {it.hint && <small class="muted block">{it.hint}</small>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Sheet>
+    </>
+  )
+}
+
+// ------------------------------------------------------------------ layout bits
+export function TopBar(props: { title: ComponentChildren; back?: Route['name'] | true; right?: ComponentChildren; sub?: ComponentChildren }) {
+  return (
+    <header class="topbar">
+      {props.back && (
+        <button class="icon-btn" aria-label="Back" onClick={() => back(props.back === true ? 'workout' : props.back)}>
+          <ChevronLeft size={24} />
+        </button>
+      )}
+      <div class="topbar-title grow">
+        <h1>{props.title}</h1>
+        {props.sub && <div class="topbar-sub">{props.sub}</div>}
+      </div>
+      {props.right}
+    </header>
+  )
+}
+
+export function Segmented<T extends string>(props: {
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (v: T) => void
+  label: string
+  small?: boolean
+}) {
+  return (
+    <div class={`segmented ${props.small ? 'seg-small' : ''}`} role="radiogroup" aria-label={props.label}>
+      {props.options.map((o) => (
+        <button
+          key={o.value}
+          role="radio"
+          aria-checked={props.value === o.value}
+          class={props.value === o.value ? 'on' : ''}
+          onClick={() => props.onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function Chip(props: { on?: boolean; onClick?: () => void; children: ComponentChildren; count?: number }) {
+  return (
+    <button class={`chip ${props.on ? 'on' : ''}`} aria-pressed={props.on} onClick={props.onClick}>
+      {props.children}
+      {props.count ? <span class="chip-count">{props.count}</span> : null}
+    </button>
+  )
+}
+
+export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
+  return (
+    <label class="toggle-row">
+      <span class="grow">
+        {props.label}
+        {props.hint && <small class="muted block">{props.hint}</small>}
+      </span>
+      <input type="checkbox" role="switch" checked={props.checked} onChange={(e) => props.onChange(e.currentTarget.checked)} />
+      <span class="switch" aria-hidden="true" />
+    </label>
+  )
+}
+
+export function Stat(props: { label: string; value: ComponentChildren; delta?: ComponentChildren; unit?: string }) {
+  return (
+    <div class="stat">
+      <div class="stat-label">{props.label}</div>
+      <div class="stat-value">
+        {props.value}
+        {props.unit && <span class="stat-unit">{props.unit}</span>}
+      </div>
+      {props.delta && <div class="stat-delta">{props.delta}</div>}
+    </div>
+  )
+}
+
+export function Empty(props: { title: string; children?: ComponentChildren; icon?: JSX.Element }) {
+  return (
+    <div class="empty">
+      {props.icon}
+      <h3>{props.title}</h3>
+      {props.children && <div class="muted">{props.children}</div>}
+    </div>
+  )
+}

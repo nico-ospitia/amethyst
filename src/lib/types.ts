@@ -1,0 +1,127 @@
+/** How an exercise is measured. */
+export type Tracking =
+  | 'wr' //     weight × reps
+  | 'reps' //   reps (bodyweight, optional added weight)
+  | 'time' //   duration (optional added weight)
+  | 'dist' //   distance + duration (cardio)
+  | 'wdist' //  weight × distance (carries, sleds)
+  | 'assist' // assistance weight × reps (lower assistance = harder)
+
+/** n = normal, w = warm-up, d = drop set, f = to failure */
+export type SetType = 'n' | 'w' | 'd' | 'f'
+
+export interface Exercise {
+  id: string
+  en: string
+  es: string
+  /** extra English / Spanish search aliases */
+  ae?: string[]
+  as?: string[]
+  /** movement group (Strava's exercise groups) */
+  g: string
+  /** category: strength, cardio, stretching, plyometrics, olympic, strongman, powerlifting */
+  c: string
+  eq: string[]
+  /** primary / secondary muscles */
+  pm: string[]
+  sm: string[]
+  t: Tracking
+  /** Strava exercise name used in the export */
+  st: string
+  /** 1 = this exact exercise exists in Strava, 0 = `st` is the closest Strava exercise */
+  sx: 0 | 1
+  /** photo folder under img/ex/ */
+  img?: string
+  mech?: string
+  lvl?: string
+  custom?: boolean
+}
+
+export interface SetEntry {
+  id: string
+  type: SetType
+  /** weight in kg (added weight for bodyweight moves, assistance for assisted moves) */
+  w?: number
+  r?: number
+  /** seconds */
+  t?: number
+  /** meters */
+  d?: number
+  rpe?: number
+  done: boolean
+  at?: number
+}
+
+export interface Entry {
+  id: string
+  ex: string
+  /** superset group id: consecutive entries sharing it form a superset */
+  ss?: string
+  note?: string
+  sets: SetEntry[]
+}
+
+export interface Session {
+  id: string
+  name: string
+  start: number
+  /** undefined while the workout is in progress */
+  end?: number
+  entries: Entry[]
+  note?: string
+  routineId?: string
+}
+
+export interface RoutineItem {
+  id: string
+  ex: string
+  ss?: string
+  sets: number
+  /** free text target, e.g. "8-12" */
+  reps?: string
+  note?: string
+}
+
+export interface Routine {
+  id: string
+  name: string
+  note?: string
+  items: RoutineItem[]
+  created: number
+  updated: number
+  lastUsed?: number
+}
+
+export interface BodyEntry {
+  id: string
+  date: number
+  /** kg */
+  weight?: number
+  /** % */
+  fat?: number
+  /** measurements in cm */
+  m: Record<string, number>
+  note?: string
+}
+
+export interface Settings {
+  units: 'metric' | 'imperial'
+  lang: 'en' | 'es'
+  theme: 'system' | 'light' | 'dark'
+  rpe: boolean
+  stravaWarmups: boolean
+  keepAwake: boolean
+  weekStart: 0 | 1
+  lastBackup?: number
+  installDismissed?: boolean
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  units: 'metric',
+  lang: 'en',
+  theme: 'system',
+  rpe: true,
+  stravaWarmups: false,
+  keepAwake: true,
+  weekStart: 1,
+}

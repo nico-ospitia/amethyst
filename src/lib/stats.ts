@@ -1,0 +1,291 @@
+import type { Exercise, Session, SetEntry, Tracking } from './types'
+import { addDays, startOfDay, startOfWeek } from './util'
+
+/** Warm-ups never count toward stats or records. */
+export const isWorking = (s: SetEntry) => s.done && s.type !== 'w'
+
+/** Estimated one-rep max (Epley). Unreliable above 12 reps, so those return 0. */
+export function e1rm(w?: number, r?: number): number {
+  if (!w || !r || r < 1) return 0
+  if (r === 1) return w
+  if (r > 12) return 0
+  return w * (1 + r / 30)
+}
+
+export const setVolume = (s: SetEntry) => (s.w && s.r ? s.w * s.r : 0)
+
+export type RecordKind = 'e1rm' | 'weight' | 'reps' | 'volume' | 'time' | 'dist' | 'assist'
+
+export interface Bests {
+  e1rm: number
+  weight: number
+  reps: number
+  volume: number
+  time: number
+  dist: number
+  /** lowest assistance used for an assisted movement (Infinity = none yet) */
+  assist: number
+}
+export const emptyBests = (): Bests => ({ e1rm: 0, weight: 0, reps: 0, volume: 0, time: 0, dist: 0, assist: Infinity })
+
+/** Which records matter for each kind of exercise. */
+export function recordKinds(t: Tracking): RecordKind[] {
+  switch (t) {
+    case 'wr':
+      return ['e1rm', 'weight', 'volume']
+    case 'reps':
+      return ['reps', 'weight']
+    case 'time':
+      return ['time', 'weight']
+    case 'dist':
+      return ['dist', 'time']
+    case 'wdist':
+      return ['weight', 'dist']
+    case 'assist':
+      return ['reps', 'assist']
+  }
+}
+
+export const RECORD_LABEL: Record<RecordKind, string> = {
+  e1rm: 'Est. 1RM',
+  weight: 'Heaviest',
+  reps: 'Most reps',
+  volume: 'Best set volume',
+  time: 'Longest',
+  dist: 'Longest distance',
+  assist: 'Least assistance',
+}
+
+function setValue(kind: RecordKind, s: SetEntry): number {
+  switch (kind) {
+    case 'e1rm':
+      return e1rm(s.w, s.r)
+    case 'weight':
+      return s.w ?? 0
+    case 'reps':
+      return s.r ?? 0
+    case 'volume':
+      return setVolume(s)
+    case 'time':
+      return s.t ?? 0
+    case 'dist':
+      return s.d ?? 0
+    case 'assist':
+      return s.r ? (s.w ?? 0) : Infinity
+  }
+}
+
+export function updateBests(b: Bests, s: SetEntry): void {
+  b.e1rm = Math.max(b.e1rm, e1rm(s.w, s.r))
+  b.weight = Math.max(b.weight, s.w ?? 0)
+  b.reps = Math.max(b.reps, s.r ?? 0)
+  b.volume = Math.max(b.volume, setVolume(s))
+  b.time = Math.max(b.time, s.t ?? 0)
+  b.dist = Math.max(b.dist, s.d ?? 0)
+  if (s.r) b.assist = Math.min(b.assist, s.w ?? 0)
+}
+
+/** Records a set beats, compared with `prior` bests. A first-ever set is not a record. */
+export function recordsBeaten(t: Tracking, s: SetEntry, prior: Bests, hasHistory: boolean): RecordKind[] {
+  if (!hasHistory || !isWorking(s)) return []
+  const out: RecordKind[] = []
+  for (const k of recordKinds(t)) {
+    const v = setValue(k, s)
+    if (k === 'assist') {
+      if (v !== Infinity && prior.assist !== Infinity && v < prior.assist) out.push(k)
+    } else if (v > 0 && v > prior[k] + 1e-9) out.push(k)
+  }
+  return out
+}
+
+/** Best values for an exercise across finished sessions (optionally excluding one). */
+export function bestsFor(exId: string, sessions: Session[], excludeId?: string): { bests: Bests; count: number } {
+  const bests = emptyBests()
+  let count = 0
+  for (const s of sessions) {
+    if (!s.end || s.id === excludeId) continue
+    for (const e of s.entries) {
+      if (e.ex !== exId) continue
+      for (const set of e.sets) {
+        if (!isWorking(set)) continue
+        updateBests(bests, set)
+        count++
+      }
+    }
+  }
+  return { bests, count }
+}
+
+/** Set ids that were records when they were done, for every finished session (chronological replay). */
+export function recordSets(sessions: Session[], exById: Map<string, Exercise>): Map<string, RecordKind[]> {
+  const out = new Map<string, RecordKind[]>()
+  const running = new Map<string, Bests>()
+  const seen = new Set<string>()
+  const ordered = sessions.filter((s) => s.end).sort((a, b) => a.start - b.start)
+  for (const s of ordered) {
+    for (const e of s.entries) {
+      const t = exById.get(e.ex)?.t ?? 'wr'
+      let b = running.get(e.ex)
+      if (!b) running.set(e.ex, (b = emptyBests()))
+      const hadHistory = seen.has(e.ex)
+      const before = { ...b }
+      for (const set of e.sets) {
+        if (!isWorking(set)) continue
+        const beaten = recordsBeaten(t, set, before, hadHistory)
+        if (beaten.length) {
+          out.set(set.id, beaten)
+          // later sets in the same session must beat this one to count too
+          updateBests(before, set)
+        }
+      }
+      for (const set of e.sets) if (isWorking(set)) updateBests(b, set)
+      if (e.sets.some(isWorking)) seen.add(e.ex)
+    }
+  }
+  return out
+}
+
+export interface ExerciseSession {
+  sessionId: string
+  date: number
+  sets: SetEntry[]
+  best: Bests
+  volume: number
+  reps: number
+  time: number
+  dist: number
+}
+
+/** Every finished session that included the exercise, newest first. */
+export function exerciseHistory(exId: string, sessions: Session[]): ExerciseSession[] {
+  const out: ExerciseSession[] = []
+  for (const s of sessions) {
+    if (!s.end) continue
+    const sets = s.entries.filter((e) => e.ex === exId).flatMap((e) => e.sets.filter(isWorking))
+    if (!sets.length) continue
+    const best = emptyBests()
+    let volume = 0
+    let reps = 0
+    let time = 0
+    let dist = 0
+    for (const set of sets) {
+      updateBests(best, set)
+      volume += setVolume(set)
+      reps += set.r ?? 0
+      time += set.t ?? 0
+      dist += set.d ?? 0
+    }
+    out.push({ sessionId: s.id, date: s.start, sets, best, volume, reps, time, dist })
+  }
+  return out.sort((a, b) => b.date - a.date)
+}
+
+/** The sets done the last time this exercise was trained (all set types, in order). */
+export function lastPerformance(exId: string, sessions: Session[], excludeId?: string): { date: number; sets: SetEntry[] } | null {
+  let best: Session | null = null
+  for (const s of sessions) {
+    if (!s.end || s.id === excludeId) continue
+    if (!s.entries.some((e) => e.ex === exId && e.sets.some((x) => x.done))) continue
+    if (!best || s.start > best.start) best = s
+  }
+  if (!best) return null
+  const sets = best.entries.filter((e) => e.ex === exId).flatMap((e) => e.sets.filter((x) => x.done))
+  return { date: best.start, sets }
+}
+
+export interface SessionTotals {
+  exercises: number
+  sets: number
+  reps: number
+  volume: number
+  duration: number
+}
+
+export function sessionTotals(s: Session): SessionTotals {
+  let sets = 0
+  let reps = 0
+  let volume = 0
+  for (const e of s.entries)
+    for (const set of e.sets) {
+      if (!isWorking(set)) continue
+      sets++
+      reps += set.r ?? 0
+      volume += setVolume(set)
+    }
+  return {
+    exercises: s.entries.filter((e) => e.sets.some(isWorking)).length,
+    sets,
+    reps,
+    volume,
+    duration: (s.end ?? Date.now()) - s.start,
+  }
+}
+
+export interface WeekStat {
+  week: number
+  workouts: number
+  sets: number
+  volume: number
+  duration: number
+}
+
+/** Continuous weekly buckets from the week containing `from` to the week containing `to`. */
+export function weeklyStats(sessions: Session[], weekStart: 0 | 1, from: number, to: number): WeekStat[] {
+  const first = startOfWeek(from, weekStart)
+  const last = startOfWeek(to, weekStart)
+  const weeks: WeekStat[] = []
+  const byWeek = new Map<number, WeekStat>()
+  for (let w = first; w <= last; w = addDays(w, 7)) {
+    const ws = { week: w, workouts: 0, sets: 0, volume: 0, duration: 0 }
+    weeks.push(ws)
+    byWeek.set(w, ws)
+  }
+  for (const s of sessions) {
+    if (!s.end || s.start < first || s.start > addDays(last, 7)) continue
+    const ws = byWeek.get(startOfWeek(s.start, weekStart))
+    if (!ws) continue
+    const t = sessionTotals(s)
+    ws.workouts++
+    ws.sets += t.sets
+    ws.volume += t.volume
+    ws.duration += t.duration
+  }
+  return weeks
+}
+
+/** Working sets per muscle (primary = 1, secondary = 0.5) for sessions since `from`. */
+export function muscleSets(sessions: Session[], exById: Map<string, Exercise>, from: number): Map<string, number> {
+  const m = new Map<string, number>()
+  for (const s of sessions) {
+    if (!s.end || s.start < from) continue
+    for (const e of s.entries) {
+      const ex = exById.get(e.ex)
+      if (!ex) continue
+      const n = e.sets.filter(isWorking).length
+      if (!n) continue
+      for (const p of ex.pm) m.set(p, (m.get(p) ?? 0) + n)
+      for (const p of ex.sm) m.set(p, (m.get(p) ?? 0) + n * 0.5)
+    }
+  }
+  return m
+}
+
+/** Consecutive weeks with at least one workout, counting back from this week (or last week). */
+export function weekStreak(sessions: Session[], weekStart: 0 | 1, now = Date.now()): number {
+  const weeks = new Set(sessions.filter((s) => s.end).map((s) => startOfWeek(s.start, weekStart)))
+  let w = startOfWeek(now, weekStart)
+  if (!weeks.has(w)) w = addDays(w, -7)
+  let n = 0
+  while (weeks.has(w)) {
+    n++
+    w = addDays(w, -7)
+  }
+  return n
+}
+
+/** Workouts per calendar day (start of day → count). */
+export function dayCounts(sessions: Session[]): Map<number, number> {
+  const m = new Map<number, number>()
+  for (const s of sessions) if (s.end) m.set(startOfDay(s.start), (m.get(startOfDay(s.start)) ?? 0) + 1)
+  return m
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dev-dist/
+tools/out/
+tools/__pycache__/
+*.log
+.DS_Store

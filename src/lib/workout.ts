@@ -1,0 +1,151 @@
+import { signal } from '@preact/signals'
+import { getEx } from './exercises'
+import { activeSession, editSession, history, saveRoutine, sessions, upsertSession } from './state'
+import { lastPerformance } from './stats'
+import type { Entry, Routine, Session, SetEntry } from './types'
+import { defaultWorkoutName, uid } from './util'
+
+export const emptySet = (type: SetEntry['type'] = 'n'): SetEntry => ({ id: uid(), type, done: false })
+
+/**
+ * Sets for a new entry. Without a target: the same sets as last time (warm-ups included), else a default.
+ * With a target number of working sets (routines): last time's leading warm-ups + that many working sets,
+ * so rows line up with last time's sets for the "previous" placeholders.
+ */
+export function newEntry(exId: string, workingSets?: number): Entry {
+  const ex = getEx(exId)
+  const last = lastPerformance(exId, sessions.value)
+  let types: SetEntry['type'][]
+  if (workingSets) {
+    let warm = 0
+    while (last && last.sets[warm]?.type === 'w') warm++
+    types = [...Array(warm).fill('w'), ...Array(workingSets).fill('n')]
+  } else if (last?.sets.length) {
+    types = last.sets.slice(0, 12).map((s) => s.type)
+  } else {
+    types = Array(ex.t === 'dist' || ex.t === 'time' || ex.t === 'wdist' ? 1 : 3).fill('n')
+  }
+  return { id: uid(), ex: exId, sets: types.map((t) => emptySet(t)) }
+}
+
+/** Working sets to plan for an exercise in a routine: last time's count, else 3 (1 for cardio/holds). */
+export function suggestedSets(exId: string): number {
+  const last = lastPerformance(exId, sessions.value)
+  const n = last?.sets.filter((s) => s.type !== 'w').length
+  if (n) return Math.min(n, 10)
+  const t = getEx(exId).t
+  return t === 'dist' || t === 'time' || t === 'wdist' ? 1 : 3
+}
+
+export function startWorkout(opts: { routine?: Routine; from?: Session } = {}): Session {
+  const now = Date.now()
+  let entries: Entry[] = []
+  let name = defaultWorkoutName(now)
+  if (opts.routine) {
+    name = opts.routine.name
+    const ssMap = new Map<string, string>()
+    entries = opts.routine.items.map((it) => {
+      const e = newEntry(it.ex, it.sets || undefined)
+      if (it.ss) {
+        if (!ssMap.has(it.ss)) ssMap.set(it.ss, uid())
+        e.ss = ssMap.get(it.ss)
+      }
+      if (it.note) e.note = it.note
+      return e
+    })
+    void saveRoutine({ ...opts.routine, lastUsed: now })
+  } else if (opts.from) {
+    name = opts.from.name
+    const ssMap = new Map<string, string>()
+    entries = opts.from.entries.map((src) => {
+      const e = newEntry(src.ex, src.sets.filter((s) => s.done && s.type !== 'w').length || undefined)
+      if (src.ss) {
+        if (!ssMap.has(src.ss)) ssMap.set(src.ss, uid())
+        e.ss = ssMap.get(src.ss)
+      }
+      return e
+    })
+  }
+  const s: Session = { id: uid(), name, start: now, entries, routineId: opts.routine?.id }
+  upsertSession(s, true)
+  return s
+}
+
+export function addExercises(sessionId: string, exIds: string[]): void {
+  editSession(sessionId, (s) => {
+    for (const id of exIds) s.entries.push(newEntry(id))
+  })
+}
+
+const hasValue = (s: SetEntry) => s.w != null || s.r != null || s.t != null || s.d != null
+
+export function finishCheck(s: Session): { done: number; unchecked: number; empty: number } {
+  let done = 0
+  let unchecked = 0
+  let empty = 0
+  for (const e of s.entries)
+    for (const set of e.sets) {
+      if (set.done) done++
+      else if (hasValue(set)) unchecked++
+      else empty++
+    }
+  return { done, unchecked, empty }
+}
+
+/** Mark sets that have values as done, drop empty sets and exercises, and close the workout. */
+export function finishWorkout(id: string): void {
+  editSession(
+    id,
+    (s) => {
+      const now = Date.now()
+      for (const e of s.entries) {
+        for (const set of e.sets)
+          if (!set.done && hasValue(set)) {
+            set.done = true
+            set.at = now
+          }
+        e.sets = e.sets.filter((x) => x.done)
+      }
+      s.entries = s.entries.filter((e) => e.sets.length)
+      s.end = now
+    },
+    true,
+  )
+}
+
+export function routineFromSession(s: Session, name: string): Routine {
+  const now = Date.now()
+  const ss = new Map<string, string>()
+  return {
+    id: uid(),
+    name,
+    items: s.entries.map((e) => {
+      if (e.ss && !ss.has(e.ss)) ss.set(e.ss, uid())
+      return { id: uid(), ex: e.ex, sets: e.sets.filter((x) => x.type !== 'w').length || e.sets.length || 3, ss: e.ss ? ss.get(e.ss) : undefined }
+    }),
+    created: now,
+    updated: now,
+  }
+}
+
+/** Superset blocks: runs of consecutive entries sharing `ss`. */
+export function blocks<T extends { ss?: string }>(entries: T[]): T[][] {
+  const out: T[][] = []
+  for (const e of entries) {
+    const last = out[out.length - 1]
+    if (e.ss && last && last[0].ss === e.ss) last.push(e)
+    else out.push([e])
+  }
+  return out
+}
+
+export const supersetLetter = (entries: { ss?: string }[], ss: string) => {
+  const groups = [...new Set(entries.filter((e) => e.ss).map((e) => e.ss))]
+  return String.fromCharCode(65 + Math.max(0, groups.indexOf(ss)))
+}
+
+export const lastWorkout = () => history.value[0]
+export const isActive = (id: string) => activeSession.value?.id === id
+
+/** Id of the workout that was just finished (the summary shows its celebration view). */
+export const justFinished = signal<string | null>(null)

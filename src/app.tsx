@@ -1,0 +1,160 @@
+import { ChartColumn, Dumbbell, History, ListChecks } from 'lucide-preact'
+import { useEffect, useState } from 'preact/hooks'
+import { useRegisterSW } from 'virtual:pwa-register/preact'
+import { Dialogs, Toasts } from './components/ui'
+import { libraryError } from './lib/exercises'
+import { go, route, type Tab } from './lib/router'
+import { activeSession, memoryOnly, ready, settings } from './lib/state'
+import { fmtDuration } from './lib/units'
+import { ExerciseScreen, LibraryScreen } from './screens/exercise'
+import { HistoryScreen } from './screens/history'
+import { HomeScreen } from './screens/home'
+import { ProgressScreen } from './screens/progress'
+import { RoutineScreen } from './screens/routine'
+import { SessionScreen } from './screens/session'
+import { SettingsScreen } from './screens/settings'
+import { SummaryScreen } from './screens/summary'
+
+const TABS: { tab: Tab; label: string; icon: typeof Dumbbell }[] = [
+  { tab: 'workout', label: 'Workout', icon: Dumbbell },
+  { tab: 'history', label: 'History', icon: History },
+  { tab: 'exercises', label: 'Exercises', icon: ListChecks },
+  { tab: 'progress', label: 'Progress', icon: ChartColumn },
+]
+
+function TabBar({ current }: { current: string }) {
+  return (
+    <nav class="tabbar" aria-label="Main">
+      {TABS.map(({ tab, label, icon: Icon }) => (
+        <button key={tab} class={current === tab ? 'on' : ''} aria-current={current === tab ? 'page' : undefined} onClick={() => go(tab, undefined, true)}>
+          <Icon size={22} />
+          <span>{label}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+function ResumeBar() {
+  const s = activeSession.value
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+  if (!s) return null
+  return (
+    <button class="resume-bar" onClick={() => go('session', s.id)}>
+      <span class="pulse" aria-hidden="true" />
+      <span class="grow">{s.name}</span>
+      <span class="tnum">{fmtDuration((Date.now() - s.start) / 1000)}</span>
+      <strong>Resume</strong>
+    </button>
+  )
+}
+
+function UpdateBanner() {
+  const {
+    needRefresh: [needRefresh, setNeedRefresh],
+    updateServiceWorker,
+  } = useRegisterSW({ immediate: true })
+  if (!needRefresh) return null
+  return (
+    <div class="update-banner" role="status">
+      <span class="grow">A new version of Amethyst is ready.</span>
+      <button class="btn btn-light btn-sm" onClick={() => updateServiceWorker(true)}>
+        Update
+      </button>
+      <button class="btn-text on-band" onClick={() => setNeedRefresh(false)}>
+        Later
+      </button>
+    </div>
+  )
+}
+
+/** Keep the screen on while a workout is open (where the browser supports it). */
+function useWakeLock(on: boolean) {
+  useEffect(() => {
+    if (!on || !('wakeLock' in navigator)) return
+    let lock: WakeLockSentinel | null = null
+    let alive = true
+    const get = async () => {
+      try {
+        if (document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen')
+        if (!alive) void lock?.release()
+      } catch {
+        /* not allowed (battery saver etc.) */
+      }
+    }
+    void get()
+    const onVis = () => document.visibilityState === 'visible' && get()
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      alive = false
+      document.removeEventListener('visibilitychange', onVis)
+      void lock?.release()
+    }
+  }, [on])
+}
+
+export function App() {
+  const r = route.value
+  const st = settings.value
+  useEffect(() => {
+    const root = document.documentElement
+    if (st.theme === 'system') delete root.dataset.theme
+    else root.dataset.theme = st.theme
+  }, [st.theme])
+  useWakeLock(r.name === 'session' && !!activeSession.value && activeSession.value.id === r.id && st.keepAwake)
+
+  if (!ready.value)
+    return (
+      <div class="splash" aria-busy="true">
+        <span class="splash-gem" />
+      </div>
+    )
+
+  const isTab = r.name === 'workout' || r.name === 'history' || r.name === 'exercises' || r.name === 'progress'
+  let screen
+  switch (r.name) {
+    case 'workout':
+      screen = <HomeScreen />
+      break
+    case 'history':
+      screen = <HistoryScreen />
+      break
+    case 'exercises':
+      screen = <LibraryScreen />
+      break
+    case 'progress':
+      screen = <ProgressScreen />
+      break
+    case 'session':
+      screen = <SessionScreen key={r.id} id={r.id!} />
+      break
+    case 'summary':
+      screen = <SummaryScreen key={r.id} id={r.id!} />
+      break
+    case 'exercise':
+      screen = <ExerciseScreen key={r.id} id={r.id!} />
+      break
+    case 'routine':
+      screen = <RoutineScreen key={r.id} id={r.id!} />
+      break
+    case 'settings':
+      screen = <SettingsScreen />
+      break
+  }
+  return (
+    <div class={`app ${isTab ? 'has-tabs' : ''}`}>
+      <UpdateBanner />
+      {memoryOnly.value && <div class="warn-banner">This browser is blocking storage — workouts won't be saved after you close it.</div>}
+      {libraryError.value && <div class="warn-banner">Couldn't load the exercise list ({libraryError.value}). Check your connection and reopen the app.</div>}
+      <main class="screen">{screen}</main>
+      {isTab && r.name !== 'workout' && <ResumeBar />}
+      {isTab && <TabBar current={r.name} />}
+      <Toasts />
+      <Dialogs />
+    </div>
+  )
+}

@@ -1,0 +1,657 @@
+# id|Spanish name|Spanish search aliases (;)
+BENCH_PRESS_GENERIC|Press de banca|press banca;pecho plano;press de pecho
+BARBELL_BENCH_PRESS|Press de banca con barra|press banca barra;pecho plano con barra
+DUMBBELL_BENCH_PRESS|Press de banca con mancuernas|pecho plano con mancuernas
+INCLINE_DUMBBELL_BENCH_PRESS|Press inclinado con mancuernas|press banca inclinado
+INCLINE_BARBELL_BENCH_PRESS|Press inclinado con barra|press banca inclinado
+CLOSE_GRIP_BARBELL_BENCH_PRESS|Press de banca con barra agarre cerrado|press cerrado
+WIDE_GRIP_BARBELL_BENCH_PRESS|Press de banca con barra agarre abierto|press abierto
+SINGLE_ARM_CABLE_CHEST_PRESS|Press de pecho en polea a una mano|
+DECLINE_DUMBBELL_BENCH_PRESS|Press declinado con mancuernas|
+NEUTRAL_GRIP_DUMBBELL_BENCH_PRESS|Press con mancuernas agarre neutro|press martillo
+NEUTRAL_GRIP_DUMBBELL_INCLINE_BENCH_PRESS|Press inclinado con mancuernas agarre neutro|
+FLOOR_BENCH_PRESS|Press de suelo|floor press
+CHEST_PRESS|Press de pecho|chest press
+DUMBBELL_FLOOR_PRESS|Press de suelo con mancuernas|
+BARBELL_FEET_UP_BENCH_PRESS|Press de banca con barra y pies arriba|
+MACHINE_DECLINE_BENCH_PRESS|Press declinado en máquina|
+SMITH_MACHINE_INCLINE_BENCH_PRESS|Press inclinado en máquina Smith|
+MACHINE_INCLINE_CHEST_PRESS|Press de pecho inclinado en máquina|
+MACHINE_CHEST_PRESS|Press de pecho en máquina|
+MACHINE_ISOLATERAL_CHEST_PRESS|Press de pecho isolateral en máquina|hammer
+DUMBBELL_SQUEEZE_PRESS|Press con mancuernas juntas (squeeze press)|
+PLATE_PRESS|Press con disco|
+SVEND_PRESS_PLATE_SQUEEZE|Press Svend (apretando discos)|
+SINGLE_ARM_DUMBBELL_BENCH_PRESS|Press de banca con mancuerna a una mano|
+BARBELL_FLOOR_PRESS|Press de suelo con barra|
+SINGLE_ARM_DUMBBELL_FLOOR_PRESS|Press de suelo con mancuerna a una mano|
+CLOSE_GRIP_DUMBBELL_CHEST_PRESS|Press de pecho con mancuernas agarre cerrado|
+PAUSED_BENCH_PRESS|Press de banca con pausa|
+CALF_RAISE_GENERIC|Elevación de talones|pantorrillas;gemelos;calf raise
+STANDING_CALF_RAISE|Elevación de talones de pie|
+SEATED_CALF_RAISE|Elevación de talones sentado|
+SINGLE_LEG_STANDING_CALF_RAISE|Elevación de talones de pie a una pierna|
+WALKING_CALF_RAISES|Caminata en puntas de pie|
+BENT_KNEE_CALF_RAISE|Elevación de talones con rodillas flexionadas|
+DOUBLE_LEG_CALF_RAISE_ON_STEP|Elevación de talones en escalón|
+FLOATING_HEEL_DROP|Descenso de talón en escalón|
+MACHINE_CALF_EXTENSION|Extensión de pantorrillas en máquina|
+MACHINE_CALF_PRESS|Prensa de pantorrillas en máquina|
+SINGLE_LEG_BARBELL_CALF_RAISE|Elevación de talones con barra a una pierna|
+DUMBBELL_DOUBLE_LEG_CALF_RAISE_ON_STEP|Elevación de talones en escalón con mancuernas|
+SINGLE_LEG_DUMBBELL_STANDING_CALF_RAISE|Elevación de talones de pie con mancuerna a una pierna|
+BENT_KNEE_DUMBBELL_CALF_RAISE|Elevación de talones con mancuernas y rodillas flexionadas|
+DUMBBELL_WALKING_CALF_RAISES|Caminata en puntas de pie con mancuernas|
+SEATED_DUMBBELL_CALF_RAISE|Elevación de talones sentado con mancuernas|
+CARDIO_GENERIC|Cardio|
+JUMP_ROPE|Saltar la cuerda|comba;soga;lazo
+JUMPING_JACKS|Saltos de tijera|polichinelas;jumping jacks
+CARDIO_CORE_CRAWL|Gateo de core (cardio)|
+SKI_MOGULS|Saltos de esquí (moguls)|
+BATTLE_ROPES|Cuerdas de batalla|battle ropes
+ROWING_MACHINE|Remo en máquina|remoergómetro;ergómetro de remo
+SLED_PUSH|Empuje de trineo|prowler
+HIGH_KNEES|Rodillas arriba|skipping
+WALL_BALL|Lanzamiento de balón a la pared (wall ball)|
+SKI_ERG|SkiErg (ergómetro de esquí)|
+ASSAULT_BIKE|Bicicleta de aire (assault bike)|air bike
+BURPEE_BROAD_JUMP|Burpee con salto largo|
+DOUBLE_UNDERS|Dobles saltos de cuerda (double unders)|
+STAIRMASTER|Escaladora (Stairmaster)|escaleras
+RUNNING|Correr|trotar;carrera
+AGILITY_LADDER|Escalera de agilidad|
+CARRY_GENERIC|Acarreo|cargar;carry
+BAR_HOLDS|Sostener la barra (agarre)|
+FARMERS_WALK|Caminata del granjero|farmer walk
+OVERHEAD_CARRY|Acarreo por encima de la cabeza|
+FARMERS_CARRY|Acarreo del granjero|
+DEAD_HANG|Colgarse de la barra (dead hang)|
+SUITCASE_CARRY|Acarreo de maleta (a una mano)|
+CHOP_GENERIC|Leñador (chop)|
+CROSS_CHOP_TO_KNEE|Leñador cruzado a la rodilla|
+HALF_KNEELING_ROTATIONAL_CHOP|Leñador rotacional en media rodilla|
+STANDING_ROTATIONAL_CHOP|Leñador rotacional de pie|
+CABLE_WOODCHOP|Leñador en polea|woodchopper
+DOWN_TO_UP_CABLE_TWIST|Giro en polea de abajo hacia arriba|
+UP_TO_DOWN_CABLE_TWIST|Giro en polea de arriba hacia abajo|
+CORE_GENERIC|Core|abdominales
+SWIMMING|Natación en el suelo (swimming)|
+LOWER_LIFT|Descenso de piernas (lower lift)|
+RUSSIAN_TWIST|Giro ruso|russian twist
+BARBELL_ROLLOUT|Rollout con barra|rueda con barra
+SIDE_BEND|Flexión lateral de tronco|inclinación lateral
+HALF_TURKISH_GET_UP|Media levantada turca|
+MODIFIED_FRONT_LEVER|Front lever modificado|
+GHD_BACK_EXTENSIONS|Extensiones de espalda en GHD|
+OVERHEAD_WALK|Caminata con peso por encima de la cabeza|
+CAT_COW|Gato-vaca|
+THE_HUNDRED|El cien (Pilates)|hundred
+CABLE_CORE_PRESS|Press de core en polea|
+CABLE_SIDE_BEND|Flexión lateral en polea|
+KETTLEBELL_WINDMILL|Molino con kettlebell|windmill
+SWISS_BALL_JACKKNIFE|Navaja en fitball|
+BICYCLE_CRUNCH|Crunch bicicleta|bicicleta abdominal
+HOLLOW_ROCK|Balanceo hollow|
+LEG_EXTENSIONS|Extensiones de piernas acostado (abdominales)|
+REVERSE_CRUNCH|Crunch inverso|
+HANGING_KNEE_RAISE|Elevación de rodillas colgado|
+CABLE_CRUNCH|Crunch en polea|
+CRUNCH|Crunch abdominal|abdominales;encogimiento abdominal
+TURKISH_GET_UP|Levantada turca|turkish get up
+DEADBUG|Bicho muerto (dead bug)|dead bug
+STRAIGHT_LEG_RAISE|Elevación de pierna recta|
+FIGURE_OF_8S|Ochos con kettlebell|figure 8
+SWISSBALL_STIR_POT|Remover la olla en fitball|stir the pot
+CRUNCH_AND_PRESS|Crunch con press|
+DIAGONAL_TOE_TAP|Toque diagonal de pies|
+TRAVELLING_PRESS_UP_WALK_OUT|Caminata de manos con flexión|
+TOE_SCRUNCHES|Encogimiento de dedos del pie|
+BIRD_DOG|Bird dog (perro de caza)|
+HIP_DROP|Caída de cadera en plancha|
+BANDED_DEADBUG|Bicho muerto con banda|
+STANDING_MARCH|Marcha de pie|
+BICYCLE_CRUNCH_RAISED_LEGS|Crunch bicicleta con piernas elevadas|
+DECLINE_CRUNCH|Crunch declinado|
+WEIGHTED_DECLINE_CRUNCH|Crunch declinado con peso|
+DRAGON_FLAG|Bandera del dragón (dragon flag)|
+ELBOW_TO_KNEE|Codo a rodilla|
+HEEL_TAPS|Toques de talón|
+LYING_KNEE_RAISE|Elevación de rodillas acostado|
+OBLIQUE_CRUNCH|Crunch oblicuo|oblicuos
+FRONT_LEVER_HOLD|Front lever sostenido|
+FRONT_LEVER_RAISE|Elevación a front lever|
+PALLOF_PRESS|Press Pallof|antirrotación
+AB_WHEEL_ROLLOUT|Rueda abdominal|ab wheel;rodillo abdominal
+AB_CRUNCH_MACHINE|Crunch en máquina|
+MEDICINE_BALL_CRUNCH|Crunch con balón medicinal|
+LEG_LIFTS|Elevaciones de piernas|
+FLUTTER_KICKS|Patadas de tijera (flutter kicks)|
+GHD_SIT_UP|Abdominal en GHD|
+TOES_TO_BAR|Pies a la barra (toes to bar)|
+WEIGHTED_TOE_TAPS|Toques de pies con peso|
+DUMBBELL_RUSSIAN_TWIST|Giro ruso con mancuerna|
+MODIFIED_PRESS_UP_POSITION_SHOULDER_TAP|Toques de hombro en flexión modificada|
+DUMBBELL_SIDE_BEND|Flexión lateral con mancuerna|
+SIDE_PLANK_HIP_FLEXION|Plancha lateral con flexión de cadera|
+BANDED_SIDE_PLANK_HIP_FLEXION|Plancha lateral con flexión de cadera y banda|
+BANDED_SIDE_PLANK_LEG_RAISE|Plancha lateral con elevación de pierna y banda|
+REVERSE_PLANK|Plancha invertida|
+PLANK_SHOULDER_TAP|Plancha con toque de hombro|
+BANDED_BICYCLE|Bicicleta con banda|
+CURL_GENERIC|Curl de bíceps|curl;bíceps
+DUMBBELL_HAMMER_CURL|Curl martillo con mancuernas|martillo
+BARBELL_BICEPS_CURL|Curl de bíceps con barra|
+CABLE_BICEPS_CURL|Curl de bíceps en polea|
+BARBELL_REVERSE_WRIST_CURL|Curl de muñeca inverso con barra|antebrazo
+BARBELL_WRIST_CURL|Curl de muñeca con barra|antebrazo
+CABLE_HAMMER_CURL|Curl martillo en polea|cuerda
+INCLINE_DUMBBELL_BICEPS_CURL|Curl de bíceps inclinado con mancuernas|
+STANDING_DUMBBELL_BICEPS_CURL|Curl de bíceps de pie con mancuernas|
+EZ_BAR_PREACHER_CURL|Curl predicador con barra Z|banco scott
+STANDING_EZ_BAR_BICEPS_CURL|Curl de bíceps de pie con barra Z|
+KETTLEBELL_BICEPS_CURL|Curl de bíceps con kettlebell|
+DUMBBELL_REVERSE_WRIST_CURL|Curl de muñeca inverso con mancuerna|antebrazo
+BANDED_HAMSTRING_CURL|Curl femoral con banda|
+DUMBBELL_WRIST_CURL|Curl de muñeca con mancuerna|antebrazo
+TWENTY_ONES_BICEP_CURL|Curl 21s|veintiunos
+MACHINE_BICEP_CURL|Curl de bíceps en máquina|
+SUSPENSION_BICEP_CURL|Curl de bíceps en suspensión (TRX)|
+CONCENTRATION_CURL|Curl concentrado|
+CROSS_BODY_HAMMER_CURL|Curl martillo cruzado|
+DRAG_CURL|Curl arrastrado (drag curl)|
+CABLE_OVERHEAD_CURL|Curl en polea alta|
+DUMBBELL_PINWHEEL_CURL|Curl cruzado con mancuerna (pinwheel)|
+PLATE_CURL|Curl con disco|
+BARBELL_REVERSE_CURL|Curl inverso con barra|agarre prono
+ROPE_CABLE_CURL|Curl con cuerda en polea|
+DUMBBELL_ZOTTMAN_CURL|Curl Zottman con mancuernas|
+BARBELL_BEHIND_THE_BACK_BICEP_WRIST_CURL|Curl de muñeca con barra por detrás de la espalda|
+SEATED_PALMS_UP_WRIST_CURL|Curl de muñeca sentado con palmas arriba|
+BARBELL_SEATED_WRIST_EXTENSION|Extensión de muñeca sentado con barra|
+WRIST_ROLLER|Rodillo de muñeca|
+PREACHER_CURL_MACHINE|Curl predicador en máquina|banco scott
+SPIDER_CURL|Curl araña|
+CABLE_CURL|Curl en polea|
+REVERSE_CABLE_CURLS|Curl inverso en polea|
+BAYESIAN_CURL|Curl bayesiano en polea|
+DEADLIFT_GENERIC|Peso muerto|deadlift
+BARBELL_DEADLIFT|Peso muerto con barra|
+DUMBBELL_DEADLIFT|Peso muerto con mancuernas|
+BARBELL_STRAIGHT_LEG_DEADLIFT|Peso muerto con piernas rígidas con barra|piernas rectas
+SUMO_DEADLIFT|Peso muerto sumo|
+RACK_PULL|Rack pull (peso muerto parcial)|
+TRAP_BAR_DEADLIFT|Peso muerto con barra hexagonal|trap bar
+SINGLE_LEG_STRAIGHT_LEG_DEADLIFT|Peso muerto a una pierna con pierna rígida|
+STRAIGHT_LEG_DEADLIFT|Peso muerto con piernas rígidas|piernas rectas
+KB_STRAIGHT_LEG_DEADLIFT|Peso muerto con piernas rígidas con kettlebell|
+SL_DB_RDL_KNEE_DRIVE|Peso muerto rumano a una pierna con mancuerna e impulso de rodilla|
+CONVENTIONAL_DEADLIFTS|Peso muerto convencional|
+DUMBBELL_ROMANIAN_DEADLIFTS|Peso muerto rumano con mancuernas|rdl
+ROMANIAN_DEADLIFTS|Peso muerto rumano|rdl
+SINGLE_LEG_ROMANIAN_DEADLIFTS|Peso muerto rumano a una pierna|
+STAGGERED_RDLS|Peso muerto rumano escalonado|
+CABLE_RDL|Peso muerto rumano en polea|
+BARBELL_ROMANIAN_DEADLIFT|Peso muerto rumano con barra|rdl
+SNATCH_GRIP_DEADLIFT|Peso muerto con agarre de arranque|
+KETTLEBELL_DEADLIFT|Peso muerto con kettlebell|
+SL_RDL_KNEE_DRIVE|Peso muerto rumano a una pierna con impulso de rodilla|
+SINGLE_LEG_DUMBBELL_ROMANIAN_DEADLIFTS|Peso muerto rumano a una pierna con mancuerna|
+BARBELL_STAGGERED_RDLS|Peso muerto rumano escalonado con barra|
+SINGLE_LEG_DOUBLE_DUMBBELL_ROMANIAN_DEADLIFTS|Peso muerto rumano a una pierna con dos mancuernas|
+SINGLE_LEG_BARBELL_ROMANIAN_DEADLIFTS|Peso muerto rumano a una pierna con barra|
+SINGLE_LEG_BODYWEIGHT_ROMANIAN_DEADLIFTS|Peso muerto rumano a una pierna sin peso|
+FLYE_GENERIC|Aperturas|aperturas de pecho;flyes
+DUMBBELL_FLYE|Aperturas con mancuernas|
+CABLE_CROSSOVER|Cruce de poleas|crossover
+INCLINE_DUMBBELL_FLYE|Aperturas inclinadas con mancuernas|
+KETTLEBELL_FLYE|Aperturas con kettlebell|
+DUMBBELL_CHEST_FLY|Aperturas de pecho con mancuernas|
+BAND_CHEST_FLY|Aperturas de pecho con banda|
+SUSPENSION_CHEST_FLY|Aperturas de pecho en suspensión (TRX)|
+PEC_DECK_BUTTERFLY|Pec deck (mariposa)|contractor;peck deck;máquina de aperturas
+LOW_CABLE_FLY_CROSSOVERS|Cruce de poleas bajas|
+INCLINE_REVERSE_FLY|Aperturas invertidas en banco inclinado|pájaros
+INCLINE_CABLE_FLY|Aperturas inclinadas en polea|
+DUMBBELL_REAR_DELT_FLY|Pájaros con mancuernas (deltoide posterior)|pájaros;aperturas posteriores
+MACHINE_CHEST_FLY|Aperturas de pecho en máquina|
+HIP_RAISE_GENERIC|Elevación de cadera|puente
+BARBELL_HIP_THRUST_ON_FLOOR|Hip thrust con barra en el suelo|puente de glúteos con barra
+CLAMS|Almejas (clamshell)|clamshells
+SINGLE_LEG_HIP_RAISE|Elevación de cadera a una pierna|
+BARBELL_HIP_THRUST_WITH_BENCH|Hip thrust con barra en banco|empuje de cadera
+HIP_RAISE|Elevación de cadera (puente)|
+ABDUCTOR_SIDE_LEG_RAISE|Elevación lateral de pierna (abductores)|
+STEP_DOWN|Bajada de escalón|
+RAISED_LEG_HIP_THRUST|Hip thrust con pierna elevada|
+SINGLE_LEG_GLUTE_BRIDGE|Puente de glúteos a una pierna|
+STAGGERED_HIP_THRUST|Hip thrust escalonado|
+BARBELL_HIP_THRUST|Hip thrust con barra|empuje de cadera
+GLUTE_BRIDGE|Puente de glúteos|
+LATERAL_WALK|Caminata lateral|
+THRUSTER|Thruster|sentadilla con press
+HIP_THRUST|Hip thrust|empuje de cadera
+SL_ISO_HAMSTRING_HOLD|Isométrico de isquiotibiales a una pierna|
+GLUTE_BRIDGE_HAM_WALKOUT|Puente de glúteos con caminata de talones|
+BARBELL_PARTIAL_GLUTE_BRIDGE|Puente de glúteos parcial con barra|
+DUMBBELL_SINGLE_LEG_HIP_THRUST|Hip thrust a una pierna con mancuerna|
+MACHINE_GLUTE_KICKBACK|Patada de glúteo en máquina|
+GLUTE_KICKBACK_ON_FLOOR|Patada de glúteo en el suelo|
+DUMBBELL_HIP_THRUST|Hip thrust con mancuerna|
+PLATE_HIP_THRUST|Hip thrust con disco|
+BARBELL_SINGLE_LEG_HIP_THRUST|Hip thrust a una pierna con barra|
+SINGLE_LEG_GLUTE_BRIDGE_ABDUCTION|Puente de glúteos a una pierna con abducción|
+HIP_STABILITY_GENERIC|Estabilidad de cadera|
+FIRE_HYDRANT_KICKS|Patadas de hidrante|
+PRONE_HIP_INTERNAL_ROTATION|Rotación interna de cadera boca abajo|
+QUADRUPED|Cuadrupedia|
+SIDE_LYING_LEG_RAISE|Elevación de pierna acostado de lado|
+STANDING_ADDUCTION|Aducción de pie|aductores
+STANDING_HIP_ABDUCTION|Abducción de cadera de pie|abductores
+LATERAL_WALKS_WITH_BAND_AT_ANKLES|Caminata lateral con banda en los tobillos|
+FIRE_HYDRANTS|Hidrantes (fire hydrants)|
+MACHINE_HIP_ABDUCTION|Abducción de cadera en máquina|abductores
+MACHINE_HIP_ADDUCTION|Aducción de cadera en máquina|aductores
+DONKEY_KICKS|Patada de burro|
+CABLE_KICKBACK|Patada de glúteo en polea|
+CABLE_HIP_ABDUCTION|Abducción de cadera en polea|
+HIP_AIRPLANE|Avión de cadera|
+KETTLEBELL_SWING|Swing con kettlebell|balanceo con pesa rusa
+HIP_SWING_GENERIC|Swing|balanceo
+STEP_OUT_SWING|Swing con paso lateral|
+SINGLE_ARM_DUMBBELL_SWING|Swing con mancuerna a una mano|
+SINGLE_ARM_KETTLEBELL_SWING|Swing con kettlebell a una mano|
+HYPEREXTENSION_GENERIC|Hiperextensión|lumbares
+BACK_EXTENSION_WITH_OPPOSITE_ARM_AND_LEG_REACH|Extensión de espalda con brazo y pierna opuestos|
+BACK_EXTENSION|Extensión de espalda|lumbares;hiperextensiones
+SUPERMAN_FROM_FLOOR|Superman en el suelo|
+MACHINE_BACK_EXTENSION|Extensión de espalda en máquina|lumbares
+REVERSE_HYPER|Hiperextensión inversa|
+LATERAL_RAISE_GENERIC|Elevación lateral|vuelos laterales;laterales
+FRONT_RAISE|Elevación frontal|vuelos frontales;frontales
+BAR_MUSCLE_UP|Muscle up en barra|
+MUSCLE_UP|Muscle up|
+WALL_SLIDE|Deslizamiento en pared|
+FORTY_FIVE_DEGREE_CABLE_EXTERNAL_ROTATION|Rotación externa en polea a 45 grados|manguito rotador
+RING_DIP|Fondos en anillas|
+RING_MUSCLE_UP|Muscle up en anillas|
+ROPE_CLIMB|Trepar la cuerda|
+BAND_PULLAPARTS|Separación de banda (pull-apart)|
+OVERHEAD_PLATE_RAISE|Elevación de disco por encima de la cabeza|
+PLATE_FRONT_RAISE|Elevación frontal con disco|
+CABLE_REAR_DELT_REVERSE_FLY|Aperturas invertidas en polea (deltoide posterior)|pájaros en polea
+MACHINE_REAR_DELT_REVERSE_FLY|Aperturas invertidas en máquina (deltoide posterior)|pec deck invertido
+KETTLEBELL_AROUND_THE_WORLD|Vuelta al mundo con kettlebell|
+KETTLEBELL_HALO|Halo con kettlebell|
+HANDSTAND_HOLD|Parada de manos sostenida|vertical
+CABLE_LATERAL_RAISE|Elevación lateral en polea|
+CABLE_REAR_DELT_FLY|Pájaros en polea (deltoide posterior)|
+SEATED_DUMBBELL_LATERAL_RAISE|Elevación lateral sentado con mancuernas|
+LEG_CURL_GENERIC|Curl femoral|femorales;isquiotibiales
+GOOD_MORNING|Buenos días (good morning)|
+SLIDING_LEG_CURL|Curl femoral deslizando|
+NORDIC_CURL|Curl nórdico|nordic
+GLUTE_HAM_RAISE|Elevación glúteo-femoral (GHR)|
+MACHINE_LEG_CURL_SEATED|Curl femoral sentado en máquina|
+CABLE_GOOD_MORNING|Buenos días en polea|
+STANDING_LEG_CURL|Curl femoral de pie|
+MACHINE_SINGLE_LEG_CURL_SEATED|Curl femoral sentado a una pierna en máquina|
+BARBELL_GOOD_MORNING|Buenos días con barra|
+LEG_RAISE_GENERIC|Elevación de piernas|
+HANGING_LEG_RAISE|Elevación de piernas colgado|
+LYING_STRAIGHT_LEG_RAISE|Elevación de piernas rectas acostado|
+KNEE_DRIVE|Impulso de rodilla|
+STEP_UPS|Subidas al cajón|step up
+LEG_RAISE_PARALLEL_BARS|Elevación de piernas en paralelas|
+LUNGE_GENERIC|Zancada|estocadas;desplantes;lunge
+WALKING_LUNGE|Zancadas caminando|
+BARBELL_REVERSE_LUNGE|Zancada hacia atrás con barra|
+BARBELL_BULGARIAN_SPLIT_SQUAT|Sentadilla búlgara con barra|
+BARBELL_LUNGE|Zancada con barra|
+SIDE_LUNGE|Zancada lateral|
+OVERHEAD_LUNGE|Zancada con peso por encima de la cabeza|
+REVERSE_LUNGE|Zancada hacia atrás|
+STATIC_LUNGE|Zancada estática|split squat
+BARBELL_OVERHEAD_LUNGE|Zancada con barra por encima de la cabeza|
+REAR_LEG_RAISED_LUNGE|Zancada con pierna trasera elevada|búlgara
+FRONT_LEG_RAISED_LUNGE|Zancada con pierna delantera elevada|
+BANDED_SIDE_LUNGE|Zancada lateral con banda|
+LUNGE_HOLD_CALF_RAISE|Zancada sostenida con elevación de talón|
+LUNGE_AND_PRESS|Zancada con press|
+DUMBBELL_WALKING_LUNGES|Zancadas caminando con mancuernas|
+LATERAL_LUNGE|Zancada lateral amplia|
+SMITH_MACHINE_LUNGE|Zancada en máquina Smith|
+BARBELL_SPLIT_SQUAT|Sentadilla dividida con barra|
+SKATER_LUNGE|Zancada de patinador|
+SANDBAG_LUNGE|Zancada con saco de arena|
+OVERHEAD_PLATE_LUNGE|Zancada con disco por encima de la cabeza|
+SINGLE_ARM_DUMBBELL_OVERHEAD_LUNGE|Zancada con mancuerna arriba a una mano|
+WALKING_LUNGE_TWIST|Zancadas caminando con giro|
+DUMBBELL_REVERSE_LUNGE|Zancada hacia atrás con mancuernas|
+CURTSY_LUNGE|Zancada cruzada (reverencia)|curtsy
+DUMBBELL_SPLIT_SQUAT|Sentadilla dividida con mancuernas|
+KETTLEBELL_LUNGE|Zancada con kettlebell|
+OLYMPIC_LIFT_GENERIC|Levantamiento olímpico|halterofilia
+CLEAN|Cargada|clean
+BARBELL_HANG_POWER_CLEAN|Cargada de potencia colgante con barra|hang power clean
+BARBELL_HANG_SQUAT_CLEAN|Cargada colgante con sentadilla con barra|
+BARBELL_POWER_CLEAN|Cargada de potencia con barra|power clean
+BARBELL_POWER_SNATCH|Arranque de potencia con barra|power snatch
+BARBELL_SQUAT_CLEAN|Cargada con sentadilla con barra|squat clean
+BARBELL_HANG_POWER_SNATCH|Arranque de potencia colgante con barra|
+BARBELL_HANG_PULL|Tirón colgante con barra|
+BARBELL_HIGH_PULL|Tirón alto con barra|high pull
+BARBELL_SNATCH|Arranque con barra|snatch
+BARBELL_SPLIT_JERK|Envión en tijera con barra|split jerk
+CLEAN_AND_JERK|Dos tiempos (cargada y envión)|clean and jerk
+PUSH_JERK|Envión de empuje (push jerk)|
+SINGLE_ARM_HANG_SNATCH|Arranque colgante a una mano|
+SPLIT_JERK|Envión en tijera|
+SQUAT_CLEAN_AND_JERK|Dos tiempos con sentadilla|
+DUMBBELL_CLEAN|Cargada con mancuernas|
+DUMBBELL_HANG_PULL|Tirón colgante con mancuernas|
+ONE_HAND_DUMBBELL_SPLIT_SNATCH|Arranque en tijera con mancuerna a una mano|
+SINGLE_ARM_DUMBBELL_SNATCH|Arranque con mancuerna a una mano|
+SINGLE_ARM_KETTLEBELL_SNATCH|Arranque con kettlebell a una mano|
+SINGLE_ARM_CLEAN_AND_PRESS|Cargada y press a una mano|
+SINGLE_ARM_SNATCH|Arranque a una mano|
+DOUBLE_ARM_CLEAN_AND_PRESS|Cargada y press a dos manos|
+DOUBLE_ARM_SNATCH|Arranque a dos manos|
+KETTLEBELL_CLEAN|Cargada con kettlebell|
+BARBELL_HANG_SQUAT_SNATCH|Arranque colgante con sentadilla con barra|
+BEHIND_THE_NECK_JERK|Envión tras nuca|
+SNATCH_BALANCE|Equilibrio de arranque (snatch balance)|
+MUSCLE_SNATCH|Arranque de fuerza (muscle snatch)|
+MUSCLE_CLEAN|Cargada de fuerza (muscle clean)|
+CLUSTER|Cluster (cargada y thruster)|
+DUMBBELL_THRUSTERS|Thrusters con mancuernas|
+DOUBLE_ARM_CLEAN_AND_PRESS_BARBELL|Cargada y press con barra|
+DUMBBELL_DOUBLE_ARM_SNATCH|Arranque con dos mancuernas|
+DEVIL_PRESS|Devil press|
+PLANK_GENERIC|Plancha|plank
+MOUNTAIN_CLIMBER|Escaladores|mountain climbers
+PLANK_WITH_ARM_RAISE|Plancha con elevación de brazo|
+CROSS_BODY_MOUNTAIN_CLIMBER|Escaladores cruzados|
+BEAR_CRAWL|Gateo de oso|bear crawl
+SIDE_PLANK|Plancha lateral|
+SIDEPLANK_HIP_FLEXORS|Plancha lateral con flexores de cadera|
+SIDE_PLANK_LEG_RAISE|Plancha lateral con elevación de pierna|
+SL_COPENHAGEN_PLANK|Plancha Copenhague palanca corta|
+LL_COPENHAGEN_PLANK|Plancha Copenhague palanca larga|
+PLANK_TWIST|Plancha con giro|
+PLANK_PULL_THROUGH|Plancha con arrastre de peso|
+PLANK_ON_SWISSBALL|Plancha en fitball|
+SWISSBALL_HIGH_PLANK|Plancha alta en fitball|
+PLANK_HOLD|Plancha sostenida|
+SIDE_PLANK_HOLD|Plancha lateral sostenida|
+PLYO_GENERIC|Pliometría|saltos
+BODY_WEIGHT_JUMP_SQUAT|Sentadilla con salto|
+ALTERNATING_JUMP_LUNGE|Zancadas con salto alternas|
+CROSS_KNEE_STRIKE|Golpe de rodilla cruzado|
+DEPTH_JUMP|Salto en profundidad|
+LATERAL_LEAP_AND_HOP|Salto lateral y rebote|
+MEDICINE_BALL_OVERHEAD_THROWS|Lanzamientos de balón medicinal por encima de la cabeza|
+MEDICINE_BALL_SLAM|Golpe de balón medicinal al suelo (slam)|slam
+BOX_JUMP|Salto al cajón|box jump
+FULL_STAR_JUMPS|Saltos de estrella|
+POGO_JUMPS|Saltos pogo|
+HURDLE_HOPS|Saltos de vallas|
+SL_BOX_JUMP|Salto al cajón a una pierna|
+DL_SKIPPING|Skipping a dos piernas|
+BOX_JUMP_DOWN_TUCK_JUMP|Bajada del cajón con salto agrupado|
+SEATED_START_BOX_JUMP|Salto al cajón desde sentado|
+BALL_SLAMS|Golpes de balón (slams)|
+LATERAL_BOX_JUMP|Salto lateral al cajón|
+BOX_JUMP_DOWN|Bajada del cajón con salto|
+BROAD_JUMP|Salto de longitud|salto largo
+BOX_JUMP_OVER|Salto por encima del cajón|
+LATERAL_MEDICINE_BALL_SLAM|Golpe lateral de balón medicinal|
+PULL_UP_GENERIC|Dominada|dominadas;pull up;barra
+LAT_PULLDOWN|Jalón al pecho|jalón;polea al pecho;lat pulldown
+CLOSE_GRIP_CHIN_UP|Dominada supina agarre cerrado|chin up
+STRAIGHT_ARM_PULLDOWN|Jalón con brazos rectos|pullover en polea
+ASSISTED_CHIN_UP|Dominada supina asistida|
+WEIGHTED_CHIN_UP|Dominada supina con peso|lastre
+NEGATIVE_PULL_UP|Dominada negativa|
+RING_PULL_UP|Dominada en anillas|
+GIRONDA_STERNUM_PULL_UP|Dominada al esternón (Gironda)|
+WIDE_PULL_UP|Dominada agarre abierto|
+CABLE_LAT_PULLDOWN_CLOSE_GRIP|Jalón al pecho agarre cerrado|
+SINGLE_ARM_LAT_PULLDOWN|Jalón al pecho a una mano|
+UNDERHAND_LAT_PULLDOWN|Jalón al pecho agarre supino|
+NEUTRAL_GRIP_LAT_PULLDOWN|Jalón al pecho agarre neutro|
+NEUTRAL_GRIP_PULL_UP|Dominada agarre neutro|
+CHEST_TO_BAR_PULL_UP|Dominada con pecho a la barra|
+MACHINE_ASSISTED_PULL_UP|Dominada asistida en máquina|
+ARCHER_PULL_UP|Dominada arquero|
+PUSH_UP_GENERIC|Flexión de brazos|flexiones;lagartijas;push up
+DECLINE_PUSH_UP|Flexión declinada (pies elevados)|
+DIAMOND_PUSH_UP|Flexión diamante|
+HANDSTAND_PUSH_UP|Flexión en parada de manos|
+INCLINE_PUSH_UP|Flexión inclinada (manos elevadas)|
+ONE_ARM_PUSH_UP|Flexión a una mano|
+MILITARY_PRESS_UP|Flexión militar|
+MODIFIED_PUSH_UP|Flexión modificada (de rodillas)|
+PLANK_TO_PUSH_UP|De plancha a flexión|
+CLAP_PUSH_UPS|Flexiones con palmada|
+MODIFIED_SHOULDER_FOCUSED_PRESS_UP|Flexión modificada enfocada en hombros|
+MODIFIED_MILITARY_PRESS_UP|Flexión militar modificada|
+PIKE_PUSH_UP|Flexión pica (pike)|
+ARCHER_PUSH_UP|Flexión arquero|
+WALL_PUSH_UP|Flexión en pared|
+ROW_GENERIC|Remo|row
+SEATED_CABLE_ROW|Remo sentado en polea|remo bajo
+DUMBBELL_ROW|Remo con mancuerna|remo a una mano;serrucho
+FACE_PULL|Face pull (jalón a la cara)|
+RENEGADE_ROW|Remo renegado|
+REVERSE_GRIP_BARBELL_ROW|Remo con barra agarre supino|
+T_BAR_ROW|Remo en T|remo barra t
+KETTLEBELL_ROW|Remo con kettlebell|
+ROLL_DOWN|Roll down (Pilates)|
+BENT_OVER_ROW|Remo inclinado|
+SWISSBALL_BACK_EXTENSION|Extensión de espalda en fitball|
+SUPERMAN|Superman|
+BENT_OVER_BARBELL_ROW|Remo inclinado con barra|remo con barra
+BENT_OVER_DUMBBELL_ROW|Remo inclinado con mancuernas|
+MACHINE_ISOLATERAL_HIGH_ROW|Remo alto isolateral en máquina|
+LANDMINE_ROW|Remo landmine|
+SUSPENSION_LOW_ROW|Remo bajo en suspensión (TRX)|
+MACHINE_SEATED_ROW|Remo sentado en máquina|
+DUMBBELL_PULLOVER|Pullover con mancuerna|
+MACHINE_PULLOVER|Pullover en máquina|
+MACHINE_CHEST_SUPPORTED_ROW|Remo con apoyo de pecho en máquina|
+SEAL_ROW|Remo foca (seal row)|
+MEADOWS_ROW|Remo Meadows|
+SMITH_MACHINE_ROW|Remo en máquina Smith|
+CHEST_SUPPORTED_ROW|Remo con apoyo de pecho|
+SLED_PULL|Arrastre de trineo|
+RING_ROW|Remo en anillas|
+MACHINE_SINGLE_ARM_SEATED_ROW|Remo sentado a una mano en máquina|
+INVERTED_ROW|Remo invertido|remo australiano
+GORILLA_ROW|Remo gorila|
+SHOULDER_PRESS_GENERIC|Press de hombros|press militar;hombros
+OVERHEAD_BARBELL_PRESS|Press militar con barra|press por encima de la cabeza;ohp
+BARBELL_PUSH_PRESS|Push press con barra|
+ARNOLD_PRESS|Press Arnold|
+OVERHEAD_DUMBBELL_PRESS|Press de hombros con mancuernas|
+STANDING_SINGLE_ARM_SHOULDER_PRESS|Press de hombro de pie a una mano|
+FLOOR_SEATED_SINGLE_ARM_SHOULDER_PRESS|Press de hombro sentado en el suelo a una mano|
+STANDING_DOUBLE_ARM_SHOULDER_PRESS|Press de hombros de pie a dos manos|
+FLOOR_SEATED_DOUBLE_ARM_SHOULDER_PRESS|Press de hombros sentado en el suelo|
+PUSH_PRESS|Push press|press de empuje
+STANDING_BARBELL_PRESS|Press de pie con barra|
+SEATED_BARBELL_PRESS|Press sentado con barra|
+BARBELL_BEHIND_THE_HEAD_SHOULDER_PRESS|Press tras nuca con barra|
+PRESS_UP_POSITION_SHOULDER_TAP|Toques de hombro en posición de flexión|
+SHOULDER_FOCUSED_PRESS_UP|Flexión enfocada en hombros|
+DUMBBELL_PUSH_PRESS|Push press con mancuernas|
+SMITH_MACHINE_OVERHEAD_PRESS|Press de hombros en máquina Smith|
+MACHINE_SEATED_SHOULDER_PRESS|Press de hombros sentado en máquina|
+LANDMINE_SQUAT_AND_PRESS|Sentadilla y press landmine|
+SEATED_DUMBBELL_SHOULDER_PRESS|Press de hombros sentado con mancuernas|
+Z_PRESS|Press Z (sentado en el suelo)|
+MACHINE_SINGLE_ARM_SEATED_SHOULDER_PRESS|Press de hombro sentado a una mano en máquina|
+SHOULDER_STABILITY_GENERIC|Estabilidad de hombro|manguito rotador
+FLOOR_I_RAISE|Elevación en I boca abajo|
+FLOOR_T_RAISE|Elevación en T boca abajo|
+FLOOR_Y_RAISE|Elevación en Y boca abajo|
+INCLINE_L_RAISE|Elevación en L en banco inclinado|
+INCLINE_W_RAISE|Elevación en W en banco inclinado|
+CABLE_PULL_APART|Separación en polea (pull-apart)|
+WALL_WALK|Caminata en pared|
+SHRUG_GENERIC|Encogimiento de hombros|trapecios;shrug
+BARBELL_SHRUG|Encogimiento de hombros con barra|
+BARBELL_UPRIGHT_ROW|Remo al mentón con barra|remo vertical
+SCAPULAR_RETRACTION|Retracción escapular|
+SERRATUS_SHRUG|Encogimiento de serrato|
+JUMP_SHRUG|Encogimiento con salto|
+CABLE_UPRIGHT_ROW|Remo al mentón en polea|
+DUMBBELL_SHRUG|Encogimiento de hombros con mancuernas|
+KETTLEBELL_UPRIGHT_ROW|Remo al mentón con kettlebell|
+SIT_UP_GENERIC|Abdominal completo (sit-up)|sit up
+V_UP|Abdominal en V (V-up)|navaja
+THE_TEASER|El teaser (Pilates)|
+PRESS_UP_POSITION_DIAGONAL_TOE_TAP|Toque diagonal de pie en posición de flexión|
+PRESS_UP_POSITION_WITH_SINGLE_ARM_EXTENSION|Posición de flexión con extensión de un brazo|
+PRESS_UP_POSITION_WALK_OUT|Caminata de manos desde posición de flexión|
+SQUAT_GENERIC|Sentadilla|squat
+BARBELL_BACK_SQUAT|Sentadilla trasera con barra|sentadilla libre
+GOBLET_SQUAT|Sentadilla goblet|sentadilla copa
+LEG_PRESS|Prensa de piernas|prensa
+BARBELL_FRONT_SQUAT|Sentadilla frontal con barra|
+BARBELL_SQUAT_SNATCH|Arranque con sentadilla con barra|
+BARBELL_STEP_UP|Subida al cajón con barra|
+OVERHEAD_SQUAT|Sentadilla por encima de la cabeza|
+STEP_UP|Subida al cajón|step up
+PISTOL_SQUAT|Sentadilla pistol (a una pierna)|
+SUMO_SQUAT|Sentadilla sumo|
+THRUSTERS|Thrusters|sentadilla con press
+ZERCHER_SQUAT|Sentadilla Zercher|
+KETTLEBELL_SQUAT|Sentadilla con kettlebell|
+BARBELL_SQUAT|Sentadilla con barra|
+LOPSIDED_SQUAT|Sentadilla asimétrica|
+KB_FRONT_RACKED_SQUAT|Sentadilla frontal con kettlebells|
+STEP_UP_AND_KNEE_DRIVE|Subida al cajón con impulso de rodilla|
+QUAD|Cuádriceps|
+SQUAT_TO_CALF_RAISE|Sentadilla con elevación de talones|
+DUMBBELL_BULGARIAN_SPLIT_SQUATS|Sentadilla búlgara con mancuernas|
+DUMBBELL_GOBLET_SQUATS|Sentadilla goblet con mancuerna|
+GOBLET_SQUATS|Sentadillas goblet|
+WALL_SIT|Sentadilla isométrica en pared|silla
+BARBELL_BOX_SQUAT|Sentadilla al cajón con barra|box squat
+ASSISTED_PISTOL_SQUATS|Sentadilla pistol asistida|
+MACHINE_LEG_PRESS|Prensa de piernas en máquina|prensa
+MACHINE_HACK_SQUAT|Sentadilla hack en máquina|hack
+MACHINE_SINGLE_LEG_PRESS|Prensa a una pierna en máquina|
+BELT_SQUAT|Sentadilla con cinturón|
+SMITH_MACHINE_SQUAT|Sentadilla en máquina Smith|
+MACHINE_LEG_EXTENSION|Extensión de piernas en máquina|extensión de cuádriceps;cuádriceps
+AIR_SQUAT|Sentadilla sin peso|sentadilla libre;air squat
+COSSACK_SQUAT|Sentadilla cosaca|
+HEEL_ELEVATED_SQUAT|Sentadilla con talones elevados|
+DUMBBELL_SQUAT|Sentadilla con mancuernas|
+PENDULUM_SQUAT|Sentadilla péndulo|
+SISSY_SQUAT|Sentadilla sissy|
+DUCK_WALK|Caminata de pato|
+SPANISH_SQUAT|Sentadilla española|
+TOTAL_BODY_GENERIC|Cuerpo completo|full body
+BURPEE|Burpee|
+SQUAT_THRUSTS|Squat thrusts (burpee sin salto)|
+STANDING_T_ROTATION_BALANCE|Equilibrio en T con rotación|
+BURPEE_OVER_THE_BAR|Burpee sobre la barra|
+TIRE_FLIP|Volteo de llanta|neumático;rueda
+TRICEPS_EXTENSION_GENERIC|Extensión de tríceps|tríceps
+TRICEPS_PRESSDOWN|Jalón de tríceps en polea|pushdown;extensión de tríceps en polea
+SKULL_CRUSHER|Rompecráneos (press francés)|press francés;skull crusher
+BENCH_DIP|Fondos en banco|
+DUMBBELL_KICKBACK|Patada de tríceps con mancuerna|kickback
+BODY_WEIGHT_DIP|Fondos en paralelas|dips
+OVERHEAD_DUMBBELL_TRICEPS_EXTENSION|Extensión de tríceps por encima de la cabeza con mancuerna|copa
+SEATED_BARBELL_OVERHEAD_TRICEPS_EXTENSION|Extensión de tríceps sentado con barra por encima de la cabeza|
+TRICEP_DIP|Fondos de tríceps|
+CABLE_OVERHEAD_TRICEPS_EXTENSION|Extensión de tríceps por encima de la cabeza en polea|
+FLOOR_TRICEPS_DIP|Fondos de tríceps en el suelo|
+CHEST_DIP|Fondos de pecho|
+ASSISTED_CHEST_DIP|Fondos de pecho asistidos|
+WEIGHTED_CHEST_DIP|Fondos de pecho con peso|lastre
+SEATED_DIP_MACHINE|Fondos sentado en máquina|
+SEATED_TRICEPS_PRESS|Press de tríceps sentado|
+DUMBBELL_SINGLE_ARM_TRICEP_EXTENSION|Extensión de tríceps con mancuerna a una mano|
+CABLE_SINGLE_ARM_TRICEPS_PUSHDOWN|Jalón de tríceps en polea a una mano|
+DUMBBELL_SKULLCRUSHER|Rompecráneos con mancuernas|press francés con mancuernas
+DUMBBELL_WIDEELBOW_TRICEPS_PRESS|Press de tríceps con codos abiertos (Tate press)|
+MACHINE_TRICEP_EXTENSION|Extensión de tríceps en máquina|
+CABLE_TRICEPS_PUSHDOWN|Jalón de tríceps con cuerda en polea|pushdown con cuerda
+STRAIGHT_LEG_BENCH_DIP|Fondos en banco con piernas rectas|
+CHAIR_DIPS|Fondos en silla|
+JM_PRESS|Press JM|
+WARM_UP_GENERIC|Calentamiento|
+OPPOSITE_ARM_AND_LEG_BALANCE|Equilibrio de brazo y pierna opuestos|
+WALKOUT|Caminata de manos (inchworm)|gusano
+QUADRUPED_ROCKING|Balanceo en cuadrupedia|
+NECK_TILTS|Inclinaciones de cuello|
+ANKLE_CIRCLES|Círculos de tobillo|
+ARM_CIRCLES|Círculos de brazos|
+FORWARD_AND_BACKWARD_LEG_SWINGS|Balanceo de pierna adelante y atrás|
+LATERAL_DUCK_UNDER|Agachada lateral|
+REACH_ROLL_AND_LIFT|Alcance, giro y elevación|
+SLEEPER_STRETCH|Estiramiento del durmiente (hombro)|
+THORACIC_ROTATION|Rotación torácica|
+WALKING_HIGH_KICKS|Patadas altas caminando|
+WALKING_HIGH_KNEES|Rodillas altas caminando|
+WALKING_KNEE_HUGS|Abrazo de rodilla caminando|
+INVERTED_HAMSTRING_STRETCH|Estiramiento de isquiotibiales invertido|
+STRETCH|Estiramiento|stretching
+HAMSTRING_WALKOUT|Caminata de isquiotibiales|
+HEEL_WALKS|Caminar sobre los talones|
+TOE_WALKS|Caminar en puntas de pie|
+SIDE_LEG_SWINGS|Balanceo lateral de pierna|
+STANDING_QUAD_STRETCH|Estiramiento de cuádriceps de pie|
+PIGEON_POSE|Postura de la paloma|
+STANDING_HAMSTRING_STRETCH|Estiramiento de isquiotibiales de pie|femorales
+LYING_HAMSTRING_STRETCH|Estiramiento de isquiotibiales acostado|
+KNEELING_HIP_FLEXOR_STRETCH|Estiramiento de flexores de cadera de rodillas|psoas
+COBRA|Cobra|
+THREAD_THE_NEEDLE_STRETCH|Estiramiento de enhebrar la aguja|
+SIDE_LYING_QUAD_STRETCH|Estiramiento de cuádriceps acostado de lado|
+PRONE_QUAD_STRETCH|Estiramiento de cuádriceps boca abajo|
+TOES_AGAINST_WALL_CALF_STRETCH|Estiramiento de pantorrilla con puntas en la pared|gemelos
+SOLEUS_STRETCH|Estiramiento del sóleo|
+WALL_CHEST_STRETCH|Estiramiento de pecho en pared|
+HIGH_ARM_WALL_CHEST_STRETCH|Estiramiento de pecho en pared con brazo alto|
+LAT_STRETCH|Estiramiento de dorsales|
+CROSS_BODY_SHOULDER_STRETCH|Estiramiento de hombro cruzado|
+OVERHEAD_TRICEP_STRETCH|Estiramiento de tríceps por encima de la cabeza|
+KNEELING_HIP_FLEXOR_STRETCH_TWIST|Estiramiento de flexores de cadera de rodillas con giro|
+STANDING_HIP_CIRCLES|Círculos de cadera de pie|
+STANDING_LEG_CIRCLES|Círculos de pierna de pie|
+LEGS_WIDE_DIAGONAL_TOE_TAPS|Toques diagonales de pies con piernas abiertas|
+HAMSTRING_SCOOPS|Barridos de isquiotibiales|
+SHOULDER_ROTATIONS|Rotaciones de hombros|
+STANDING_PIGEON_POSE|Postura de la paloma de pie|
+LYING_SPINAL_TWIST|Torsión de columna acostado|
+LYING_PIRIFORMIS_STRETCH|Estiramiento de piriforme acostado|
+CALF_BIASED_HAMSTRING_SCOOP|Barrido de isquiotibiales enfocado en pantorrilla|
+WALL_BICEP_STRETCH|Estiramiento de bíceps en pared|
+LYING_HIP_ROCKS|Balanceo de cadera acostado|
+CROSS_BODY_ARM_SWING|Balanceo de brazos cruzados|
+DIAGONAL_CROSS_BODY_ARM_SWING|Balanceo diagonal de brazos cruzados|
+BANDED_TOE_RAISE|Elevación de puntas con banda|
+NINETY_NINETY_HIP_ROLLS|Rotaciones de cadera 90/90|
+DIAGONAL_LEG_SWINGS|Balanceo diagonal de pierna|
+RESISTANCE_BAND_GENERIC|Banda de resistencia|liga;elástico
+QUADRUPED_REACH_THROUGHS|Alcance en cuadrupedia (reach through)|
+PENDULUM_LEG_SWING|Balanceo de pierna en péndulo|
+WORLDS_GREATEST_STRETCH|El mejor estiramiento del mundo|world's greatest stretch
+BANDED_CLAMS|Almejas con banda|
+BOSU_BALL_GENERIC|BOSU|
+HEEL_DROP_CALF_STRETCH|Estiramiento de pantorrilla bajando el talón|
+CHILDS_POSE_LAT_STRETCH|Postura del niño con estiramiento de dorsales|
+SEATED_HAMSTRING_STRETCH|Estiramiento de isquiotibiales sentado|
+MACHINE_SINGLE_LEG_HIP_THRUST|Hip thrust a una pierna en máquina|
+RAISED_LEG_BARBELL_HIP_THRUST|Hip thrust con barra y pierna elevada|
+DUMBBELL_STAGGERED_HIP_THRUST|Hip thrust escalonado con mancuerna|
+FROG_PUMP|Frog pump (bombeo de rana)|
+MACHINE_HIP_THRUST|Hip thrust en máquina|
+TIBIALIS_RAISE|Elevación de tibiales|tibial
+MACHINE_SINGLE_LEG_QUAD_EXTENSION|Extensión de cuádriceps a una pierna en máquina|
+BANDED_QUAD_EXTENSION|Extensión de cuádriceps con banda|

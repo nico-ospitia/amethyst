@@ -1,0 +1,223 @@
+import { Copy, Ellipsis, Pencil, Repeat, Save, Trash2, Trophy } from 'lucide-preact'
+import { useEffect, useMemo, useState } from 'preact/hooks'
+import { confirm, Empty, openMenu, Sheet, Stat, toast, Toggle, TopBar } from '../components/ui'
+import { exById, exName, getEx } from '../lib/exercises'
+import { go } from '../lib/router'
+import { activeSession, deleteSession, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
+import { RECORD_LABEL, recordSets, sessionTotals } from '../lib/stats'
+import { stravaExport } from '../lib/strava'
+import { compact, kgTo, weightUnit } from '../lib/units'
+import { fmtDate, fmtLength, fmtTime, plural } from '../lib/util'
+import { justFinished, routineFromSession, startWorkout } from '../lib/workout'
+import { fmtSetShort } from './session'
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // fallback for browsers that block the async clipboard
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.setAttribute('readonly', '')
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.append(ta)
+    ta.select()
+    const ok = document.execCommand('copy')
+    ta.remove()
+    return ok
+  }
+}
+
+export function StravaCard({ sessionId }: { sessionId: string }) {
+  const s = sessions.value.find((x) => x.id === sessionId)
+  const st = settings.value
+  const exp = useMemo(() => (s ? stravaExport(s, getEx, { units: st.units, warmups: st.stravaWarmups }) : null), [s, st.units, st.stravaWarmups])
+  const [copied, setCopied] = useState(false)
+  if (!s || !exp) return null
+  return (
+    <section class="card strava">
+      <div class="row-between">
+        <h2>Text for Strava</h2>
+        <button
+          class="btn btn-primary btn-sm"
+          onClick={async () => {
+            const ok = await copyText(exp.text)
+            setCopied(ok)
+            toast(ok ? 'Copied — paste it in Strava' : 'Copy failed — select the text and copy it', ok ? 'info' : 'error')
+          }}
+        >
+          <Copy size={16} /> {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <p class="muted small-text">
+        In the Strava app, open your strength activity, add exercises with <strong>Import → Text</strong> and paste. Names match Strava's exercise list.
+      </p>
+      {exp.text ? (
+        <pre class="strava-text" tabIndex={0} aria-label="Strava text">
+          {exp.text}
+        </pre>
+      ) : (
+        <p class="muted">No completed sets to export.</p>
+      )}
+      <Toggle label="Include warm-up sets" checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
+      {exp.mapped.length > 0 && (
+        <details class="mapped">
+          <summary>
+            {plural(exp.mapped.length, 'exercise')} not in Strava, exported as the closest match
+          </summary>
+          <ul>
+            {exp.mapped.map((m) => (
+              <li key={m.name}>
+                {m.name} → <strong>{m.strava}</strong>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  )
+}
+
+export function SummaryScreen({ id }: { id: string }) {
+  const s = sessions.value.find((x) => x.id === id)
+  const fresh = justFinished.value === id
+  useEffect(() => () => void (justFinished.value === id && (justFinished.value = null)), [id])
+  const [saveOpen, setSaveOpen] = useState(false)
+  const [rname, setRname] = useState('')
+  const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
+  if (!s)
+    return (
+      <>
+        <TopBar title="Workout" back="history" />
+        <Empty title="Workout not found">It may have been deleted.</Empty>
+      </>
+    )
+  const lang = settings.value.lang
+  const u = settings.value.units
+  const t = sessionTotals(s)
+  const recs = s.entries.flatMap((e) => e.sets.filter((x) => records.has(x.id)).map((x) => ({ e, x, kinds: records.get(x.id)! })))
+
+  const menu = () =>
+    openMenu([
+      { label: 'Edit workout', icon: <Pencil size={18} />, run: () => go('session', s.id) },
+      {
+        label: 'Repeat this workout',
+        icon: <Repeat size={18} />,
+        run: async () => {
+          if (activeSession.value) {
+            toast('Finish or discard the current workout first')
+            return
+          }
+          const n = startWorkout({ from: s })
+          go('session', n.id)
+        },
+      },
+      { label: 'Save as routine', icon: <Save size={18} />, run: () => (setRname(s.name), setSaveOpen(true)) },
+      {
+        label: 'Delete workout',
+        danger: true,
+        icon: <Trash2 size={18} />,
+        run: async () => {
+          if (!(await confirm('Delete this workout?', { body: 'This cannot be undone.', ok: 'Delete', danger: true }))) return
+          await deleteSession(s.id)
+          go('history', undefined, true)
+        },
+      },
+    ])
+
+  return (
+    <div>
+      <TopBar
+        back={fresh ? 'workout' : 'history'}
+        title={fresh ? 'Workout complete' : s.name}
+        sub={`${fmtDate(s.start)} · ${fmtTime(s.start)}`}
+        right={
+          <button class="icon-btn" aria-label="Workout options" onClick={menu}>
+            <Ellipsis size={22} />
+          </button>
+        }
+      />
+      <div class="page">
+        {fresh && <h2 class="hero-name">{s.name}</h2>}
+        <div class="stats">
+          <Stat label="Duration" value={fmtLength(t.duration)} />
+          <Stat label="Sets" value={t.sets} />
+          <Stat label="Volume" value={compact(kgTo(t.volume, u))} unit={weightUnit(u)} />
+          <Stat label="Records" value={recs.length} />
+        </div>
+        {recs.length > 0 && (
+          <section class="card">
+            <h2 class="row-gap">
+              <Trophy size={18} class="accent-ink" /> Records
+            </h2>
+            <ul class="plain-list">
+              {recs.map(({ e, x, kinds }) => (
+                <li key={x.id} class="row-between">
+                  <span>{exName(getEx(e.ex), lang)}</span>
+                  <span class="muted">
+                    {fmtSetShort(x, getEx(e.ex), u)} · {kinds.map((k) => RECORD_LABEL[k]).join(', ')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <StravaCard sessionId={s.id} />
+        <section class="card">
+          <h2>Exercises</h2>
+          {s.entries.map((e) => {
+            const ex = getEx(e.ex)
+            let n = 0
+            return (
+              <div class="sum-ex" key={e.id}>
+                <button class="link-like" onClick={() => go('exercise', e.ex)}>
+                  {exName(ex, lang)}
+                </button>
+                <div class="sum-sets">
+                  {e.sets.map((x) => (
+                    <span key={x.id} class={`sum-set ${x.type !== 'n' ? 't-' + x.type : ''} ${records.has(x.id) ? 'rec' : ''}`}>
+                      {x.type === 'w' ? 'W ' : `${++n}${x.type === 'd' ? ' drop' : x.type === 'f' ? ' fail' : ''}. `}
+                      {fmtSetShort(x, ex, u)}
+                      {x.rpe ? ` @${x.rpe}` : ''}
+                    </span>
+                  ))}
+                </div>
+                {e.note && <p class="muted small-text">{e.note}</p>}
+              </div>
+            )
+          })}
+          {s.note && <p class="muted">{s.note}</p>}
+        </section>
+        {fresh && (
+          <div class="row-gap">
+            <button class="btn btn-ghost grow" onClick={() => (setRname(s.name), setSaveOpen(true))}>
+              <Save size={18} /> Save as routine
+            </button>
+            <button class="btn btn-primary grow" onClick={() => go('workout', undefined, true)}>
+              Done
+            </button>
+          </div>
+        )}
+      </div>
+      <Sheet open={saveOpen} onClose={() => setSaveOpen(false)} title="Save as routine">
+        <label class="field">
+          <span>Routine name</span>
+          <input value={rname} onInput={(e) => setRname(e.currentTarget.value)} autofocus />
+        </label>
+        <button
+          class="btn btn-primary wide"
+          disabled={!rname.trim()}
+          onClick={async () => {
+            await saveRoutine(routineFromSession(s, rname.trim()))
+            setSaveOpen(false)
+            toast('Routine saved')
+          }}
+        >
+          Save routine
+        </button>
+      </Sheet>
+    </div>
+  )
+}
