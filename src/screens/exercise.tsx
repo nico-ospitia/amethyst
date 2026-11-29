@@ -1,5 +1,5 @@
 import { useSignal } from '@preact/signals'
-import { BookOpen, Pencil, Plus, Trash2, Trophy } from 'lucide-preact'
+import { BookOpen, Pencil, Plus, StickyNote, Trash2, Trophy } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { LineChart, type Pt } from '../components/charts'
 import { ExerciseBrowser, LangToggle, StravaBadge, Thumb } from '../components/exercise-ui'
@@ -380,9 +380,22 @@ export function ExerciseScreen({ id }: { id: string }) {
                         {h.sets.map((x) => (
                           <span key={x.id} class={`sum-set ${records.has(x.id) ? 'rec' : ''}`}>
                             {records.has(x.id) && <Trophy size={12} />} {fmtSetShort(x, ex, u)}
+                            {x.type === 'd' ? ' drop' : x.type === 'f' ? ' fail' : ''}
                           </span>
                         ))}
                       </span>
+                      {h.notes.map((n, k) => (
+                        <span class="note-line" key={k}>
+                          <StickyNote size={13} aria-hidden="true" /> {n}
+                        </span>
+                      ))}
+                      {h.sets
+                        .filter((x) => x.note)
+                        .map((x) => (
+                          <span class="note-line" key={x.id}>
+                            <StickyNote size={13} aria-hidden="true" /> {fmtSetShort(x, ex, u)}: {x.note}
+                          </span>
+                        ))}
                     </button>
                   </li>
                 ))}

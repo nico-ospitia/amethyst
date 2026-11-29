@@ -38,7 +38,7 @@ const csvCell = (v: unknown) => {
 
 /** One row per set, metric units. */
 export function setsCsv(): Blob {
-  const rows = [['date', 'workout', 'exercise', 'strava_name', 'set', 'type', 'weight_kg', 'reps', 'time', 'distance_m', 'rpe']]
+  const rows = [['date', 'workout', 'exercise', 'strava_name', 'set', 'type', 'weight_kg', 'reps', 'time', 'distance_m', 'rpe', 'set_note', 'exercise_note']]
   const list = [...sessions.value].filter((s) => s.end).sort((a, b) => a.start - b.start)
   for (const s of list) {
     const date = new Date(s.start).toISOString().slice(0, 16).replace('T', ' ')
@@ -46,7 +46,7 @@ export function setsCsv(): Blob {
       const ex = getEx(e.ex)
       e.sets.forEach((set, i) => {
         if (!set.done) return
-        rows.push([date, s.name, ex.en, ex.st, String(i + 1), set.type, String(set.w ?? ''), String(set.r ?? ''), set.t ? fmtDuration(set.t) : '', String(set.d ?? ''), String(set.rpe ?? '')])
+        rows.push([date, s.name, ex.en, ex.st, String(i + 1), set.type, String(set.w ?? ''), String(set.r ?? ''), set.t ? fmtDuration(set.t) : '', String(set.d ?? ''), String(set.rpe ?? ''), set.note ?? '', e.note ?? ''])
       })
     }
   }

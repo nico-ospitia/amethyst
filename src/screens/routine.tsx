@@ -112,6 +112,13 @@ export function RoutineScreen({ id }: { id: string }) {
                         onInput={(e) => set((r) => (r.items[i].reps = e.currentTarget.value || undefined))}
                       />
                     </div>
+                    <input
+                      class="item-note"
+                      aria-label={`Note for ${exName(ex, lang)}`}
+                      placeholder="Note: tempo, grip, drop sets… (copied into each workout)"
+                      value={it.note ?? ''}
+                      onInput={(e) => set((r) => (r.items[i].note = e.currentTarget.value || undefined))}
+                    />
                   </div>
                   <button class="icon-btn" aria-label="Options" onClick={() => itemMenu(it, i)}>
                     <Ellipsis size={20} />

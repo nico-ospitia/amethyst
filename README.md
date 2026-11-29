@@ -2,7 +2,8 @@
 
 A workout log for your phone that works without internet. Log sets live, keep routines, see your progress, and finish each workout with a text that Strava's strength log can import.
 
-- **Live logging**: weight × reps, bodyweight, time, distance and assisted sets; warm-up / drop / failure sets; RPE; supersets; notes.
+- **Live logging**: weight × reps, bodyweight, time, distance and assisted sets; warm-up / drop / failure sets; RPE; supersets.
+- **Notes**: a note per exercise (tempo, grip, seat height…) and per set (drop-set weights, paused reps…), with quick phrases. Last time's note shows up in the next workout. Routines can carry notes and rep targets. Notes appear in history, on each exercise's page and in the CSV export, and you can add them to the Strava text if you want.
 - **"Last time" built in**: every set shows what you did last time. Tap ✓ on an empty set to repeat it.
 - **Records**: estimated 1RM (Epley), heaviest weight, best set volume, most reps, longest time/distance. A banner appears the moment you beat one.
 - **Routines**: start a saved workout with one tap. It fills in last time's sets.

@@ -1,4 +1,4 @@
-import { Copy, Ellipsis, Pencil, Repeat, Save, Trash2, Trophy } from 'lucide-preact'
+import { Copy, Ellipsis, Pencil, Repeat, Save, StickyNote, Trash2, Trophy } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { confirm, Empty, openMenu, Sheet, Stat, toast, Toggle, TopBar } from '../components/ui'
 import { exById, exName, getEx } from '../lib/exercises'
@@ -33,7 +33,11 @@ async function copyText(text: string): Promise<boolean> {
 export function StravaCard({ sessionId }: { sessionId: string }) {
   const s = sessions.value.find((x) => x.id === sessionId)
   const st = settings.value
-  const exp = useMemo(() => (s ? stravaExport(s, getEx, { units: st.units, warmups: st.stravaWarmups }) : null), [s, st.units, st.stravaWarmups])
+  const exp = useMemo(
+    () => (s ? stravaExport(s, getEx, { units: st.units, warmups: st.stravaWarmups, notes: st.stravaNotes }) : null),
+    [s, st.units, st.stravaWarmups, st.stravaNotes],
+  )
+  const hasNotes = !!s?.entries.some((e) => e.note || e.sets.some((x) => x.note))
   const [copied, setCopied] = useState(false)
   if (!s || !exp) return null
   return (
@@ -62,6 +66,14 @@ export function StravaCard({ sessionId }: { sessionId: string }) {
         <p class="muted">No completed sets to export.</p>
       )}
       <Toggle label="Include warm-up sets" checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
+      {hasNotes && (
+        <Toggle
+          label="Include notes"
+          hint="Adds your notes in brackets. Strava may keep them or ignore them."
+          checked={st.stravaNotes}
+          onChange={(v) => updateSettings({ stravaNotes: v })}
+        />
+      )}
       {exp.mapped.length > 0 && (
         <details class="mapped">
           <summary>
@@ -170,21 +182,34 @@ export function SummaryScreen({ id }: { id: string }) {
           {s.entries.map((e) => {
             const ex = getEx(e.ex)
             let n = 0
+            const labels = e.sets.map((x) => (x.type === 'w' ? 'W' : `${++n}${x.type === 'd' ? ' drop' : x.type === 'f' ? ' fail' : ''}`))
             return (
               <div class="sum-ex" key={e.id}>
                 <button class="link-like" onClick={() => go('exercise', e.ex)}>
                   {exName(ex, lang)}
                 </button>
                 <div class="sum-sets">
-                  {e.sets.map((x) => (
+                  {e.sets.map((x, i) => (
                     <span key={x.id} class={`sum-set ${x.type !== 'n' ? 't-' + x.type : ''} ${records.has(x.id) ? 'rec' : ''}`}>
-                      {x.type === 'w' ? 'W ' : `${++n}${x.type === 'd' ? ' drop' : x.type === 'f' ? ' fail' : ''}. `}
+                      {labels[i] === 'W' ? 'W ' : `${labels[i]}. `}
                       {fmtSetShort(x, ex, u)}
                       {x.rpe ? ` @${x.rpe}` : ''}
+                      {x.note ? ' *' : ''}
                     </span>
                   ))}
                 </div>
-                {e.note && <p class="muted small-text">{e.note}</p>}
+                {e.note && (
+                  <p class="note-line">
+                    <StickyNote size={13} aria-hidden="true" /> {e.note}
+                  </p>
+                )}
+                {e.sets.map((x, i) =>
+                  x.note ? (
+                    <p class="note-line" key={x.id}>
+                      <StickyNote size={13} aria-hidden="true" /> Set {labels[i]}: {x.note}
+                    </p>
+                  ) : null,
+                )}
               </div>
             )
           })}

@@ -149,6 +149,8 @@ export interface ExerciseSession {
   sessionId: string
   date: number
   sets: SetEntry[]
+  /** exercise notes written in that workout */
+  notes: string[]
   best: Bests
   volume: number
   reps: number
@@ -161,8 +163,10 @@ export function exerciseHistory(exId: string, sessions: Session[]): ExerciseSess
   const out: ExerciseSession[] = []
   for (const s of sessions) {
     if (!s.end) continue
-    const sets = s.entries.filter((e) => e.ex === exId).flatMap((e) => e.sets.filter(isWorking))
+    const entries = s.entries.filter((e) => e.ex === exId)
+    const sets = entries.flatMap((e) => e.sets.filter(isWorking))
     if (!sets.length) continue
+    const notes = entries.map((e) => e.note).filter((n): n is string => !!n)
     const best = emptyBests()
     let volume = 0
     let reps = 0
@@ -175,7 +179,7 @@ export function exerciseHistory(exId: string, sessions: Session[]): ExerciseSess
       time += set.t ?? 0
       dist += set.d ?? 0
     }
-    out.push({ sessionId: s.id, date: s.start, sets, best, volume, reps, time, dist })
+    out.push({ sessionId: s.id, date: s.start, sets, notes, best, volume, reps, time, dist })
   }
   return out.sort((a, b) => b.date - a.date)
 }
@@ -191,6 +195,17 @@ export function lastPerformance(exId: string, sessions: Session[], excludeId?: s
   if (!best) return null
   const sets = best.entries.filter((e) => e.ex === exId).flatMap((e) => e.sets.filter((x) => x.done))
   return { date: best.start, sets }
+}
+
+/** The most recent note written for this exercise in a finished workout. */
+export function lastNote(exId: string, sessions: Session[], excludeId?: string): { date: number; text: string } | null {
+  let best: { date: number; text: string } | null = null
+  for (const s of sessions) {
+    if (!s.end || s.id === excludeId || (best && s.start <= best.date)) continue
+    const note = s.entries.find((e) => e.ex === exId && e.note)?.note
+    if (note) best = { date: s.start, text: note }
+  }
+  return best
 }
 
 export interface SessionTotals {

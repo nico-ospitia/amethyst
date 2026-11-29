@@ -73,6 +73,16 @@ describe('Strava export', () => {
     )
     expect(mapped).toEqual([{ name: 'Barbell Guillotine Bench Press', strava: 'Barbell Bench Press' }])
   })
+  it('adds notes only when asked', () => {
+    const noted: Session = {
+      ...session,
+      entries: [{ id: 'n1', ex: 'BARBELL_BENCH_PRESS', note: 'Tempo 3-1-1', sets: [set(60, 8), { ...set(50, 10), type: 'd', note: '60 → 50' }] }],
+    }
+    expect(stravaExport(noted, get, { units: 'metric', warmups: false }).text).toBe('Barbell Bench Press\nSet 1: 8 reps, 60 kg\nSet 2: 10 reps, 50 kg')
+    expect(stravaExport(noted, get, { units: 'metric', warmups: false, notes: true }).text).toBe(
+      'Barbell Bench Press (Tempo 3-1-1)\nSet 1: 8 reps, 60 kg\nSet 2: 10 reps, 50 kg (60 → 50)',
+    )
+  })
   it('converts to pounds and can include warm-ups', () => {
     const { text } = stravaExport(session, get, { units: 'imperial', warmups: true })
     expect(text.split('\n').slice(0, 2)).toEqual(['Barbell Bench Press', 'Set 1: 10 reps, 88.2 lb'])

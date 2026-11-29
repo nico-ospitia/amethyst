@@ -48,6 +48,8 @@ export interface SetEntry {
   /** meters */
   d?: number
   rpe?: number
+  /** free text: tempo, drop-set weights, how it felt… */
+  note?: string
   done: boolean
   at?: number
 }
@@ -58,6 +60,8 @@ export interface Entry {
   /** superset group id: consecutive entries sharing it form a superset */
   ss?: string
   note?: string
+  /** target from the routine, e.g. "8–12" reps */
+  target?: string
   sets: SetEntry[]
 }
 
@@ -110,6 +114,8 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark'
   rpe: boolean
   stravaWarmups: boolean
+  /** add exercise and set notes to the Strava text */
+  stravaNotes: boolean
   keepAwake: boolean
   weekStart: 0 | 1
   lastBackup?: number
@@ -122,6 +128,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   rpe: true,
   stravaWarmups: false,
+  stravaNotes: false,
   keepAwake: true,
   weekStart: 1,
 }

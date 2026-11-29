@@ -55,21 +55,24 @@ function setLine(i: number, s: SetEntry, ex: Exercise, u: Settings['units']): st
 export function stravaExport(
   session: Session,
   getEx: (id: string) => Exercise,
-  opts: { units: Settings['units']; warmups: boolean },
+  opts: { units: Settings['units']; warmups: boolean; notes?: boolean },
 ): StravaExport {
   const blocks: string[] = []
   const mapped = new Map<string, string>()
   // merge repeated entries of the same exercise into one block, keeping first-seen order
   const order: string[] = []
   const sets = new Map<string, SetEntry[]>()
+  const notes = new Map<string, string[]>()
   for (const e of session.entries) {
     const done = e.sets.filter((s) => s.done && (opts.warmups || s.type !== 'w'))
     if (!done.length) continue
     if (!sets.has(e.ex)) {
       order.push(e.ex)
       sets.set(e.ex, [])
+      notes.set(e.ex, [])
     }
     sets.get(e.ex)!.push(...done)
+    if (e.note) notes.get(e.ex)!.push(e.note.replace(/\s+/g, ' ').trim())
   }
   for (const id of order) {
     const ex = getEx(id)
@@ -79,12 +82,13 @@ export function stravaExport(
       const line = setLine(n + 1, s, ex, opts.units)
       if (line) {
         n++
-        lines.push(line)
+        lines.push(opts.notes && s.note ? `${line} (${s.note.replace(/\s+/g, ' ').trim()})` : line)
       }
     }
     if (!lines.length) continue
     if (!ex.sx) mapped.set(ex.en, ex.st)
-    blocks.push([ex.st, ...lines].join('\n'))
+    const head = opts.notes && notes.get(id)!.length ? `${ex.st} (${notes.get(id)!.join('; ')})` : ex.st
+    blocks.push([head, ...lines].join('\n'))
   }
   return { text: blocks.join('\n\n'), mapped: [...mapped].map(([name, strava]) => ({ name, strava })) }
 }

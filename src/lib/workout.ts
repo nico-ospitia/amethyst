@@ -51,6 +51,7 @@ export function startWorkout(opts: { routine?: Routine; from?: Session } = {}): 
         e.ss = ssMap.get(it.ss)
       }
       if (it.note) e.note = it.note
+      if (it.reps) e.target = it.reps
       return e
     })
     void saveRoutine({ ...opts.routine, lastUsed: now })

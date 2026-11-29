@@ -1734,3 +1734,136 @@ tr.clickable {
 .about {
   gap: 10px;
 }
+
+/* ------------------------------------------------------------------ notes */
+.entry-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 4px 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.entry-note svg {
+  color: var(--brand-text);
+  flex: none;
+  margin-top: 2px;
+}
+.entry-last-note {
+  margin: 0 4px 4px;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-style: italic;
+}
+.entry-last-note svg {
+  flex: none;
+  transform: translateY(2px);
+}
+.set-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: -2px 2px 4px 46px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  background: var(--card-2);
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.set-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--brand-text);
+}
+.set-note.done {
+  background: var(--brand-soft);
+}
+.entry-actions {
+  display: flex;
+  gap: 8px;
+}
+.field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.note-type {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.note-type .segmented {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.note-type .segmented button {
+  padding: 0 4px;
+}
+.note-big {
+  min-height: 96px;
+  font-size: 16px;
+}
+.note-ideas {
+  margin: 10px 0;
+}
+.note-ideas .chip {
+  min-height: 34px;
+  font-size: 13.5px;
+}
+.last-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  text-align: left;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+.last-note svg {
+  flex: none;
+  color: var(--brand-text);
+  margin-top: 2px;
+}
+.note-actions {
+  margin-top: 4px;
+}
+.note-line {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.note-line svg {
+  flex: none;
+  color: var(--brand-text);
+  transform: translateY(2px);
+}
+.item-note {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 4px 10px;
+  font-size: 14px;
+}

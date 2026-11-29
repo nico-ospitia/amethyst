@@ -1,11 +1,12 @@
 import { ArrowDown, ArrowUp, Check, Ellipsis, History, Link2, Plus, Replace, StickyNote, Trash2, Trophy, Unlink2 } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { ExercisePicker, StravaBadge } from '../components/exercise-ui'
+import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
 import { confirm, Empty, openMenu, Sheet, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { back, go } from '../lib/router'
 import { deleteSession, editSession, sessions, settings } from '../lib/state'
-import { bestsFor, e1rm, isWorking, lastPerformance, RECORD_LABEL, recordsBeaten, updateBests } from '../lib/stats'
+import { bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LABEL, recordsBeaten, updateBests } from '../lib/stats'
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
 import { fmtShortDate, plural } from '../lib/util'
@@ -148,6 +149,7 @@ function SetRow(props: {
   ph: Vals
   prev?: SetEntry
   onRpe: () => void
+  onNote: () => void
 }) {
   const { s, e, set, ex, ph } = props
   const u = settings.value.units
@@ -167,6 +169,12 @@ function SetRow(props: {
           icon: set.type === t ? <Check size={18} /> : <span class="menu-icon-pad" />,
           run: () => edit((x) => (x.type = t)),
         })),
+        {
+          label: set.note ? 'Edit note' : 'Add note',
+          hint: 'Tempo, drop-set weights, how it felt…',
+          icon: <StickyNote size={18} />,
+          run: props.onNote,
+        },
         {
           label: 'Delete set',
           danger: true,
@@ -282,7 +290,8 @@ function SetRow(props: {
 
   const tag = set.type === 'n' ? String(props.workNo) : set.type.toUpperCase()
   return (
-    <div class={`set-row ${set.done ? 'done' : ''} ${settings.value.rpe ? 'with-rpe' : ''}`}>
+    <>
+    <div class={`set-row ${set.done ? 'done' : ''} ${settings.value.rpe ? 'with-rpe' : ''} ${set.note ? 'has-note' : ''}`}>
       <button class={`set-tag t-${set.type}`} onClick={typeMenu} aria-label={`Set ${props.index + 1}: ${TYPE_LABEL[set.type]}. Change type or delete`}>
         {tag}
       </button>
@@ -303,6 +312,13 @@ function SetRow(props: {
         <Check size={20} strokeWidth={3} />
       </button>
     </div>
+    {set.note && (
+      <button class={`set-note ${set.done ? 'done' : ''}`} onClick={props.onNote} aria-label={`Set ${props.index + 1} note: ${set.note}. Edit`}>
+        <StickyNote size={13} aria-hidden="true" />
+        <span>{set.note}</span>
+      </button>
+    )}
+    </>
   )
 }
 
@@ -311,9 +327,11 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const ex = getEx(e.ex)
   const lang = settings.value.lang
   const u = settings.value.units
-  const [noteOpen, setNoteOpen] = useState(!!e.note)
   const [rpeFor, setRpeFor] = useState<string | null>(null)
+  /** 'entry' = exercise note, otherwise the id of the set being annotated */
+  const [noteFor, setNoteFor] = useState<string | null>(null)
   const last = useMemo(() => lastPerformance(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length])
+  const prevNote = useMemo(() => lastNote(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length])
 
   // placeholders: last time's set at the same position, else the row above
   const phs: Vals[] = []
@@ -363,7 +381,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
                   }),
               }
             : null,
-        { label: noteOpen ? 'Hide note' : 'Add note', icon: <StickyNote size={18} />, run: () => setNoteOpen(!noteOpen) },
+        { label: e.note ? 'Edit note' : 'Add note', hint: 'Tempo, grip, seat height…', icon: <StickyNote size={18} />, run: () => setNoteFor('entry') },
         i > 0 ? { label: 'Move up', icon: <ArrowUp size={18} />, run: () => move(-1) } : null,
         next ? { label: 'Move down', icon: <ArrowDown size={18} />, run: () => move(1) } : null,
         {
@@ -382,6 +400,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
     )
 
   const rpeSet = e.sets.find((x) => x.id === rpeFor)
+  const noteSet = noteFor && noteFor !== 'entry' ? e.sets.find((x) => x.id === noteFor) : undefined
   return (
     <section class="entry card" aria-label={exName(ex, lang)}>
       <div class="entry-head">
@@ -401,6 +420,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
       </div>
       <div class="entry-meta">
         <StravaBadge ex={ex} />
+        {e.target && <span class="badge">Target {e.target}{/^[\d\s–-]+$/.test(e.target) ? ' reps' : ''}</span>}
         {last && (
           <span class="muted">
             Last {fmtShortDate(last.date)}:{' '}
@@ -412,17 +432,17 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
           </span>
         )}
       </div>
-      {noteOpen && (
-        <textarea
-          class="note-in"
-          rows={2}
-          placeholder="Note (seat height, grip, how it felt…)"
-          value={e.note ?? ''}
-          onInput={(ev) => {
-            const v = ev.currentTarget.value
-            editEntry((x) => (x.note = v || undefined))
-          }}
-        />
+      {e.note ? (
+        <button class="entry-note" onClick={() => setNoteFor('entry')} aria-label={`Note: ${e.note}. Edit`}>
+          <StickyNote size={16} aria-hidden="true" />
+          <span class="grow">{e.note}</span>
+        </button>
+      ) : (
+        prevNote && (
+          <p class="entry-last-note muted small-text">
+            <StickyNote size={13} aria-hidden="true" /> Last note ({fmtShortDate(prevNote.date)}): {prevNote.text}
+          </p>
+        )
       )}
       <div class={`set-row set-head ${settings.value.rpe ? 'with-rpe' : ''}`} aria-hidden="true">
         <span>Set</span>
@@ -447,19 +467,52 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
             ph={phs[k]}
             prev={last?.sets[k]}
             onRpe={() => setRpeFor(set.id)}
+            onNote={() => setNoteFor(set.id)}
           />
         )
       })}
-      <button
-        class="btn btn-ghost add-set"
-        onClick={() =>
+      <div class="entry-actions">
+        <button
+          class="btn btn-ghost add-set grow"
+          onClick={() =>
+            editEntry((x) => {
+              x.sets.push(emptySet())
+            })
+          }
+        >
+          <Plus size={18} /> Add set
+        </button>
+        <button class="btn btn-ghost add-set" onClick={() => setNoteFor('entry')} aria-label={e.note ? `Edit note for ${exName(ex, lang)}` : `Add note to ${exName(ex, lang)}`}>
+          <StickyNote size={18} /> Note
+        </button>
+      </div>
+      <NoteSheet
+        open={noteFor === 'entry'}
+        onClose={() => setNoteFor(null)}
+        title={`Note · ${exName(ex, lang)}`}
+        value={e.note}
+        ideas={EXERCISE_NOTE_IDEAS}
+        lastNote={prevNote ? { date: fmtShortDate(prevNote.date), text: prevNote.text } : undefined}
+        placeholder="Tempo, grip, seat height, how it felt…"
+        onSave={(n) => editEntry((x) => (x.note = n))}
+      />
+      <NoteSheet
+        open={!!noteSet}
+        onClose={() => setNoteFor(null)}
+        title={noteSet ? `Set ${e.sets.indexOf(noteSet) + 1} note` : 'Set note'}
+        value={noteSet?.note}
+        type={noteSet?.type}
+        ideas={SET_NOTE_IDEAS}
+        placeholder="e.g. 80 → 60 → 40 kg, slow tempo"
+        onSave={(n, t) =>
           editEntry((x) => {
-            x.sets.push(emptySet())
+            const st = x.sets.find((y) => y.id === noteFor)
+            if (!st) return
+            st.note = n
+            if (t) st.type = t
           })
         }
-      >
-        <Plus size={18} /> Add set
-      </button>
+      />
       <RpeSheet
         open={!!rpeSet}
         value={rpeSet?.rpe}
