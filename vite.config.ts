@@ -31,8 +31,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App shell, data and list thumbnails are precached so the app works fully offline.
-        globPatterns: ['**/*.{js,css,html,woff2,png,svg}', 'data/*.json', 'img/ex/*/t.webp'],
+        // App shell, data (exercises, 3D body) and list thumbnails are precached so the app works fully offline.
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg}', 'data/*.json', 'data/*.bin', 'img/ex/*/t.webp'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
         runtimeCaching: [

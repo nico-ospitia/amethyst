@@ -1641,22 +1641,23 @@ div.ex-row {
 .area.none {
   display: none;
 }
-.band {
+/* healthy-range backgrounds on line charts (not the home header's .band) */
+.chart-band {
   opacity: 0.13;
 }
-.band.b-good {
+.chart-band.b-good {
   fill: var(--tone-good);
 }
-.band.b-fair {
+.chart-band.b-fair {
   fill: var(--tone-fair);
 }
-.band.b-warn {
+.chart-band.b-warn {
   fill: var(--tone-warn);
 }
-.band.b-bad {
+.chart-band.b-bad {
   fill: var(--tone-bad);
 }
-.band-label {
+.chart-band-label {
   font-size: 10.5px;
   fill: var(--ink-2);
 }
@@ -1973,78 +1974,46 @@ tr.clickable {
   margin: 2px 0 14px;
 }
 
-/* ------------------------------------------------------------------ muscle map */
-.muscle-map svg {
+/* ------------------------------------------------------------------ muscle map (3D body) */
+.body3d {
+  position: relative;
+  height: 400px;
+  margin-top: 4px;
+}
+.body3d::before {
+  /* floor shadow under the feet */
+  content: '';
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 10px;
+  height: 22px;
+  background: radial-gradient(closest-side, rgb(30 10 60 / 24%), transparent);
+}
+.body3d canvas {
+  position: relative;
   display: block;
   width: 100%;
-  max-width: 340px;
-  height: auto;
-  margin: 6px auto 0;
-  touch-action: manipulation;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
 }
-.mm-skin {
-  fill: var(--skin);
+.body3d canvas:active {
+  cursor: grabbing;
 }
-.mm {
-  fill: var(--muscle);
-  stroke: var(--skin);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-  cursor: pointer;
-  transition: fill 0.2s;
+.body3d-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
 }
-.mm.l1,
-.mm-key.l1,
-.mm-dot.l1 {
-  fill: var(--h1);
-  background: var(--h1);
-}
-.mm.l2,
-.mm-key.l2,
-.mm-dot.l2 {
-  fill: var(--h2);
-  background: var(--h2);
-}
-.mm.l3,
-.mm-key.l3,
-.mm-dot.l3 {
-  fill: var(--h3);
-  background: var(--h3);
-}
-.mm.l4,
-.mm-key.l4,
-.mm-dot.l4 {
-  fill: var(--h4);
-  background: var(--h4);
-}
-.mm.hot {
-  stroke: var(--ink);
-  stroke-width: 2.4;
-}
-.mm-caption {
-  min-height: 24px;
-  margin: 8px 0 4px;
-  text-align: center;
-  font-size: 14px;
-  color: var(--ink-2);
-}
-.mm-caption strong {
-  color: var(--ink);
-}
-.mm-legend {
-  display: inline-flex;
+.mm-tools {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12.5px;
-}
-.mm-key {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  display: inline-block;
-}
-.mm-key.gap {
-  margin-left: 10px;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 10px;
 }
 .mm-list {
   list-style: none;
@@ -2052,35 +2021,18 @@ tr.clickable {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 12px;
+  gap: 2px 16px;
 }
 .mm-row {
-  width: 100%;
-  min-height: 36px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--ink);
-  font: inherit;
+  min-height: 32px;
   font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-.mm-row.on {
-  background: var(--brand-soft);
+  border-bottom: 1px solid var(--line);
 }
 .mm-row .muted {
   font-variant-numeric: tabular-nums;
-}
-.mm-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex: none;
 }
 
 /* ------------------------------------------------------------------ notes */

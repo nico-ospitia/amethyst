@@ -161,7 +161,7 @@ export function SummaryScreen({ id }: { id: string }) {
         {work.size > 0 && (
           <section class="card">
             <h2>Muscles worked</h2>
-            <p class="muted small-text">Sets per muscle: main muscles count 1, secondary ½. Tap a muscle to see it.</p>
+            <p class="muted small-text">The more sets a muscle got, the bigger it gets; what you skipped shrinks. Main muscles count 1 set, secondary ½.</p>
             <MuscleMap work={work} lang={lang} />
           </section>
         )}

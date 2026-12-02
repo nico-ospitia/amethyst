@@ -169,9 +169,9 @@ export function LineChart(props: {
               const h = geo.sy(bottom) - geo.sy(top)
               return (
                 <g key={b.label}>
-                  <rect class={`band b-${b.tone}`} x={pad.l} width={width - pad.l - pad.r} y={geo.sy(top)} height={h} />
+                  <rect class={`chart-band b-${b.tone}`} x={pad.l} width={width - pad.l - pad.r} y={geo.sy(top)} height={h} />
                   {h >= 18 && (
-                    <text class="band-label" x={pad.l + 6} y={geo.sy(top) + 13}>
+                    <text class="chart-band-label" x={pad.l + 6} y={geo.sy(top) + 13}>
                       {b.label}
                     </text>
                   )}

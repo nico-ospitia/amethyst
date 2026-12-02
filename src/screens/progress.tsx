@@ -529,7 +529,7 @@ export function ProgressScreen() {
             </section>
             <section class="card">
               <h2>Sets per muscle</h2>
-              <p class="muted small-text">Main muscles count 1 set, secondary muscles ½. Darker = more sets.</p>
+              <p class="muted small-text">Bigger = more sets. Main muscles count 1 set, secondary muscles ½.</p>
               {muscles.length ? (
                 <>
                   <MuscleMap work={work} lang={lang} list={false} />
