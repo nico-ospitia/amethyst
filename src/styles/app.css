@@ -1831,6 +1831,36 @@ tr.clickable {
   gap: 10px;
 }
 
+/* ------------------------------------------------------------------ volume comparisons */
+.equiv {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  color: var(--ink);
+  line-height: 1.4;
+}
+.equiv-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--brand-text);
+}
+.equiv-lead {
+  color: var(--ink-2);
+}
+.equiv-text {
+  font-family: var(--display);
+}
+.equiv-about {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
 /* ------------------------------------------------------------------ healthy ranges */
 .range {
   margin: 4px 0 18px;

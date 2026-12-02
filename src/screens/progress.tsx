@@ -1,9 +1,11 @@
 import { Calculator, Plus, Ruler, Scale, Trash2, Trophy } from 'lucide-preact'
 import { useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
+import { EquivalentNote } from '../components/equivalent'
 import { type Band, type Bar, CalendarHeat, ColumnChart, LineChart, RankBars } from '../components/charts'
 import { fmtHeight, ProfileSheet, RangeBar } from '../components/health'
 import { confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
+import { pickEquivalent } from '../lib/equivalents'
 import { exById, exName, getEx, label, MUSCLE_LABEL } from '../lib/exercises'
 import { bmi, BMI_ZONES, bodyFatZones, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, type Zone, zoneFrom, zoneOf } from '../lib/health'
 import { go } from '../lib/router'
@@ -23,6 +25,14 @@ const RANGES: { value: Range; label: string; days: number }[] = [
   { value: '1y', label: '1Y', days: 365 },
   { value: 'all', label: 'All', days: 0 },
 ]
+
+const RANGE_WORDS: Record<Range, string> = {
+  '4w': 'In the last 4 weeks',
+  '12w': 'In the last 12 weeks',
+  '6m': 'In the last 6 months',
+  '1y': 'In the last year',
+  all: 'In total',
+}
 
 export const MEASURES: { key: string; label: string }[] = [
   { key: 'waist', label: 'Waist' },
@@ -405,6 +415,8 @@ export function ProgressScreen() {
       { n: 0, sets: 0, vol: 0, dur: 0 },
     )
   const cur = sum(inRange)
+  const rangeEquiv = useMemo(() => pickEquivalent(cur.vol, `range:${range}`), [cur.vol, range])
+  const equivLead = `${RANGE_WORDS[range]}, you lifted the weight of`
   const prev = sum(prevRange)
   const period = days ? `previous ${RANGES.find((r) => r.value === range)!.label.toLowerCase()}` : ''
 
@@ -498,6 +510,7 @@ export function ProgressScreen() {
               <Stat label="Volume" value={compact(kgTo(cur.vol, u))} unit={wu} delta={days ? <Delta cur={kgTo(cur.vol, u)} prev={kgTo(prev.vol, u)} period={period} /> : undefined} />
               <Stat label="Time training" value={fmtLength(cur.dur)} />
             </div>
+            {rangeEquiv && <EquivalentNote e={rangeEquiv} lead={equivLead} />}
             <section class="card">
               <h2>Workouts per {monthly ? 'month' : 'week'}</h2>
               <p class="muted small-text">

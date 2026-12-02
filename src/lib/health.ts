@@ -17,25 +17,28 @@ export interface Zone {
   tone: Tone
 }
 
+// Names are jokes; the colours and the numbers under each scale carry the serious part.
+// WHO: severe thinness, underweight, normal, pre-obese, obese class I, II, III.
 export const BMI_ZONES: Zone[] = [
-  { to: 16, label: 'Severely underweight', tone: 'bad' },
-  { to: 18.5, label: 'Underweight', tone: 'warn' },
-  { to: 25, label: 'Healthy weight', tone: 'good' },
-  { to: 30, label: 'Overweight', tone: 'warn' },
-  { to: 35, label: 'Obese, class I', tone: 'bad' },
-  { to: 40, label: 'Obese, class II', tone: 'bad' },
-  { to: Infinity, label: 'Obese, class III', tone: 'bad' },
+  { to: 16, label: 'Walking Skeleton', tone: 'bad' },
+  { to: 18.5, label: 'Noodle', tone: 'warn' },
+  { to: 25, label: 'Fits in Economy', tone: 'good' },
+  { to: 30, label: 'Big Boy', tone: 'warn' },
+  { to: 35, label: 'Chonker', tone: 'bad' },
+  { to: 40, label: 'Humongous', tone: 'bad' },
+  { to: Infinity, label: 'Has Its Own Gravity', tone: 'bad' },
 ]
 
 export function bodyFatZones(sex: Sex): Zone[] {
   const [essential, athletes, fitness, average, obese] = sex === 'male' ? [2, 6, 14, 18, 25] : [10, 14, 21, 25, 32]
+  // ACE: below essential, essential fat, athletes, fitness, average, obese
   return [
-    { to: essential, label: 'Below essential fat', tone: 'bad' },
-    { to: athletes, label: 'Essential fat', tone: 'warn' },
-    { to: fitness, label: 'Athlete', tone: 'good' },
-    { to: average, label: 'Fitness', tone: 'good' },
-    { to: obese, label: 'Average', tone: 'fair' },
-    { to: Infinity, label: 'Obese', tone: 'bad' },
+    { to: essential, label: 'Anatomy Poster', tone: 'bad' },
+    { to: athletes, label: 'Chicken Breast', tone: 'warn' },
+    { to: fitness, label: 'Greek Statue', tone: 'good' },
+    { to: average, label: 'Beach Ready', tone: 'good' },
+    { to: obese, label: 'Dad Bod', tone: 'fair' },
+    { to: Infinity, label: 'Pork Belly', tone: 'bad' },
   ]
 }
 

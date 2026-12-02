@@ -10,23 +10,25 @@ const byId = new Map(lib.map((e) => [e.id, e]))
 const get = (id: string) => byId.get(id)!
 
 describe('healthy ranges', () => {
-  it('BMI uses the WHO categories', () => {
+  it('BMI uses the WHO categories (with joke names)', () => {
     expect(bmi(81.6, 178)).toBeCloseTo(25.75, 2)
-    expect(zoneOf(BMI_ZONES, 15.9).label).toBe('Severely underweight')
-    expect(zoneOf(BMI_ZONES, 18.4).label).toBe('Underweight')
-    expect(zoneOf(BMI_ZONES, 18.5).label).toBe('Healthy weight')
-    expect(zoneOf(BMI_ZONES, 24.99).label).toBe('Healthy weight')
-    expect(zoneOf(BMI_ZONES, 25).label).toBe('Overweight')
-    expect(zoneOf(BMI_ZONES, 32).label).toBe('Obese, class I')
-    expect(zoneOf(BMI_ZONES, 52).label).toBe('Obese, class III')
+    expect(zoneOf(BMI_ZONES, 15.9).label).toBe('Walking Skeleton')
+    expect(zoneOf(BMI_ZONES, 18.4).label).toBe('Noodle')
+    expect(zoneOf(BMI_ZONES, 18.5).label).toBe('Fits in Economy')
+    expect(zoneOf(BMI_ZONES, 24.99).label).toBe('Fits in Economy')
+    expect(zoneOf(BMI_ZONES, 25).label).toBe('Big Boy')
+    expect(zoneOf(BMI_ZONES, 32).label).toBe('Chonker')
+    expect(zoneOf(BMI_ZONES, 37).label).toBe('Humongous')
+    expect(zoneOf(BMI_ZONES, 52).label).toBe('Has Its Own Gravity')
     expect(weightAtBmi(25, 178)).toBeCloseTo(79.21, 2)
   })
-  it('body fat follows the ACE chart for men and women', () => {
+  it('body fat follows the ACE chart for men and women (with joke names)', () => {
     const men = bodyFatZones('male')
     const women = bodyFatZones('female')
-    expect([4, 10, 16, 20, 30].map((v) => zoneOf(men, v).label)).toEqual(['Essential fat', 'Athlete', 'Fitness', 'Average', 'Obese'])
-    expect([12, 18, 23, 28, 35].map((v) => zoneOf(women, v).label)).toEqual(['Essential fat', 'Athlete', 'Fitness', 'Average', 'Obese'])
-    expect(zoneOf(men, 1).label).toBe('Below essential fat')
+    const names = ['Chicken Breast', 'Greek Statue', 'Beach Ready', 'Dad Bod', 'Pork Belly']
+    expect([4, 10, 16, 20, 30].map((v) => zoneOf(men, v).label)).toEqual(names)
+    expect([12, 18, 23, 28, 35].map((v) => zoneOf(women, v).label)).toEqual(names)
+    expect(zoneOf(men, 1).label).toBe('Anatomy Poster')
     expect(zoneFrom(men, zoneOf(men, 16))).toBe(14)
     expect(zoneFrom(men, men[0])).toBe(-Infinity)
   })

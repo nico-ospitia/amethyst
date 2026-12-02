@@ -2,14 +2,16 @@ import { Copy, Ellipsis, Pencil, Repeat, Save, StickyNote, Trash2, Trophy } from
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { CloudStatusText } from '../components/cloud'
+import { EquivalentNote } from '../components/equivalent'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, Sheet, Stat, toast, Toggle, TopBar } from '../components/ui'
 import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
+import { workoutEquivalents } from '../lib/equivalents'
 import { exById, exName, getEx } from '../lib/exercises'
 import { muscleWork } from '../lib/muscles'
 import { go } from '../lib/router'
-import { activeSession, deleteSession, editSession, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
+import { activeSession, deleteSession, editSession, history, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
 import { RECORD_LABEL, recordSets, sessionTotals } from '../lib/stats'
 import { stravaExport } from '../lib/strava'
 import { compact, kgTo, weightUnit } from '../lib/units'
@@ -87,6 +89,8 @@ export function SummaryScreen({ id }: { id: string }) {
   const [rname, setRname] = useState('')
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
   const work = useMemo(() => (s ? muscleWork([s], exById.value) : new Map<string, number>()), [s, exById.value])
+  // a different comparison every workout: picked over the whole history so recent ones don't repeat
+  const equiv = useMemo(() => workoutEquivalents(history.value).get(id), [history.value, id])
   if (!s)
     return (
       <>
@@ -153,6 +157,7 @@ export function SummaryScreen({ id }: { id: string }) {
           <Stat label="Volume" value={compact(kgTo(t.volume, u))} unit={weightUnit(u)} />
           <Stat label="Records" value={recs.length} />
         </div>
+        {equiv && <EquivalentNote e={equiv} />}
         {work.size > 0 && (
           <section class="card">
             <h2>Muscles worked</h2>
