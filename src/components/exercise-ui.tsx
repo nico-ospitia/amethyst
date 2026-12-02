@@ -1,5 +1,5 @@
 import { useComputed, useSignal } from '@preact/signals'
-import { Check, Search, SlidersHorizontal, X } from 'lucide-preact'
+import { Check, Link2, Search, SlidersHorizontal, X } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import {
   activeFilterCount,
@@ -21,6 +21,7 @@ import {
 } from '../lib/exercises'
 import { settings, updateSettings, usage } from '../lib/state'
 import type { Exercise, Settings } from '../lib/types'
+import { openPreview, useLongPress } from './photos'
 import { Chip, Segmented, Sheet, Toggle } from './ui'
 
 export function Thumb({ ex, size = 52 }: { ex: Exercise; size?: number }) {
@@ -51,27 +52,44 @@ export function StravaBadge({ ex }: { ex: Exercise }) {
   )
 }
 
-export function ExerciseRow(props: { ex: Exercise; lang: Settings['lang']; onClick: () => void; selected?: boolean; right?: preact.ComponentChildren }) {
+export function ExerciseRow(props: {
+  ex: Exercise
+  lang: Settings['lang']
+  onClick: () => void
+  /** tap on the photo or long-press the row: big preview */
+  onPreview?: () => void
+  selected?: boolean
+  right?: preact.ComponentChildren
+}) {
   const { ex, lang } = props
   const muscles = ex.pm
     .slice(0, 2)
     .map((m) => label(MUSCLE_LABEL, m, lang))
     .join(', ')
   const eq = ex.eq.filter((e) => e !== 'bodyweight' || ex.eq.length === 1)[0]
+  const press = useLongPress(() => props.onPreview?.())
   return (
-    <button class={`ex-row ${props.selected ? 'selected' : ''}`} onClick={props.onClick} aria-pressed={props.selected}>
-      <Thumb ex={ex} />
-      <span class="ex-row-text grow">
-        <span class="ex-row-name">{exName(ex, lang)}</span>
-        <span class="ex-row-alt">{exAltName(ex, lang)}</span>
-        <span class="ex-row-meta">
-          {muscles}
-          {eq ? ` · ${label(EQUIPMENT_LABEL, eq, lang)}` : ''}
-          {ex.custom ? ' · Custom' : ''}
+    <div class={`ex-row ${props.selected ? 'selected' : ''}`}>
+      {props.onPreview ? (
+        <button class="thumb-btn" onClick={props.onPreview} aria-label={`Preview ${exName(ex, lang)}`}>
+          <Thumb ex={ex} />
+        </button>
+      ) : (
+        <Thumb ex={ex} />
+      )}
+      <button class="ex-row-main" onClick={props.onClick} aria-pressed={props.selected} {...(props.onPreview ? press : {})}>
+        <span class="ex-row-text grow">
+          <span class="ex-row-name">{exName(ex, lang)}</span>
+          <span class="ex-row-alt">{exAltName(ex, lang)}</span>
+          <span class="ex-row-meta">
+            {muscles}
+            {eq ? ` · ${label(EQUIPMENT_LABEL, eq, lang)}` : ''}
+            {ex.custom ? ' · Custom' : ''}
+          </span>
         </span>
-      </span>
-      {props.right ?? (props.selected ? <span class="check-dot"><Check size={16} /></span> : ex.sx ? <span class="badge badge-strava">Strava</span> : null)}
-    </button>
+        {props.right ?? (props.selected ? <span class="check-dot"><Check size={16} /></span> : ex.sx ? <span class="badge badge-strava">Strava</span> : null)}
+      </button>
+    </div>
   )
 }
 
@@ -151,6 +169,8 @@ function FilterSheet(props: { open: boolean; onClose: () => void; filters: Filte
 /** Search box + filter chips + results, used by the library tab and the picker sheet. */
 export function ExerciseBrowser(props: {
   onPick: (ex: Exercise) => void
+  /** in the preview: "Select" (picker) instead of a link to the exercise page (library) */
+  pickInPreview?: boolean
   selected?: string[]
   autoFocus?: boolean
   limitStep?: number
@@ -219,7 +239,20 @@ export function ExerciseBrowser(props: {
       </p>
       <div class="ex-list">
         {list.slice(0, limit).map((ex) => (
-          <ExerciseRow key={ex.id} ex={ex} lang={lang} onClick={() => props.onPick(ex)} selected={props.selected?.includes(ex.id)} />
+          <ExerciseRow
+            key={ex.id}
+            ex={ex}
+            lang={lang}
+            onClick={() => props.onPick(ex)}
+            onPreview={() =>
+              openPreview(
+                props.pickInPreview
+                  ? { ex, onPick: () => props.onPick(ex), picked: props.selected?.includes(ex.id) }
+                  : { ex, details: true },
+              )
+            }
+            selected={props.selected?.includes(ex.id)}
+          />
         ))}
         {list.length > limit && (
           <button class="btn btn-ghost wide" onClick={() => setLimit(limit + 80)}>
@@ -238,8 +271,14 @@ export function ExerciseBrowser(props: {
   )
 }
 
-/** Full-screen sheet to pick one or several exercises. */
-export function ExercisePicker(props: { open: boolean; onClose: () => void; onDone: (ids: string[]) => void; multi?: boolean; title?: string }) {
+/** Full-screen sheet to pick one or several exercises; several can be added as one superset. */
+export function ExercisePicker(props: {
+  open: boolean
+  onClose: () => void
+  onDone: (ids: string[], asSuperset?: boolean) => void
+  multi?: boolean
+  title?: string
+}) {
   const [sel, setSel] = useState<string[]>([])
   useEffect(() => {
     if (props.open) setSel([])
@@ -260,13 +299,25 @@ export function ExercisePicker(props: { open: boolean; onClose: () => void; onDo
       class="picker"
       footer={
         props.multi && sel.length ? (
-          <button class="btn btn-primary wide" onClick={() => props.onDone(sel)}>
-            Add {sel.length} {sel.length === 1 ? 'exercise' : 'exercises'}
-          </button>
+          <div class="picker-actions">
+            <button class="btn btn-primary grow" onClick={() => props.onDone(sel)}>
+              Add {sel.length} {sel.length === 1 ? 'exercise' : 'exercises'}
+            </button>
+            {sel.length > 1 && (
+              <button class="btn btn-ghost grow" onClick={() => props.onDone(sel, true)}>
+                <Link2 size={18} /> Add as superset
+              </button>
+            )}
+          </div>
         ) : undefined
       }
     >
-      {props.open && <ExerciseBrowser onPick={pick} selected={sel} />}
+      {props.open && (
+        <>
+          {props.multi && <p class="muted small-text picker-hint">Tap to select several. Tap a photo, or press and hold a row, to see it bigger.</p>}
+          <ExerciseBrowser onPick={pick} pickInPreview selected={sel} />
+        </>
+      )}
     </Sheet>
   )
 }

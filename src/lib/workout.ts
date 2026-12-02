@@ -73,10 +73,51 @@ export function startWorkout(opts: { routine?: Routine; from?: Session } = {}): 
   return s
 }
 
-export function addExercises(sessionId: string, exIds: string[]): void {
+export function addExercises(sessionId: string, exIds: string[], asSuperset = false): void {
   editSession(sessionId, (s) => {
-    for (const id of exIds) s.entries.push(newEntry(id))
+    const ss = asSuperset && exIds.length > 1 ? uid() : undefined
+    for (const id of exIds) s.entries.push({ ...newEntry(id), ...(ss ? { ss } : {}) })
   })
+}
+
+// ------------------------------------------------------------------ supersets
+/** Link item `i` with the item after it; a superset can grow to any size and two supersets merge. */
+export function linkWithNext<T extends { ss?: string }>(list: T[], i: number): void {
+  const a = list[i]
+  const b = list[i + 1]
+  if (!a || !b) return
+  const ss = a.ss ?? b.ss ?? uid()
+  const old = b.ss
+  a.ss = ss
+  // bring b and the rest of b's superset along
+  for (let k = i + 1; k < list.length && (k === i + 1 || (old && list[k].ss === old)); k++) list[k].ss = ss
+  fixSupersets(list)
+}
+
+/** Split the whole superset that item `i` belongs to. */
+export function ungroup<T extends { ss?: string }>(list: T[], i: number): void {
+  const ss = list[i]?.ss
+  if (!ss) return
+  for (let k = i; k >= 0 && list[k].ss === ss; k--) delete list[k].ss
+  for (let k = i + 1; k < list.length && list[k].ss === ss; k++) delete list[k].ss
+}
+
+/** Keep supersets consistent after moves and removals: no supersets of one, one id per run. */
+export function fixSupersets<T extends { ss?: string }>(list: T[]): void {
+  const seen = new Set<string>()
+  for (let i = 0; i < list.length; ) {
+    const ss = list[i].ss
+    let j = i + 1
+    while (ss && j < list.length && list[j].ss === ss) j++
+    if (ss) {
+      if (j - i === 1) delete list[i].ss
+      else if (seen.has(ss)) {
+        const fresh = uid()
+        for (let k = i; k < j; k++) list[k].ss = fresh
+      } else seen.add(ss)
+    }
+    i = j
+  }
 }
 
 const hasValue = (s: SetEntry) => s.w != null || s.r != null || s.t != null || s.d != null
@@ -109,6 +150,7 @@ export function finishWorkout(id: string): void {
         e.sets = e.sets.filter((x) => x.done)
       }
       s.entries = s.entries.filter((e) => e.sets.length)
+      fixSupersets(s.entries)
       s.end = now
     },
     true,

@@ -2,7 +2,7 @@
 
 Usage: python3 tools/build_images.py <path to a free-exercise-db checkout>
 
-Writes public/img/ex/<folder>/t.webp (list thumbnail), 0.webp and 1.webp (start/end position).
+Writes public/img/ex/<folder>/t.webp (list thumbnail), 0.webp and 1.webp (start/end position, full resolution).
 Existing outputs are skipped, so re-runs are cheap.
 """
 from __future__ import annotations
@@ -31,9 +31,9 @@ def convert(args):
             im = im.convert("RGB")
             full = dst / f"{i}.webp"
             if not full.exists():
-                w = 560
-                h = round(im.height * w / im.width)
-                im.resize((w, h), Image.LANCZOS).save(full, "WEBP", quality=58, method=6)
+                # full resolution of the source (850 px wide) for sharp previews on 3x phone screens
+                big = im if im.width <= 900 else im.resize((900, round(im.height * 900 / im.width)), Image.LANCZOS)
+                big.save(full, "WEBP", quality=72, method=6)
             if i == 0 and not (dst / "t.webp").exists():
                 w = 200
                 h = round(im.height * w / im.width)

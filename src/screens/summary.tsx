@@ -9,7 +9,7 @@ import { RECORD_LABEL, recordSets, sessionTotals } from '../lib/stats'
 import { stravaExport } from '../lib/strava'
 import { compact, kgTo, weightUnit } from '../lib/units'
 import { fmtDate, fmtLength, fmtTime, plural } from '../lib/util'
-import { justFinished, routineFromSession, startWorkout } from '../lib/workout'
+import { justFinished, routineFromSession, startWorkout, supersetLetter } from '../lib/workout'
 import { fmtSetShort } from './session'
 
 async function copyText(text: string): Promise<boolean> {
@@ -181,13 +181,21 @@ export function SummaryScreen({ id }: { id: string }) {
         <StravaCard sessionId={s.id} />
         <section class="card">
           <h2>Exercises</h2>
-          {s.entries.map((e) => {
+          {s.entries.map((e, ei) => {
             const ex = getEx(e.ex)
             let n = 0
+            let pos = 1
+            while (e.ss && ei - pos >= 0 && s.entries[ei - pos].ss === e.ss) pos++
             const labels = e.sets.map((x) => (x.type === 'w' ? 'W' : `${++n}${x.type === 'd' ? ' drop' : x.type === 'f' ? ' fail' : ''}`))
             return (
               <div class="sum-ex" key={e.id}>
                 <button class="link-like" onClick={() => go('exercise', e.ex)}>
+                  {e.ss && (
+                    <span class="ss-tag">
+                      {supersetLetter(s.entries, e.ss)}
+                      {pos}
+                    </span>
+                  )}
                   {exName(ex, lang)}
                 </button>
                 <div class="sum-sets">

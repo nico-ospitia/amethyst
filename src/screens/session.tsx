@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowUp, Check, Ellipsis, History, Link2, Plus, Replace, StickyNote, Trash2, Trophy, Unlink2 } from 'lucide-preact'
+import { Fragment } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { ExercisePicker, StravaBadge } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
 import { TagRow } from '../components/tags'
-import { confirm, Empty, openMenu, Sheet, toast, TopBar } from '../components/ui'
+import { confirm, Empty, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { back, go } from '../lib/router'
 import { deleteSession, editSession, sessions, settings } from '../lib/state'
@@ -11,7 +12,7 @@ import { bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LABEL, rec
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
 import { fmtShortDate, plural } from '../lib/util'
-import { addExercises, blocks, emptySet, finishCheck, finishWorkout, justFinished, supersetLetter } from '../lib/workout'
+import { addExercises, blocks, emptySet, finishCheck, finishWorkout, fixSupersets, justFinished, linkWithNext, supersetLetter, ungroup } from '../lib/workout'
 
 type Vals = Pick<SetEntry, 'w' | 'r' | 't' | 'd'>
 const pickVals = (s?: Partial<SetEntry>): Vals => ({ w: s?.w, r: s?.r, t: s?.t, d: s?.d })
@@ -140,6 +141,31 @@ function RpeSheet(props: { open: boolean; value?: number; onPick: (v: number | u
   )
 }
 
+/** In a superset you alternate exercises: after a set, the next exercise of the superset with a set to do. */
+function supersetNext(s: Session, e: Entry, doneSetId: string): { entry: Entry; set: SetEntry; index: number } | null {
+  if (!e.ss) return null
+  const i = s.entries.findIndex((x) => x.id === e.id)
+  let a = i
+  while (a > 0 && s.entries[a - 1].ss === e.ss) a--
+  let b = i
+  while (b < s.entries.length - 1 && s.entries[b + 1].ss === e.ss) b++
+  const run = s.entries.slice(a, b + 1)
+  if (run.length < 2) return null
+  for (let step = 1; step <= run.length; step++) {
+    const cand = run[(i - a + step) % run.length]
+    const index = cand.sets.findIndex((x) => !x.done && x.id !== doneSetId)
+    if (index !== -1) return { entry: cand, set: cand.sets[index], index }
+  }
+  return null
+}
+
+function goToSet(id: string) {
+  const el = document.getElementById(`set-${id}`)
+  if (!el) return
+  el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el.querySelector('input')?.focus({ preventScroll: true })
+}
+
 function SetRow(props: {
   s: Session
   e: Entry
@@ -229,6 +255,12 @@ function SetRow(props: {
       } else navigator.vibrate?.(12)
     }
     edit((x) => Object.assign(x, doneSet))
+    const next = supersetNext(s, e, set.id)
+    toasts.value = toasts.value.filter((t) => !t.text.startsWith('Superset ·'))
+    if (next && next.entry.id !== e.id) {
+      const name = exName(getEx(next.entry.ex), settings.value.lang)
+      toast(`Superset · next: ${name}, set ${next.index + 1}`, 'info', { label: 'Go', run: () => goToSet(next.set.id) }, 5000)
+    }
   }
 
   const fieldFor = (key: keyof Vals, colLabel: string) => {
@@ -292,7 +324,7 @@ function SetRow(props: {
   const tag = set.type === 'n' ? String(props.workNo) : set.type.toUpperCase()
   return (
     <>
-    <div class={`set-row ${set.done ? 'done' : ''} ${settings.value.rpe ? 'with-rpe' : ''} ${set.note ? 'has-note' : ''}`}>
+    <div id={`set-${set.id}`} class={`set-row ${set.done ? 'done' : ''} ${settings.value.rpe ? 'with-rpe' : ''} ${set.note ? 'has-note' : ''}`}>
       <button class={`set-tag t-${set.type}`} onClick={typeMenu} aria-label={`Set ${props.index + 1}: ${TYPE_LABEL[set.type]}. Change type or delete`}>
         {tag}
       </button>
@@ -359,6 +391,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
       const j = k + dir
       if (j < 0 || j >= d.entries.length) return
       ;[d.entries[k], d.entries[j]] = [d.entries[j], d.entries[k]]
+      fixSupersets(d.entries)
     })
 
   const menu = () =>
@@ -366,22 +399,31 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
       [
         { label: 'History & records', icon: <History size={18} />, run: () => go('exercise', e.ex) },
         { label: 'Replace exercise', icon: <Replace size={18} />, run: () => props.onReplace(e) },
+        next && (!e.ss || next.ss !== e.ss)
+          ? {
+              label: 'Superset with next exercise',
+              hint: exName(getEx(next.ex), lang),
+              icon: <Link2 size={18} />,
+              run: () => editSession(s.id, (d) => linkWithNext(d.entries, d.entries.findIndex((y) => y.id === e.id))),
+            }
+          : null,
         e.ss
-          ? { label: 'Remove from superset', icon: <Unlink2 size={18} />, run: () => editEntry((x) => (x.ss = undefined)) }
-          : next
-            ? {
-                label: 'Superset with next exercise',
-                hint: exName(getEx(next.ex), lang),
-                icon: <Link2 size={18} />,
-                run: () =>
-                  editSession(s.id, (d) => {
-                    const k = d.entries.findIndex((y) => y.id === e.id)
-                    const id = d.entries[k + 1].ss ?? d.entries[k].ss ?? Math.random().toString(36).slice(2, 10)
-                    d.entries[k].ss = id
-                    d.entries[k + 1].ss = id
-                  }),
-              }
-            : null,
+          ? {
+              label: 'Remove from superset',
+              icon: <Unlink2 size={18} />,
+              run: () =>
+                editSession(s.id, (d) => {
+                  const k = d.entries.findIndex((y) => y.id === e.id)
+                  const [x] = d.entries.splice(k, 1)
+                  delete x.ss
+                  // put it right after its old superset
+                  let j = k
+                  while (j < d.entries.length && d.entries[j].ss && d.entries[j].ss === e.ss) j++
+                  d.entries.splice(j, 0, x)
+                  fixSupersets(d.entries)
+                }),
+            }
+          : null,
         { label: e.note ? 'Edit note' : 'Add note', hint: 'Tempo, grip, seat height…', icon: <StickyNote size={18} />, run: () => setNoteFor('entry') },
         i > 0 ? { label: 'Move up', icon: <ArrowUp size={18} />, run: () => move(-1) } : null,
         next ? { label: 'Move down', icon: <ArrowDown size={18} />, run: () => move(1) } : null,
@@ -393,6 +435,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
             if (e.sets.some((x) => x.done) && !(await confirm('Remove this exercise?', { body: 'Its logged sets will be deleted.', ok: 'Remove', danger: true }))) return
             editSession(s.id, (d) => {
               d.entries = d.entries.filter((y) => y.id !== e.id)
+              fixSupersets(d.entries)
             })
           },
         },
@@ -659,18 +702,35 @@ export function SessionScreen({ id }: { id: string }) {
         {s.entries.length === 0 && (
           <Empty title="Add your first exercise">Search in English or Spanish, or filter by muscle and equipment.</Empty>
         )}
-        {blocks(s.entries).map((group) =>
-          group.length > 1 || group[0].ss ? (
-            <div class="superset" key={group[0].id}>
-              <div class="superset-label">Superset {supersetLetter(s.entries, group[0].ss!)}</div>
-              {group.map((e, k) => (
-                <EntryCard key={e.id} s={s} e={e} idx={k} letter={supersetLetter(s.entries, e.ss!)} pos={k + 1} onReplace={(x) => setPicker(x)} />
-              ))}
-            </div>
-          ) : (
-            <EntryCard key={group[0].id} s={s} e={group[0]} idx={0} onReplace={(x) => setPicker(x)} />
-          ),
-        )}
+        {blocks(s.entries).map((group, gi, all) => {
+          const lastIdx = s.entries.findIndex((x) => x.id === group[group.length - 1].id)
+          return (
+            <Fragment key={group[0].id}>
+              {group.length > 1 ? (
+                <div class="superset">
+                  <div class="superset-label">
+                    <span>
+                      <Link2 size={14} aria-hidden="true" /> Superset {supersetLetter(s.entries, group[0].ss!)} · {group.length} exercises
+                    </span>
+                    <button class="btn-text" onClick={() => editSession(s.id, (d) => ungroup(d.entries, lastIdx))}>
+                      Unlink
+                    </button>
+                  </div>
+                  {group.map((e, k) => (
+                    <EntryCard key={e.id} s={s} e={e} idx={k} letter={supersetLetter(s.entries, e.ss!)} pos={k + 1} onReplace={(x) => setPicker(x)} />
+                  ))}
+                </div>
+              ) : (
+                <EntryCard s={s} e={group[0]} idx={0} onReplace={(x) => setPicker(x)} />
+              )}
+              {gi < all.length - 1 && (
+                <button class="link-chip" onClick={() => editSession(s.id, (d) => linkWithNext(d.entries, lastIdx))}>
+                  <Link2 size={14} aria-hidden="true" /> {group.length > 1 ? 'Add next to this superset' : 'Superset with next'}
+                </button>
+              )}
+            </Fragment>
+          )
+        })}
         <button class="btn btn-primary wide big" onClick={() => setPicker('add')}>
           <Plus size={20} /> Add exercises
         </button>
@@ -695,8 +755,8 @@ export function SessionScreen({ id }: { id: string }) {
         multi={picker === 'add'}
         title={picker === 'add' ? 'Add exercises' : 'Replace exercise'}
         onClose={() => setPicker(null)}
-        onDone={(ids) => {
-          if (picker === 'add') addExercises(s.id, ids)
+        onDone={(ids, asSuperset) => {
+          if (picker === 'add') addExercises(s.id, ids, asSuperset)
           else if (picker)
             editSession(s.id, (d) => {
               const x = d.entries.find((y) => y.id === (picker as Entry).id)

@@ -7,3 +7,5 @@ import './styles/app.css'
 
 render(<App />, document.getElementById('app')!)
 void Promise.all([loadAll(), loadLibrary()])
+// photos were re-encoded at full resolution: drop the cache of the old, blurrier ones
+if ('caches' in globalThis) void caches.delete('exercise-photos').catch(() => {})

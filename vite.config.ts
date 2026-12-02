@@ -40,7 +40,7 @@ export default defineConfig({
             // Full-size exercise photos: cached the first time they are viewed (or via Settings → offline photos).
             urlPattern: ({ url }) => /\/img\/ex\/[^/]+\/[01]\.webp$/.test(url.pathname),
             handler: 'CacheFirst',
-            options: { cacheName: 'exercise-photos', expiration: { maxEntries: 2000 } },
+            options: { cacheName: 'exercise-photos-v2', expiration: { maxEntries: 2000 } },
           },
         ],
       },

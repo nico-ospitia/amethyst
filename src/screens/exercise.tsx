@@ -3,6 +3,7 @@ import { BookOpen, Pencil, Plus, StickyNote, Trash2, Trophy } from 'lucide-preac
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { LineChart, type Pt } from '../components/charts'
 import { ExerciseBrowser, LangToggle, StravaBadge, Thumb } from '../components/exercise-ui'
+import { PhotoPlayer } from '../components/photos'
 import { Chip, confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
 import {
   CATEGORY_LABEL,
@@ -12,7 +13,6 @@ import {
   exName,
   getEx,
   groupLabel,
-  imgUrl,
   label,
   library,
   loadInstructions,
@@ -196,7 +196,6 @@ export function ExerciseScreen({ id }: { id: string }) {
   const u = settings.value.units
   const [editing, setEditing] = useState(false)
   const [steps, setSteps] = useState<string[] | null>(null)
-  const [photo, setPhoto] = useState(0)
   const hist = useMemo(() => exerciseHistory(id, history.value), [id, history.value])
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
   const metrics = metricsFor(ex.t)
@@ -246,7 +245,6 @@ export function ExerciseScreen({ id }: { id: string }) {
       return { x: h.date, y: v }
     })
     .filter((p) => p.y > 0)
-  const imgs = ex.img ? [imgUrl(ex, '0')!, imgUrl(ex, '1')!] : []
   const kinds = recordKinds(ex.t)
   const tile = (k: (typeof kinds)[number]) => {
     const v = k === 'assist' ? best.assist : best[k]
@@ -269,18 +267,9 @@ export function ExerciseScreen({ id }: { id: string }) {
     <div>
       <TopBar back="exercises" title={exName(ex, lang)} sub={exAltName(ex, lang)} right={<LangToggle />} />
       <div class="page">
-        {imgs.length > 0 && (
+        {ex.img && (
           <div class="photos">
-            <div class="photo-scroll" onScroll={(e) => setPhoto(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-              {imgs.map((src, i) => (
-                <img key={src} src={src} alt={`${ex.en}, ${i ? 'end' : 'start'} position`} loading="lazy" decoding="async" />
-              ))}
-            </div>
-            <div class="dots" aria-hidden="true">
-              {imgs.map((_, i) => (
-                <span key={i} class={photo === i ? 'on' : ''} />
-              ))}
-            </div>
+            <PhotoPlayer ex={ex} />
           </div>
         )}
         <section class="card">

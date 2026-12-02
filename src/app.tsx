@@ -1,6 +1,7 @@
 import { ChartColumn, Dumbbell, History, ListChecks } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
+import { PreviewLayer } from './components/photos'
 import { Dialogs, Toasts } from './components/ui'
 import { libraryError } from './lib/exercises'
 import { go, route, type Tab } from './lib/router'
@@ -14,6 +15,8 @@ import { RoutineScreen } from './screens/routine'
 import { SessionScreen } from './screens/session'
 import { SettingsScreen } from './screens/settings'
 import { SummaryScreen } from './screens/summary'
+
+let resumed = false
 
 const TABS: { tab: Tab; label: string; icon: typeof Dumbbell }[] = [
   { tab: 'workout', label: 'Workout', icon: Dumbbell },
@@ -57,7 +60,17 @@ function UpdateBanner() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
-  } = useRegisterSW({ immediate: true })
+  } = useRegisterSW({
+    immediate: true,
+    onRegisteredSW(_url, reg) {
+      if (!reg) return
+      // look for a new version every hour and whenever the app comes back to the foreground
+      setInterval(() => void reg.update().catch(() => {}), 60 * 60 * 1000)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') void reg.update().catch(() => {})
+      })
+    },
+  })
   if (!needRefresh) return null
   return (
     <div class="update-banner" role="status">
@@ -107,6 +120,14 @@ export function App() {
   }, [st.theme])
   useWakeLock(r.name === 'session' && !!activeSession.value && activeSession.value.id === r.id && st.keepAwake)
 
+  // Opening the app (or reopening it after it was closed) goes straight back to a workout in progress.
+  useEffect(() => {
+    if (!ready.value || resumed) return
+    resumed = true
+    const s = activeSession.value
+    if (s && route.value.name === 'workout') go('session', s.id)
+  }, [ready.value])
+
   if (!ready.value)
     return (
       <div class="splash" aria-busy="true">
@@ -155,6 +176,7 @@ export function App() {
       {isTab && <TabBar current={r.name} />}
       <Toasts />
       <Dialogs />
+      <PreviewLayer />
     </div>
   )
 }

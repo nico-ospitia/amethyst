@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Ellipsis, Link2, Minus, Play, Plus, Trash2, Unlink2 } from 'lucide-preact'
+import { Fragment } from 'preact'
 import { useState } from 'preact/hooks'
 import { ExercisePicker, Thumb } from '../components/exercise-ui'
 import { TagRow } from '../components/tags'
@@ -8,7 +9,7 @@ import { back, go } from '../lib/router'
 import { activeSession, deleteRoutine, routines, saveRoutine, settings } from '../lib/state'
 import type { Routine, RoutineItem } from '../lib/types'
 import { plural, uid } from '../lib/util'
-import { blocks, startWorkout, suggestedSets } from '../lib/workout'
+import { blocks, fixSupersets, linkWithNext, startWorkout, suggestedSets, ungroup } from '../lib/workout'
 
 export function RoutineScreen({ id }: { id: string }) {
   const existing = routines.value.find((r) => r.id === id)
@@ -41,23 +42,57 @@ export function RoutineScreen({ id }: { id: string }) {
     const next = draft.items[i + 1]
     openMenu(
       [
+        next && (!it.ss || next.ss !== it.ss)
+          ? { label: 'Superset with next exercise', icon: <Link2 size={18} />, run: () => set((r) => linkWithNext(r.items, i)) }
+          : null,
         it.ss
-          ? { label: 'Remove from superset', icon: <Unlink2 size={18} />, run: () => set((r) => (r.items[i].ss = undefined)) }
-          : next
-            ? {
-                label: 'Superset with next exercise',
-                icon: <Link2 size={18} />,
-                run: () =>
-                  set((r) => {
-                    const ss = r.items[i + 1].ss ?? uid()
-                    r.items[i].ss = ss
-                    r.items[i + 1].ss = ss
-                  }),
-              }
-            : null,
-        i > 0 ? { label: 'Move up', icon: <ArrowUp size={18} />, run: () => set((r) => ([r.items[i - 1], r.items[i]] = [r.items[i], r.items[i - 1]])) } : null,
-        next ? { label: 'Move down', icon: <ArrowDown size={18} />, run: () => set((r) => ([r.items[i + 1], r.items[i]] = [r.items[i], r.items[i + 1]])) } : null,
-        { label: 'Remove', danger: true, icon: <Trash2 size={18} />, run: () => set((r) => r.items.splice(i, 1)) },
+          ? {
+              label: 'Remove from superset',
+              icon: <Unlink2 size={18} />,
+              run: () =>
+                set((r) => {
+                  const [x] = r.items.splice(i, 1)
+                  const ss = x.ss
+                  delete x.ss
+                  let j = i
+                  while (j < r.items.length && ss && r.items[j].ss === ss) j++
+                  r.items.splice(j, 0, x)
+                  fixSupersets(r.items)
+                }),
+            }
+          : null,
+        i > 0
+          ? {
+              label: 'Move up',
+              icon: <ArrowUp size={18} />,
+              run: () =>
+                set((r) => {
+                  ;[r.items[i - 1], r.items[i]] = [r.items[i], r.items[i - 1]]
+                  fixSupersets(r.items)
+                }),
+            }
+          : null,
+        next
+          ? {
+              label: 'Move down',
+              icon: <ArrowDown size={18} />,
+              run: () =>
+                set((r) => {
+                  ;[r.items[i + 1], r.items[i]] = [r.items[i], r.items[i + 1]]
+                  fixSupersets(r.items)
+                }),
+            }
+          : null,
+        {
+          label: 'Remove',
+          danger: true,
+          icon: <Trash2 size={18} />,
+          run: () =>
+            set((r) => {
+              r.items.splice(i, 1)
+              fixSupersets(r.items)
+            }),
+        },
       ].filter(Boolean) as Parameters<typeof openMenu>[0],
       exName(getEx(it.ex), lang),
     )
@@ -82,9 +117,19 @@ export function RoutineScreen({ id }: { id: string }) {
         </label>
         <TagRow tags={draft.tags} onChange={(t) => set((r) => (r.tags = t))} hint="Tags for these workouts (e.g. Personal trainer)" />
         {draft.items.length === 0 && <Empty title="No exercises yet">Add the exercises you do in this routine.</Empty>}
-        {blocks(draft.items).map((group) => (
-          <div class={group.length > 1 ? 'superset' : ''} key={group[0].id}>
-            {group.length > 1 && <div class="superset-label">Superset</div>}
+        {blocks(draft.items).map((group, gi, all) => (
+          <Fragment key={group[0].id}>
+          <div class={group.length > 1 ? 'superset' : ''}>
+            {group.length > 1 && (
+              <div class="superset-label">
+                <span>
+                  <Link2 size={14} aria-hidden="true" /> Superset · {group.length} exercises
+                </span>
+                <button class="btn-text" onClick={() => set((r) => ungroup(r.items, r.items.findIndex((x) => x.id === group[0].id)))}>
+                  Unlink
+                </button>
+              </div>
+            )}
             {group.map(() => {
               index++
               const i = index
@@ -129,6 +174,15 @@ export function RoutineScreen({ id }: { id: string }) {
               )
             })}
           </div>
+          {gi < all.length - 1 && (
+            <button
+              class="link-chip"
+              onClick={() => set((r) => linkWithNext(r.items, r.items.findIndex((x) => x.id === group[group.length - 1].id)))}
+            >
+              <Link2 size={14} aria-hidden="true" /> {group.length > 1 ? 'Add next to this superset' : 'Superset with next'}
+            </button>
+          )}
+          </Fragment>
         ))}
         <button class="btn btn-primary wide" onClick={() => setPicking(true)}>
           <Plus size={18} /> Add exercises
@@ -164,9 +218,10 @@ export function RoutineScreen({ id }: { id: string }) {
         open={picking}
         multi
         onClose={() => setPicking(false)}
-        onDone={(ids) => {
+        onDone={(ids, asSuperset) => {
           set((r) => {
-            for (const ex of ids) r.items.push({ id: uid(), ex, sets: suggestedSets(ex) })
+            const ss = asSuperset && ids.length > 1 ? uid() : undefined
+            for (const ex of ids) r.items.push({ id: uid(), ex, sets: suggestedSets(ex), ...(ss ? { ss } : {}) })
           })
           setPicking(false)
         }}

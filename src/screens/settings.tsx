@@ -13,7 +13,7 @@ import { fmtDate, plural } from '../lib/util'
 async function cachePhotos(onProgress: (done: number, total: number) => void): Promise<number> {
   const folders = [...new Set(library.value.map((e) => e.img).filter(Boolean))] as string[]
   const urls = folders.flatMap((f) => [`img/ex/${encodeURIComponent(f)}/0.webp`, `img/ex/${encodeURIComponent(f)}/1.webp`])
-  const cache = await caches.open('exercise-photos')
+  const cache = await caches.open('exercise-photos-v2')
   let done = 0
   const queue = [...urls]
   const worker = async () => {
@@ -154,7 +154,7 @@ export function SettingsScreen() {
                 setPhotoProgress(`Done · ${n} photos available offline`)
               }}
             >
-              <ImageDown size={18} /> {photoProgress ?? 'Download all exercise photos (≈30 MB)'}
+              <ImageDown size={18} /> {photoProgress ?? 'Download all exercise photos (≈55 MB)'}
             </button>
           </div>
           <input
