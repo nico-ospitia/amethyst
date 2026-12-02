@@ -14,7 +14,8 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 - **1,282 exercises**: all 656 exercises from Strava's list, plus 626 more from the Free Exercise DB, 937 of them with photos. Every exercise has an English and a Spanish name. Search finds both languages and common gym words ("jalón", "lagartijas", "pesa rusa", "rdl"). Filter by muscle, equipment, movement, type, "in Strava" and "with photo".
 - **Strava text**: uses Strava's exact exercise names. An exercise Strava doesn't have is exported as the closest Strava exercise, and the summary lists those substitutions.
 - **Progress**: workouts and volume per week, sets per muscle, a training calendar, records, most-trained exercises, body weight, body fat and measurements.
-- **Private**: no account and no server. Data lives in the browser's storage (IndexedDB) on your phone. Back it up from Settings as a JSON file, which you can also restore. You can export sets as CSV.
+- **Cloud backup** (optional): after every workout, and whenever you change something, a copy of all your data is saved to a Supabase project. There's no account: turning it on creates a backup key that you save (Notes, Passwords). On a new phone, enter the key to list the cloud copies and restore one. Uploads that fail without signal are retried when the phone is back online. The newest 30 copies are kept, plus one per month.
+- **Private**: no account. Data lives in the browser's storage (IndexedDB) on your phone; with cloud backup on, copies also go to your own Supabase project, readable only with your backup key. You can also save and restore a JSON backup file from Settings, and export sets as CSV.
 
 ## Install on your phone
 
@@ -24,7 +25,9 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 
 ### Cómo usarla (español)
 
-Instálala desde el navegador del celular (Safari: Compartir → *Agregar a inicio*; Chrome: menú → *Instalar app*). Al terminar un entrenamiento toca **Copy** en "Text for Strava". Luego, en la app de Strava, abre tu actividad de fuerza, añade ejercicios con **Import → Text** y pega el texto. Haz respaldos desde *Settings → Save backup file*, porque los datos se guardan solo en tu celular.
+Instálala desde el navegador del celular (Safari: Compartir → *Agregar a inicio*; Chrome: menú → *Instalar app*). Al terminar un entrenamiento toca **Copy** en "Text for Strava". Luego, en la app de Strava, abre tu actividad de fuerza, añade ejercicios con **Import → Text** y pega el texto.
+
+Activa *Settings → Cloud backup → Turn on cloud backup* y guarda la clave que aparece (en Notas o Contraseñas). Desde ahí, cada entrenamiento terminado se sube solo a la nube. En un celular nuevo, toca *New phone? Get your data back* (o *Settings → Cloud backup → I have a backup key*), escribe la clave y restaura la copia más reciente. También puedes guardar un archivo de respaldo desde *Settings → Save backup file*.
 
 ## Develop
 
@@ -35,11 +38,18 @@ npm test           # unit tests (search, Strava text, records, units)
 npm run build      # production build in dist/ (PWA with service worker)
 ```
 
-End-to-end test on an emulated phone (needs Playwright and the built app served under a sub-path):
+End-to-end tests on emulated phones (need Playwright and the built app served under a sub-path):
 
 ```bash
 BASE=http://127.0.0.1:4173/amethyst/ SHOTS=/tmp/shots node tests/e2e.cjs
+BASE=http://127.0.0.1:4173/amethyst/ node tests/e2e-cloud.cjs   # cloud backup, with a fake server
 ```
+
+`LIVE=1 node tests/e2e-cloud.cjs` runs the cloud test against the real Supabase project. Only do that while nobody uses cloud backup: it claims the backup and deletes every copy at the end.
+
+### Cloud backup server
+
+`supabase/cloud-backup.sql` sets up the Supabase project (URL and publishable key in `src/lib/cloud-config.ts`). Copies live in a `private` schema that the Data API doesn't expose; the app calls four functions (`amethyst_backup_save`, `_list`, `_get`, `_delete_all`) with its backup key, and the database stores only the key's SHA-256. The first key that saves a copy owns the backup. Supabase pauses free projects after about a week without activity: the app checks in when it opens, and a paused project can be resumed from the Supabase dashboard without losing data.
 
 ### Exercise data
 

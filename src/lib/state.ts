@@ -14,6 +14,13 @@ export const sessions = signal<Session[]>([])
 export const routines = signal<Routine[]>([])
 export const body = signal<BodyEntry[]>([])
 
+/**
+ * Bumped whenever saved data changes. Typing in a workout in progress doesn't count; finishing it does.
+ * Cloud backup watches it.
+ */
+export const dataVersion = signal(0)
+export const markChanged = () => void dataVersion.value++
+
 export const activeSession = computed(() => sessions.value.find((s) => !s.end))
 /** Finished sessions, newest first. */
 export const history = computed(() => sessions.value.filter((s) => s.end).sort((a, b) => b.start - a.start))
@@ -85,6 +92,7 @@ export function upsertSession(s: Session, immediate = false): void {
   const list = sessions.value
   const i = list.findIndex((x) => x.id === s.id)
   sessions.value = i === -1 ? [...list, s] : list.map((x) => (x.id === s.id ? s : x))
+  if (s.end) markChanged()
   if (immediate) {
     pending.delete(s.id)
     void db.put('sessions', s)
@@ -102,6 +110,7 @@ export function editSession(id: string, fn: (draft: Session) => void, immediate 
 
 /** Save several changed sessions and routines at once (tag rename / delete). */
 export async function saveMany(changed: Session[], changedRoutines: Routine[] = []): Promise<void> {
+  markChanged()
   if (changed.length) {
     const byId = new Map(changed.map((s) => [s.id, s]))
     sessions.value = sessions.value.map((s) => byId.get(s.id) ?? s)
@@ -117,34 +126,40 @@ export async function saveMany(changed: Session[], changedRoutines: Routine[] = 
 
 export async function deleteSession(id: string): Promise<void> {
   pending.delete(id)
+  markChanged()
   sessions.value = sessions.value.filter((s) => s.id !== id)
   await db.remove('sessions', id)
 }
 
 export async function saveRoutine(r: Routine): Promise<void> {
   const list = routines.value
+  markChanged()
   routines.value = list.some((x) => x.id === r.id) ? list.map((x) => (x.id === r.id ? r : x)) : [...list, r]
   await db.put('routines', r)
 }
 
 export async function deleteRoutine(id: string): Promise<void> {
   routines.value = routines.value.filter((r) => r.id !== id)
+  markChanged()
   await db.remove('routines', id)
 }
 
 export async function saveBody(e: BodyEntry): Promise<void> {
   const list = body.value
+  markChanged()
   body.value = list.some((x) => x.id === e.id) ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e]
   await db.put('body', e)
 }
 
 export async function deleteBody(id: string): Promise<void> {
   body.value = body.value.filter((b) => b.id !== id)
+  markChanged()
   await db.remove('body', id)
 }
 
 export async function saveCustomExercise(e: Exercise): Promise<void> {
   reindex(e)
+  markChanged()
   const list = customExercises.value
   customExercises.value = list.some((x) => x.id === e.id) ? list.map((x) => (x.id === e.id ? e : x)) : [e, ...list]
   await db.put('exercises', e)
@@ -152,11 +167,16 @@ export async function saveCustomExercise(e: Exercise): Promise<void> {
 
 export async function deleteCustomExercise(id: string): Promise<void> {
   customExercises.value = customExercises.value.filter((x) => x.id !== id)
+  markChanged()
   await db.remove('exercises', id)
 }
 
+/** Settings that change on their own and aren't worth a cloud backup. */
+const VOLATILE_SETTINGS = new Set<keyof Settings>(['lastBackup', 'installDismissed'])
+
 export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   settings.value = { ...settings.value, ...patch }
+  if ((Object.keys(patch) as (keyof Settings)[]).some((k) => !VOLATILE_SETTINGS.has(k))) markChanged()
   await db.setKV('settings', settings.value)
 }
 

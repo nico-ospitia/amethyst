@@ -1,11 +1,11 @@
 import { batch } from '@preact/signals'
 import * as db from './db'
 import { customExercises, getEx, reindex } from './exercises'
-import { body, flush, routines, sessions, settings, updateSettings } from './state'
+import { body, flush, markChanged, routines, sessions, settings, updateSettings } from './state'
 import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
 import { fmtDuration } from './units'
 
-interface BackupFile {
+export interface BackupFile {
   app: 'amethyst'
   version: 1
   exportedAt: number
@@ -16,9 +16,10 @@ interface BackupFile {
   customExercises: Exercise[]
 }
 
-export async function backupJson(): Promise<Blob> {
+/** Everything the user created, as saved in backup files and cloud copies. */
+export async function backupData(): Promise<BackupFile> {
   await flush()
-  const data: BackupFile = {
+  return {
     app: 'amethyst',
     version: 1,
     exportedAt: Date.now(),
@@ -28,7 +29,10 @@ export async function backupJson(): Promise<Blob> {
     body: body.value,
     customExercises: customExercises.value,
   }
-  return new Blob([JSON.stringify(data)], { type: 'application/json' })
+}
+
+export async function backupJson(): Promise<Blob> {
+  return new Blob([JSON.stringify(await backupData())], { type: 'application/json' })
 }
 
 const csvCell = (v: unknown) => {
@@ -83,10 +87,22 @@ export interface ImportResult {
   exercises: number
 }
 
-/** Merge a backup into the current data. Items with the same id are replaced by the backup's copy. */
+const NOT_A_BACKUP = 'This is not an Amethyst backup file.'
+
 export async function importBackup(file: File): Promise<ImportResult> {
-  const data = JSON.parse(await file.text()) as Partial<BackupFile>
-  if (data.app !== 'amethyst' || !Array.isArray(data.sessions)) throw new Error('This is not an Amethyst backup file.')
+  let data: unknown
+  try {
+    data = JSON.parse(await file.text())
+  } catch {
+    throw new Error(NOT_A_BACKUP)
+  }
+  return importBackupData(data)
+}
+
+/** Merge a backup into the current data. Items with the same id are replaced by the backup's copy. */
+export async function importBackupData(raw: unknown): Promise<ImportResult> {
+  const data = (raw ?? {}) as Partial<BackupFile>
+  if (data.app !== 'amethyst' || !Array.isArray(data.sessions)) throw new Error(NOT_A_BACKUP)
   const merge = <T extends { id: string }>(cur: T[], inc: T[] = []) => {
     const m = new Map(cur.map((x) => [x.id, x]))
     for (const x of inc) if (x && typeof x.id === 'string') m.set(x.id, x)
@@ -105,6 +121,7 @@ export async function importBackup(file: File): Promise<ImportResult> {
     customExercises.value = x
   })
   if (data.settings) await updateSettings({ ...data.settings, lastBackup: settings.value.lastBackup })
+  markChanged()
   return {
     sessions: data.sessions.length,
     routines: data.routines?.length ?? 0,

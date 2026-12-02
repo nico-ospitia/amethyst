@@ -1,10 +1,12 @@
-import { Copy, Download, Ellipsis, Pencil, Play, Plus, Settings as Gear, Smartphone, Trash2, X } from 'lucide-preact'
+import { CloudDownload, Copy, Download, Ellipsis, Pencil, Play, Plus, Settings as Gear, Smartphone, Trash2, X } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Gem } from '../components/gem'
 import { confirm, openMenu, Stat, toast } from '../components/ui'
 import { exName, getEx } from '../lib/exercises'
 import { go } from '../lib/router'
-import { activeSession, deleteRoutine, history, routines, saveRoutine, settings, updateSettings } from '../lib/state'
+import { cloudRestoreRequested } from '../components/cloud'
+import { cloud } from '../lib/cloud'
+import { activeSession, deleteRoutine, history, ready, routines, saveRoutine, settings, updateSettings } from '../lib/state'
 import { sessionTotals, weekStreak } from '../lib/stats'
 import type { Routine } from '../lib/types'
 import { fmtDuration } from '../lib/units'
@@ -146,7 +148,8 @@ export function HomeScreen() {
   const sets = thisWeek.reduce((n, s) => n + sessionTotals(s).sets, 0)
   const streak = weekStreak(history.value, st.weekStart)
   const list = [...routines.value].sort((a, b) => (b.lastUsed ?? b.updated) - (a.lastUsed ?? a.updated))
-  const needsBackup = history.value.length >= 5 && (!st.lastBackup || now - st.lastBackup > 30 * 86_400_000)
+  const needsBackup = !cloud.value.key && history.value.length >= 5 && (!st.lastBackup || now - st.lastBackup > 30 * 86_400_000)
+  const brandNew = ready.value && !cloud.value.key && !history.value.length && !routines.value.length && !activeSession.value
   return (
     <div>
       <header class="band">
@@ -189,7 +192,22 @@ export function HomeScreen() {
             <Download size={20} aria-hidden="true" />
             <span class="grow">
               <strong>Back up your data</strong>
-              <span class="muted block small-text">Your workouts live only on this phone. Save a backup file from Settings.</span>
+              <span class="muted block small-text">Your workouts live only on this phone. Turn on cloud backup or save a backup file in Settings.</span>
+            </span>
+          </button>
+        )}
+        {brandNew && (
+          <button
+            class="card notice"
+            onClick={() => {
+              cloudRestoreRequested.value = true
+              go('settings')
+            }}
+          >
+            <CloudDownload size={20} aria-hidden="true" />
+            <span class="grow">
+              <strong>New phone? Get your data back</strong>
+              <span class="muted block small-text">Restore from your cloud backup with your backup key.</span>
             </span>
           </button>
         )}

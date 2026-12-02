@@ -1,7 +1,10 @@
 import { Copy, Ellipsis, Pencil, Repeat, Save, StickyNote, Trash2, Trophy } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
+import { CloudStatusText } from '../components/cloud'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, Sheet, Stat, toast, Toggle, TopBar } from '../components/ui'
+import { copyText } from '../lib/clipboard'
+import { cloud } from '../lib/cloud'
 import { exById, exName, getEx } from '../lib/exercises'
 import { go } from '../lib/router'
 import { activeSession, deleteSession, editSession, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
@@ -11,25 +14,6 @@ import { compact, kgTo, weightUnit } from '../lib/units'
 import { fmtDate, fmtLength, fmtTime, plural } from '../lib/util'
 import { justFinished, routineFromSession, startWorkout, supersetLetter } from '../lib/workout'
 import { fmtSetShort } from './session'
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    // fallback for browsers that block the async clipboard
-    const ta = document.createElement('textarea')
-    ta.value = text
-    ta.setAttribute('readonly', '')
-    ta.style.position = 'fixed'
-    ta.style.opacity = '0'
-    document.body.append(ta)
-    ta.select()
-    const ok = document.execCommand('copy')
-    ta.remove()
-    return ok
-  }
-}
 
 export function StravaCard({ sessionId }: { sessionId: string }) {
   const s = sessions.value.find((x) => x.id === sessionId)
@@ -155,6 +139,11 @@ export function SummaryScreen({ id }: { id: string }) {
       <div class="page">
         {fresh && <h2 class="hero-name">{s.name}</h2>}
         <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t), true)} hint="Add tags: trainer, partner, place…" />
+        {fresh && cloud.value.key && (
+          <p class="cloud-summary">
+            <CloudStatusText />
+          </p>
+        )}
         <div class="stats">
           <Stat label="Duration" value={fmtLength(t.duration)} />
           <Stat label="Sets" value={t.sets} />

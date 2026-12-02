@@ -1,9 +1,11 @@
 import { Download, FileSpreadsheet, ImageDown, Tag, Trash2, Upload } from 'lucide-preact'
 import { useRef, useState } from 'preact/hooks'
+import { CloudCard } from '../components/cloud'
 import { Gem } from '../components/gem'
 import { ManageTags } from '../components/tags'
 import { confirm, Segmented, toast, Toggle, TopBar } from '../components/ui'
 import { backupJson, importBackup, saveFile, setsCsv } from '../lib/backup'
+import { cloud, resetCloud } from '../lib/cloud'
 import { library } from '../lib/exercises'
 import { go } from '../lib/router'
 import { history, memoryOnly, persistent, settings, updateSettings, wipeAll } from '../lib/state'
@@ -120,10 +122,13 @@ export function SettingsScreen() {
           </button>
         </section>
 
+        <CloudCard />
+
         <section class="card">
           <h2>Your data</h2>
           <p class="muted small-text">
-            Everything is stored only on this device{memoryOnly.value ? ' — but this browser blocks storage, so data will be lost when the app closes' : ''}.
+            Everything is stored on this device{memoryOnly.value ? ' — but this browser blocks storage, so data will be lost when the app closes' : ''}
+            {cloud.value.key ? ', with a copy in your cloud backup' : ''}.
             {persistent.value === false && !memoryOnly.value ? ' The browser may clear it if the phone runs low on space: install the app and keep regular backups.' : ''} {history.value.length} workouts saved.
             {st.lastBackup ? ` Last backup ${fmtDate(st.lastBackup)}.` : ' No backup yet.'}
           </p>
@@ -181,8 +186,12 @@ export function SettingsScreen() {
           <button
             class="btn btn-ghost danger wide"
             onClick={async () => {
-              if (!(await confirm('Delete all data?', { body: 'Workouts, routines, body stats and custom exercises will be erased from this device. Save a backup first.', ok: 'Delete everything', danger: true }))) return
+              const body = cloud.value.key
+                ? 'Workouts, routines, body stats and custom exercises will be erased from this device, and cloud backup is turned off here. Your cloud copies stay: delete them from Cloud backup → Turn off.'
+                : 'Workouts, routines, body stats and custom exercises will be erased from this device. Save a backup first.'
+              if (!(await confirm('Delete all data?', { body, ok: 'Delete everything', danger: true }))) return
               await wipeAll()
+              resetCloud()
               toast('All data deleted')
               go('workout', undefined, true)
             }}
