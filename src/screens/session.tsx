@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUp, Check, Ellipsis, History, Link2, Plus, Replace, StickyNote, Trash2, Trophy, Unlink2 } from 'lucide-preact'
+import { ArrowDown, ArrowUp, Check, Disc3, Ellipsis, History, Link2, Plus, Replace, StickyNote, Trash2, Trophy, Unlink2 } from 'lucide-preact'
 import { Fragment } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { ExercisePicker, StravaBadge } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
 import { TagRow } from '../components/tags'
+import { plateTarget } from './plates'
 import { confirm, Empty, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { back, go } from '../lib/router'
@@ -398,6 +399,19 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
     openMenu(
       [
         { label: 'History & records', icon: <History size={18} />, run: () => go('exercise', e.ex) },
+        ex.eq.some((q) => ['barbell', 'smith machine', 'ez bar', 'trap bar', 'landmine'].includes(q))
+          ? {
+              label: 'Plate calculator',
+              hint: 'Which plates to load for the next set',
+              icon: <Disc3 size={18} />,
+              run: () => {
+                const k = e.sets.findIndex((x) => !x.done)
+                const w = (k >= 0 ? (e.sets[k].w ?? phs[k]?.w) : undefined) ?? [...e.sets].reverse().find((x) => x.w)?.w
+                plateTarget.value = w ?? null
+                go('plates')
+              },
+            }
+          : null,
         { label: 'Replace exercise', icon: <Replace size={18} />, run: () => props.onReplace(e) },
         next && (!e.ss || next.ss !== e.ss)
           ? {

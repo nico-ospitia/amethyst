@@ -1,3 +1,5 @@
+import type { PlateSetup } from './plates'
+
 /** How an exercise is measured. */
 export type Tracking =
   | 'wr' //     weight × reps
@@ -126,6 +128,9 @@ export interface Settings {
   installDismissed?: boolean
   /** tags created by the user (also kept when no workout uses them) */
   tags?: string[]
+  /** plate calculator: unit of the gym's plates and the bar/plates/collars per unit */
+  plateUnit?: 'kg' | 'lb'
+  plates?: Partial<Record<'kg' | 'lb', PlateSetup>>
 }
 
 export const DEFAULT_SETTINGS: Settings = {

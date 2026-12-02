@@ -2,11 +2,11 @@ import { signal } from '@preact/signals'
 
 /**
  * Hash routes, so the app works from any sub-path (GitHub Pages) and the phone's back button works.
- *   #/            workout (tab)       #/history   #/exercises   #/progress
+ *   #/            workout (tab)       #/history   #/exercises   #/plates   #/progress
  *   #/session/ID  edit a session      #/summary/ID  after finishing
  *   #/exercise/ID exercise detail     #/routine/ID  routine editor   #/settings
  */
-export type Tab = 'workout' | 'history' | 'exercises' | 'progress'
+export type Tab = 'workout' | 'history' | 'exercises' | 'plates' | 'progress'
 export interface Route {
   name: Tab | 'session' | 'summary' | 'exercise' | 'routine' | 'settings'
   id?: string
@@ -18,6 +18,7 @@ function parse(hash: string): Route {
   switch (name) {
     case 'history':
     case 'exercises':
+    case 'plates':
     case 'progress':
     case 'settings':
       return { name }

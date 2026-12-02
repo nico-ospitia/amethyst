@@ -1,4 +1,4 @@
-import { ChartColumn, Dumbbell, History, ListChecks } from 'lucide-preact'
+import { ChartColumn, Disc3, Dumbbell, History, ListChecks } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { PreviewLayer } from './components/photos'
@@ -10,6 +10,7 @@ import { fmtDuration } from './lib/units'
 import { ExerciseScreen, LibraryScreen } from './screens/exercise'
 import { HistoryScreen } from './screens/history'
 import { HomeScreen } from './screens/home'
+import { PlatesScreen } from './screens/plates'
 import { ProgressScreen } from './screens/progress'
 import { RoutineScreen } from './screens/routine'
 import { SessionScreen } from './screens/session'
@@ -22,6 +23,7 @@ const TABS: { tab: Tab; label: string; icon: typeof Dumbbell }[] = [
   { tab: 'workout', label: 'Workout', icon: Dumbbell },
   { tab: 'history', label: 'History', icon: History },
   { tab: 'exercises', label: 'Exercises', icon: ListChecks },
+  { tab: 'plates', label: 'Plates', icon: Disc3 },
   { tab: 'progress', label: 'Progress', icon: ChartColumn },
 ]
 
@@ -135,7 +137,7 @@ export function App() {
       </div>
     )
 
-  const isTab = r.name === 'workout' || r.name === 'history' || r.name === 'exercises' || r.name === 'progress'
+  const isTab = r.name === 'workout' || r.name === 'history' || r.name === 'exercises' || r.name === 'plates' || r.name === 'progress'
   let screen
   switch (r.name) {
     case 'workout':
@@ -146,6 +148,9 @@ export function App() {
       break
     case 'exercises':
       screen = <LibraryScreen />
+      break
+    case 'plates':
+      screen = <PlatesScreen />
       break
     case 'progress':
       screen = <ProgressScreen />
