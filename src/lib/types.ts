@@ -131,6 +131,10 @@ export interface Settings {
   /** plate calculator: unit of the gym's plates and the bar/plates/collars per unit */
   plateUnit?: 'kg' | 'lb'
   plates?: Partial<Record<'kg' | 'lb', PlateSetup>>
+  /** cm; for BMI and waist-to-height */
+  height?: number
+  /** body fat ranges differ for men and women */
+  sex?: 'male' | 'female'
 }
 
 export const DEFAULT_SETTINGS: Settings = {

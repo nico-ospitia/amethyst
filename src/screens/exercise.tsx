@@ -1,6 +1,7 @@
 import { useSignal } from '@preact/signals'
 import { BookOpen, Pencil, Plus, StickyNote, Trash2, Trophy } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
+import { MuscleMap } from '../components/body-map'
 import { LineChart, type Pt } from '../components/charts'
 import { ExerciseBrowser, LangToggle, StravaBadge, Thumb } from '../components/exercise-ui'
 import { PhotoPlayer } from '../components/photos'
@@ -28,6 +29,7 @@ import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, weightUnit } from '..
 import { fmtDate, fmtShortDate, plural, uid } from '../lib/util'
 import { addExercises } from '../lib/workout'
 import { exById } from '../lib/exercises'
+import { muscleShare } from '../lib/muscles'
 import { fmtSetShort } from './session'
 
 const TRACKING_LABEL: Record<Tracking, string> = {
@@ -285,6 +287,7 @@ export function ExerciseScreen({ id }: { id: string }) {
               <>Not in Strava's list — exported as the closest Strava exercise, <strong>{ex.st}</strong>.</>
             )}
           </p>
+          {muscleShare(ex).size > 0 && <MuscleMap work={muscleShare(ex)} lang={lang} list={false} roles />}
           <dl class="facts">
             <dt>Main muscles</dt>
             <dd>{ex.pm.map((m) => label(MUSCLE_LABEL, m, lang)).join(', ') || '–'}</dd>

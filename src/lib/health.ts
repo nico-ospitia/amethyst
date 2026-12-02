@@ -1,0 +1,76 @@
+/*
+ * Healthy ranges for body measurements.
+ *   BMI: WHO adult categories (severe thinness < 16, underweight < 18.5, normal < 25, pre-obese < 30,
+ *        obese class I < 35, class II < 40, class III).
+ *   Body fat: American Council on Exercise chart (men / women): essential 2–5 / 10–13 %,
+ *        athletes 6–13 / 14–20 %, fitness 14–17 / 21–24 %, average 18–24 / 25–31 %, obese 25+ / 32+ %.
+ *   Waist-to-height ratio: NICE (2022): 0.4–0.49 healthy, 0.5–0.59 increased risk, 0.6+ high risk.
+ * BMI can't tell muscle from fat, so a muscular lifter can read "overweight"; body fat settles it.
+ */
+export type Tone = 'good' | 'fair' | 'warn' | 'bad'
+export type Sex = 'male' | 'female'
+
+export interface Zone {
+  /** upper bound (exclusive); the last zone is open-ended */
+  to: number
+  label: string
+  tone: Tone
+}
+
+export const BMI_ZONES: Zone[] = [
+  { to: 16, label: 'Severely underweight', tone: 'bad' },
+  { to: 18.5, label: 'Underweight', tone: 'warn' },
+  { to: 25, label: 'Healthy weight', tone: 'good' },
+  { to: 30, label: 'Overweight', tone: 'warn' },
+  { to: 35, label: 'Obese, class I', tone: 'bad' },
+  { to: 40, label: 'Obese, class II', tone: 'bad' },
+  { to: Infinity, label: 'Obese, class III', tone: 'bad' },
+]
+
+export function bodyFatZones(sex: Sex): Zone[] {
+  const [essential, athletes, fitness, average, obese] = sex === 'male' ? [2, 6, 14, 18, 25] : [10, 14, 21, 25, 32]
+  return [
+    { to: essential, label: 'Below essential fat', tone: 'bad' },
+    { to: athletes, label: 'Essential fat', tone: 'warn' },
+    { to: fitness, label: 'Athlete', tone: 'good' },
+    { to: average, label: 'Fitness', tone: 'good' },
+    { to: obese, label: 'Average', tone: 'fair' },
+    { to: Infinity, label: 'Obese', tone: 'bad' },
+  ]
+}
+
+export const WAIST_HEIGHT_ZONES: Zone[] = [
+  { to: 0.4, label: 'Very slim', tone: 'warn' },
+  { to: 0.5, label: 'Healthy', tone: 'good' },
+  { to: 0.6, label: 'Increased risk', tone: 'warn' },
+  { to: Infinity, label: 'High risk', tone: 'bad' },
+]
+
+export const zoneOf = (zones: Zone[], v: number): Zone => zones.find((z) => v < z.to) ?? zones[zones.length - 1]
+
+/** Lower bound of a zone (the previous zone's upper bound). */
+export const zoneFrom = (zones: Zone[], z: Zone): number => {
+  const i = zones.indexOf(z)
+  return i > 0 ? zones[i - 1].to : -Infinity
+}
+
+/** kg / m² */
+export const bmi = (kg: number, heightCm: number) => kg / (heightCm / 100) ** 2
+export const weightAtBmi = (value: number, heightCm: number) => value * (heightCm / 100) ** 2
+
+/**
+ * U.S. Navy body fat estimate (Hodgdon & Beckett), from tape measurements in cm.
+ * Men: waist at the navel and neck; women also hips at the widest point.
+ */
+export function navyBodyFat(sex: Sex, heightCm: number, neckCm: number, waistCm: number, hipsCm?: number): number | null {
+  const log = Math.log10
+  let v: number
+  if (sex === 'male') {
+    if (waistCm - neckCm <= 0) return null
+    v = 495 / (1.0324 - 0.19077 * log(waistCm - neckCm) + 0.15456 * log(heightCm)) - 450
+  } else {
+    if (!hipsCm || waistCm + hipsCm - neckCm <= 0) return null
+    v = 495 / (1.29579 - 0.35004 * log(waistCm + hipsCm - neckCm) + 0.221 * log(heightCm)) - 450
+  }
+  return Number.isFinite(v) && v > 0 && v < 75 ? Math.round(v * 10) / 10 : null
+}

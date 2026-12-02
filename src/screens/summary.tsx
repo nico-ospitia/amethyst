@@ -1,11 +1,13 @@
 import { Copy, Ellipsis, Pencil, Repeat, Save, StickyNote, Trash2, Trophy } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
+import { MuscleMap } from '../components/body-map'
 import { CloudStatusText } from '../components/cloud'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, Sheet, Stat, toast, Toggle, TopBar } from '../components/ui'
 import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
 import { exById, exName, getEx } from '../lib/exercises'
+import { muscleWork } from '../lib/muscles'
 import { go } from '../lib/router'
 import { activeSession, deleteSession, editSession, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
 import { RECORD_LABEL, recordSets, sessionTotals } from '../lib/stats'
@@ -84,6 +86,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const [saveOpen, setSaveOpen] = useState(false)
   const [rname, setRname] = useState('')
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
+  const work = useMemo(() => (s ? muscleWork([s], exById.value) : new Map<string, number>()), [s, exById.value])
   if (!s)
     return (
       <>
@@ -150,6 +153,13 @@ export function SummaryScreen({ id }: { id: string }) {
           <Stat label="Volume" value={compact(kgTo(t.volume, u))} unit={weightUnit(u)} />
           <Stat label="Records" value={recs.length} />
         </div>
+        {work.size > 0 && (
+          <section class="card">
+            <h2>Muscles worked</h2>
+            <p class="muted small-text">Sets per muscle: main muscles count 1, secondary ½. Tap a muscle to see it.</p>
+            <MuscleMap work={work} lang={lang} />
+          </section>
+        )}
         {recs.length > 0 && (
           <section class="card">
             <h2 class="row-gap">

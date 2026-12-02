@@ -6,6 +6,7 @@ Inputs (tools/sources, tools/curation):
   curation/fedb_map.txt   hand-made merge / nearest-Strava decisions
   curation/es.tsv         Spanish names and Spanish search aliases
   curation/aliases.tsv    extra English aliases
+  muscles.py              primary / secondary muscles per exercise
 
 Outputs:
   public/data/exercises.json      compact list used by the app
@@ -23,6 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 from lib_names import norm_tokens, strava_display  # noqa: E402
+from muscles import MUSCLES as FINE_MUSCLES, refine  # noqa: E402
 
 ROOT = HERE.parent
 SRC = HERE / "sources"
@@ -464,6 +466,10 @@ for r in records:
         del r["ae"]
     for m in r["pm"] + r["sm"]:
         assert m in MUSCLES, (r["id"], m)
+    # finer muscles (front / side / rear delts, obliques, hip flexors…), see tools/muscles.py
+    r["pm"], r["sm"] = refine(r)
+    for m in r["pm"] + r["sm"]:
+        assert m in FINE_MUSCLES, (r["id"], m)
 
 (HERE / "out").mkdir(exist_ok=True)
 with open(HERE / "out" / "needs_es.tsv", "w") as fh:
@@ -472,7 +478,7 @@ with open(HERE / "out" / "needs_es.tsv", "w") as fh:
 
 OUT.mkdir(parents=True, exist_ok=True)
 groups = list(strava_groups.keys())
-payload = {"v": 1, "groups": groups, "muscles": MUSCLES, "ex": records}
+payload = {"v": 1, "groups": groups, "muscles": FINE_MUSCLES, "ex": records}
 (OUT / "exercises.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
 (OUT / "instructions.json").write_text(json.dumps(instructions, ensure_ascii=False, separators=(",", ":")))
 

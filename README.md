@@ -13,7 +13,10 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 - **Tags**, Letterboxd style: tag workouts with whoever you trained with ("Personal trainer", a friend's name), the place or anything else. Create tags as you type, give routines default tags, filter History by one or more tags (any or all of them) and see time, sets and volume for those workouts. Rename, merge or delete tags from History → Tags or Settings.
 - **1,282 exercises**: all 656 exercises from Strava's list, plus 626 more from the Free Exercise DB, 937 of them with photos. Every exercise has an English and a Spanish name. Search finds both languages and common gym words ("jalón", "lagartijas", "pesa rusa", "rdl"). Filter by muscle, equipment, movement, type, "in Strava" and "with photo".
 - **Strava text**: uses Strava's exact exercise names. An exercise Strava doesn't have is exported as the closest Strava exercise, and the summary lists those substitutions.
+- **Muscle map**: after every workout, a front and back view of the body shows the muscles you worked, darker for more sets (main muscles count 1 set, secondary muscles ½). Tap a muscle to see its sets. Progress shows the same map for any time range, and each exercise's page shows its main and secondary muscles.
+- **Muscles for every exercise**: front, side and rear delts, obliques, hip flexors, mid back, shins and the rest, with the secondary muscles each exercise works (e.g. a deadlift also works quads, adductors, traps, lats and grip).
 - **Progress**: workouts and volume per week, sets per muscle, a training calendar, records, most-trained exercises, body weight, body fat and measurements.
+- **Healthy ranges**: with your height and sex, the Body section places your latest BMI (WHO categories), body fat (American Council on Exercise chart, different for men and women) and waist-to-height ratio (under 0.5 is healthy) on coloured scales, and the weight, body fat and waist charts show those ranges behind your line. No smart scale? *Estimate body fat from neck and waist* uses the U.S. Navy tape method.
 - **Cloud backup** (optional): after every workout, and whenever you change something, a copy of all your data is saved to a Supabase project. There's no account: turning it on creates a backup key that you save (Notes, Passwords). On a new phone, enter the key to list the cloud copies and restore one. Uploads that fail without signal are retried when the phone is back online. The newest 30 copies are kept, plus one per month.
 - **Private**: no account. Data lives in the browser's storage (IndexedDB) on your phone; with cloud backup on, copies also go to your own Supabase project, readable only with your backup key. You can also save and restore a JSON backup file from Settings, and export sets as CSV.
 
@@ -27,6 +30,8 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 
 Instálala desde el navegador del celular (Safari: Compartir → *Agregar a inicio*; Chrome: menú → *Instalar app*). Al terminar un entrenamiento toca **Copy** en "Text for Strava". Luego, en la app de Strava, abre tu actividad de fuerza, añade ejercicios con **Import → Text** y pega el texto.
 
+Después de cada entrenamiento verás el mapa de músculos trabajados (más oscuro = más series). En *Progress → Body* pon tu estatura y sexo (*Add height*) para ver si tu IMC, tu % de grasa y tu cintura están en rangos sanos.
+
 Activa *Settings → Cloud backup → Turn on cloud backup* y guarda la clave que aparece (en Notas o Contraseñas). Desde ahí, cada entrenamiento terminado se sube solo a la nube. En un celular nuevo, toca *New phone? Get your data back* (o *Settings → Cloud backup → I have a backup key*), escribe la clave y restaura la copia más reciente. También puedes guardar un archivo de respaldo desde *Settings → Save backup file*.
 
 ## Develop
@@ -34,7 +39,7 @@ Activa *Settings → Cloud backup → Turn on cloud backup* y guarda la clave qu
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # unit tests (search, Strava text, records, units)
+npm test           # unit tests (search, Strava text, records, units, muscles, healthy ranges)
 npm run build      # production build in dist/ (PWA with service worker)
 ```
 
@@ -64,6 +69,7 @@ python3 tools/build_images.py /path/to/free-exercise-db  # photos → WebP
 - `tools/sources/free-exercise-db/`: [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense, public domain), the source of the extra exercises, photos and instructions.
 - `tools/curation/fedb_map.txt`: hand-made decisions on which open-database exercise is the same as a Strava exercise (merged) and which Strava exercise is closest (used in the Strava text).
 - `tools/curation/es_*.tsv`: Spanish names and Spanish search aliases. `aliases.tsv`: extra English aliases.
+- `tools/muscles.py`: primary and secondary muscles for every exercise, by movement group and name (target / synergist classification as in ExRx), on a finer map than the source databases (front / side / rear delts, obliques, hip flexors, shins).
 
 ## Deploy (GitHub Pages)
 

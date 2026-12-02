@@ -1,11 +1,15 @@
-import { Plus, Scale, Trash2, Trophy } from 'lucide-preact'
+import { Calculator, Plus, Ruler, Scale, Trash2, Trophy } from 'lucide-preact'
 import { useMemo, useState } from 'preact/hooks'
-import { type Bar, CalendarHeat, ColumnChart, LineChart, RankBars } from '../components/charts'
-import { confirm, Empty, Segmented, Sheet, Stat, TopBar } from '../components/ui'
+import { MuscleMap } from '../components/body-map'
+import { type Band, type Bar, CalendarHeat, ColumnChart, LineChart, RankBars } from '../components/charts'
+import { fmtHeight, ProfileSheet, RangeBar } from '../components/health'
+import { confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
 import { exById, exName, getEx, label, MUSCLE_LABEL } from '../lib/exercises'
+import { bmi, BMI_ZONES, bodyFatZones, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, type Zone, zoneFrom, zoneOf } from '../lib/health'
 import { go } from '../lib/router'
 import { bodySorted, deleteBody, history, saveBody, settings } from '../lib/state'
-import { e1rm, isWorking, muscleSets, RECORD_LABEL, recordSets, sessionTotals, weeklyStats } from '../lib/stats'
+import { fmtSets, muscleWork } from '../lib/muscles'
+import { e1rm, isWorking, RECORD_LABEL, recordSets, sessionTotals, weeklyStats } from '../lib/stats'
 import type { BodyEntry } from '../lib/types'
 import { cmTo, compact, fmtWeight, kgTo, lengthUnit, parseNum, toCm, toKg, weightUnit } from '../lib/units'
 import { addDays, DAY, fmtDate, fmtLength, fmtShortDate, startOfDay, startOfWeek, uid } from '../lib/util'
@@ -29,6 +33,8 @@ export const MEASURES: { key: string; label: string }[] = [
   { key: 'thigh', label: 'Thigh' },
   { key: 'calf', label: 'Calf' },
   { key: 'neck', label: 'Neck' },
+  { key: 'phallus', label: 'Phallus length' },
+  { key: 'schlong', label: 'Schlong width' },
 ]
 
 function Delta({ cur, prev, unit = '', goodUp = true, period }: { cur: number; prev: number; unit?: string; goodUp?: boolean; period: string }) {
@@ -62,6 +68,26 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
   const [fat, setFat] = useState(e?.fat != null ? String(e.fat) : '')
   const [m, setM] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(e?.m ?? {}).map(([k, v]) => [k, String(cmTo(v, u))])))
   const [note, setNote] = useState(e?.note ?? '')
+  /** U.S. Navy method: needs height, sex, neck and waist (and hips for women) */
+  const estimate = () => {
+    const { height, sex } = settings.value
+    if (!height || !sex) {
+      toast('First add your height and sex in Body → Healthy ranges', 'error')
+      return
+    }
+    const [neck, waist, hips] = ['neck', 'waist', 'hips'].map((k) => parseNum(m[k] ?? ''))
+    if (neck == null || waist == null || (sex === 'female' && hips == null)) {
+      toast(sex === 'female' ? 'Fill in neck, waist and hips first' : 'Fill in neck and waist first', 'error')
+      return
+    }
+    const v = navyBodyFat(sex, height, toCm(neck, u), toCm(waist, u), hips != null ? toCm(hips, u) : undefined)
+    if (v == null) {
+      toast("Those measurements don't give an estimate. Check them.", 'error')
+      return
+    }
+    setFat(String(v))
+    toast(`About ${v}% body fat. Save to keep it.`)
+  }
   const save = async () => {
     const [y, mo, da] = date.split('-').map(Number)
     const ts = new Date(y, (mo ?? 1) - 1, da ?? 1, 12).getTime()
@@ -126,6 +152,9 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
           </label>
         ))}
       </div>
+      <button type="button" class="btn btn-ghost btn-sm estimate-btn" onClick={estimate}>
+        <Calculator size={16} /> Estimate body fat from neck and waist
+      </button>
       <label class="field">
         <span>Note</span>
         <input value={note} onInput={(ev) => setNote(ev.currentTarget.value)} />
@@ -134,22 +163,113 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
   )
 }
 
+/** Last entry (any date) that has the value. */
+const latest = <T,>(list: BodyEntry[], get: (b: BodyEntry) => T | undefined) => {
+  for (let i = list.length - 1; i >= 0; i--) {
+    const v = get(list[i])
+    if (v != null) return v
+  }
+  return undefined
+}
+
+const range = (zones: Zone[], z: Zone, unit: string) => {
+  const from = zoneFrom(zones, z)
+  if (!Number.isFinite(from)) return `under ${z.to}${unit}`
+  if (!Number.isFinite(z.to)) return `${from}${unit} and up`
+  return `${from}–${z.to - 1}${unit}`
+}
+
+function HealthyRanges({ all, onProfile }: { all: BodyEntry[]; onProfile: () => void }) {
+  const { units: u, height: h, sex } = settings.value
+  if (!h || !sex)
+    return (
+      <div class="callout">
+        <p>Add your height and sex to see if your weight, body fat and waist are in a healthy range.</p>
+        <button class="btn btn-primary btn-sm" onClick={onProfile}>
+          <Ruler size={16} /> Add height
+        </button>
+      </div>
+    )
+  const w = latest(all, (b) => b.weight)
+  const fat = latest(all, (b) => b.fat)
+  const waist = latest(all, (b) => b.m.waist)
+  const fatZones = bodyFatZones(sex)
+  const muscleNotFat = w != null && fat != null && bmi(w, h) >= 25 && fatZones.indexOf(zoneOf(fatZones, fat)) <= 3
+  return (
+    <>
+      {w == null && fat == null && waist == null && <p class="muted">Log your weight, body fat or waist to see where you are.</p>}
+      {w != null && (
+        <RangeBar
+          title="BMI"
+          value={bmi(w, h)}
+          fmt={(v) => v.toFixed(1)}
+          zones={BMI_ZONES}
+          domain={[14, 42]}
+          detail={`Healthy weight for your height: ${fmtWeight(weightAtBmi(18.5, h), u)}–${fmtWeight(weightAtBmi(25, h), u)} ${weightUnit(u)}`}
+        />
+      )}
+      {fat != null && (
+        <RangeBar
+          title="Body fat"
+          value={fat}
+          fmt={(v) => `${v}%`}
+          zones={fatZones}
+          domain={sex === 'male' ? [0, 40] : [5, 50]}
+          detail={`${range(fatZones, zoneOf(fatZones, fat), '%')} for ${sex === 'male' ? 'men' : 'women'} (ACE chart)`}
+        />
+      )}
+      {waist != null && (
+        <RangeBar
+          title="Waist-to-height"
+          value={waist / h}
+          fmt={(v) => v.toFixed(2)}
+          zones={WAIST_HEIGHT_ZONES}
+          domain={[0.3, 0.8]}
+          tickFmt={(v) => v.toFixed(1)}
+          detail={`Healthy: waist under ${cmTo(h / 2, u)} ${lengthUnit(u)}, half your height`}
+        />
+      )}
+      {muscleNotFat && <p class="muted small-text">BMI can't tell muscle from fat. Your body fat says the extra weight is muscle.</p>}
+      <p class="muted small-text profile-line">
+        For {fmtHeight(h, u)}, {sex}.{' '}
+        <button class="link-like" onClick={onProfile}>
+          Change
+        </button>
+      </p>
+    </>
+  )
+}
+
 function BodySection({ from }: { from: number }) {
-  const u = settings.value.units
+  const st = settings.value
+  const u = st.units
   const [open, setOpen] = useState(false)
   const [edit, setEdit] = useState<BodyEntry | undefined>()
+  const [profile, setProfile] = useState(false)
   const all = bodySorted.value
   const inRange = all.filter((b) => b.date >= from)
   const weights = inRange.filter((b) => b.weight != null)
   const latestW = [...all].reverse().find((b) => b.weight != null)
   const firstW = weights[0]
   const fats = inRange.filter((b) => b.fat != null)
+  const latestF = [...all].reverse().find((b) => b.fat != null)
+  const waists = inRange.filter((b) => b.m.waist != null)
   const latestM: Record<string, { v: number; first?: number }> = {}
   for (const b of all)
     for (const [k, v] of Object.entries(b.m)) {
       const cur = latestM[k]
       latestM[k] = { v, first: b.date >= from ? (cur?.first ?? v) : undefined }
     }
+  const h = st.height
+  const sex = st.sex
+  const weightBands: Band[] | undefined = h
+    ? BMI_ZONES.map((z) => ({ from: kgTo(weightAtBmi(zoneFrom(BMI_ZONES, z), h), u), to: kgTo(weightAtBmi(z.to, h), u), tone: z.tone, label: z.label }))
+    : undefined
+  const fatZones = sex ? bodyFatZones(sex) : undefined
+  const fatBands: Band[] | undefined = fatZones?.map((z) => ({ from: zoneFrom(fatZones, z), to: z.to, tone: z.tone, label: z.label }))
+  const waistBands: Band[] | undefined = h
+    ? WAIST_HEIGHT_ZONES.map((z) => ({ from: cmTo(zoneFrom(WAIST_HEIGHT_ZONES, z) * h, u), to: cmTo(z.to * h, u), tone: z.tone, label: z.label }))
+    : undefined
   return (
     <section class="card">
       <div class="row-between">
@@ -160,83 +280,105 @@ function BodySection({ from }: { from: number }) {
           <Plus size={16} /> Log
         </button>
       </div>
-      {!all.length ? (
-        <p class="muted">Log your body weight and measurements to see them change next to your strength.</p>
-      ) : (
+      {!all.length && <p class="muted">Log your body weight, body fat and measurements to see them change next to your strength.</p>}
+      {all.length > 0 && (
+        <div class="stats">
+          {latestW?.weight != null && (
+            <Stat
+              label="Body weight"
+              value={fmtWeight(latestW.weight, u)}
+              unit={weightUnit(u)}
+              delta={
+                firstW?.weight != null && firstW !== latestW ? (
+                  <Delta cur={kgTo(latestW.weight, u)} prev={kgTo(firstW.weight, u)} unit={` ${weightUnit(u)}`} goodUp={false} period="start of range" />
+                ) : undefined
+              }
+            />
+          )}
+          {latestF?.fat != null && (
+            <Stat
+              label="Body fat"
+              value={latestF.fat}
+              unit="%"
+              delta={fats.length > 1 && fats[0] !== latestF ? <Delta cur={latestF.fat} prev={fats[0].fat!} unit="%" goodUp={false} period="start of range" /> : undefined}
+            />
+          )}
+        </div>
+      )}
+      <h3 class="section-label">Healthy ranges</h3>
+      <HealthyRanges all={all} onProfile={() => setProfile(true)} />
+      {weights.length > 1 && (
         <>
-          <div class="stats">
-            {latestW?.weight != null && (
-              <Stat
-                label="Body weight"
-                value={fmtWeight(latestW.weight, u)}
-                unit={weightUnit(u)}
-                delta={
-                  firstW?.weight != null && firstW !== latestW ? (
-                    <Delta cur={kgTo(latestW.weight, u)} prev={kgTo(firstW.weight, u)} unit={` ${weightUnit(u)}`} goodUp={false} period="start of range" />
-                  ) : undefined
-                }
-              />
-            )}
-            {fats.length > 0 && <Stat label="Body fat" value={fats[fats.length - 1].fat!} unit="%" />}
-          </div>
-          {weights.length > 1 && (
-            <>
-              <h3 class="section-label">Body weight ({weightUnit(u)})</h3>
-              <LineChart points={weights.map((b) => ({ x: b.date, y: kgTo(b.weight!, u) }))} label="Body weight" fmtY={(v) => String(Math.round(v * 10) / 10)} fmtX={fmtShortDate} height={150} />
-            </>
-          )}
-          {fats.length > 1 && (
-            <>
-              <h3 class="section-label">Body fat (%)</h3>
-              <LineChart points={fats.map((b) => ({ x: b.date, y: b.fat! }))} label="Body fat" fmtY={(v) => `${Math.round(v * 10) / 10}%`} fmtX={fmtShortDate} height={130} />
-            </>
-          )}
-          {Object.keys(latestM).length > 0 && (
-            <table class="measures">
-              <thead>
-                <tr>
-                  <th>Measurement</th>
-                  <th class="num">Latest ({lengthUnit(u)})</th>
-                  <th class="num">Change</th>
-                </tr>
-              </thead>
-              <tbody>
-                {MEASURES.filter((x) => latestM[x.key]).map((x) => {
-                  const r = latestM[x.key]
-                  const d = r.first != null ? cmTo(r.v, u) - cmTo(r.first, u) : 0
-                  return (
-                    <tr key={x.key}>
-                      <td>{x.label}</td>
-                      <td class="num">{cmTo(r.v, u)}</td>
-                      <td class="num muted">{r.first != null && d !== 0 ? `${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 10) / 10)}` : '–'}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
-          <details class="table-twin">
-            <summary>All entries ({all.length})</summary>
-            <ul class="plain-list">
-              {[...all].reverse().map((b) => (
-                <li key={b.id}>
-                  <button class="hist-row" onClick={() => (setEdit(b), setOpen(true))}>
-                    <span class="row-between">
-                      <strong>{fmtDate(b.date)}</strong>
-                      <span class="muted small-text">
-                        {b.weight != null ? `${fmtWeight(b.weight, u)} ${weightUnit(u)}` : ''}
-                        {b.fat != null ? ` · ${b.fat}%` : ''}
-                        {Object.keys(b.m).length ? ` · ${Object.keys(b.m).length} measurements` : ''}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </details>
+          <h3 class="section-label">Body weight ({weightUnit(u)})</h3>
+          <LineChart
+            points={weights.map((b) => ({ x: b.date, y: kgTo(b.weight!, u) }))}
+            label="Body weight"
+            fmtY={(v) => String(Math.round(v * 10) / 10)}
+            fmtX={fmtShortDate}
+            height={170}
+            bands={weightBands}
+          />
         </>
       )}
+      {fats.length > 1 && (
+        <>
+          <h3 class="section-label">Body fat (%)</h3>
+          <LineChart points={fats.map((b) => ({ x: b.date, y: b.fat! }))} label="Body fat" fmtY={(v) => `${Math.round(v * 10) / 10}%`} fmtX={fmtShortDate} height={150} bands={fatBands} />
+        </>
+      )}
+      {waists.length > 1 && (
+        <>
+          <h3 class="section-label">Waist ({lengthUnit(u)})</h3>
+          <LineChart points={waists.map((b) => ({ x: b.date, y: cmTo(b.m.waist!, u) }))} label="Waist" fmtY={(v) => String(Math.round(v * 10) / 10)} fmtX={fmtShortDate} height={150} bands={waistBands} />
+        </>
+      )}
+      {Object.keys(latestM).length > 0 && (
+        <table class="measures">
+          <thead>
+            <tr>
+              <th>Measurement</th>
+              <th class="num">Latest ({lengthUnit(u)})</th>
+              <th class="num">Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {MEASURES.filter((x) => latestM[x.key]).map((x) => {
+              const r = latestM[x.key]
+              const d = r.first != null ? cmTo(r.v, u) - cmTo(r.first, u) : 0
+              return (
+                <tr key={x.key}>
+                  <td>{x.label}</td>
+                  <td class="num">{cmTo(r.v, u)}</td>
+                  <td class="num muted">{r.first != null && d !== 0 ? `${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 10) / 10)}` : '–'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+      {all.length > 0 && (
+        <details class="table-twin">
+          <summary>All entries ({all.length})</summary>
+          <ul class="plain-list">
+            {[...all].reverse().map((b) => (
+              <li key={b.id}>
+                <button class="hist-row" onClick={() => (setEdit(b), setOpen(true))}>
+                  <span class="row-between">
+                    <strong>{fmtDate(b.date)}</strong>
+                    <span class="muted small-text">
+                      {b.weight != null ? `${fmtWeight(b.weight, u)} ${weightUnit(u)}` : ''}
+                      {b.fat != null ? ` · ${b.fat}%` : ''}
+                      {Object.keys(b.m).length ? ` · ${Object.keys(b.m).length} measurements` : ''}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <BodySheet open={open} onClose={() => setOpen(false)} entry={edit} />
+      <ProfileSheet open={profile} onClose={() => setProfile(false)} />
     </section>
   )
 }
@@ -289,13 +431,15 @@ export function ProgressScreen() {
     }
   }, [weeks.map((w) => `${w.week}:${w.workouts}:${w.volume}`).join(), u])
 
-  const muscles = useMemo(() => {
-    const m = muscleSets(hist, exById.value, from)
-    return [...m]
-      .filter(([, v]) => v > 0)
-      .sort((a, b) => b[1] - a[1])
-      .map(([k, v]) => ({ key: k, label: label(MUSCLE_LABEL, k, lang), value: Math.round(v * 10) / 10 }))
-  }, [hist, from, lang])
+  const work = useMemo(() => muscleWork(hist, exById.value, from), [hist, from, exById.value])
+  const muscles = useMemo(
+    () =>
+      [...work]
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => ({ key: k, label: label(MUSCLE_LABEL, k, lang), value: v })),
+    [work, lang],
+  )
 
   // calendar: sets per day, quantised to 4 steps
   const daySets = useMemo(() => {
@@ -372,8 +516,15 @@ export function ProgressScreen() {
             </section>
             <section class="card">
               <h2>Sets per muscle</h2>
-              <p class="muted small-text">Main muscle counts 1 set, secondary muscles ½.</p>
-              {muscles.length ? <RankBars rows={muscles} label="Sets per muscle" fmt={(v) => String(v)} /> : <p class="muted">No sets in this range.</p>}
+              <p class="muted small-text">Main muscles count 1 set, secondary muscles ½. Darker = more sets.</p>
+              {muscles.length ? (
+                <>
+                  <MuscleMap work={work} lang={lang} list={false} />
+                  <RankBars rows={muscles} label="Sets per muscle" fmt={fmtSets} />
+                </>
+              ) : (
+                <p class="muted">No sets in this range.</p>
+              )}
             </section>
             <section class="card">
               <h2>Training calendar</h2>

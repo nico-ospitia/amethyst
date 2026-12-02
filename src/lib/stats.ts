@@ -268,23 +268,6 @@ export function weeklyStats(sessions: Session[], weekStart: 0 | 1, from: number,
   return weeks
 }
 
-/** Working sets per muscle (primary = 1, secondary = 0.5) for sessions since `from`. */
-export function muscleSets(sessions: Session[], exById: Map<string, Exercise>, from: number): Map<string, number> {
-  const m = new Map<string, number>()
-  for (const s of sessions) {
-    if (!s.end || s.start < from) continue
-    for (const e of s.entries) {
-      const ex = exById.get(e.ex)
-      if (!ex) continue
-      const n = e.sets.filter(isWorking).length
-      if (!n) continue
-      for (const p of ex.pm) m.set(p, (m.get(p) ?? 0) + n)
-      for (const p of ex.sm) m.set(p, (m.get(p) ?? 0) + n * 0.5)
-    }
-  }
-  return m
-}
-
 /** Consecutive weeks with at least one workout, counting back from this week (or last week). */
 export function weekStreak(sessions: Session[], weekStart: 0 | 1, now = Date.now()): number {
   const weeks = new Set(sessions.filter((s) => s.end).map((s) => startOfWeek(s.start, weekStart)))

@@ -36,6 +36,12 @@ LAYOUT  one column ≤ 640px, sticky top bar, bottom tabs, 44px touch targets.
   --h2: #9670f2;
   --h3: #7c3aed;
   --h4: #5b21b6;
+  --skin: #efeaf7;
+  --muscle: #dad0ee;
+  --tone-good: #3f8f1d;
+  --tone-fair: #8a9512;
+  --tone-warn: #d07a0b;
+  --tone-bad: #c62f43;
   --shadow: 0 1px 2px rgb(42 15 92 / 6%), 0 4px 16px rgb(42 15 92 / 6%);
   --radius: 16px;
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -71,6 +77,12 @@ LAYOUT  one column ≤ 640px, sticky top bar, bottom tabs, 44px touch targets.
     --h2: #7d5be2;
     --h3: #a384f7;
     --h4: #cdbcff;
+    --skin: #2a2242;
+    --muscle: #3a2f5c;
+    --tone-good: #8fd44f;
+    --tone-fair: #d6dc5a;
+    --tone-warn: #f4a63a;
+    --tone-bad: #ff7d8c;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%);
   }
 }
@@ -99,6 +111,12 @@ LAYOUT  one column ≤ 640px, sticky top bar, bottom tabs, 44px touch targets.
   --h2: #7d5be2;
   --h3: #a384f7;
   --h4: #cdbcff;
+  --skin: #2a2242;
+  --muscle: #3a2f5c;
+  --tone-good: #8fd44f;
+  --tone-fair: #d6dc5a;
+  --tone-warn: #f4a63a;
+  --tone-bad: #ff7d8c;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%);
 }
 
@@ -1620,6 +1638,28 @@ div.ex-row {
   fill: var(--series);
   opacity: 0.1;
 }
+.area.none {
+  display: none;
+}
+.band {
+  opacity: 0.13;
+}
+.band.b-good {
+  fill: var(--tone-good);
+}
+.band.b-fair {
+  fill: var(--tone-fair);
+}
+.band.b-warn {
+  fill: var(--tone-warn);
+}
+.band.b-bad {
+  fill: var(--tone-bad);
+}
+.band-label {
+  font-size: 10.5px;
+  fill: var(--ink-2);
+}
 .dot {
   fill: var(--series);
   stroke: var(--card);
@@ -1789,6 +1829,228 @@ tr.clickable {
 }
 .about {
   gap: 10px;
+}
+
+/* ------------------------------------------------------------------ healthy ranges */
+.range {
+  margin: 4px 0 18px;
+}
+.range-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.range-title {
+  font-weight: 600;
+}
+.range-value {
+  font-family: var(--display);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.range-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  overflow: visible;
+  background: var(--card-2);
+}
+.range-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  opacity: 0.35;
+}
+.range-seg:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.range-seg:nth-last-child(2) {
+  border-radius: 0 5px 5px 0;
+}
+.range-seg.on {
+  opacity: 1;
+}
+.t-good {
+  background: var(--tone-good);
+}
+.t-fair {
+  background: var(--tone-fair);
+}
+.t-warn {
+  background: var(--tone-warn);
+}
+.t-bad {
+  background: var(--tone-bad);
+}
+.range-marker {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 3px solid var(--card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+.range-ticks {
+  position: relative;
+  height: 18px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.range-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.range-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+.range-detail {
+  margin: 2px 0 0 16px;
+  font-size: 13px;
+}
+.tone-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.callout {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+}
+.callout p {
+  margin: 0;
+}
+.profile-line {
+  margin-top: -4px;
+}
+.estimate-btn {
+  margin: 2px 0 14px;
+}
+
+/* ------------------------------------------------------------------ muscle map */
+.muscle-map svg {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 6px auto 0;
+  touch-action: manipulation;
+}
+.mm-skin {
+  fill: var(--skin);
+}
+.mm {
+  fill: var(--muscle);
+  stroke: var(--skin);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: fill 0.2s;
+}
+.mm.l1,
+.mm-key.l1,
+.mm-dot.l1 {
+  fill: var(--h1);
+  background: var(--h1);
+}
+.mm.l2,
+.mm-key.l2,
+.mm-dot.l2 {
+  fill: var(--h2);
+  background: var(--h2);
+}
+.mm.l3,
+.mm-key.l3,
+.mm-dot.l3 {
+  fill: var(--h3);
+  background: var(--h3);
+}
+.mm.l4,
+.mm-key.l4,
+.mm-dot.l4 {
+  fill: var(--h4);
+  background: var(--h4);
+}
+.mm.hot {
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+.mm-caption {
+  min-height: 24px;
+  margin: 8px 0 4px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.mm-caption strong {
+  color: var(--ink);
+}
+.mm-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.mm-key {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.mm-key.gap {
+  margin-left: 10px;
+}
+.mm-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 12px;
+}
+.mm-row {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.mm-row.on {
+  background: var(--brand-soft);
+}
+.mm-row .muted {
+  font-variant-numeric: tabular-nums;
+}
+.mm-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
 }
 
 /* ------------------------------------------------------------------ notes */

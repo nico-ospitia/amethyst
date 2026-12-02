@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import type { Tone } from '../lib/health'
 
 /*
  * Small SVG charts drawn at real pixel size. Specs: 2px lines, ≥8px markers with a 2px surface ring,
@@ -83,6 +84,14 @@ export interface Pt {
   y: number
 }
 
+/** Coloured background range on a line chart (e.g. the healthy weight for your height). */
+export interface Band {
+  from: number
+  to: number
+  tone: Tone
+  label: string
+}
+
 /** Single-series trend line over time (the card title names the series). */
 export function LineChart(props: {
   points: Pt[]
@@ -93,16 +102,29 @@ export function LineChart(props: {
   fmtX: (x: number) => string
   label: string
   zero?: boolean
+  /** background ranges; the y axis stretches to show the nearest range edge on each side */
+  bands?: Band[]
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [tip, setTip] = useState<Tip | null>(null)
   const H = props.height ?? 180
   const pts = [...props.points].sort((a, b) => a.x - b.x)
   const pad = { l: 8, r: 40, t: 14, b: 24 }
+  const bands = props.bands ?? []
   const geo = useMemo(() => {
     if (!pts.length || !width) return null
     const ys = pts.map((p) => p.y)
-    const ticks = niceTicks(props.zero ? 0 : Math.min(...ys), Math.max(...ys))
+    let lo = Math.min(...ys)
+    let hi = Math.max(...ys)
+    if (bands.length) {
+      const span = Math.max(hi - lo, Math.abs(hi) * 0.04, 0.5)
+      const edges = bands.flatMap((b) => [b.from, b.to]).filter(Number.isFinite)
+      const below = Math.max(...edges.filter((e) => e < lo))
+      const above = Math.min(...edges.filter((e) => e > hi))
+      if (Number.isFinite(below) && lo - below <= span * 3) lo = below
+      if (Number.isFinite(above) && above - hi <= span * 3) hi = above
+    }
+    const ticks = niceTicks(props.zero ? 0 : lo, hi)
     const y0 = ticks[0]
     const y1 = ticks[ticks.length - 1]
     const x0 = pts[0].x
@@ -112,7 +134,7 @@ export function LineChart(props: {
     const sx = (x: number) => pad.l + (x1 === x0 ? iw / 2 : ((x - x0) / (x1 - x0)) * iw)
     const sy = (y: number) => pad.t + ih - ((y - y0) / (y1 - y0 || 1)) * ih
     return { ticks, sx, sy, iw, ih }
-  }, [pts.map((p) => `${p.x}:${p.y}`).join(), width, H])
+  }, [pts.map((p) => `${p.x}:${p.y}`).join(), bands.map((b) => `${b.from}:${b.to}`).join(), width, H])
 
   const onMove = (e: PointerEvent) => {
     if (!geo) return
@@ -138,6 +160,24 @@ export function LineChart(props: {
             onPointerDown={onMove}
             onPointerLeave={() => setTip(null)}
           >
+            {bands.map((b) => {
+              const y0 = geo.ticks[0]
+              const y1 = geo.ticks[geo.ticks.length - 1]
+              const top = Math.min(b.to, y1)
+              const bottom = Math.max(b.from, y0)
+              if (top <= bottom) return null
+              const h = geo.sy(bottom) - geo.sy(top)
+              return (
+                <g key={b.label}>
+                  <rect class={`band b-${b.tone}`} x={pad.l} width={width - pad.l - pad.r} y={geo.sy(top)} height={h} />
+                  {h >= 18 && (
+                    <text class="band-label" x={pad.l + 6} y={geo.sy(top) + 13}>
+                      {b.label}
+                    </text>
+                  )}
+                </g>
+              )
+            })}
             {geo.ticks.map((t) => (
               <g key={t}>
                 <line class="grid" x1={pad.l} x2={width - pad.r} y1={geo.sy(t)} y2={geo.sy(t)} />
@@ -157,7 +197,7 @@ export function LineChart(props: {
             {pts.length > 1 && (
               <>
                 <path
-                  class="area"
+                  class={bands.length ? 'area none' : 'area'}
                   d={`M${geo.sx(pts[0].x)},${geo.sy(geo.ticks[0])} ${pts.map((p) => `L${geo.sx(p.x)},${geo.sy(p.y)}`).join(' ')} L${geo.sx(last.x)},${geo.sy(geo.ticks[0])} Z`}
                 />
                 <path class="line" d={pts.map((p, i) => `${i ? 'L' : 'M'}${geo.sx(p.x)},${geo.sy(p.y)}`).join(' ')} />
