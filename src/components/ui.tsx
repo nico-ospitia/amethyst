@@ -2,7 +2,7 @@ import { signal } from '@preact/signals'
 import { ChevronLeft } from 'lucide-preact'
 import type { ComponentChildren, JSX } from 'preact'
 import { createPortal } from 'preact/compat'
-import { useEffect, useId, useRef } from 'preact/hooks'
+import { useEffect, useId, useRef, useState } from 'preact/hooks'
 import { back, type Route } from '../lib/router'
 
 // ------------------------------------------------------------------ toasts
@@ -180,14 +180,57 @@ export function Dialogs() {
 }
 
 // ------------------------------------------------------------------ layout bits
-export function TopBar(props: { title: ComponentChildren; back?: Route['name'] | true; right?: ComponentChildren; sub?: ComponentChildren }) {
+/** true once the page has scrolled past `y` pixels */
+export function useScrolled(y = 24) {
+  const [on, setOn] = useState(() => typeof window !== 'undefined' && window.scrollY > y)
+  useEffect(() => {
+    const check = () => setOn(window.scrollY > y)
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    return () => window.removeEventListener('scroll', check)
+  }, [y])
+  return on
+}
+
+/**
+ * Top bar with round glass buttons. `large`: an iOS large title under the bar (tab screens);
+ * the bar shows a small copy of the title once the large one scrolls under it.
+ */
+export function TopBar(props: {
+  title: ComponentChildren
+  back?: Route['name'] | true
+  right?: ComponentChildren
+  sub?: ComponentChildren
+  large?: boolean
+  /** a small line above the large title */
+  kicker?: ComponentChildren
+}) {
+  const stuck = useScrolled(props.large ? 34 : 4)
+  const backBtn = props.back && (
+    <button class="icon-btn" aria-label="Back" onClick={() => back(props.back === true ? 'workout' : props.back)}>
+      <ChevronLeft size={24} />
+    </button>
+  )
+  if (props.large)
+    return (
+      <>
+        <header class={`topbar compact ${stuck ? 'stuck' : ''}`}>
+          {backBtn}
+          <div class="topbar-title" aria-hidden="true">
+            <span class="topbar-mini">{props.title}</span>
+          </div>
+          {props.right}
+        </header>
+        <div class="large-title">
+          {props.kicker && <p class="kicker">{props.kicker}</p>}
+          <h1>{props.title}</h1>
+          {props.sub && <p class="topbar-sub">{props.sub}</p>}
+        </div>
+      </>
+    )
   return (
-    <header class="topbar">
-      {props.back && (
-        <button class="icon-btn" aria-label="Back" onClick={() => back(props.back === true ? 'workout' : props.back)}>
-          <ChevronLeft size={24} />
-        </button>
-      )}
+    <header class={`topbar ${stuck ? 'stuck' : ''}`}>
+      {backBtn}
       <div class="topbar-title grow">
         <h1>{props.title}</h1>
         {props.sub && <div class="topbar-sub">{props.sub}</div>}

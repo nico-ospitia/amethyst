@@ -50,8 +50,20 @@ export function SettingsScreen() {
   const lw = latestWeight.value
   return (
     <div>
-      <TopBar back title="Settings" />
+      <TopBar large back title="Settings" />
       <div class="page">
+        <section class="card">
+          <label class="field">
+            <span>First name</span>
+            <input
+              value={st.name ?? ''}
+              placeholder="For the greeting on the home screen"
+              autocomplete="given-name"
+              maxLength={40}
+              onInput={(e) => updateSettings({ name: e.currentTarget.value.trim() ? e.currentTarget.value : undefined })}
+            />
+          </label>
+        </section>
         <section class="card">
           <h2>Your body</h2>
           <p class="muted small-text">Shapes the 3D body after each workout and the healthy ranges in Progress.</p>

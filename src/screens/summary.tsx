@@ -5,7 +5,7 @@ import { CloudStatusText } from '../components/cloud'
 import { EquivalentNote } from '../components/equivalent'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
-import { confirm, Empty, openMenu, Sheet, Stat, toast, Toggle, TopBar } from '../components/ui'
+import { confirm, Empty, openMenu, Sheet, toast, Toggle, TopBar } from '../components/ui'
 import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
 import { workoutEquivalents } from '../lib/equivalents'
@@ -17,7 +17,7 @@ import { activeSession, deleteSession, editSession, history, saveRoutine, sessio
 import { RECORD_LABEL, recordSets, sessionTotals } from '../lib/stats'
 import { stravaExport } from '../lib/strava'
 import { compact, kgTo, weightUnit } from '../lib/units'
-import { fmtDate, fmtLength, fmtTime, plural } from '../lib/util'
+import { fmtDate, fmtTime, plural } from '../lib/util'
 import { justFinished, routineFromSession, startWorkout, supersetLetter } from '../lib/workout'
 import { fmtSetShort } from './session'
 
@@ -150,11 +150,15 @@ export function SummaryScreen({ id }: { id: string }) {
       },
     ])
 
+  const mins = Math.max(0, Math.round(t.duration / 60000))
+  const dur = mins < 60 ? { v: String(mins), u: 'min' } : { v: `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`, u: 'h' }
   return (
-    <div>
+    <div class="summary">
       <TopBar
+        large
         back={fresh ? 'workout' : 'history'}
-        title={fresh ? 'Workout complete' : s.name}
+        kicker={fresh ? 'Workout complete' : undefined}
+        title={s.name}
         sub={`${fmtDate(s.start)} · ${fmtTime(s.start)}`}
         right={
           <button class="icon-btn" aria-label="Workout options" onClick={menu}>
@@ -162,43 +166,65 @@ export function SummaryScreen({ id }: { id: string }) {
           </button>
         }
       />
-      <div class="page">
-        {fresh && <h2 class="hero-name">{s.name}</h2>}
+      {work.size > 0 && (
+        <div class="sum-hero">
+          <MuscleMap work={work} lang={lang} list={false} />
+        </div>
+      )}
+      <div class={`page ${fresh ? 'has-float' : ''}`}>
+        <div class="sum-stats">
+          <div class="sum-stat">
+            <span>Duration</span>
+            <b>
+              {dur.v}
+              <small>{dur.u}</small>
+            </b>
+          </div>
+          <div class="sum-stat">
+            <span>Sets</span>
+            <b>{t.sets}</b>
+          </div>
+          <div class="sum-stat">
+            <span>Volume</span>
+            <b>
+              {compact(kgTo(t.volume, u))}
+              <small>{weightUnit(u)}</small>
+            </b>
+          </div>
+          <div class={`sum-stat ${recs.length ? 'rec' : ''}`}>
+            <span>Records</span>
+            <b>{recs.length}</b>
+          </div>
+        </div>
+        {equiv && <EquivalentNote e={equiv} />}
         <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t), true)} hint="Add tags: trainer, partner, place…" />
         {fresh && cloud.value.key && (
           <p class="cloud-summary">
             <CloudStatusText />
           </p>
         )}
-        <div class="stats">
-          <Stat label="Duration" value={fmtLength(t.duration)} />
-          <Stat label="Sets" value={t.sets} />
-          <Stat label="Volume" value={compact(kgTo(t.volume, u))} unit={weightUnit(u)} />
-          <Stat label="Records" value={recs.length} />
-        </div>
-        {equiv && <EquivalentNote e={equiv} />}
+        {recs.length > 0 && (
+          <section class="card">
+            <h2 class="row-gap records-head">
+              <Trophy size={18} class="accent-ink" /> New records
+            </h2>
+            <ul class="plain-list rec-list">
+              {recs.map(({ e, x, kinds }) => (
+                <li key={x.id}>
+                  <span class="rec-name">
+                    {exName(getEx(e.ex), lang)} <b class="tnum">{fmtSetShort(x, getEx(e.ex), u)}</b>
+                  </span>
+                  <span class="muted small-text">{kinds.map((k) => RECORD_LABEL[k]).join(' · ')}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {work.size > 0 && (
           <section class="card">
             <h2>Muscles worked</h2>
             <p class="muted small-text">The more sets a muscle got, the bigger it gets; what you skipped shrinks. Main muscles count 1 set, secondary ½.</p>
-            <MuscleMap work={work} lang={lang} />
-          </section>
-        )}
-        {recs.length > 0 && (
-          <section class="card">
-            <h2 class="row-gap">
-              <Trophy size={18} class="accent-ink" /> Records
-            </h2>
-            <ul class="plain-list">
-              {recs.map(({ e, x, kinds }) => (
-                <li key={x.id} class="row-between">
-                  <span>{exName(getEx(e.ex), lang)}</span>
-                  <span class="muted">
-                    {fmtSetShort(x, getEx(e.ex), u)} · {kinds.map((k) => RECORD_LABEL[k]).join(', ')}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <MuscleMap work={work} lang={lang} body={false} />
           </section>
         )}
         <StravaCard sessionId={s.id} />
@@ -249,11 +275,6 @@ export function SummaryScreen({ id }: { id: string }) {
           {s.note && <p class="muted">{s.note}</p>}
         </section>
         {fresh && (
-          <button class="btn btn-primary wide share-btn" onClick={() => setShareOpen(true)}>
-            <Share size={18} /> Share workout
-          </button>
-        )}
-        {fresh && (
           <div class="row-gap">
             <button class="btn btn-ghost grow" onClick={() => (setRname(s.name), setSaveOpen(true))}>
               <Save size={18} /> Save as routine
@@ -264,6 +285,13 @@ export function SummaryScreen({ id }: { id: string }) {
           </div>
         )}
       </div>
+      {fresh && (
+        <div class="float-bar">
+          <button class="btn btn-primary big share-btn" onClick={() => setShareOpen(true)}>
+            <Share size={20} /> Share workout
+          </button>
+        </div>
+      )}
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} data={card} />
       <Sheet open={saveOpen} onClose={() => setSaveOpen(false)} title="Save as routine">
         <label class="field">

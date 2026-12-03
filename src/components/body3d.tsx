@@ -71,7 +71,7 @@ const COLORS: Record<number, [number, number, number]> = {
   3: hex('#efebe4'), // eye
   4: hex('#3b2a22'), // iris
 }
-const CLOTH = hex('#4c1d95')
+const CLOTH = hex('#3d1fb0')
 
 function hex(h: string): [number, number, number] {
   const n = parseInt(h.slice(1), 16)
@@ -245,6 +245,17 @@ export async function renderBodySnapshot(work: Map<string, number>, sex: Sex, w:
   upload(st, body, sex, work)
   draw(st, angle, true)
   return canvas
+}
+
+/** A still picture of the body as a PNG data URL, for small thumbnails. The WebGL context is freed right away. */
+export async function bodyThumbnail(work: Map<string, number>, sex: Sex, w: number, h: number, angle = 0.5): Promise<string | null> {
+  const canvas = await renderBodySnapshot(work, sex, w, h, angle)
+  if (!canvas) return null
+  try {
+    return canvas.toDataURL('image/png')
+  } finally {
+    canvas.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext()
+  }
 }
 
 /** The body, bulked up where `work` (sets per muscle) says. Drag to turn it. */

@@ -493,7 +493,7 @@ export function ProgressScreen() {
   const wu = weightUnit(u)
   return (
     <div>
-      <TopBar title="Progress" />
+      <TopBar large title="Progress" />
       <div class="page">
         <div class="filter-row">
           <Segmented label="Time range" value={range} options={RANGES.map((r) => ({ value: r.value, label: r.label }))} onChange={setRange} />

@@ -53,6 +53,7 @@ function AboutYou({ onDone }: { onDone: () => void }) {
   const [sex, setSex] = useState<'male' | 'female'>(st.sex ?? 'male')
   const height = useHeightInput(units, st.height)
   const [weight, setWeight] = useState('')
+  const [name, setName] = useState(st.name ?? '')
   const w = parseNum(weight)
   const ok = (height.empty || height.valid) && (weight.trim() === '' || (w != null && w > 0))
   return (
@@ -61,13 +62,17 @@ function AboutYou({ onDone }: { onDone: () => void }) {
       onSubmit={async (e) => {
         e.preventDefault()
         if (!ok) return
-        await updateSettings({ units, sex, ...(height.valid ? { height: Math.round(height.value * 10) / 10 } : {}) })
+        await updateSettings({ units, sex, name: name.trim() || undefined, ...(height.valid ? { height: Math.round(height.value * 10) / 10 } : {}) })
         if (w && w > 0) await saveBody({ id: uid(), date: Date.now(), weight: toKg(w, units), m: {} })
         onDone()
       }}
     >
       <h1 id="ob-title">About you</h1>
       <p class="ob-lead">So the 3D body and your healthy ranges fit you. Change it any time in Settings.</p>
+      <label class="field">
+        <span>First name (optional)</span>
+        <input value={name} autocomplete="given-name" maxLength={40} onInput={(e) => setName(e.currentTarget.value)} />
+      </label>
       <div class="field">
         <span>Units</span>
         <Segmented

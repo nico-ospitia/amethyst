@@ -13,8 +13,6 @@
     "images": "python3 tools/build_images.py"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource-variable/sora": "^5.3.0",
     "@preact/signals": "^2.11.4",
     "idb": "^8.0.4",
     "lucide-preact": "^1.84.0",

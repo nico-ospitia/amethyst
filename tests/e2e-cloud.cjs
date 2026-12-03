@@ -80,7 +80,7 @@ async function finishWorkout(page, exercise, w, r) {
   await row.getByRole('button', { name: 'Mark set done' }).click()
   await page.getByRole('button', { name: 'Finish', exact: true }).click()
   await page.locator('.sheet .confirm').getByRole('button', { name: 'Finish' }).click()
-  await page.getByRole('heading', { name: 'Workout complete' }).waitFor()
+  await page.getByText('Workout complete', { exact: true }).waitFor()
 }
 
 ;(async () => {

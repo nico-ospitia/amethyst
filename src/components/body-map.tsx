@@ -12,6 +12,8 @@ export function MuscleMap(props: {
   work: Map<string, number>
   lang: Settings['lang']
   list?: boolean
+  /** false: only the list (the body is shown elsewhere) */
+  body?: boolean
   /** one exercise: `work` is its share per muscle (1 main, ½ secondary) */
   roles?: boolean
 }) {
@@ -27,7 +29,7 @@ export function MuscleMap(props: {
     : 'Body with no muscles worked'
   return (
     <div class="muscle-map">
-      <Body3D work={work} sex={sex} label={summary} />
+      {props.body !== false && <Body3D work={work} sex={sex} label={summary} />}
       {props.list !== false && rows.length > 0 && (
         <ul class="mm-list" aria-label="Sets per muscle">
           {rows.map((m) => (

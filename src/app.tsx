@@ -113,6 +113,9 @@ function useWakeLock(on: boolean) {
   }, [on])
 }
 
+/** page background per theme (--bg), for the browser's own bars */
+const BAR_COLOR = { light: '#f2f2f7', dark: '#09080d' } as const
+
 export function App() {
   const r = route.value
   const st = settings.value
@@ -120,6 +123,12 @@ export function App() {
     const root = document.documentElement
     if (st.theme === 'system') delete root.dataset.theme
     else root.dataset.theme = st.theme
+    // Browser bars follow the app's theme: each theme-color meta answers one system scheme,
+    // so a forced theme sets both to its own colour.
+    for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+      const scheme = m.media.includes('dark') ? 'dark' : 'light'
+      m.content = BAR_COLOR[st.theme === 'system' ? scheme : st.theme]
+    }
   }, [st.theme])
   useWakeLock(r.name === 'session' && !!activeSession.value && activeSession.value.id === r.id && st.keepAwake)
 

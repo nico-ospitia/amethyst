@@ -227,7 +227,7 @@ export function PlatesScreen() {
 
   return (
     <div>
-      <TopBar title="Plates" sub={`${fmtPlate(setup.bar)} ${unit} bar${setup.collar ? ` + collars` : ''}`} />
+      <TopBar large title="Plates" sub={`${fmtPlate(setup.bar)} ${unit} bar${setup.collar ? ` + collars` : ''}`} />
       <div class="page">
         <Segmented
           label="Calculator mode"

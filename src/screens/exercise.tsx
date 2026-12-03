@@ -171,6 +171,7 @@ export function LibraryScreen() {
   return (
     <div>
       <TopBar
+        large
         title="Exercises"
         right={
           <button class="btn btn-ghost btn-sm" onClick={() => setCreating(true)}>

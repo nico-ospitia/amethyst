@@ -24,7 +24,7 @@ import type { Exercise, Settings } from '../lib/types'
 import { openPreview, useLongPress } from './photos'
 import { Chip, Segmented, Sheet, Toggle } from './ui'
 
-export function Thumb({ ex, size = 52 }: { ex: Exercise; size?: number }) {
+export function Thumb({ ex, size = 52, h }: { ex: Exercise; size?: number; h?: number }) {
   const src = imgUrl(ex, 't')
   const [failed, setFailed] = useState(false)
   const initials = ex.en
@@ -34,7 +34,7 @@ export function Thumb({ ex, size = 52 }: { ex: Exercise; size?: number }) {
     .map((w) => w[0])
     .join('')
   return (
-    <span class="thumb" style={{ width: `${size}px`, height: `${Math.round(size * 0.78)}px` }}>
+    <span class="thumb" style={{ width: `${size}px`, height: `${h ?? Math.round(size * 0.78)}px` }}>
       {src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span class="thumb-ph">{initials}</span>}
     </span>
   )

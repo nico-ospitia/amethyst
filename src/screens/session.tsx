@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowUp, Check, Disc3, Ellipsis, History, Link2, Plus, Replace, StickyNote, Trash2, Trophy, Unlink2 } from 'lucide-preact'
+import { ArrowDown, ArrowUp, Check, Disc3, Ellipsis, History, Link2, Plus, Replace, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
 import { Fragment } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
-import { ExercisePicker, StravaBadge } from '../components/exercise-ui'
+import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
 import { TagRow } from '../components/tags'
 import { plateTarget } from './plates'
@@ -160,6 +160,26 @@ function supersetNext(s: Session, e: Entry, doneSetId: string): { entry: Entry; 
   return null
 }
 
+/** The set you are on: after the last one ticked, its superset partner or the next open set; else the first open set. */
+function currentSetId(s: Session): string | null {
+  let lastE: Entry | null = null
+  let lastSet: SetEntry | null = null
+  for (const e of s.entries)
+    for (const x of e.sets)
+      if (x.done && x.at && (!lastSet || x.at > (lastSet.at ?? 0))) {
+        lastE = e
+        lastSet = x
+      }
+  if (lastE && lastSet) {
+    const n = supersetNext(s, lastE, lastSet.id)
+    if (n) return n.set.id
+    const same = lastE.sets.find((x) => !x.done)
+    if (same) return same.id
+  }
+  for (const e of s.entries) for (const x of e.sets) if (!x.done) return x.id
+  return null
+}
+
 function goToSet(id: string) {
   const el = document.getElementById(`set-${id}`)
   if (!el) return
@@ -176,6 +196,7 @@ function SetRow(props: {
   ex: Exercise
   ph: Vals
   prev?: SetEntry
+  current?: boolean
   onRpe: () => void
   onNote: () => void
 }) {
@@ -325,7 +346,7 @@ function SetRow(props: {
   const tag = set.type === 'n' ? String(props.workNo) : set.type.toUpperCase()
   return (
     <>
-    <div id={`set-${set.id}`} class={`set-row ${set.done ? 'done' : ''} ${settings.value.rpe ? 'with-rpe' : ''} ${set.note ? 'has-note' : ''}`}>
+    <div id={`set-${set.id}`} class={`set-row ${set.done ? 'done' : ''} ${props.current ? 'cur' : ''} ${settings.value.rpe ? 'with-rpe' : ''} ${set.note ? 'has-note' : ''}`}>
       <button class={`set-tag t-${set.type}`} onClick={typeMenu} aria-label={`Set ${props.index + 1}: ${TYPE_LABEL[set.type]}. Change type or delete`}>
         {tag}
       </button>
@@ -356,7 +377,7 @@ function SetRow(props: {
   )
 }
 
-function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; pos?: number; onReplace: (e: Entry) => void }) {
+function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; pos?: number; cur?: string | null; onReplace: (e: Entry) => void }) {
   const { s, e } = props
   const ex = getEx(e.ex)
   const lang = settings.value.lang
@@ -463,14 +484,19 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
     <section class="entry card" aria-label={exName(ex, lang)}>
       <div class="entry-head">
         <button class="entry-title grow" onClick={() => go('exercise', e.ex)}>
-          {props.letter && (
-            <span class="ss-tag">
-              {props.letter}
-              {props.pos}
+          <Thumb ex={ex} size={46} h={46} />
+          <span class="entry-text">
+            <span class="entry-name">
+              {props.letter && (
+                <span class="ss-tag">
+                  {props.letter}
+                  {props.pos}
+                </span>
+              )}
+              {exName(ex, lang)}
             </span>
-          )}
-          <span class="entry-name">{exName(ex, lang)}</span>
-          <span class="entry-alt">{exAltName(ex, lang)}</span>
+            <span class="entry-alt">{exAltName(ex, lang)}</span>
+          </span>
         </button>
         <button class="icon-btn" aria-label={`Options for ${exName(ex, lang)}`} onClick={menu}>
           <Ellipsis size={22} />
@@ -524,6 +550,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
             ex={ex}
             ph={phs[k]}
             prev={last?.sets[k]}
+            current={props.cur === set.id}
             onRpe={() => setRpeFor(set.id)}
             onNote={() => setNoteFor(set.id)}
           />
@@ -531,7 +558,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
       })}
       <div class="entry-actions">
         <button
-          class="btn btn-ghost add-set grow"
+          class="btn btn-tint add-set grow"
           onClick={() =>
             editEntry((x) => {
               x.sets.push(emptySet())
@@ -599,6 +626,8 @@ export function SessionScreen({ id }: { id: string }) {
     )
   const active = !s.end
   const done = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.done && x.type !== 'w').length, 0)
+  const total = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.type !== 'w').length, 0)
+  const cur = active ? currentSetId(s) : null
 
   const finish = async () => {
     const c = finishCheck(s)
@@ -656,7 +685,10 @@ export function SessionScreen({ id }: { id: string }) {
         sub={
           active ? (
             <>
-              <Elapsed start={s.start} /> · {plural(done, 'set')} done
+              <span class="elapsed">
+                <Timer size={14} aria-hidden="true" /> <Elapsed start={s.start} />
+              </span>{' '}
+              · {plural(done, 'set')} done
             </>
           ) : (
             'Editing a past workout'
@@ -680,6 +712,11 @@ export function SessionScreen({ id }: { id: string }) {
         }
       />
       <div class="page">
+        {active && total > 0 && (
+          <div class="progress-line" role="progressbar" aria-label="Sets done" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+            <span style={{ width: `${Math.min(100, (done / total) * 100)}%` }} />
+          </div>
+        )}
         {!active && (
           <div class="card row-gap wrap">
             <label class="field grow">
@@ -731,11 +768,11 @@ export function SessionScreen({ id }: { id: string }) {
                     </button>
                   </div>
                   {group.map((e, k) => (
-                    <EntryCard key={e.id} s={s} e={e} idx={k} letter={supersetLetter(s.entries, e.ss!)} pos={k + 1} onReplace={(x) => setPicker(x)} />
+                    <EntryCard key={e.id} s={s} e={e} idx={k} letter={supersetLetter(s.entries, e.ss!)} pos={k + 1} cur={cur} onReplace={(x) => setPicker(x)} />
                   ))}
                 </div>
               ) : (
-                <EntryCard s={s} e={group[0]} idx={0} onReplace={(x) => setPicker(x)} />
+                <EntryCard s={s} e={group[0]} idx={0} cur={cur} onReplace={(x) => setPicker(x)} />
               )}
               {gi < all.length - 1 && (
                 <button class="link-chip" onClick={() => editSession(s.id, (d) => linkWithNext(d.entries, lastIdx))}>
@@ -745,9 +782,6 @@ export function SessionScreen({ id }: { id: string }) {
             </Fragment>
           )
         })}
-        <button class="btn btn-primary wide big" onClick={() => setPicker('add')}>
-          <Plus size={20} /> Add exercises
-        </button>
         {active && (
           <button class="btn btn-ghost wide" onClick={finish}>
             <Trophy size={18} /> Finish workout
@@ -763,6 +797,11 @@ export function SessionScreen({ id }: { id: string }) {
             editSession(s.id, (d) => (d.note = v || undefined))
           }}
         />
+      </div>
+      <div class="float-bar">
+        <button class="glass-btn" onClick={() => setPicker('add')}>
+          <Plus size={20} /> Add exercises
+        </button>
       </div>
       <ExercisePicker
         open={picker !== null}

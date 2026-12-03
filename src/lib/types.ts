@@ -137,6 +137,8 @@ export interface Settings {
   sex?: 'male' | 'female'
   /** the first-run questions were answered or skipped */
   onboarded?: boolean
+  /** first name for the greeting on the home screen (optional) */
+  name?: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {

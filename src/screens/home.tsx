@@ -1,16 +1,19 @@
-import { CloudDownload, Copy, Download, Ellipsis, Pencil, Play, Plus, Settings as Gear, Smartphone, Trash2, X } from 'lucide-preact'
-import { useEffect, useState } from 'preact/hooks'
-import { Gem } from '../components/gem'
-import { confirm, openMenu, Stat, toast } from '../components/ui'
-import { exName, getEx } from '../lib/exercises'
-import { go } from '../lib/router'
+import { ChevronRight, CloudDownload, Copy, Download, Ellipsis, Pencil, Play, Plus, Smartphone, Trash2, UserRound, X } from 'lucide-preact'
+import { useEffect, useMemo, useState } from 'preact/hooks'
+import { bodyThumbnail } from '../components/body3d'
 import { cloudRestoreRequested } from '../components/cloud'
+import { Thumb } from '../components/exercise-ui'
+import { confirm, openMenu, toast } from '../components/ui'
 import { cloud } from '../lib/cloud'
+import { workoutEquivalents } from '../lib/equivalents'
+import { exById, getEx } from '../lib/exercises'
+import { muscleWork } from '../lib/muscles'
+import { go } from '../lib/router'
 import { activeSession, deleteRoutine, history, ready, routines, saveRoutine, settings, updateSettings } from '../lib/state'
 import { sessionTotals, weekStreak } from '../lib/stats'
-import type { Routine } from '../lib/types'
-import { fmtDuration } from '../lib/units'
-import { plural, relativeDay, startOfWeek, uid } from '../lib/util'
+import type { Routine, Session } from '../lib/types'
+import { compact, fmtDuration, kgTo, weightUnit } from '../lib/units'
+import { fmtLength, plural, relativeDay, startOfWeek, uid } from '../lib/util'
 import { startWorkout } from '../lib/workout'
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -34,7 +37,9 @@ function InstallCard() {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
   return (
     <section class="card install">
-      <Smartphone size={22} aria-hidden="true" />
+      <span class="tile-icon" aria-hidden="true">
+        <Smartphone size={20} />
+      </span>
       <div class="grow">
         <h2>Install on your phone</h2>
         {ios ? (
@@ -77,7 +82,7 @@ function ActiveCard() {
       <span class="pulse" aria-hidden="true" />
       <span class="grow">
         <strong>{s.name}</strong>
-        <span class="muted block">
+        <span class="muted block small-text">
           In progress · <span class="tnum">{fmtDuration((Date.now() - s.start) / 1000)}</span> · {plural(done, 'set')}
         </span>
       </span>
@@ -86,9 +91,113 @@ function ActiveCard() {
   )
 }
 
+const greeting = (h: number) => (h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening')
+
+/** This week on a violet card: three numbers and a dot per day (filled when you trained). */
+function WeekCard() {
+  const st = settings.value
+  const now = Date.now()
+  const wk = startOfWeek(now, st.weekStart)
+  const thisWeek = history.value.filter((s) => s.start >= wk)
+  const sets = thisWeek.reduce((n, s) => n + sessionTotals(s).sets, 0)
+  const streak = weekStreak(history.value, st.weekStart)
+  const dayIndex = (ts: number) => (new Date(ts).getDay() - st.weekStart + 7) % 7
+  const trained = new Set(thisWeek.map((s) => dayIndex(s.start)))
+  const today = dayIndex(now)
+  const names = st.weekStart === 1 ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const trainedNames = names.filter((_, i) => trained.has(i))
+  return (
+    <section class="week-card" aria-labelledby="week-label">
+      <div class="row-between">
+        <h2 id="week-label" class="week-label">
+          This week
+        </h2>
+        <button class="week-link" onClick={() => go('progress', undefined, true)}>
+          Progress <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      </div>
+      <div class="week-stats">
+        <div>
+          <b class="tnum">{thisWeek.length}</b>
+          <span>{thisWeek.length === 1 ? 'Workout' : 'Workouts'}</span>
+        </div>
+        <div>
+          <b class="tnum">{sets}</b>
+          <span>Sets</span>
+        </div>
+        <div>
+          <b class="tnum">{streak}</b>
+          <span>Week streak</span>
+        </div>
+      </div>
+      <div class="week-days" role="img" aria-label={trainedNames.length ? `Trained on ${trainedNames.join(', ')}` : 'No workouts yet this week'}>
+        {names.map((n, i) => (
+          <span key={n} class={`${trained.has(i) ? 'done' : ''} ${i === today ? 'today' : ''}`} aria-hidden="true">
+            {n[0]}
+          </span>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+// thumbnails of the 3D body, kept while the app is open
+const thumbs = new Map<string, string>()
+
+/** The last workout: the body it built, its name and what the volume weighs. */
+function LastWorkout({ s }: { s: Session }) {
+  const sex = settings.value.sex === 'female' ? 'f' : 'm'
+  const u = settings.value.units
+  const work = useMemo(() => muscleWork([s], exById.value), [s, exById.value])
+  const key = `${s.id}:${sex}:${[...work].map(([m, v]) => `${m}${v}`).join()}`
+  const [src, setSrc] = useState(() => thumbs.get(key) ?? null)
+  useEffect(() => {
+    const have = thumbs.get(key)
+    if (have) return setSrc(have)
+    if (!work.size) return setSrc(null)
+    let alive = true
+    bodyThumbnail(work, sex, 168, 208)
+      .then((url) => {
+        if (!url) return
+        thumbs.set(key, url)
+        if (alive) setSrc(url)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [key])
+  const equiv = useMemo(() => workoutEquivalents(history.value).get(s.id), [history.value, s.id])
+  const t = sessionTotals(s)
+  return (
+    <button class="card last-card" onClick={() => go('summary', s.id)}>
+      <span class="last-body" aria-hidden="true">
+        {src && <img src={src} alt="" />}
+      </span>
+      <span class="grow last-text">
+        <span class="last-when">Last workout · {relativeDay(s.start)}</span>
+        <strong>{s.name}</strong>
+        <span class="muted small-text">
+          {t.volume > 0 ? (
+            <>
+              <b class="last-vol">
+                {compact(kgTo(t.volume, u))} {weightUnit(u)}
+              </b>
+              {equiv ? `, the weight of ${equiv.text}` : ''}
+            </>
+          ) : (
+            `${plural(t.sets, 'set')} · ${fmtLength(t.duration)}`
+          )}
+        </span>
+      </span>
+      <ChevronRight size={18} class="chev" aria-hidden="true" />
+    </button>
+  )
+}
+
 function RoutineCard({ r }: { r: Routine }) {
-  const lang = settings.value.lang
-  const names = r.items.map((it) => exName(getEx(it.ex), lang))
+  const first = r.items[0] && getEx(r.items[0].ex)
+  const sets = r.items.reduce((n, it) => n + (it.sets || 0), 0)
   const start = async () => {
     if (activeSession.value) {
       toast('Finish or discard the current workout first')
@@ -121,11 +230,17 @@ function RoutineCard({ r }: { r: Routine }) {
   return (
     <div class="card routine">
       <button class="routine-main grow" onClick={start} aria-label={`Start ${r.name}`}>
-        <strong>{r.name}</strong>
-        <span class="muted small-text routine-list">{names.slice(0, 5).join(' · ') || 'No exercises yet'}{names.length > 5 ? ` · +${names.length - 5}` : ''}</span>
-        <span class="muted small-text">
-          {plural(r.items.length, 'exercise')}
-          {r.lastUsed ? ` · last done ${relativeDay(r.lastUsed)}` : ''}
+        {first && first.id !== '?' ? (
+          <Thumb ex={first} size={52} h={52} />
+        ) : (
+          <span class="thumb routine-ph" aria-hidden="true">
+            {r.name.trim()[0]?.toUpperCase() || '·'}
+          </span>
+        )}
+        <span class="routine-text">
+          <strong>{r.name}</strong>
+          <span class="muted small-text">{r.items.length ? `${plural(r.items.length, 'exercise')} · ${plural(sets, 'set')}` : 'No exercises yet'}</span>
+          {r.lastUsed && <span class="muted small-text">Last done {relativeDay(r.lastUsed)}</span>}
         </span>
       </button>
       <div class="routine-actions">
@@ -133,7 +248,7 @@ function RoutineCard({ r }: { r: Routine }) {
           <Ellipsis size={20} />
         </button>
         <button class="icon-btn play" aria-label={`Start ${r.name}`} onClick={start}>
-          <Play size={20} />
+          <Play size={18} fill="currentColor" />
         </button>
       </div>
     </div>
@@ -143,39 +258,32 @@ function RoutineCard({ r }: { r: Routine }) {
 export function HomeScreen() {
   const st = settings.value
   const now = Date.now()
-  const wk = startOfWeek(now, st.weekStart)
-  const thisWeek = history.value.filter((s) => s.start >= wk)
-  const sets = thisWeek.reduce((n, s) => n + sessionTotals(s).sets, 0)
-  const streak = weekStreak(history.value, st.weekStart)
+  const first = st.name?.trim().split(/\s+/)[0]
   const list = [...routines.value].sort((a, b) => (b.lastUsed ?? b.updated) - (a.lastUsed ?? a.updated))
+  const last = history.value[0]
   const needsBackup = !cloud.value.key && history.value.length >= 5 && (!st.lastBackup || now - st.lastBackup > 30 * 86_400_000)
   const brandNew = ready.value && !cloud.value.key && !history.value.length && !routines.value.length && !activeSession.value
   return (
-    <div>
-      <header class="band">
-        <div class="band-row">
-          <Gem size={34} />
-          <div class="grow">
-            <h1 class="brand">Amethyst</h1>
-            <p class="band-sub">{new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(now)}</p>
-          </div>
-          <button class="icon-btn on-band" aria-label="Settings" onClick={() => go('settings')}>
-            <Gear size={22} />
-          </button>
+    <div class="home">
+      <header class="home-head">
+        <div class="grow">
+          <p class="kicker">{new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(now)}</p>
+          <h1 class="home-title">
+            {greeting(new Date(now).getHours())}
+            {first ? `, ${first}` : ''}
+          </h1>
         </div>
-        <div>
-          <p class="band-kicker">This week</p>
-          <div class="band-stats">
-            <Stat label="Workouts" value={thisWeek.length} />
-            <Stat label="Sets" value={sets} />
-            <Stat label="Week streak" value={streak} />
-          </div>
-        </div>
+        <button class="avatar" aria-label="Settings" onClick={() => go('settings')}>
+          {first ? first[0].toUpperCase() : <UserRound size={20} />}
+        </button>
+      </header>
+      <div class="page">
+        <WeekCard />
         {activeSession.value ? (
           <ActiveCard />
         ) : (
           <button
-            class="btn btn-light wide big"
+            class="btn btn-primary wide big cta"
             onClick={() => {
               const s = startWorkout()
               go('session', s.id)
@@ -184,12 +292,13 @@ export function HomeScreen() {
             <Plus size={22} /> Start empty workout
           </button>
         )}
-      </header>
-      <div class="page">
+        {last && <LastWorkout s={last} />}
         <InstallCard />
         {needsBackup && (
           <button class="card notice" onClick={() => go('settings')}>
-            <Download size={20} aria-hidden="true" />
+            <span class="tile-icon" aria-hidden="true">
+              <Download size={20} />
+            </span>
             <span class="grow">
               <strong>Back up your data</strong>
               <span class="muted block small-text">Your workouts live only on this phone. Turn on cloud backup or save a backup file in Settings.</span>
@@ -204,7 +313,9 @@ export function HomeScreen() {
               go('settings')
             }}
           >
-            <CloudDownload size={20} aria-hidden="true" />
+            <span class="tile-icon" aria-hidden="true">
+              <CloudDownload size={20} />
+            </span>
             <span class="grow">
               <strong>New phone? Get your data back</strong>
               <span class="muted block small-text">Restore from your cloud backup with your backup key.</span>
@@ -213,7 +324,7 @@ export function HomeScreen() {
         )}
         <div class="row-between section-head">
           <h2>Routines</h2>
-          <button class="btn btn-ghost btn-sm" onClick={() => go('routine', 'new')}>
+          <button class="btn btn-text" onClick={() => go('routine', 'new')}>
             <Plus size={16} /> New routine
           </button>
         </div>

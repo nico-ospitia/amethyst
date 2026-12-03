@@ -82,7 +82,7 @@ export function HistoryScreen() {
   const filtering = f.tags.length > 0
   return (
     <div>
-      <TopBar title="History" sub={history.value.length ? plural(history.value.length, 'workout') : undefined} />
+      <TopBar large title="History" sub={history.value.length ? plural(history.value.length, 'workout') : undefined} />
       <div class="page">
         {!history.value.length ? (
           <Empty title="No workouts yet" icon={<Dumbbell size={36} />}>
