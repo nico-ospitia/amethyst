@@ -25,6 +25,8 @@ export const activeSession = computed(() => sessions.value.find((s) => !s.end))
 /** Finished sessions, newest first. */
 export const history = computed(() => sessions.value.filter((s) => s.end).sort((a, b) => b.start - a.start))
 export const bodySorted = computed(() => [...body.value].sort((a, b) => a.date - b.date))
+/** Latest logged body weight (kg). */
+export const latestWeight = computed(() => [...bodySorted.value].reverse().find((b) => b.weight != null)?.weight)
 
 /** How often each exercise was used — boosts search ranking. */
 export const usage = computed(() => {
@@ -172,7 +174,7 @@ export async function deleteCustomExercise(id: string): Promise<void> {
 }
 
 /** Settings that change on their own and aren't worth a cloud backup. */
-const VOLATILE_SETTINGS = new Set<keyof Settings>(['lastBackup', 'installDismissed'])
+const VOLATILE_SETTINGS = new Set<keyof Settings>(['lastBackup', 'installDismissed', 'onboarded'])
 
 export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   settings.value = { ...settings.value, ...patch }

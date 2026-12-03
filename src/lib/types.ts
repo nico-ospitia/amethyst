@@ -133,8 +133,10 @@ export interface Settings {
   plates?: Partial<Record<'kg' | 'lb', PlateSetup>>
   /** cm; for BMI and waist-to-height */
   height?: number
-  /** body fat ranges differ for men and women */
+  /** body fat ranges differ for men and women; also picks the 3D body (a man when unset) */
   sex?: 'male' | 'female'
+  /** the first-run questions were answered or skipped */
+  onboarded?: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {

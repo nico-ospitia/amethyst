@@ -22,6 +22,7 @@ export interface Thing {
 
 export const THINGS: Thing[] = [
   // tiny
+  { id: 'pubic', one: 'pubic hair', many: 'pubic hairs', kg: 3e-7, tiny: true, about: 'About 0.3 mg each, by our maths: 3 cm long and 0.1 mm thick.' },
   { id: 'mosquito', one: 'mosquito', many: 'mosquitoes', kg: 2.5e-6, tiny: true, about: 'A mosquito weighs about 2.5 mg.' },
   { id: 'feather', one: 'chicken feather', many: 'chicken feathers', kg: 5e-5, tiny: true, about: 'About 0.05 g each: the 6,636 feathers plucked from one chicken weighed 340 g.' },
   { id: 'bee', one: 'honeybee', many: 'honeybees', kg: 1e-4, tiny: true, about: 'A worker honeybee weighs about 0.1 g.' },
@@ -42,6 +43,7 @@ export const THINGS: Thing[] = [
   { id: 'coffee', one: 'sack of Colombian coffee', many: 'sacks of Colombian coffee', kg: 70, about: 'Colombia exports its green coffee in 70 kg sacks.' },
   { id: 'sputnik', one: 'Sputnik 1', many: 'Sputnik 1 satellites', kg: 83.6, about: 'Sputnik 1, the first satellite, weighed 83.6 kg.' },
   { id: 'whaleheart', one: "blue whale's heart", many: 'blue whale hearts', kg: 180, about: "The blue whale's heart at the Royal Ontario Museum weighs 180 kg." },
+  { id: 'harambe', one: 'Harambe', many: 'Harambes', kg: 190, about: 'Harambe, the Cincinnati Zoo gorilla, weighed 419 lb (190 kg).' },
   { id: 'konishiki', one: 'Konishiki', many: 'Konishikis', kg: 287, about: 'Konishiki, the sumo wrestler, weighed 287 kg at his heaviest.' },
   { id: 'steinway', one: 'Steinway concert grand', many: 'Steinway concert grands', kg: 480, a: 'a Steinway concert grand', about: 'A Steinway Model D concert grand piano weighs 480 kg.' },
   { id: 'libertybell', one: 'Liberty Bell', many: 'Liberty Bells', kg: 943, a: 'the Liberty Bell', about: 'The Liberty Bell weighs 2,080 lb (943 kg).' },

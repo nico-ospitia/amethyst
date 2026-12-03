@@ -1,8 +1,9 @@
-import { Copy, Ellipsis, Pencil, Repeat, Save, StickyNote, Trash2, Trophy } from 'lucide-preact'
+import { Copy, Ellipsis, Pencil, Repeat, Save, Share, StickyNote, Trash2, Trophy } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { CloudStatusText } from '../components/cloud'
 import { EquivalentNote } from '../components/equivalent'
+import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, Sheet, Stat, toast, Toggle, TopBar } from '../components/ui'
 import { copyText } from '../lib/clipboard'
@@ -10,6 +11,7 @@ import { cloud } from '../lib/cloud'
 import { workoutEquivalents } from '../lib/equivalents'
 import { exById, exName, getEx } from '../lib/exercises'
 import { muscleWork } from '../lib/muscles'
+import { appAddress, type CardData } from '../lib/share-card'
 import { go } from '../lib/router'
 import { activeSession, deleteSession, editSession, history, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
 import { RECORD_LABEL, recordSets, sessionTotals } from '../lib/stats'
@@ -86,6 +88,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const fresh = justFinished.value === id
   useEffect(() => () => void (justFinished.value === id && (justFinished.value = null)), [id])
   const [saveOpen, setSaveOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
   const [rname, setRname] = useState('')
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
   const work = useMemo(() => (s ? muscleWork([s], exById.value) : new Map<string, number>()), [s, exById.value])
@@ -103,8 +106,24 @@ export function SummaryScreen({ id }: { id: string }) {
   const t = sessionTotals(s)
   const recs = s.entries.flatMap((e) => e.sets.filter((x) => records.has(x.id)).map((x) => ({ e, x, kinds: records.get(x.id)! })))
 
+  const card: CardData = {
+    name: s.name,
+    start: s.start,
+    durationMs: t.duration,
+    sets: t.sets,
+    volumeKg: t.volume,
+    records: recs.map(({ e, x }) => `${exName(getEx(e.ex), lang)} ${fmtSetShort(x, getEx(e.ex), u)}`),
+    work,
+    equivalent: equiv,
+    sex: settings.value.sex === 'female' ? 'f' : 'm',
+    units: u,
+    lang,
+    appUrl: appAddress(),
+  }
+
   const menu = () =>
     openMenu([
+      { label: 'Share as image', icon: <Share size={18} />, run: () => setShareOpen(true) },
       { label: 'Edit workout', icon: <Pencil size={18} />, run: () => go('session', s.id) },
       {
         label: 'Repeat this workout',
@@ -230,6 +249,11 @@ export function SummaryScreen({ id }: { id: string }) {
           {s.note && <p class="muted">{s.note}</p>}
         </section>
         {fresh && (
+          <button class="btn btn-primary wide share-btn" onClick={() => setShareOpen(true)}>
+            <Share size={18} /> Share workout
+          </button>
+        )}
+        {fresh && (
           <div class="row-gap">
             <button class="btn btn-ghost grow" onClick={() => (setRname(s.name), setSaveOpen(true))}>
               <Save size={18} /> Save as routine
@@ -240,6 +264,7 @@ export function SummaryScreen({ id }: { id: string }) {
           </div>
         )}
       </div>
+      <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} data={card} />
       <Sheet open={saveOpen} onClose={() => setSaveOpen(false)} title="Save as routine">
         <label class="field">
           <span>Routine name</span>

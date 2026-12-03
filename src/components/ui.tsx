@@ -209,6 +209,7 @@ export function Segmented<T extends string>(props: {
       {props.options.map((o) => (
         <button
           key={o.value}
+          type="button"
           role="radio"
           aria-checked={props.value === o.value}
           class={props.value === o.value ? 'on' : ''}

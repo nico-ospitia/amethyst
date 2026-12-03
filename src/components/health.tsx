@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
 import { type Sex, type Zone, zoneFrom, zoneOf } from '../lib/health'
 import { settings, updateSettings } from '../lib/state'
-import { parseNum } from '../lib/units'
+import { SEX_OPTIONS, useHeightInput } from './profile'
 import { Segmented, Sheet } from './ui'
 
 const CM_PER_IN = 2.54
@@ -70,14 +70,8 @@ export function ProfileSheet(props: { open: boolean; onClose: () => void }) {
 
 function ProfileForm(props: { onClose: () => void }) {
   const st = settings.value
-  const imperial = st.units === 'imperial'
-  const totalIn = st.height ? Math.round(st.height / CM_PER_IN) : undefined
-  const [cm, setCm] = useState(st.height ? String(Math.round(st.height)) : '')
-  const [ft, setFt] = useState(totalIn != null ? String(Math.floor(totalIn / 12)) : '')
-  const [inch, setInch] = useState(totalIn != null ? String(totalIn % 12) : '')
-  const [sex, setSex] = useState<Sex | ''>(st.sex ?? '')
-  const height = imperial ? ((parseNum(ft) ?? 0) * 12 + (parseNum(inch) ?? 0)) * CM_PER_IN : (parseNum(cm) ?? 0)
-  const valid = height >= 100 && height <= 250
+  const height = useHeightInput(st.units, st.height)
+  const [sex, setSex] = useState<Sex>(st.sex ?? 'male')
   return (
     <Sheet
       open
@@ -86,9 +80,9 @@ function ProfileForm(props: { onClose: () => void }) {
       footer={
         <button
           class="btn btn-primary wide"
-          disabled={!valid || !sex}
+          disabled={!height.valid}
           onClick={async () => {
-            await updateSettings({ height: Math.round(height * 10) / 10, sex: sex || undefined })
+            await updateSettings({ height: Math.round(height.value * 10) / 10, sex })
             props.onClose()
           }}
         >
@@ -96,35 +90,11 @@ function ProfileForm(props: { onClose: () => void }) {
         </button>
       }
     >
-      <p class="muted small-text">Used for BMI, waist-to-height and the body fat ranges, which are different for men and women. Stays on this phone and in your backups.</p>
-      {imperial ? (
-        <div class="grid-2">
-          <label class="field">
-            <span>Height (ft)</span>
-            <input class="num-in" inputMode="numeric" value={ft} onInput={(e) => setFt(e.currentTarget.value)} />
-          </label>
-          <label class="field">
-            <span>Height (in)</span>
-            <input class="num-in" inputMode="decimal" value={inch} onInput={(e) => setInch(e.currentTarget.value)} />
-          </label>
-        </div>
-      ) : (
-        <label class="field">
-          <span>Height (cm)</span>
-          <input class="num-in" inputMode="decimal" value={cm} onInput={(e) => setCm(e.currentTarget.value)} />
-        </label>
-      )}
+      <p class="muted small-text">Used for the 3D body, BMI, waist-to-height and the body fat ranges, which are different for men and women. Stays on this phone and in your backups.</p>
+      {height.field}
       <div class="field">
-        <span>Sex</span>
-        <Segmented
-          label="Sex"
-          value={sex}
-          options={[
-            { value: 'male', label: 'Male' },
-            { value: 'female', label: 'Female' },
-          ]}
-          onChange={(v) => setSex(v as Sex)}
-        />
+        <span>Body</span>
+        <Segmented label="Body" value={sex} options={SEX_OPTIONS} onChange={setSex} />
       </div>
     </Sheet>
   )

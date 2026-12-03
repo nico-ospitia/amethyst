@@ -122,8 +122,8 @@ function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLSha
   return s
 }
 
-function setup(canvas: HTMLCanvasElement, body: BodyData): GLState | null {
-  const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false })
+function setup(canvas: HTMLCanvasElement, body: BodyData, keep = false): GLState | null {
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: keep })
   if (!gl) return null
   const prog = gl.createProgram()!
   gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS))
@@ -184,15 +184,19 @@ function upload(st: GLState, body: BodyData, sex: Sex, work: Map<string, number>
   st.width = Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2])
 }
 
-function draw(st: GLState, angle: number) {
+function draw(st: GLState, angle: number, fixed = false) {
   const { gl, prog } = st
   const canvas = gl.canvas as HTMLCanvasElement
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const w = Math.round(canvas.clientWidth * dpr)
-  const h = Math.round(canvas.clientHeight * dpr)
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w
-    canvas.height = h
+  let w = canvas.width
+  let h = canvas.height
+  if (!fixed) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    w = Math.round(canvas.clientWidth * dpr)
+    h = Math.round(canvas.clientHeight * dpr)
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
+    }
   }
   gl.viewport(0, 0, w, h)
   gl.clearColor(0, 0, 0, 0)
@@ -228,6 +232,19 @@ function draw(st: GLState, angle: number) {
   }
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, st.idx)
   gl.drawElements(gl.TRIANGLES, st.count, gl.UNSIGNED_SHORT, 0)
+}
+
+/** The body drawn once into an offscreen canvas of `w` × `h` pixels (for the share image). */
+export async function renderBodySnapshot(work: Map<string, number>, sex: Sex, w: number, h: number, angle = 0.5): Promise<HTMLCanvasElement | null> {
+  const body = await loadBody()
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const st = setup(canvas, body, true)
+  if (!st) return null
+  upload(st, body, sex, work)
+  draw(st, angle, true)
+  return canvas
 }
 
 /** The body, bulked up where `work` (sets per muscle) says. Drag to turn it. */

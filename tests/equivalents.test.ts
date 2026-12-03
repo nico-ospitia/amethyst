@@ -7,7 +7,7 @@ const thing = (id: string) => THINGS.find((t) => t.id === id)!
 group('volume comparisons', () => {
   it('has many things, tiny ones included, and no deadlift record', () => {
     expect(new Set(THINGS.map((t) => t.id)).size).toBe(THINGS.length)
-    expect(THINGS.length).toBeGreaterThanOrEqual(28)
+    expect(THINGS.length).toBeGreaterThanOrEqual(31)
     expect(THINGS.filter((t) => t.tiny).length).toBeGreaterThanOrEqual(3)
     expect(THINGS.every((t) => t.kg > 0 && t.about.length > 10)).toBe(true)
     expect(THINGS.some((t) => /haf|deadlift/i.test(t.id + t.one + t.about))).toBe(false)
@@ -16,6 +16,8 @@ group('volume comparisons', () => {
     expect(describe(thing('oscar'), 600).text).toBe('156 Oscar statuettes')
     expect(describe(thing('tictac'), 5000).text).toBe('10.2 million Tic Tacs')
     expect(describe(thing('mosquito'), 5000).text).toBe('2.0 billion mosquitoes')
+    expect(describe(thing('pubic'), 5000).text).toBe('16.7 billion pubic hairs')
+    expect(describe(thing('harambe'), 950).text).toBe('5 Harambes')
     expect(describe(thing('steinway'), 2000).text).toBe('4.2 Steinway concert grands')
     expect(describe(thing('hubble'), 10_000).text).toBe('82% of the Hubble Space Telescope')
     expect(describe(thing('eiffel'), 500_000).text).toBe('5% of the Eiffel Tower')

@@ -241,7 +241,7 @@ function HealthyRanges({ all, onProfile }: { all: BodyEntry[]; onProfile: () => 
       )}
       {muscleNotFat && <p class="muted small-text">BMI can't tell muscle from fat. Your body fat says the extra weight is muscle.</p>}
       <p class="muted small-text profile-line">
-        For {fmtHeight(h, u)}, {sex}.{' '}
+        For a {fmtHeight(h, u)} {sex === 'male' ? 'man' : 'woman'}.{' '}
         <button class="link-like" onClick={onProfile}>
           Change
         </button>

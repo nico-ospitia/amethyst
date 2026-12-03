@@ -33,7 +33,7 @@ async function shot(page, name) {
 const server = createFakeCloud()
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'apikey,content-type', 'access-control-allow-methods': 'POST,OPTIONS' }
 
-async function phone(browser, errors) {
+async function phone(browser, errors, firstRun = 'skip') {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR, colorScheme: process.env.SCHEME || 'light' })
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin })
   if (!LIVE)
@@ -48,6 +48,11 @@ async function phone(browser, errors) {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(m.text()) && errors.push(m.text()))
   await page.goto(BASE, { waitUntil: 'networkidle' })
+  if (firstRun === 'restore') {
+    await page.getByRole('button', { name: 'I have a backup key' }).click()
+    return { ctx, page }
+  }
+  await page.getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Start empty workout' }).waitFor()
   return { ctx, page }
 }
@@ -127,8 +132,7 @@ async function finishWorkout(page, exercise, w, r) {
   await a.page.getByRole('button', { name: 'Done', exact: true }).click()
 
   console.log('4. Phone B: restore with the key')
-  const b = await phone(browser, errors)
-  await b.page.getByText('New phone? Get your data back').click()
+  const b = await phone(browser, errors, 'restore') // a new phone: "I have a backup key" on the welcome screen
   const input = b.page.getByRole('textbox', { name: 'Backup key' })
   await input.waitFor()
   await input.fill('ABCD')

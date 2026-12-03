@@ -1,15 +1,18 @@
-import { Download, FileSpreadsheet, ImageDown, Tag, Trash2, Upload } from 'lucide-preact'
+import { Download, FileSpreadsheet, ImageDown, Ruler, Scale, Tag, Trash2, Upload } from 'lucide-preact'
 import { useRef, useState } from 'preact/hooks'
 import { CloudCard } from '../components/cloud'
 import { Gem } from '../components/gem'
+import { fmtHeight, ProfileSheet } from '../components/health'
+import { SEX_OPTIONS, WeightSheet } from '../components/profile'
 import { ManageTags } from '../components/tags'
 import { confirm, Segmented, toast, Toggle, TopBar } from '../components/ui'
 import { backupJson, importBackup, saveFile, setsCsv } from '../lib/backup'
 import { cloud, resetCloud } from '../lib/cloud'
 import { library } from '../lib/exercises'
 import { go } from '../lib/router'
-import { history, memoryOnly, persistent, settings, updateSettings, wipeAll } from '../lib/state'
+import { history, latestWeight, memoryOnly, persistent, settings, updateSettings, wipeAll } from '../lib/state'
 import { allTags, historyFilter } from '../lib/tags'
+import { fmtWeight, weightUnit } from '../lib/units'
 import { fmtDate, plural } from '../lib/util'
 
 async function cachePhotos(onProgress: (done: number, total: number) => void): Promise<number> {
@@ -41,11 +44,35 @@ export function SettingsScreen() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [photoProgress, setPhotoProgress] = useState<string | null>(null)
   const [tagsOpen, setTagsOpen] = useState(false)
+  const [heightOpen, setHeightOpen] = useState(false)
+  const [weightOpen, setWeightOpen] = useState(false)
   const stamp = new Date().toISOString().slice(0, 10)
+  const lw = latestWeight.value
   return (
     <div>
       <TopBar back title="Settings" />
       <div class="page">
+        <section class="card">
+          <h2>Your body</h2>
+          <p class="muted small-text">Shapes the 3D body after each workout and the healthy ranges in Progress.</p>
+          <div class="setting">
+            <span>Body</span>
+            <Segmented label="Body" value={st.sex ?? 'male'} options={SEX_OPTIONS} onChange={(v) => updateSettings({ sex: v })} />
+          </div>
+          <div class="setting">
+            <span>Height</span>
+            <button class="btn btn-ghost btn-sm" onClick={() => setHeightOpen(true)}>
+              <Ruler size={16} /> {st.height ? fmtHeight(st.height, st.units) : 'Add'}
+            </button>
+          </div>
+          <div class="setting">
+            <span>Weight</span>
+            <button class="btn btn-ghost btn-sm" onClick={() => setWeightOpen(true)}>
+              <Scale size={16} /> {lw != null ? `${fmtWeight(lw, st.units)} ${weightUnit(st.units)}` : 'Add'}
+            </button>
+          </div>
+        </section>
+
         <section class="card">
           <h2>Units & language</h2>
           <div class="setting">
@@ -217,6 +244,8 @@ export function SettingsScreen() {
           </p>
         </section>
       </div>
+      <ProfileSheet open={heightOpen} onClose={() => setHeightOpen(false)} />
+      <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} units={st.units} />
       <ManageTags
         open={tagsOpen}
         onClose={() => setTagsOpen(false)}

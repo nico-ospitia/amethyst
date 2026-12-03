@@ -5,7 +5,8 @@ import { PreviewLayer } from './components/photos'
 import { Dialogs, Toasts } from './components/ui'
 import { libraryError } from './lib/exercises'
 import { go, route, type Tab } from './lib/router'
-import { activeSession, memoryOnly, ready, settings } from './lib/state'
+import { activeSession, body, memoryOnly, ready, sessions, settings } from './lib/state'
+import { Onboarding } from './screens/onboarding'
 import { fmtDuration } from './lib/units'
 import { ExerciseScreen, LibraryScreen } from './screens/exercise'
 import { HistoryScreen } from './screens/history'
@@ -136,6 +137,9 @@ export function App() {
         <span class="splash-gem" />
       </div>
     )
+
+  // first run on this phone: ask the basics (never shown once there is any data)
+  if (!st.onboarded && !st.height && !sessions.value.length && !body.value.length) return <Onboarding />
 
   const isTab = r.name === 'workout' || r.name === 'history' || r.name === 'exercises' || r.name === 'plates' || r.name === 'progress'
   let screen
