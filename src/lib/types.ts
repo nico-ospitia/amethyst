@@ -111,6 +111,8 @@ export interface BodyEntry {
   fat?: number
   /** measurements in cm */
   m: Record<string, number>
+  /** bust cup size (a letter, so not with the cm measurements) */
+  cup?: string
   note?: string
 }
 
@@ -139,6 +141,10 @@ export interface Settings {
   onboarded?: boolean
   /** first name for the greeting on the home screen (optional) */
   name?: string
+  /** seconds of rest timer after each ticked set; 0 = no timer */
+  restSecs?: number
+  /** a chime when the rest is over */
+  restSound?: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -150,4 +156,6 @@ export const DEFAULT_SETTINGS: Settings = {
   stravaNotes: false,
   keepAwake: true,
   weekStart: 1,
+  restSecs: 90,
+  restSound: true,
 }

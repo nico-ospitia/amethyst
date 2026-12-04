@@ -4,6 +4,7 @@ import { CloudCard } from '../components/cloud'
 import { Gem } from '../components/gem'
 import { fmtHeight, ProfileSheet } from '../components/health'
 import { SEX_OPTIONS, WeightSheet } from '../components/profile'
+import { RestSettings } from '../components/rest-ui'
 import { ManageTags } from '../components/tags'
 import { confirm, Segmented, toast, Toggle, TopBar } from '../components/ui'
 import { backupJson, importBackup, saveFile, setsCsv } from '../lib/backup'
@@ -141,6 +142,7 @@ export function SettingsScreen() {
 
         <section class="card">
           <h2>Workout</h2>
+          <RestSettings />
           <Toggle label="Log effort (RPE)" hint="Adds an RPE column to every set" checked={st.rpe} onChange={(v) => updateSettings({ rpe: v })} />
           <Toggle label="Keep screen on during workouts" checked={st.keepAwake} onChange={(v) => updateSettings({ keepAwake: v })} />
           <Toggle label="Include warm-ups in the Strava text" checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />

@@ -5,6 +5,7 @@ import { PreviewLayer } from './components/photos'
 import { Dialogs, Toasts } from './components/ui'
 import { libraryError } from './lib/exercises'
 import { go, route, type Tab } from './lib/router'
+import { restLeft, rest, stopRest } from './lib/rest'
 import { activeSession, body, memoryOnly, ready, sessions, settings } from './lib/state'
 import { Onboarding } from './screens/onboarding'
 import { fmtDuration } from './lib/units'
@@ -43,6 +44,7 @@ function TabBar({ current }: { current: string }) {
 
 function ResumeBar() {
   const s = activeSession.value
+  const r = rest.value
   const [, tick] = useState(0)
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 1000)
@@ -53,7 +55,7 @@ function ResumeBar() {
     <button class="resume-bar" onClick={() => go('session', s.id)}>
       <span class="pulse" aria-hidden="true" />
       <span class="grow">{s.name}</span>
-      <span class="tnum">{fmtDuration((Date.now() - s.start) / 1000)}</span>
+      <span class="tnum">{r && !r.over ? `Rest ${fmtDuration(restLeft(r))}` : fmtDuration((Date.now() - s.start) / 1000)}</span>
       <strong>Resume</strong>
     </button>
   )
@@ -131,6 +133,10 @@ export function App() {
     }
   }, [st.theme])
   useWakeLock(r.name === 'session' && !!activeSession.value && activeSession.value.id === r.id && st.keepAwake)
+  const activeId = activeSession.value?.id
+  useEffect(() => {
+    if (!activeId) stopRest()
+  }, [activeId])
 
   // Opening the app (or reopening it after it was closed) goes straight back to a workout in progress.
   useEffect(() => {

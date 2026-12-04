@@ -8,6 +8,8 @@ import { plateTarget } from './plates'
 import { confirm, Empty, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { back, go } from '../lib/router'
+import { RestBar, RestSheet } from '../components/rest-ui'
+import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
 import { deleteSession, editSession, sessions, settings } from '../lib/state'
 import { bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LABEL, recordsBeaten, updateBests } from '../lib/stats'
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
@@ -244,6 +246,7 @@ function SetRow(props: {
         x.done = false
         x.at = undefined
       })
+      if (rest.value?.setId === set.id) stopRest()
       return
     }
     const filled = merge(ph, pickVals(set))
@@ -277,6 +280,10 @@ function SetRow(props: {
       } else navigator.vibrate?.(12)
     }
     edit((x) => Object.assign(x, doneSet))
+    const secs = settings.value.restSecs ?? DEFAULT_REST
+    const more = s.entries.some((en) => en.sets.some((x) => !x.done && x.id !== set.id))
+    if (!s.end && secs > 0 && more) startRest(secs, { setId: set.id, sound: () => settings.value.restSound !== false })
+    else if (!more) stopRest()
     const next = supersetNext(s, e, set.id)
     toasts.value = toasts.value.filter((t) => !t.text.startsWith('Superset ·'))
     if (next && next.entry.id !== e.id) {
@@ -614,9 +621,25 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   )
 }
 
+/** "set 3 of Barbell Bench Press" for the set with this id */
+function describeSet(s: Session, id: string | null): string | null {
+  if (!id) return null
+  for (const e of s.entries) {
+    let work = 0
+    for (const x of e.sets) {
+      if (x.type !== 'w') work++
+      if (x.id !== id) continue
+      const name = exName(getEx(e.ex), settings.value.lang)
+      return x.type === 'w' ? `warm-up, ${name}` : `set ${work} of ${name}`
+    }
+  }
+  return null
+}
+
 export function SessionScreen({ id }: { id: string }) {
   const s = sessions.value.find((x) => x.id === id)
   const [picker, setPicker] = useState<'add' | Entry | null>(null)
+  const [restOpen, setRestOpen] = useState(false)
   if (!s)
     return (
       <>
@@ -642,6 +665,7 @@ export function SessionScreen({ id }: { id: string }) {
     if (c.unchecked) notes.push(`${plural(c.unchecked, 'set')} with values will be marked done.`)
     if (c.empty) notes.push(`${plural(c.empty, 'empty set')} will be removed.`)
     if (!(await confirm('Finish workout?', { body: notes.join(' ') || 'Great work.', ok: 'Finish' }))) return
+    stopRest()
     finishWorkout(s.id)
     justFinished.value = s.id
     go('summary', s.id, true)
@@ -655,6 +679,7 @@ export function SessionScreen({ id }: { id: string }) {
         icon: <Trash2 size={18} />,
         run: async () => {
           if (!(await confirm('Discard this workout?', { body: 'Everything logged in it will be deleted.', ok: 'Discard', danger: true }))) return
+          stopRest()
           await deleteSession(s.id)
           go('workout', undefined, true)
         },
@@ -799,10 +824,15 @@ export function SessionScreen({ id }: { id: string }) {
         />
       </div>
       <div class="float-bar">
-        <button class="glass-btn" onClick={() => setPicker('add')}>
-          <Plus size={20} /> Add exercises
-        </button>
+        {active && rest.value ? (
+          <RestBar next={describeSet(s, cur)} onAdd={() => setPicker('add')} onOpen={() => setRestOpen(true)} />
+        ) : (
+          <button class="glass-btn" onClick={() => setPicker('add')}>
+            <Plus size={20} /> Add exercises
+          </button>
+        )}
       </div>
+      <RestSheet open={restOpen} onClose={() => setRestOpen(false)} />
       <ExercisePicker
         open={picker !== null}
         multi={picker === 'add'}

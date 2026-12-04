@@ -14,7 +14,7 @@ import { fmtSets, muscleWork } from '../lib/muscles'
 import { e1rm, isWorking, RECORD_LABEL, recordSets, sessionTotals, weeklyStats } from '../lib/stats'
 import type { BodyEntry } from '../lib/types'
 import { cmTo, compact, fmtWeight, kgTo, lengthUnit, parseNum, toCm, toKg, weightUnit } from '../lib/units'
-import { addDays, DAY, fmtDate, fmtLength, fmtShortDate, startOfDay, startOfWeek, uid } from '../lib/util'
+import { addDays, DAY, fmtDate, fmtLength, fmtShortDate, plural, startOfDay, startOfWeek, uid } from '../lib/util'
 import { fmtSetShort } from './session'
 
 type Range = '4w' | '12w' | '6m' | '1y' | 'all'
@@ -34,7 +34,7 @@ const RANGE_WORDS: Record<Range, string> = {
   all: 'In total',
 }
 
-export const MEASURES: { key: string; label: string }[] = [
+const MEASURES: { key: string; label: string }[] = [
   { key: 'waist', label: 'Waist' },
   { key: 'chest', label: 'Chest' },
   { key: 'hips', label: 'Hips' },
@@ -43,9 +43,15 @@ export const MEASURES: { key: string; label: string }[] = [
   { key: 'thigh', label: 'Thigh' },
   { key: 'calf', label: 'Calf' },
   { key: 'neck', label: 'Neck' },
+]
+/** the two joke measurements depend on the body: his in cm; hers are a cup size (below) and the derriere in cm */
+const HIS = [
   { key: 'phallus', label: 'Phallus length' },
   { key: 'schlong', label: 'Schlong width' },
 ]
+const HERS = [{ key: 'derriere', label: 'Derriere size' }]
+export const measuresFor = (sex?: 'male' | 'female') => [...MEASURES, ...(sex === 'female' ? HERS : HIS)]
+export const CUPS = ['AA', 'A', 'B', 'C', 'D', 'DD', 'E', 'F', 'G', 'H']
 
 function Delta({ cur, prev, unit = '', goodUp = true, period }: { cur: number; prev: number; unit?: string; goodUp?: boolean; period: string }) {
   const d = cur - prev
@@ -68,6 +74,7 @@ function BodySheet(props: { open: boolean; onClose: () => void; entry?: BodyEntr
 
 function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry }) {
   const u = settings.value.units
+  const female = settings.value.sex === 'female'
   const e = props.entry
   const [date, setDate] = useState(() => {
     const d = new Date(e?.date ?? Date.now())
@@ -77,6 +84,7 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
   const [weight, setWeight] = useState(e?.weight != null ? fmtWeight(e.weight, u) : '')
   const [fat, setFat] = useState(e?.fat != null ? String(e.fat) : '')
   const [m, setM] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(e?.m ?? {}).map(([k, v]) => [k, String(cmTo(v, u))])))
+  const [cup, setCup] = useState(e?.cup ?? '')
   const [note, setNote] = useState(e?.note ?? '')
   /** U.S. Navy method: needs height, sex, neck and waist (and hips for women) */
   const estimate = () => {
@@ -108,7 +116,15 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
       const n = parseNum(v)
       if (n != null && n > 0) meas[k] = toCm(n, u)
     }
-    await saveBody({ id: e?.id ?? uid(), date: Number.isFinite(ts) ? ts : Date.now(), weight: w != null && w > 0 ? toKg(w, u) : undefined, fat: f != null && f > 0 ? f : undefined, m: meas, note: note.trim() || undefined })
+    await saveBody({
+      id: e?.id ?? uid(),
+      date: Number.isFinite(ts) ? ts : Date.now(),
+      weight: w != null && w > 0 ? toKg(w, u) : undefined,
+      fat: f != null && f > 0 ? f : undefined,
+      m: meas,
+      cup: female ? cup || undefined : e?.cup,
+      note: note.trim() || undefined,
+    })
     props.onClose()
   }
   return (
@@ -155,12 +171,25 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
       </div>
       <h3 class="section-label">Measurements ({lengthUnit(u)})</h3>
       <div class="grid-2">
-        {MEASURES.map((x) => (
+        {measuresFor(settings.value.sex).map((x) => (
           <label class="field" key={x.key}>
             <span>{x.label}</span>
             <input class="num-in" inputMode="decimal" value={m[x.key] ?? ''} onInput={(ev) => setM({ ...m, [x.key]: ev.currentTarget.value })} />
           </label>
         ))}
+        {female && (
+          <label class="field">
+            <span>Bust cup size</span>
+            <select value={cup} onChange={(ev) => setCup(ev.currentTarget.value)}>
+              <option value="">–</option>
+              {CUPS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <button type="button" class="btn btn-ghost btn-sm estimate-btn" onClick={estimate}>
         <Calculator size={16} /> Estimate body fat from neck and waist
@@ -272,6 +301,10 @@ function BodySection({ from }: { from: number }) {
     }
   const h = st.height
   const sex = st.sex
+  const cups = sex === 'female' ? all.filter((b) => b.cup) : []
+  const lastCup = cups[cups.length - 1]?.cup
+  const firstCup = cups.find((b) => b.date >= from)?.cup
+  const cupStep = lastCup && firstCup ? CUPS.indexOf(lastCup) - CUPS.indexOf(firstCup) : 0
   const weightBands: Band[] | undefined = h
     ? BMI_ZONES.map((z) => ({ from: kgTo(weightAtBmi(zoneFrom(BMI_ZONES, z), h), u), to: kgTo(weightAtBmi(z.to, h), u), tone: z.tone, label: z.label }))
     : undefined
@@ -342,7 +375,7 @@ function BodySection({ from }: { from: number }) {
           <LineChart points={waists.map((b) => ({ x: b.date, y: cmTo(b.m.waist!, u) }))} label="Waist" fmtY={(v) => String(Math.round(v * 10) / 10)} fmtX={fmtShortDate} height={150} bands={waistBands} />
         </>
       )}
-      {Object.keys(latestM).length > 0 && (
+      {(Object.keys(latestM).length > 0 || lastCup) && (
         <table class="measures">
           <thead>
             <tr>
@@ -352,17 +385,26 @@ function BodySection({ from }: { from: number }) {
             </tr>
           </thead>
           <tbody>
-            {MEASURES.filter((x) => latestM[x.key]).map((x) => {
-              const r = latestM[x.key]
-              const d = r.first != null ? cmTo(r.v, u) - cmTo(r.first, u) : 0
-              return (
-                <tr key={x.key}>
-                  <td>{x.label}</td>
-                  <td class="num">{cmTo(r.v, u)}</td>
-                  <td class="num muted">{r.first != null && d !== 0 ? `${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 10) / 10)}` : '–'}</td>
-                </tr>
-              )
-            })}
+            {measuresFor(sex)
+              .filter((x) => latestM[x.key])
+              .map((x) => {
+                const r = latestM[x.key]
+                const d = r.first != null ? cmTo(r.v, u) - cmTo(r.first, u) : 0
+                return (
+                  <tr key={x.key}>
+                    <td>{x.label}</td>
+                    <td class="num">{cmTo(r.v, u)}</td>
+                    <td class="num muted">{r.first != null && d !== 0 ? `${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 10) / 10)}` : '–'}</td>
+                  </tr>
+                )
+              })}
+            {lastCup && (
+              <tr>
+                <td>Bust cup size</td>
+                <td class="num">{lastCup}</td>
+                <td class="num muted">{cupStep ? `${cupStep > 0 ? '+' : '−'}${plural(Math.abs(cupStep), 'cup')}` : '–'}</td>
+              </tr>
+            )}
           </tbody>
         </table>
       )}
@@ -378,7 +420,7 @@ function BodySection({ from }: { from: number }) {
                     <span class="muted small-text">
                       {b.weight != null ? `${fmtWeight(b.weight, u)} ${weightUnit(u)}` : ''}
                       {b.fat != null ? ` · ${b.fat}%` : ''}
-                      {Object.keys(b.m).length ? ` · ${Object.keys(b.m).length} measurements` : ''}
+                      {Object.keys(b.m).length + (b.cup ? 1 : 0) ? ` · ${plural(Object.keys(b.m).length + (b.cup ? 1 : 0), 'measurement')}` : ''}
                     </span>
                   </span>
                 </button>
