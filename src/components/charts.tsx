@@ -1,4 +1,3 @@
-import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Tone } from '../lib/health'
 
@@ -328,77 +327,6 @@ export function RankBars(props: { rows: { key: string; label: string; value: num
           </li>
         ))}
       </ul>
-    </div>
-  )
-}
-
-/** Training calendar: one column per week, one cell per day; 4 sequential purple steps. */
-export function CalendarHeat(props: {
-  weeks: number[]
-  /** 0 = rest day, 1–4 = ramp step */
-  level: (day: number) => number
-  describe: (day: number) => string
-  weekStart: 0 | 1
-  fmtDay: (ts: number) => string
-  children?: ComponentChildren
-}) {
-  const [tip, setTip] = useState<Tip | null>(null)
-  const scroller = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const el = scroller.current
-    if (el) el.scrollLeft = el.scrollWidth
-  }, [props.weeks.length])
-  const cell = 14
-  const gap = 3
-  const days = props.weekStart === 1 ? ['M', '', 'W', '', 'F', '', ''] : ['', 'M', '', 'W', '', 'F', '']
-  const W = props.weeks.length * (cell + gap)
-  const H = 7 * (cell + gap)
-  const today = Date.now()
-  return (
-    <div class="chart heat">
-      <div class="heat-days" aria-hidden="true">
-        {days.map((d, i) => (
-          <span key={i} style={{ height: `${cell + gap}px` }}>
-            {d}
-          </span>
-        ))}
-      </div>
-      <div class="heat-scroll" ref={scroller} onPointerLeave={() => setTip(null)}>
-        <div class="fig" style={{ width: `${W}px`, height: `${H}px`, minHeight: 0 }}>
-          <svg width={W} height={H} role="img" aria-label="Training calendar">
-            {props.weeks.map((w, c) =>
-              Array.from({ length: 7 }, (_, r) => {
-                const d = new Date(w)
-                d.setDate(d.getDate() + r)
-                const ts = d.getTime()
-                if (ts > today) return null
-                const lv = props.level(ts)
-                const x = c * (cell + gap)
-                const y = r * (cell + gap)
-                const show = () => setTip({ x: x + cell / 2, y, title: props.fmtDay(ts), value: props.describe(ts) })
-                return (
-                  <rect
-                    key={ts}
-                    class={`heat-cell h${lv}`}
-                    x={x}
-                    y={y}
-                    width={cell}
-                    height={cell}
-                    rx={3}
-                    tabIndex={lv ? 0 : -1}
-                    aria-label={`${props.fmtDay(ts)}: ${props.describe(ts)}`}
-                    onPointerEnter={show}
-                    onPointerDown={show}
-                    onFocus={show}
-                  />
-                )
-              }),
-            )}
-          </svg>
-          <Tooltip tip={tip} width={W} />
-        </div>
-      </div>
-      {props.children}
     </div>
   )
 }

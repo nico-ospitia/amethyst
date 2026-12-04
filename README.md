@@ -16,7 +16,7 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 - **Strava text**: uses Strava's exact exercise names. An exercise Strava doesn't have is exported as the closest Strava exercise, and the summary lists those substitutions.
 - **3D body that bulks up**: after every workout, a 3D man or woman shows what you trained the way a game character slider would: the muscles that got the most sets get huge, the ones you skipped shrink, and the head gets smaller as the body grows (an upper-body day gives a giant torso on skinny legs). Drag to turn it; the body is a man or a woman as set in Settings. Progress shows the same body for any time range, and each exercise's page shows it with that exercise's main and secondary muscles. Main muscles count 1 set, secondary muscles ½.
 - **Muscles for every exercise**: front, side and rear delts, obliques, hip flexors, mid back, shins and the rest, with the secondary muscles each exercise works (e.g. a deadlift also works quads, adductors, traps, lats and grip).
-- **Progress**: workouts and volume per week, sets per muscle, a training calendar, records, most-trained exercises, body weight, body fat and measurements (for women, bust cup size and derriere size too).
+- **Progress**: workouts and volume per week, sets per muscle, a training calendar (one month at a time; the more sets you did on a day, the stronger its purple, and the legend says how many sets each shade means; tap a day to see its workouts and open one), records, most-trained exercises, body weight, body fat and measurements (for women, bust cup size and derriere size too).
 - **Healthy ranges**: with your height and sex, the Body section places your latest BMI (WHO categories), body fat (American Council on Exercise chart, different for men and women) and waist-to-height ratio (under 0.5 is healthy) on coloured scales, and the weight, body fat and waist charts show those ranges behind your line. The BMI and body fat levels have joke names, from *Walking Skeleton* to *Has Its Own Gravity* and from *Anatomy Poster* to *Pork Belly*; the colours and numbers keep the serious part. No smart scale? *Estimate body fat from neck and waist* uses the U.S. Navy tape method.
 - **Share your workout**: *Share workout* at the end of a workout makes a story-size image with the 3D body, duration, sets, volume and what it weighs, records and a link to the app, for the share sheet (Instagram, WhatsApp…) or to save.
 - **First run**: a new phone asks for your first name (optional, for the greeting), units, body (man or woman), height and weight, or offers to restore from a cloud backup. All of it can be changed later in *Settings*.
@@ -44,7 +44,7 @@ Activa *Settings → Cloud backup → Turn on cloud backup* y guarda la clave qu
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # unit tests (search, Strava text, records, units, muscles, healthy ranges)
+npm test           # unit tests (search, Strava text, records, units, muscles, healthy ranges, rest timer, calendar)
 npm run build      # production build in dist/ (PWA with service worker)
 ```
 

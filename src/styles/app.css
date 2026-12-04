@@ -49,11 +49,15 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --seg-thumb: light-dark(#ffffff, #46424f);
   --series: light-dark(#6e4cf6, #9b85ff);
   --grid: light-dark(rgb(60 60 67 / 10%), rgb(255 255 255 / 8%));
-  --h0: light-dark(#ebe8f7, #1f1c29);
+  /* training calendar: more sets, stronger purple (darker in light mode, brighter in dark); -ink = the day number on it */
   --h1: light-dark(#c4b6fb, #3b2c7d);
   --h2: light-dark(#9d84f8, #5a40c4);
   --h3: light-dark(#7a58f3, #7d5ffa);
   --h4: light-dark(#5634d8, #b9a7ff);
+  --h1-ink: light-dark(#0b0b10, #f4f2fa);
+  --h2-ink: light-dark(#0b0b10, #f4f2fa);
+  --h3-ink: light-dark(#ffffff, #09080d);
+  --h4-ink: light-dark(#ffffff, #09080d);
   --tone-good: light-dark(#3f8f1d, #8fd44f);
   --tone-fair: light-dark(#8a9512, #d6dc5a);
   --tone-warn: light-dark(#d07a0b, #f4a63a);
@@ -2358,65 +2362,175 @@ tr.clickable {
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
-.heat {
+/* training calendar: a month, each day shaded by its sets; tap a day to see its workouts */
+.cal {
+  gap: 12px;
+}
+.cal .l1 {
+  --lv: var(--h1);
+  --lv-ink: var(--h1-ink);
+}
+.cal .l2 {
+  --lv: var(--h2);
+  --lv-ink: var(--h2-ink);
+}
+.cal .l3 {
+  --lv: var(--h3);
+  --lv-ink: var(--h3-ink);
+}
+.cal .l4 {
+  --lv: var(--h4);
+  --lv-ink: var(--h4-ink);
+}
+.cal-nav {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px;
-}
-.heat-days {
-  display: grid;
-  font-size: 10.5px;
-  color: var(--ink-2);
-  line-height: 17px;
-}
-.heat-scroll {
-  overflow-x: auto;
-  scrollbar-width: thin;
-  padding-top: 40px;
-  margin-top: -40px;
-}
-.heat-days {
-  padding-top: 0;
-}
-.heat-cell {
-  fill: var(--h0);
-}
-.heat-cell.h1 {
-  fill: var(--h1);
-}
-.heat-cell.h2 {
-  fill: var(--h2);
-}
-.heat-cell.h3 {
-  fill: var(--h3);
-}
-.heat-cell.h4 {
-  fill: var(--h4);
-}
-.heat-legend {
-  grid-column: 1 / -1;
-  display: flex;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
   align-items: center;
-  gap: 4px;
 }
-.heat-cell-key {
+.cal-arrow {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--card-2);
+  color: var(--brand-text);
+}
+.cal-arrow:disabled {
+  opacity: 0.35;
+}
+.cal-title {
+  text-align: center;
+  display: grid;
+  gap: 2px;
+}
+.cal-title b {
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.cal-title span {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.cal-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 2px;
+  touch-action: pan-y;
+}
+.cal-dow {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  padding-bottom: 4px;
+}
+.cal-day {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--ink);
+}
+.cal-day > span {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.12s ease;
+}
+.cal-day.on > span {
+  background: var(--lv);
+  color: var(--lv-ink);
+  font-weight: 600;
+}
+.cal-day.today > span {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--brand);
+}
+.cal-day.today:not(.on) > span {
+  box-shadow: inset 0 0 0 2px var(--brand);
+  color: var(--brand-text);
+  font-weight: 600;
+}
+.cal-day.sel {
+  background: var(--brand-soft);
+}
+.cal-day:active > span {
+  transform: scale(0.92);
+}
+.cal-day.future > span {
+  color: var(--ink-3);
+  opacity: 0.55;
+}
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.cal-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.cal-key i,
+.cal-dot {
   width: 12px;
   height: 12px;
-  border-radius: 3px;
-  display: inline-block;
-  background: var(--h0);
+  border-radius: 50%;
+  background: var(--lv);
 }
-.heat-cell-key.h1 {
-  background: var(--h1);
+.cal-pick {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
-.heat-cell-key.h2 {
-  background: var(--h2);
+.cal-pick p {
+  margin: 0;
 }
-.heat-cell-key.h3 {
-  background: var(--h3);
+.cal-pick-date {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
 }
-.heat-cell-key.h4 {
-  background: var(--h4);
+.cal-workout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px 11px 14px;
+  border-radius: 16px;
+  background: var(--card-2);
+  color: var(--ink);
+}
+.cal-workout-text {
+  display: grid;
+  gap: 2px;
+}
+.cal-workout-text b {
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.cal-workout-text span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.cal-workout svg {
+  color: var(--ink-3);
 }
 .about {
   gap: 10px;

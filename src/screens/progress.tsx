@@ -2,7 +2,8 @@ import { Calculator, Plus, Ruler, Scale, Trash2, Trophy } from 'lucide-preact'
 import { useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { EquivalentNote } from '../components/equivalent'
-import { type Band, type Bar, CalendarHeat, ColumnChart, LineChart, RankBars } from '../components/charts'
+import { TrainingCalendar } from '../components/calendar'
+import { type Band, type Bar, ColumnChart, LineChart, RankBars } from '../components/charts'
 import { fmtHeight, ProfileSheet, RangeBar } from '../components/health'
 import { confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
 import { pickEquivalent } from '../lib/equivalents'
@@ -14,7 +15,7 @@ import { fmtSets, muscleWork } from '../lib/muscles'
 import { e1rm, isWorking, RECORD_LABEL, recordSets, sessionTotals, weeklyStats } from '../lib/stats'
 import type { BodyEntry } from '../lib/types'
 import { cmTo, compact, fmtWeight, kgTo, lengthUnit, parseNum, toCm, toKg, weightUnit } from '../lib/units'
-import { addDays, DAY, fmtDate, fmtLength, fmtShortDate, plural, startOfDay, startOfWeek, uid } from '../lib/util'
+import { DAY, fmtDate, fmtLength, fmtShortDate, plural, startOfDay, startOfWeek, uid } from '../lib/util'
 import { fmtSetShort } from './session'
 
 type Range = '4w' | '12w' | '6m' | '1y' | 'all'
@@ -495,20 +496,6 @@ export function ProgressScreen() {
     [work, lang],
   )
 
-  // calendar: sets per day, quantised to 4 steps
-  const daySets = useMemo(() => {
-    const m = new Map<number, number>()
-    for (const s of inRange) {
-      const d = startOfDay(s.start)
-      m.set(d, (m.get(d) ?? 0) + sessionTotals(s).sets)
-    }
-    return m
-  }, [inRange])
-  const maxDay = Math.max(1, ...daySets.values())
-  const heatWeeks: number[] = []
-  const heatFrom = Math.max(from, startOfWeek(now - 52 * 7 * DAY, st.weekStart))
-  for (let w = startOfWeek(heatFrom, st.weekStart); w <= now; w = addDays(w, 7)) heatWeeks.push(w)
-
   const records = useMemo(() => recordSets(hist, exById.value), [hist])
   const recentRecords = inRange
     .flatMap((s) => s.entries.flatMap((e) => e.sets.filter((x) => records.has(x.id)).map((x) => ({ s, e, x, k: records.get(x.id)! }))))
@@ -581,26 +568,9 @@ export function ProgressScreen() {
                 <p class="muted">No sets in this range.</p>
               )}
             </section>
-            <section class="card">
+            <section class="card cal">
               <h2>Training calendar</h2>
-              <CalendarHeat
-                weeks={heatWeeks}
-                weekStart={st.weekStart}
-                fmtDay={fmtDate}
-                level={(d) => {
-                  const v = daySets.get(d) ?? 0
-                  return v ? Math.min(4, Math.max(1, Math.ceil((v / maxDay) * 4))) : 0
-                }}
-                describe={(d) => {
-                  const v = daySets.get(d) ?? 0
-                  return v ? `${v} sets` : 'Rest day'
-                }}
-              >
-                <div class="heat-legend muted small-text" aria-hidden="true">
-                  Rest <span class="heat-cell-key h0" /> <span class="heat-cell-key h1" /> <span class="heat-cell-key h2" /> <span class="heat-cell-key h3" />{' '}
-                  <span class="heat-cell-key h4" /> More sets
-                </div>
-              </CalendarHeat>
+              <TrainingCalendar sessions={hist} weekStart={st.weekStart} units={u} />
             </section>
             <section class="card">
               <h2>
