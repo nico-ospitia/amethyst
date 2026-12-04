@@ -9,48 +9,58 @@ import { confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../compon
 import { pickEquivalent } from '../lib/equivalents'
 import { exById, exName, getEx, label, MUSCLE_LABEL } from '../lib/exercises'
 import { bmi, BMI_ZONES, bodyFatZones, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, type Zone, zoneFrom, zoneOf } from '../lib/health'
+import { msg, tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { bodySorted, deleteBody, history, saveBody, settings } from '../lib/state'
 import { fmtSets, muscleWork } from '../lib/muscles'
 import { e1rm, isWorking, RECORD_LABEL, recordSets, sessionTotals, weeklyStats } from '../lib/stats'
 import type { BodyEntry } from '../lib/types'
 import { cmTo, compact, fmtWeight, kgTo, lengthUnit, parseNum, toCm, toKg, weightUnit } from '../lib/units'
-import { DAY, fmtDate, fmtLength, fmtShortDate, plural, startOfDay, startOfWeek, uid } from '../lib/util'
+import { DAY, dateFormat, fmtDate, fmtLength, fmtShortDate, plural, startOfDay, startOfWeek, uid } from '../lib/util'
 import { fmtSetShort } from './session'
 
 type Range = '4w' | '12w' | '6m' | '1y' | 'all'
 const RANGES: { value: Range; label: string; days: number }[] = [
-  { value: '4w', label: '4W', days: 28 },
-  { value: '12w', label: '12W', days: 84 },
-  { value: '6m', label: '6M', days: 182 },
-  { value: '1y', label: '1Y', days: 365 },
-  { value: 'all', label: 'All', days: 0 },
+  { value: '4w', label: msg('4W'), days: 28 },
+  { value: '12w', label: msg('12W'), days: 84 },
+  { value: '6m', label: msg('6M'), days: 182 },
+  { value: '1y', label: msg('1Y'), days: 365 },
+  { value: 'all', label: msg('All'), days: 0 },
 ]
 
-const RANGE_WORDS: Record<Range, string> = {
-  '4w': 'In the last 4 weeks',
-  '12w': 'In the last 12 weeks',
-  '6m': 'In the last 6 months',
-  '1y': 'In the last year',
-  all: 'In total',
+/** Lead of the weight comparison for each range. */
+const RANGE_LEAD: Record<Range, string> = {
+  '4w': msg('In the last 4 weeks, you lifted the weight of'),
+  '12w': msg('In the last 12 weeks, you lifted the weight of'),
+  '6m': msg('In the last 6 months, you lifted the weight of'),
+  '1y': msg('In the last year, you lifted the weight of'),
+  all: msg('In total, you lifted the weight of'),
+}
+
+/** What the stats compare against: the same span just before the range. */
+const PREVIOUS: Record<Exclude<Range, 'all'>, string> = {
+  '4w': msg('previous 4w'),
+  '12w': msg('previous 12w'),
+  '6m': msg('previous 6m'),
+  '1y': msg('previous 1y'),
 }
 
 const MEASURES: { key: string; label: string }[] = [
-  { key: 'waist', label: 'Waist' },
-  { key: 'chest', label: 'Chest' },
-  { key: 'hips', label: 'Hips' },
-  { key: 'shoulders', label: 'Shoulders' },
-  { key: 'arm', label: 'Arm' },
-  { key: 'thigh', label: 'Thigh' },
-  { key: 'calf', label: 'Calf' },
-  { key: 'neck', label: 'Neck' },
+  { key: 'waist', label: msg('Waist') },
+  { key: 'chest', label: msg('Chest') },
+  { key: 'hips', label: msg('Hips') },
+  { key: 'shoulders', label: msg('Shoulders') },
+  { key: 'arm', label: msg('Arm') },
+  { key: 'thigh', label: msg('Thigh') },
+  { key: 'calf', label: msg('Calf') },
+  { key: 'neck', label: msg('Neck') },
 ]
 /** the two joke measurements depend on the body: his in cm; hers are a cup size (below) and the derriere in cm */
 const HIS = [
-  { key: 'phallus', label: 'Phallus length' },
-  { key: 'schlong', label: 'Schlong width' },
+  { key: 'phallus', label: msg('Phallus length') },
+  { key: 'schlong', label: msg('Schlong width') },
 ]
-const HERS = [{ key: 'derriere', label: 'Derriere size' }]
+const HERS = [{ key: 'derriere', label: msg('Derriere size') }]
 export const measuresFor = (sex?: 'male' | 'female') => [...MEASURES, ...(sex === 'female' ? HERS : HIS)]
 export const CUPS = ['AA', 'A', 'B', 'C', 'D', 'DD', 'E', 'F', 'G', 'H']
 
@@ -63,7 +73,7 @@ function Delta({ cur, prev, unit = '', goodUp = true, period }: { cur: number; p
     <span class={good == null ? 'muted' : good ? 'delta-up' : 'delta-down'}>
       {sign}
       {compact(Math.abs(d))}
-      {unit} vs {period}
+      {unit} {tr('vs {period}', { period })}
     </span>
   )
 }
@@ -91,21 +101,21 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
   const estimate = () => {
     const { height, sex } = settings.value
     if (!height || !sex) {
-      toast('First add your height and sex in Body → Healthy ranges', 'error')
+      toast(tr('First add your height and sex in Body → Healthy ranges'), 'error')
       return
     }
     const [neck, waist, hips] = ['neck', 'waist', 'hips'].map((k) => parseNum(m[k] ?? ''))
     if (neck == null || waist == null || (sex === 'female' && hips == null)) {
-      toast(sex === 'female' ? 'Fill in neck, waist and hips first' : 'Fill in neck and waist first', 'error')
+      toast(sex === 'female' ? tr('Fill in neck, waist and hips first') : tr('Fill in neck and waist first'), 'error')
       return
     }
     const v = navyBodyFat(sex, height, toCm(neck, u), toCm(waist, u), hips != null ? toCm(hips, u) : undefined)
     if (v == null) {
-      toast("Those measurements don't give an estimate. Check them.", 'error')
+      toast(tr("Those measurements don't give an estimate. Check them."), 'error')
       return
     }
     setFat(String(v))
-    toast(`About ${v}% body fat. Save to keep it.`)
+    toast(tr('About {fat}% body fat. Save to keep it.', { fat: v }))
   }
   const save = async () => {
     const [y, mo, da] = date.split('-').map(Number)
@@ -132,16 +142,16 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
     <Sheet
       open={props.open}
       onClose={props.onClose}
-      title={e ? 'Edit entry' : 'Log body stats'}
+      title={e ? tr('Edit entry') : tr('Log body stats')}
       full
       footer={
         <div class="row-gap">
           {e && (
             <button
               class="btn btn-ghost danger"
-              aria-label="Delete entry"
+              aria-label={tr('Delete entry')}
               onClick={async () => {
-                if (await confirm('Delete this entry?', { ok: 'Delete', danger: true })) {
+                if (await confirm(tr('Delete this entry?'), { ok: tr('Delete'), danger: true })) {
                   await deleteBody(e.id)
                   props.onClose()
                 }
@@ -151,36 +161,36 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
             </button>
           )}
           <button class="btn btn-primary grow" onClick={save}>
-            Save
+            {tr('Save')}
           </button>
         </div>
       }
     >
       <label class="field">
-        <span>Date</span>
+        <span>{tr('Date')}</span>
         <input type="date" value={date} onInput={(ev) => setDate(ev.currentTarget.value)} />
       </label>
       <div class="grid-2">
         <label class="field">
-          <span>Body weight ({weightUnit(u)})</span>
+          <span>{tr('Body weight ({unit})', { unit: weightUnit(u) })}</span>
           <input class="num-in" inputMode="decimal" value={weight} onInput={(ev) => setWeight(ev.currentTarget.value)} />
         </label>
         <label class="field">
-          <span>Body fat (%)</span>
+          <span>{tr('Body fat (%)')}</span>
           <input class="num-in" inputMode="decimal" value={fat} onInput={(ev) => setFat(ev.currentTarget.value)} />
         </label>
       </div>
-      <h3 class="section-label">Measurements ({lengthUnit(u)})</h3>
+      <h3 class="section-label">{tr('Measurements ({unit})', { unit: lengthUnit(u) })}</h3>
       <div class="grid-2">
         {measuresFor(settings.value.sex).map((x) => (
           <label class="field" key={x.key}>
-            <span>{x.label}</span>
+            <span>{tr(x.label)}</span>
             <input class="num-in" inputMode="decimal" value={m[x.key] ?? ''} onInput={(ev) => setM({ ...m, [x.key]: ev.currentTarget.value })} />
           </label>
         ))}
         {female && (
           <label class="field">
-            <span>Bust cup size</span>
+            <span>{tr('Bust cup size')}</span>
             <select value={cup} onChange={(ev) => setCup(ev.currentTarget.value)}>
               <option value="">–</option>
               {CUPS.map((c) => (
@@ -193,10 +203,10 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
         )}
       </div>
       <button type="button" class="btn btn-ghost btn-sm estimate-btn" onClick={estimate}>
-        <Calculator size={16} /> Estimate body fat from neck and waist
+        <Calculator size={16} /> {tr('Estimate body fat from neck and waist')}
       </button>
       <label class="field">
-        <span>Note</span>
+        <span>{tr('Note')}</span>
         <input value={note} onInput={(ev) => setNote(ev.currentTarget.value)} />
       </label>
     </Sheet>
@@ -214,8 +224,8 @@ const latest = <T,>(list: BodyEntry[], get: (b: BodyEntry) => T | undefined) => 
 
 const range = (zones: Zone[], z: Zone, unit: string) => {
   const from = zoneFrom(zones, z)
-  if (!Number.isFinite(from)) return `under ${z.to}${unit}`
-  if (!Number.isFinite(z.to)) return `${from}${unit} and up`
+  if (!Number.isFinite(from)) return tr('under {value}', { value: `${z.to}${unit}` })
+  if (!Number.isFinite(z.to)) return tr('{value} and up', { value: `${from}${unit}` })
   return `${from}–${z.to - 1}${unit}`
 }
 
@@ -224,9 +234,9 @@ function HealthyRanges({ all, onProfile }: { all: BodyEntry[]; onProfile: () => 
   if (!h || !sex)
     return (
       <div class="callout">
-        <p>Add your height and sex to see if your weight, body fat and waist are in a healthy range.</p>
+        <p>{tr('Add your height and sex to see if your weight, body fat and waist are in a healthy range.')}</p>
         <button class="btn btn-primary btn-sm" onClick={onProfile}>
-          <Ruler size={16} /> Add height
+          <Ruler size={16} /> {tr('Add height')}
         </button>
       </div>
     )
@@ -237,43 +247,47 @@ function HealthyRanges({ all, onProfile }: { all: BodyEntry[]; onProfile: () => 
   const muscleNotFat = w != null && fat != null && bmi(w, h) >= 25 && fatZones.indexOf(zoneOf(fatZones, fat)) <= 3
   return (
     <>
-      {w == null && fat == null && waist == null && <p class="muted">Log your weight, body fat or waist to see where you are.</p>}
+      {w == null && fat == null && waist == null && <p class="muted">{tr('Log your weight, body fat or waist to see where you are.')}</p>}
       {w != null && (
         <RangeBar
-          title="BMI"
+          title={tr('BMI')}
           value={bmi(w, h)}
           fmt={(v) => v.toFixed(1)}
           zones={BMI_ZONES}
           domain={[14, 42]}
-          detail={`Healthy weight for your height: ${fmtWeight(weightAtBmi(18.5, h), u)}–${fmtWeight(weightAtBmi(25, h), u)} ${weightUnit(u)}`}
+          detail={tr('Healthy weight for your height: {from}–{to} {unit}', { from: fmtWeight(weightAtBmi(18.5, h), u), to: fmtWeight(weightAtBmi(25, h), u), unit: weightUnit(u) })}
         />
       )}
       {fat != null && (
         <RangeBar
-          title="Body fat"
+          title={tr('Body fat')}
           value={fat}
           fmt={(v) => `${v}%`}
           zones={fatZones}
           domain={sex === 'male' ? [0, 40] : [5, 50]}
-          detail={`${range(fatZones, zoneOf(fatZones, fat), '%')} for ${sex === 'male' ? 'men' : 'women'} (ACE chart)`}
+          detail={
+            sex === 'male'
+              ? tr('{range} for men (ACE chart)', { range: range(fatZones, zoneOf(fatZones, fat), '%') })
+              : tr('{range} for women (ACE chart)', { range: range(fatZones, zoneOf(fatZones, fat), '%') })
+          }
         />
       )}
       {waist != null && (
         <RangeBar
-          title="Waist-to-height"
+          title={tr('Waist-to-height')}
           value={waist / h}
           fmt={(v) => v.toFixed(2)}
           zones={WAIST_HEIGHT_ZONES}
           domain={[0.3, 0.8]}
           tickFmt={(v) => v.toFixed(1)}
-          detail={`Healthy: waist under ${cmTo(h / 2, u)} ${lengthUnit(u)}, half your height`}
+          detail={tr('Healthy: waist under {waist} {unit}, half your height', { waist: cmTo(h / 2, u), unit: lengthUnit(u) })}
         />
       )}
-      {muscleNotFat && <p class="muted small-text">BMI can't tell muscle from fat. Your body fat says the extra weight is muscle.</p>}
+      {muscleNotFat && <p class="muted small-text">{tr('BMI can\'t tell muscle from fat. Your body fat says the extra weight is muscle.')}</p>}
       <p class="muted small-text profile-line">
-        For a {fmtHeight(h, u)} {sex === 'male' ? 'man' : 'woman'}.{' '}
+        {sex === 'male' ? tr('For a {height} man.', { height: fmtHeight(h, u) }) : tr('For a {height} woman.', { height: fmtHeight(h, u) })}{' '}
         <button class="link-like" onClick={onProfile}>
-          Change
+          {tr('Change')}
         </button>
       </p>
     </>
@@ -307,56 +321,56 @@ function BodySection({ from }: { from: number }) {
   const firstCup = cups.find((b) => b.date >= from)?.cup
   const cupStep = lastCup && firstCup ? CUPS.indexOf(lastCup) - CUPS.indexOf(firstCup) : 0
   const weightBands: Band[] | undefined = h
-    ? BMI_ZONES.map((z) => ({ from: kgTo(weightAtBmi(zoneFrom(BMI_ZONES, z), h), u), to: kgTo(weightAtBmi(z.to, h), u), tone: z.tone, label: z.label }))
+    ? BMI_ZONES.map((z) => ({ from: kgTo(weightAtBmi(zoneFrom(BMI_ZONES, z), h), u), to: kgTo(weightAtBmi(z.to, h), u), tone: z.tone, label: tr(z.label) }))
     : undefined
   const fatZones = sex ? bodyFatZones(sex) : undefined
-  const fatBands: Band[] | undefined = fatZones?.map((z) => ({ from: zoneFrom(fatZones, z), to: z.to, tone: z.tone, label: z.label }))
+  const fatBands: Band[] | undefined = fatZones?.map((z) => ({ from: zoneFrom(fatZones, z), to: z.to, tone: z.tone, label: tr(z.label) }))
   const waistBands: Band[] | undefined = h
-    ? WAIST_HEIGHT_ZONES.map((z) => ({ from: cmTo(zoneFrom(WAIST_HEIGHT_ZONES, z) * h, u), to: cmTo(z.to * h, u), tone: z.tone, label: z.label }))
+    ? WAIST_HEIGHT_ZONES.map((z) => ({ from: cmTo(zoneFrom(WAIST_HEIGHT_ZONES, z) * h, u), to: cmTo(z.to * h, u), tone: z.tone, label: tr(z.label) }))
     : undefined
   return (
     <section class="card">
       <div class="row-between">
         <h2>
-          <Scale size={18} /> Body
+          <Scale size={18} /> {tr('Body')}
         </h2>
         <button class="btn btn-primary btn-sm" onClick={() => (setEdit(undefined), setOpen(true))}>
-          <Plus size={16} /> Log
+          <Plus size={16} /> {tr('Log')}
         </button>
       </div>
-      {!all.length && <p class="muted">Log your body weight, body fat and measurements to see them change next to your strength.</p>}
+      {!all.length && <p class="muted">{tr('Log your body weight, body fat and measurements to see them change next to your strength.')}</p>}
       {all.length > 0 && (
         <div class="stats">
           {latestW?.weight != null && (
             <Stat
-              label="Body weight"
+              label={tr('Body weight')}
               value={fmtWeight(latestW.weight, u)}
               unit={weightUnit(u)}
               delta={
                 firstW?.weight != null && firstW !== latestW ? (
-                  <Delta cur={kgTo(latestW.weight, u)} prev={kgTo(firstW.weight, u)} unit={` ${weightUnit(u)}`} goodUp={false} period="start of range" />
+                  <Delta cur={kgTo(latestW.weight, u)} prev={kgTo(firstW.weight, u)} unit={` ${weightUnit(u)}`} goodUp={false} period={tr('start of range')} />
                 ) : undefined
               }
             />
           )}
           {latestF?.fat != null && (
             <Stat
-              label="Body fat"
+              label={tr('Body fat')}
               value={latestF.fat}
               unit="%"
-              delta={fats.length > 1 && fats[0] !== latestF ? <Delta cur={latestF.fat} prev={fats[0].fat!} unit="%" goodUp={false} period="start of range" /> : undefined}
+              delta={fats.length > 1 && fats[0] !== latestF ? <Delta cur={latestF.fat} prev={fats[0].fat!} unit="%" goodUp={false} period={tr('start of range')} /> : undefined}
             />
           )}
         </div>
       )}
-      <h3 class="section-label">Healthy ranges</h3>
+      <h3 class="section-label">{tr('Healthy ranges')}</h3>
       <HealthyRanges all={all} onProfile={() => setProfile(true)} />
       {weights.length > 1 && (
         <>
-          <h3 class="section-label">Body weight ({weightUnit(u)})</h3>
+          <h3 class="section-label">{tr('Body weight ({unit})', { unit: weightUnit(u) })}</h3>
           <LineChart
             points={weights.map((b) => ({ x: b.date, y: kgTo(b.weight!, u) }))}
-            label="Body weight"
+            label={tr('Body weight')}
             fmtY={(v) => String(Math.round(v * 10) / 10)}
             fmtX={fmtShortDate}
             height={170}
@@ -366,23 +380,23 @@ function BodySection({ from }: { from: number }) {
       )}
       {fats.length > 1 && (
         <>
-          <h3 class="section-label">Body fat (%)</h3>
-          <LineChart points={fats.map((b) => ({ x: b.date, y: b.fat! }))} label="Body fat" fmtY={(v) => `${Math.round(v * 10) / 10}%`} fmtX={fmtShortDate} height={150} bands={fatBands} />
+          <h3 class="section-label">{tr('Body fat (%)')}</h3>
+          <LineChart points={fats.map((b) => ({ x: b.date, y: b.fat! }))} label={tr('Body fat')} fmtY={(v) => `${Math.round(v * 10) / 10}%`} fmtX={fmtShortDate} height={150} bands={fatBands} />
         </>
       )}
       {waists.length > 1 && (
         <>
-          <h3 class="section-label">Waist ({lengthUnit(u)})</h3>
-          <LineChart points={waists.map((b) => ({ x: b.date, y: cmTo(b.m.waist!, u) }))} label="Waist" fmtY={(v) => String(Math.round(v * 10) / 10)} fmtX={fmtShortDate} height={150} bands={waistBands} />
+          <h3 class="section-label">{tr('Waist ({unit})', { unit: lengthUnit(u) })}</h3>
+          <LineChart points={waists.map((b) => ({ x: b.date, y: cmTo(b.m.waist!, u) }))} label={tr('Waist')} fmtY={(v) => String(Math.round(v * 10) / 10)} fmtX={fmtShortDate} height={150} bands={waistBands} />
         </>
       )}
       {(Object.keys(latestM).length > 0 || lastCup) && (
         <table class="measures">
           <thead>
             <tr>
-              <th>Measurement</th>
-              <th class="num">Latest ({lengthUnit(u)})</th>
-              <th class="num">Change</th>
+              <th>{tr('Measurement')}</th>
+              <th class="num">{tr('Latest ({unit})', { unit: lengthUnit(u) })}</th>
+              <th class="num">{tr('Change')}</th>
             </tr>
           </thead>
           <tbody>
@@ -393,7 +407,7 @@ function BodySection({ from }: { from: number }) {
                 const d = r.first != null ? cmTo(r.v, u) - cmTo(r.first, u) : 0
                 return (
                   <tr key={x.key}>
-                    <td>{x.label}</td>
+                    <td>{tr(x.label)}</td>
                     <td class="num">{cmTo(r.v, u)}</td>
                     <td class="num muted">{r.first != null && d !== 0 ? `${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 10) / 10)}` : '–'}</td>
                   </tr>
@@ -401,7 +415,7 @@ function BodySection({ from }: { from: number }) {
               })}
             {lastCup && (
               <tr>
-                <td>Bust cup size</td>
+                <td>{tr('Bust cup size')}</td>
                 <td class="num">{lastCup}</td>
                 <td class="num muted">{cupStep ? `${cupStep > 0 ? '+' : '−'}${plural(Math.abs(cupStep), 'cup')}` : '–'}</td>
               </tr>
@@ -411,7 +425,7 @@ function BodySection({ from }: { from: number }) {
       )}
       {all.length > 0 && (
         <details class="table-twin">
-          <summary>All entries ({all.length})</summary>
+          <summary>{tr('All entries ({n})', { n: all.length })}</summary>
           <ul class="plain-list">
             {[...all].reverse().map((b) => (
               <li key={b.id}>
@@ -459,17 +473,17 @@ export function ProgressScreen() {
     )
   const cur = sum(inRange)
   const rangeEquiv = useMemo(() => pickEquivalent(cur.vol, `range:${range}`), [cur.vol, range])
-  const equivLead = `${RANGE_WORDS[range]}, you lifted the weight of`
+  const equivLead = tr(RANGE_LEAD[range])
   const prev = sum(prevRange)
-  const period = days ? `previous ${RANGES.find((r) => r.value === range)!.label.toLowerCase()}` : ''
+  const period = range === 'all' ? '' : tr(PREVIOUS[range])
 
   const weeks = weeklyStats(hist, st.weekStart, from, now)
   const monthly = weeks.length > 26
   const bars: { workouts: Bar[]; volume: Bar[] } = useMemo(() => {
     if (!monthly)
       return {
-        workouts: weeks.map((w) => ({ key: w.week, value: w.workouts, label: `Week of ${fmtShortDate(w.week)}` })),
-        volume: weeks.map((w) => ({ key: w.week, value: kgTo(w.volume, u), label: `Week of ${fmtShortDate(w.week)}` })),
+        workouts: weeks.map((w) => ({ key: w.week, value: w.workouts, label: tr('Week of {date}', { date: fmtShortDate(w.week) }) })),
+        volume: weeks.map((w) => ({ key: w.week, value: kgTo(w.volume, u), label: tr('Week of {date}', { date: fmtShortDate(w.week) }) })),
       }
     const m = new Map<number, { w: number; v: number }>()
     for (const w of weeks) {
@@ -478,13 +492,13 @@ export function ProgressScreen() {
       const cur = m.get(k) ?? { w: 0, v: 0 }
       m.set(k, { w: cur.w + w.workouts, v: cur.v + w.volume })
     }
-    const fmt = new Intl.DateTimeFormat('en-US', { month: 'short', year: '2-digit' })
+    const fmt = dateFormat({ month: 'short', year: '2-digit' })
     const list = [...m].sort((a, b) => a[0] - b[0])
     return {
       workouts: list.map(([k, v]) => ({ key: k, value: v.w, label: fmt.format(k) })),
       volume: list.map(([k, v]) => ({ key: k, value: kgTo(v.v, u), label: fmt.format(k) })),
     }
-  }, [weeks.map((w) => `${w.week}:${w.workouts}:${w.volume}`).join(), u])
+  }, [weeks.map((w) => `${w.week}:${w.workouts}:${w.volume}`).join(), u, lang])
 
   const work = useMemo(() => muscleWork(hist, exById.value, from), [hist, from, exById.value])
   const muscles = useMemo(
@@ -520,61 +534,60 @@ export function ProgressScreen() {
   }, [inRange])
 
   const wu = weightUnit(u)
+  const lastWorkouts = { n: bars.workouts[bars.workouts.length - 1]?.value ?? 0, best: Math.max(0, ...bars.workouts.map((b) => b.value)) }
+  const lastVolume = { value: `${compact(bars.volume[bars.volume.length - 1]?.value ?? 0)} ${wu}` }
+  const tick = (b: Bar) => (monthly ? dateFormat({ month: 'short' }).format(b.key) : fmtShortDate(b.key))
   return (
     <div>
-      <TopBar large title="Progress" />
+      <TopBar large title={tr('Progress')} />
       <div class="page">
         <div class="filter-row">
-          <Segmented label="Time range" value={range} options={RANGES.map((r) => ({ value: r.value, label: r.label }))} onChange={setRange} />
+          <Segmented label={tr('Time range')} value={range} options={RANGES.map((r) => ({ value: r.value, label: tr(r.label) }))} onChange={setRange} />
         </div>
         {!hist.length ? (
-          <Empty title="Your progress lives here" icon={<Trophy size={36} />}>
-            Finish a workout to see weekly totals, records, muscles trained and your training calendar.
+          <Empty title={tr('Your progress lives here')} icon={<Trophy size={36} />}>
+            {tr('Finish a workout to see weekly totals, records, muscles trained and your training calendar.')}
           </Empty>
         ) : (
           <>
             <div class="stats">
-              <Stat label="Workouts" value={cur.n} delta={days ? <Delta cur={cur.n} prev={prev.n} period={period} /> : undefined} />
-              <Stat label="Sets" value={compact(cur.sets)} delta={days ? <Delta cur={cur.sets} prev={prev.sets} period={period} /> : undefined} />
-              <Stat label="Volume" value={compact(kgTo(cur.vol, u))} unit={wu} delta={days ? <Delta cur={kgTo(cur.vol, u)} prev={kgTo(prev.vol, u)} period={period} /> : undefined} />
-              <Stat label="Time training" value={fmtLength(cur.dur)} />
+              <Stat label={tr('Workouts')} value={cur.n} delta={days ? <Delta cur={cur.n} prev={prev.n} period={period} /> : undefined} />
+              <Stat label={tr('Sets')} value={compact(cur.sets)} delta={days ? <Delta cur={cur.sets} prev={prev.sets} period={period} /> : undefined} />
+              <Stat label={tr('Volume')} value={compact(kgTo(cur.vol, u))} unit={wu} delta={days ? <Delta cur={kgTo(cur.vol, u)} prev={kgTo(prev.vol, u)} period={period} /> : undefined} />
+              <Stat label={tr('Time training')} value={fmtLength(cur.dur)} />
             </div>
             {rangeEquiv && <EquivalentNote e={rangeEquiv} lead={equivLead} />}
             <section class="card">
-              <h2>Workouts per {monthly ? 'month' : 'week'}</h2>
-              <p class="muted small-text">
-                {monthly ? 'This month' : 'This week'}: {bars.workouts[bars.workouts.length - 1]?.value ?? 0} · best {Math.max(0, ...bars.workouts.map((b) => b.value))}
-              </p>
-              <ColumnChart bars={bars.workouts} label="Workouts" fmt={(v) => String(Math.round(v))} tickLabel={(b) => (monthly ? new Intl.DateTimeFormat('en-US', { month: 'short' }).format(b.key) : fmtShortDate(b.key))} />
+              <h2>{monthly ? tr('Workouts per month') : tr('Workouts per week')}</h2>
+              <p class="muted small-text">{monthly ? tr('This month: {n} · best {best}', lastWorkouts) : tr('This week: {n} · best {best}', lastWorkouts)}</p>
+              <ColumnChart bars={bars.workouts} label={tr('Workouts')} period={monthly ? tr('Month') : undefined} fmt={(v) => String(Math.round(v))} tickLabel={tick} />
             </section>
             <section class="card">
-              <h2>
-                Volume per {monthly ? 'month' : 'week'} ({wu})
-              </h2>
+              <h2>{monthly ? tr('Volume per month ({unit})', { unit: wu }) : tr('Volume per week ({unit})', { unit: wu })}</h2>
               <p class="muted small-text">
-                Weight × reps of all working sets. {monthly ? 'This month' : 'This week'}: {compact(bars.volume[bars.volume.length - 1]?.value ?? 0)} {wu}
+                {tr('Weight × reps of all working sets.')} {monthly ? tr('This month: {value}', lastVolume) : tr('This week: {value}', lastVolume)}
               </p>
-              <ColumnChart bars={bars.volume} label={`Volume (${wu})`} fmt={(v) => compact(v)} tickLabel={(b) => (monthly ? new Intl.DateTimeFormat('en-US', { month: 'short' }).format(b.key) : fmtShortDate(b.key))} />
+              <ColumnChart bars={bars.volume} label={tr('Volume ({unit})', { unit: wu })} period={monthly ? tr('Month') : undefined} fmt={(v) => compact(v)} tickLabel={tick} />
             </section>
             <section class="card">
-              <h2>Sets per muscle</h2>
-              <p class="muted small-text">Bigger = more sets. Main muscles count 1 set, secondary muscles ½.</p>
+              <h2>{tr('Sets per muscle')}</h2>
+              <p class="muted small-text">{tr('Bigger = more sets. Main muscles count 1 set, secondary muscles ½.')}</p>
               {muscles.length ? (
                 <>
                   <MuscleMap work={work} lang={lang} list={false} />
-                  <RankBars rows={muscles} label="Sets per muscle" fmt={fmtSets} />
+                  <RankBars rows={muscles} label={tr('Sets per muscle')} fmt={fmtSets} />
                 </>
               ) : (
-                <p class="muted">No sets in this range.</p>
+                <p class="muted">{tr('No sets in this range.')}</p>
               )}
             </section>
             <section class="card cal">
-              <h2>Training calendar</h2>
+              <h2>{tr('Training calendar')}</h2>
               <TrainingCalendar sessions={hist} weekStart={st.weekStart} units={u} />
             </section>
             <section class="card">
               <h2>
-                <Trophy size={18} /> Records in this range
+                <Trophy size={18} /> {tr('Records in this range')}
               </h2>
               {recentRecords.length ? (
                 <ul class="plain-list">
@@ -586,24 +599,24 @@ export function ProgressScreen() {
                           <span class="muted small-text">{fmtShortDate(s.start)}</span>
                         </span>
                         <span class="muted small-text">
-                          {fmtSetShort(x, getEx(e.ex), u)} · {k.map((kk) => RECORD_LABEL[kk]).join(', ')}
+                          {fmtSetShort(x, getEx(e.ex), u)} · {k.map((kk) => tr(RECORD_LABEL[kk])).join(', ')}
                         </span>
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p class="muted">No new records in this range yet.</p>
+                <p class="muted">{tr('No new records in this range yet.')}</p>
               )}
             </section>
             <section class="card">
-              <h2>Most trained</h2>
+              <h2>{tr('Most trained')}</h2>
               <table class="measures">
                 <thead>
                   <tr>
-                    <th>Exercise</th>
-                    <th class="num">Sets</th>
-                    <th class="num">Est. 1RM</th>
+                    <th>{tr('Exercise')}</th>
+                    <th class="num">{tr('Sets')}</th>
+                    <th class="num">{tr('Est. 1RM')}</th>
                   </tr>
                 </thead>
                 <tbody>

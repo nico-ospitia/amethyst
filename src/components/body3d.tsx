@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { type BodyData, bounds, deform, loadBody, regionScales, type Sex, vertexNormals } from '../lib/body3d'
+import { tr } from '../lib/i18n'
 
 /*
  * A small WebGL viewer for the 3D body: one mesh, soft studio lighting, drag to turn it, slow
@@ -277,13 +278,13 @@ export function Body3D(props: { work: Map<string, number>; sex: Sex; label: stri
         body.current = b
         const s = setup(canvas.current, b)
         if (!s) {
-          setFailed("This phone can't draw 3D right now.")
+          setFailed(tr("This phone can't draw 3D right now."))
           return
         }
         st.current = s
         setReady(true)
       })
-      .catch(() => alive && setFailed("Couldn't load the 3D body."))
+      .catch(() => alive && setFailed(tr("Couldn't load the 3D body.")))
     return () => {
       alive = false
       st.current?.gl.getExtension('WEBGL_lose_context')?.loseContext()
@@ -348,7 +349,7 @@ export function Body3D(props: { work: Map<string, number>; sex: Sex; label: stri
   return (
     <div class="body3d">
       <canvas ref={canvas} role="img" aria-label={props.label} />
-      {!ready && !failed && <p class="body3d-msg muted small-text">Loading the 3D body…</p>}
+      {!ready && !failed && <p class="body3d-msg muted small-text">{tr('Loading the 3D body…')}</p>}
       {failed && <p class="body3d-msg muted small-text">{failed}</p>}
     </div>
   )

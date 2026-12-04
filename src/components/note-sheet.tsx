@@ -1,16 +1,29 @@
 import { StickyNote } from 'lucide-preact'
 import { useState } from 'preact/hooks'
+import { msg, tr } from '../lib/i18n'
 import type { SetEntry } from '../lib/types'
 import { Chip, Segmented, Sheet } from './ui'
 
-export const EXERCISE_NOTE_IDEAS = ['Slow tempo', 'Tempo 3-1-1', 'Paused reps', 'Explosive', 'Drop sets', 'Wide grip', 'Close grip', 'Felt strong', 'Felt tired', 'Some pain']
-export const SET_NOTE_IDEAS = ['Slow tempo', 'Paused', 'Explosive', 'Partial reps', 'Spotter helped', 'Felt easy', 'Felt hard', 'Some pain']
+// English; the chips show them with tr()
+export const EXERCISE_NOTE_IDEAS = [
+  msg('Slow tempo'),
+  msg('Tempo 3-1-1'),
+  msg('Paused reps'),
+  msg('Explosive'),
+  msg('Drop sets'),
+  msg('Wide grip'),
+  msg('Close grip'),
+  msg('Felt strong'),
+  msg('Felt tired'),
+  msg('Some pain'),
+]
+export const SET_NOTE_IDEAS = [msg('Slow tempo'), msg('Paused'), msg('Explosive'), msg('Partial reps'), msg('Spotter helped'), msg('Felt easy'), msg('Felt hard'), msg('Some pain')]
 
-const SET_TYPES: { value: SetEntry['type']; label: string }[] = [
-  { value: 'n', label: 'Normal' },
-  { value: 'w', label: 'Warm-up' },
-  { value: 'd', label: 'Drop set' },
-  { value: 'f', label: 'Failure' },
+const setTypes = (): { value: SetEntry['type']; label: string }[] => [
+  { value: 'n', label: tr('Normal') },
+  { value: 'w', label: tr('Warm-up') },
+  { value: 'd', label: tr('Drop set') },
+  { value: 'f', label: tr('Failure') },
 ]
 
 function NoteForm(props: {
@@ -29,8 +42,8 @@ function NoteForm(props: {
     <>
       {type && (
         <div class="note-type">
-          <span class="field-label">Set type</span>
-          <Segmented small label="Set type" value={type} options={SET_TYPES} onChange={setType} />
+          <span class="field-label">{tr('Set type')}</span>
+          <Segmented small label={tr('Set type')} value={type} options={setTypes()} onChange={setType} />
         </div>
       )}
       <textarea
@@ -40,12 +53,12 @@ function NoteForm(props: {
         value={text}
         onInput={(e) => setText(e.currentTarget.value)}
         autofocus
-        aria-label="Note"
+        aria-label={tr('Note')}
       />
-      <div class="chips note-ideas" role="group" aria-label="Quick notes">
+      <div class="chips note-ideas" role="group" aria-label={tr('Quick notes')}>
         {props.ideas.map((idea) => (
-          <Chip key={idea} onClick={() => add(idea)}>
-            + {idea}
+          <Chip key={idea} onClick={() => add(tr(idea))}>
+            + {tr(idea)}
           </Chip>
         ))}
       </div>
@@ -53,7 +66,7 @@ function NoteForm(props: {
         <button class="last-note" onClick={() => setText(props.lastNote!.text)}>
           <StickyNote size={16} aria-hidden="true" />
           <span class="grow">
-            <span class="muted small-text block">Last note · {props.lastNote.date} — tap to reuse</span>
+            <span class="muted small-text block">{tr('Last note · {date} — tap to reuse', { date: props.lastNote.date })}</span>
             {props.lastNote.text}
           </span>
         </button>
@@ -61,11 +74,11 @@ function NoteForm(props: {
       <div class="row-gap note-actions">
         {props.value && (
           <button class="btn btn-ghost danger" onClick={() => props.onSave(undefined, type)}>
-            Delete note
+            {tr('Delete note')}
           </button>
         )}
         <button class="btn btn-primary grow" onClick={save}>
-          Save
+          {tr('Save')}
         </button>
       </div>
     </>

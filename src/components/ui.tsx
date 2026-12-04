@@ -3,6 +3,7 @@ import { ChevronLeft } from 'lucide-preact'
 import type { ComponentChildren, JSX } from 'preact'
 import { createPortal } from 'preact/compat'
 import { useEffect, useId, useRef, useState } from 'preact/hooks'
+import { tr } from '../lib/i18n'
 import { back, type Route } from '../lib/router'
 
 // ------------------------------------------------------------------ toasts
@@ -90,7 +91,7 @@ export function Sheet(props: {
           <div class="sheet-head">
             <h2 id={titleId}>{props.title}</h2>
             <button class="btn-text" onClick={props.onClose}>
-              Close
+              {tr('Close')}
             </button>
           </div>
         )}
@@ -107,13 +108,26 @@ interface ConfirmState {
   title: string
   body?: string
   ok: string
+  /** null: a message with only the OK button */
+  cancel: string | null
   danger?: boolean
+  /** the cancel button is the main one (for "are you sure?" nudges) */
+  preferCancel?: boolean
   resolve: (v: boolean) => void
 }
 const confirmState = signal<ConfirmState | null>(null)
-export function confirm(title: string, opts: { body?: string; ok?: string; danger?: boolean } = {}): Promise<boolean> {
+
+/** Ask before doing something: true for OK, false for Cancel or closing the sheet. */
+export function confirm(title: string, opts: { body?: string; ok?: string; cancel?: string; danger?: boolean; preferCancel?: boolean } = {}): Promise<boolean> {
   return new Promise((resolve) => {
-    confirmState.value = { title, body: opts.body, ok: opts.ok ?? 'OK', danger: opts.danger, resolve }
+    confirmState.value = { title, body: opts.body, ok: opts.ok ?? tr('OK'), cancel: opts.cancel ?? tr('Cancel'), danger: opts.danger, preferCancel: opts.preferCancel, resolve }
+  })
+}
+
+/** A message with a single button; resolves when it's closed. */
+export function notice(title: string, opts: { body?: string; ok?: string } = {}): Promise<void> {
+  return new Promise((resolve) => {
+    confirmState.value = { title, body: opts.body, ok: opts.ok ?? tr('OK'), cancel: null, resolve: () => resolve() }
   })
 }
 
@@ -142,10 +156,16 @@ export function Dialogs() {
             <h2>{c.title}</h2>
             {c.body && <p class="muted">{c.body}</p>}
             <div class="row-gap">
-              <button class="btn btn-ghost grow" onClick={() => close(false)}>
-                Cancel
-              </button>
-              <button class={`btn grow ${c.danger ? 'btn-danger' : 'btn-primary'}`} onClick={() => close(true)} autofocus>
+              {c.cancel != null && (
+                <button class={`btn grow ${c.preferCancel ? 'btn-primary' : 'btn-ghost'}`} onClick={() => close(false)} autofocus={c.preferCancel}>
+                  {c.cancel}
+                </button>
+              )}
+              <button
+                class={`btn grow ${c.danger ? 'btn-danger' : c.preferCancel ? 'btn-ghost' : 'btn-primary'}`}
+                onClick={() => close(true)}
+                autofocus={!c.preferCancel}
+              >
                 {c.ok}
               </button>
             </div>
@@ -207,7 +227,7 @@ export function TopBar(props: {
 }) {
   const stuck = useScrolled(props.large ? 34 : 4)
   const backBtn = props.back && (
-    <button class="icon-btn" aria-label="Back" onClick={() => back(props.back === true ? 'workout' : props.back)}>
+    <button class="icon-btn" aria-label={tr('Back')} onClick={() => back(props.back === true ? 'workout' : props.back)}>
       <ChevronLeft size={24} />
     </button>
   )

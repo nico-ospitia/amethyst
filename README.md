@@ -19,6 +19,7 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 - **Progress**: workouts and volume per week, sets per muscle, a training calendar (one month at a time; the more sets you did on a day, the stronger its purple, and the legend says how many sets each shade means; tap a day to see its workouts and open one), records, most-trained exercises, body weight, body fat and measurements (for women, bust cup size and derriere size too).
 - **Healthy ranges**: with your height and sex, the Body section places your latest BMI (WHO categories), body fat (American Council on Exercise chart, different for men and women) and waist-to-height ratio (under 0.5 is healthy) on coloured scales, and the weight, body fat and waist charts show those ranges behind your line. The BMI and body fat levels have joke names, from *Walking Skeleton* to *Has Its Own Gravity* and from *Anatomy Poster* to *Pork Belly*; the colours and numbers keep the serious part. No smart scale? *Estimate body fat from neck and waist* uses the U.S. Navy tape method.
 - **Share your workout**: *Share workout* at the end of a workout makes a story-size image with the 3D body, duration, sets, volume and what it weighs, records and a link to the app, for the share sheet (Instagram, WhatsApp…) or to save.
+- **English or Spanish**: *Settings → Units & language → Language* (or the switch on the welcome screen) changes the whole app, dates and the volume comparisons included. Exercise names follow the app's language with the other one underneath, and search finds an exercise by its English or Spanish name in either language. The Strava text stays in English (it uses Strava's own names), and so do the exercise instructions. The app is meant for practising English: switching to Spanish asks first, and switching back to English congratulates you.
 - **First run**: a new phone asks for your first name (optional, for the greeting), units, body (man or woman), height and weight, or offers to restore from a cloud backup. All of it can be changed later in *Settings*.
 - **Light and dark**: the app follows the phone's appearance, or pick one in *Settings → Theme*. Home shows this week at a glance (workouts, sets, week streak and the days you trained), your last workout with its 3D body, and your routines; the tab bar, the top bar and the buttons over a workout are see-through glass that lets the page show through. The type is [Geist](https://github.com/vercel/geist-font) (SIL Open Font License), bundled so it works offline.
 - **What you lifted, compared**: every finished workout compares its volume with something of a known weight, a different one each time (Oscar statuettes, sacks of Colombian coffee, Harambes, Liberty Bells, 2 billion mosquitoes, 16 billion pubic hairs…). Progress does the same for the selected range. The weights come from makers, museums, NASA and sports rules; animals and fruit use averages.
@@ -29,13 +30,15 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 
 1. Open the site (GitHub Pages URL) on your phone.
 2. **iPhone (Safari):** Share → *Add to Home Screen*. **Android (Chrome):** menu → *Install app*.
-3. Open it from the home screen icon. After the first visit it works offline. To have every exercise photo offline, use *Settings → Download all exercise photos* (~30 MB).
+3. Open it from the home screen icon. After the first visit it works offline. To have every exercise photo offline, use *Settings → Download all exercise photos* (~55 MB).
 
 ### Cómo usarla (español)
 
-Instálala desde el navegador del celular (Safari: Compartir → *Agregar a inicio*; Chrome: menú → *Instalar app*). Al terminar un entrenamiento toca **Copy** en "Text for Strava". Luego, en la app de Strava, abre tu actividad de fuerza, añade ejercicios con **Import → Text** y pega el texto.
+Instálala desde el navegador del celular (Safari: Compartir → *Agregar a inicio*; Chrome: menú → *Instalar app*). La app viene en inglés para practicar; para verla toda en español ve a *Settings → Units & language → Language → Español* (antes te pregunta si de verdad quieres cambiar). La búsqueda encuentra los ejercicios en inglés y en español en cualquiera de los dos idiomas. Los nombres de abajo son los de la app en inglés.
 
-Después de cada entrenamiento verás el mapa de músculos trabajados (más oscuro = más series). En *Progress → Body* pon tu estatura y sexo (*Add height*) para ver si tu IMC, tu % de grasa y tu cintura están en rangos sanos.
+Al terminar un entrenamiento toca **Copy** en "Text for Strava". Luego, en la app de Strava, abre tu actividad de fuerza, añade ejercicios con **Import → Text** y pega el texto.
+
+Después de cada entrenamiento verás un cuerpo en 3D que crece en los músculos que más series recibieron. En *Progress → Body* pon tu estatura y sexo (*Add height*) para ver si tu IMC, tu % de grasa y tu cintura están en rangos sanos.
 
 Activa *Settings → Cloud backup → Turn on cloud backup* y guarda la clave que aparece (en Notas o Contraseñas). Desde ahí, cada entrenamiento terminado se sube solo a la nube. En un celular nuevo, toca *New phone? Get your data back* (o *Settings → Cloud backup → I have a backup key*), escribe la clave y restaura la copia más reciente. También puedes guardar un archivo de respaldo desde *Settings → Save backup file*.
 
@@ -44,7 +47,7 @@ Activa *Settings → Cloud backup → Turn on cloud backup* y guarda la clave qu
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # unit tests (search, Strava text, records, units, muscles, healthy ranges, rest timer, calendar)
+npm test           # unit tests (search, Strava text, records, units, muscles, healthy ranges, rest timer, calendar, Spanish)
 npm run build      # production build in dist/ (PWA with service worker)
 ```
 

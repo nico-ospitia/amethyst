@@ -16,14 +16,14 @@ import {
   useKey,
 } from '../lib/cloud'
 import { extractKey, formatKey, isValidKey } from '../lib/cloud-key'
-import { fmtShortDate, fmtTime, plural, relativeDay } from '../lib/util'
+import { tr } from '../lib/i18n'
+import { capitalize, fmtShortDate, fmtTime, plural, relativeDay } from '../lib/util'
 import { confirm, openMenu, Sheet, toast } from './ui'
 
 /** Set before going to Settings to open the restore sheet there. */
 export const cloudRestoreRequested = signal(false)
 
-const when = (ts: number) => `${relativeDay(ts)} at ${fmtTime(ts)}`
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+const when = (ts: number) => tr('{day} at {time}', { day: relativeDay(ts), time: fmtTime(ts) })
 const fmtSize = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`)
 
 /** One line about the state of the cloud backup (nothing when it's off). */
@@ -34,7 +34,7 @@ export function CloudStatusText() {
   if (st === 'uploading' || (st === 'idle' && c.dirty))
     return (
       <span class="cloud-line">
-        <LoaderCircle size={16} class="spin" aria-hidden="true" /> Backing up…
+        <LoaderCircle size={16} class="spin" aria-hidden="true" /> {tr('Backing up…')}
       </span>
     )
   if (st === 'waiting')
@@ -52,7 +52,7 @@ export function CloudStatusText() {
   return (
     <span class="cloud-line good">
       <CloudCheck size={16} aria-hidden="true" />
-      {c.lastUpload ? `Backed up ${when(c.lastUpload)}` : 'Backed up'}
+      {c.lastUpload ? tr('Backed up {when}', { when: when(c.lastUpload) }) : tr('Backed up')}
       {c.lastWorkouts != null ? ` · ${plural(c.lastWorkouts, 'workout')}` : ''}
     </span>
   )
@@ -75,7 +75,7 @@ export function CloudCard() {
     setBusy(true)
     try {
       const r = await turnOn()
-      if ('taken' in r) setRestore({ intro: 'You already have a cloud backup. Enter its backup key to connect this phone.' })
+      if ('taken' in r) setRestore({ intro: tr('You already have a cloud backup. Enter its backup key to connect this phone.') })
       else setShownKey(r.key)
     } catch (e) {
       toast(cloudErrorText(e), 'error')
@@ -88,82 +88,82 @@ export function CloudCard() {
     openMenu(
       [
         {
-          label: 'Turn off on this phone',
-          hint: 'Your cloud copies stay. To turn it back on you need your backup key.',
+          label: tr('Turn off on this phone'),
+          hint: tr('Your cloud copies stay. To turn it back on you need your backup key.'),
           icon: <CloudOff size={18} />,
           run: async () => {
             await turnOff(false)
-            toast('Cloud backup is off')
+            toast(tr('Cloud backup is off'))
           },
         },
         {
-          label: 'Turn off and delete cloud copies',
+          label: tr('Turn off and delete cloud copies'),
           danger: true,
           icon: <Trash2 size={18} />,
           run: async () => {
-            if (!(await confirm('Delete all cloud copies?', { body: 'Every copy in the cloud is deleted. The data on this phone stays.', ok: 'Delete copies', danger: true }))) return
+            if (!(await confirm(tr('Delete all cloud copies?'), { body: tr('Every copy in the cloud is deleted. The data on this phone stays.'), ok: tr('Delete copies'), danger: true }))) return
             try {
               await turnOff(true)
-              toast('Cloud copies deleted')
+              toast(tr('Cloud copies deleted'))
             } catch (e) {
               toast(cloudErrorText(e), 'error')
             }
           },
         },
       ],
-      'Cloud backup',
+      tr('Cloud backup'),
     )
 
   return (
     <section class="card cloud-card" aria-labelledby="cloud-title">
       <div class="row-between">
-        <h2 id="cloud-title">Cloud backup</h2>
-        {c.key && <span class="badge badge-strava">On</span>}
+        <h2 id="cloud-title">{tr('Cloud backup')}</h2>
+        {c.key && <span class="badge badge-strava">{tr('On')}</span>}
       </div>
       {c.key ? (
         <>
           <p class="cloud-status">
             <CloudStatusText />
           </p>
-          <p class="muted small-text">A copy of all your data is saved after every workout and whenever you change something. The newest 30 copies are kept, plus one per month.</p>
+          <p class="muted small-text">{tr('A copy of all your data is saved after every workout and whenever you change something. The newest 30 copies are kept, plus one per month.')}</p>
           <div class="btn-col">
             <button
               class="btn btn-ghost"
               disabled={cloudStatus.value === 'uploading'}
               onClick={async () => {
                 await backUpNow(true)
-                if (cloudStatus.value === 'idle') toast('Backed up')
+                if (cloudStatus.value === 'idle') toast(tr('Backed up'))
                 else toast(cloudMessage.value, 'error')
               }}
             >
-              <RefreshCw size={18} /> Back up now
+              <RefreshCw size={18} /> {tr('Back up now')}
             </button>
             <button class="btn btn-ghost" onClick={() => setShownKey(c.key!)}>
-              <KeyRound size={18} /> Show backup key
+              <KeyRound size={18} /> {tr('Show backup key')}
             </button>
             <button class="btn btn-ghost" onClick={() => setRestore({})}>
-              <History size={18} /> Restore a cloud copy
+              <History size={18} /> {tr('Restore a cloud copy')}
             </button>
             <button class="btn btn-ghost danger" onClick={offMenu}>
-              <CloudOff size={18} /> Turn off
+              <CloudOff size={18} /> {tr('Turn off')}
             </button>
           </div>
         </>
       ) : (
         <>
-          <p class="muted small-text">Keep a copy of all your data online. It's saved automatically after every workout, so you can get everything back on a new phone with your backup key.</p>
+          <p class="muted small-text">{tr('Keep a copy of all your data online. It\'s saved automatically after every workout, so you can get everything back on a new phone with your backup key.')}</p>
           <div class="btn-col">
             <button class="btn btn-primary" disabled={busy} onClick={start}>
-              {busy ? <LoaderCircle size={18} class="spin" /> : <CloudUpload size={18} />} Turn on cloud backup
+              {busy ? <LoaderCircle size={18} class="spin" /> : <CloudUpload size={18} />} {tr('Turn on cloud backup')}
             </button>
             <button class="btn btn-ghost" onClick={() => setRestore({})}>
-              <KeyRound size={18} /> I have a backup key
+              <KeyRound size={18} /> {tr('I have a backup key')}
             </button>
           </div>
         </>
       )}
       <KeySheet keyText={shownKey} onClose={() => setShownKey(null)} />
-      <Sheet open={!!restore} onClose={() => setRestore(null)} title="Restore from the cloud">
+      <Sheet open={!!restore} onClose={() => setRestore(null)} title={tr('Restore from the cloud')}>
         {restore && <RestoreBody intro={restore.intro} onDone={() => setRestore(null)} />}
       </Sheet>
     </section>
@@ -175,9 +175,9 @@ function KeySheet({ keyText, onClose }: { keyText: string | null; onClose: () =>
   const pretty = keyText ? formatKey(keyText) : ''
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator
   return (
-    <Sheet open={!!keyText} onClose={onClose} title="Your backup key">
-      <p>Save this key somewhere safe, like the Notes or Passwords app. You need it to get your data back on a new phone or after reinstalling the app.</p>
-      <p class="key-box" aria-label={`Backup key ${pretty}`}>
+    <Sheet open={!!keyText} onClose={onClose} title={tr('Your backup key')}>
+      <p>{tr('Save this key somewhere safe, like the Notes or Passwords app. You need it to get your data back on a new phone or after reinstalling the app.')}</p>
+      <p class="key-box" aria-label={tr('Backup key {key}', { key: pretty })}>
         {/* two lines of three groups; pasted together they still read as one key */}
         <span>{pretty.slice(0, 14)}</span>
         <span>{pretty.slice(15)}</span>
@@ -188,23 +188,23 @@ function KeySheet({ keyText, onClose }: { keyText: string | null; onClose: () =>
           onClick={async () => {
             const ok = await copyText(pretty)
             setCopied(ok)
-            toast(ok ? 'Key copied' : "Couldn't copy — write it down instead", ok ? 'info' : 'error')
+            toast(ok ? tr('Key copied') : tr("Couldn't copy — write it down instead"), ok ? 'info' : 'error')
           }}
         >
-          <Copy size={18} /> {copied ? 'Copied' : 'Copy'}
+          <Copy size={18} /> {copied ? tr('Copied') : tr('Copy')}
         </button>
         {canShare && (
           <button
             class="btn btn-ghost grow"
-            onClick={() => navigator.share({ title: 'Amethyst backup key', text: `Amethyst backup key: ${pretty}` }).catch(() => {})}
+            onClick={() => navigator.share({ title: tr('Amethyst backup key'), text: `${tr('Amethyst backup key')}: ${pretty}` }).catch(() => {})}
           >
-            <Share size={18} /> Share
+            <Share size={18} /> {tr('Share')}
           </button>
         )}
       </div>
-      <p class="muted small-text">You can see it again in Settings → Cloud backup. Anyone with this key can read your backups, so keep it private.</p>
+      <p class="muted small-text">{tr('You can see it again in Settings → Cloud backup. Anyone with this key can read your backups, so keep it private.')}</p>
       <button class="btn btn-primary wide" onClick={onClose}>
-        Done
+        {tr('Done')}
       </button>
     </Sheet>
   )
@@ -220,7 +220,7 @@ function RestoreBody({ intro, onDone }: { intro?: string; onDone: () => void }) 
 
   const find = async (key: string) => {
     if (!isValidKey(key)) {
-      setErr('A backup key has 24 letters and numbers, like K7QM-3XRA-PZ9D-H2VW-T6NB-EJ4C.')
+      setErr(tr('A backup key has 24 letters and numbers, like K7QM-3XRA-PZ9D-H2VW-T6NB-EJ4C.'))
       return
     }
     setBusy(true)
@@ -246,9 +246,9 @@ function RestoreBody({ intro, onDone }: { intro?: string; onDone: () => void }) 
           void find(extractKey(input))
         }}
       >
-        <p class="muted">{intro ?? 'Enter the backup key you saved when you turned on cloud backup.'}</p>
+        <p class="muted">{intro ?? tr('Enter the backup key you saved when you turned on cloud backup.')}</p>
         <label class="field">
-          <span>Backup key</span>
+          <span>{tr('Backup key')}</span>
           <input
             class="key-input"
             value={input}
@@ -263,7 +263,7 @@ function RestoreBody({ intro, onDone }: { intro?: string; onDone: () => void }) 
         </label>
         {err && <p class="form-error">{err}</p>}
         <button class="btn btn-primary wide" type="submit" disabled={busy || !input.trim()}>
-          {busy ? <LoaderCircle size={18} class="spin" /> : <KeyRound size={18} />} Find my backups
+          {busy ? <LoaderCircle size={18} class="spin" /> : <KeyRound size={18} />} {tr('Find my backups')}
         </button>
       </form>
     )
@@ -271,7 +271,7 @@ function RestoreBody({ intro, onDone }: { intro?: string; onDone: () => void }) 
   if (!found.claimed || !found.copies.length)
     return (
       <div class="restore-empty">
-        <p>There are no cloud copies for this key yet.</p>
+        <p>{tr('There are no cloud copies for this key yet.')}</p>
         {found.key !== saved && (
           <button
             class="btn btn-primary wide"
@@ -280,11 +280,11 @@ function RestoreBody({ intro, onDone }: { intro?: string; onDone: () => void }) 
               setBusy(true)
               await useKey(found.key)
               setBusy(false)
-              toast('Cloud backup is on')
+              toast(tr('Cloud backup is on'))
               onDone()
             }}
           >
-            <CloudUpload size={18} /> Back up this phone with this key
+            <CloudUpload size={18} /> {tr('Back up this phone with this key')}
           </button>
         )}
       </div>
@@ -292,8 +292,8 @@ function RestoreBody({ intro, onDone }: { intro?: string; onDone: () => void }) 
 
   return (
     <div>
-      <p class="muted small-text">Restoring adds the copy's workouts, routines, body stats and settings to this phone. Nothing on this phone is deleted.</p>
-      <ul class="copy-list" role="radiogroup" aria-label="Cloud copies">
+      <p class="muted small-text">{tr('Restoring adds the copy\'s workouts, routines, body stats and settings to this phone. Nothing on this phone is deleted.')}</p>
+      <ul class="copy-list" role="radiogroup" aria-label={tr('Cloud copies')}>
         {found.copies.map((c, i) => {
           const at = Date.parse(c.created_at)
           return (
@@ -301,11 +301,11 @@ function RestoreBody({ intro, onDone }: { intro?: string; onDone: () => void }) 
               <button role="radio" aria-checked={pick === c.id} class={`copy-row ${pick === c.id ? 'on' : ''}`} onClick={() => setPick(c.id)}>
                 <span class="radio-dot" aria-hidden="true" />
                 <span class="grow">
-                  <strong>{cap(when(at))}</strong>
-                  {i === 0 && <span class="badge badge-strava">Newest</span>}
+                  <strong>{capitalize(when(at))}</strong>
+                  {i === 0 && <span class="badge badge-strava">{tr('Newest')}</span>}
                   <small class="muted block">
                     {plural(c.workouts, 'workout')}
-                    {c.last_workout ? ` · last ${fmtShortDate(Date.parse(c.last_workout))}` : ''} · {fmtSize(c.bytes)}
+                    {c.last_workout ? ` · ${tr('last {date}', { date: fmtShortDate(Date.parse(c.last_workout)) })}` : ''} · {fmtSize(c.bytes)}
                   </small>
                 </span>
               </button>
@@ -322,7 +322,7 @@ function RestoreBody({ intro, onDone }: { intro?: string; onDone: () => void }) 
           setErr('')
           try {
             const r = await restoreCopy(found.key, pick)
-            toast(`Restored ${plural(r.workouts, 'workout')} and ${plural(r.routines, 'routine')}`)
+            toast(tr('Restored {workouts} and {routines}', { workouts: plural(r.workouts, 'workout'), routines: plural(r.routines, 'routine') }))
             onDone()
           } catch (e) {
             setErr(cloudErrorText(e))
@@ -331,7 +331,7 @@ function RestoreBody({ intro, onDone }: { intro?: string; onDone: () => void }) 
           }
         }}
       >
-        {busy ? <LoaderCircle size={18} class="spin" /> : <History size={18} />} Restore this copy
+        {busy ? <LoaderCircle size={18} class="spin" /> : <History size={18} />} {tr('Restore this copy')}
       </button>
     </div>
   )

@@ -2,15 +2,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-preact'
 import { useMemo, useRef, useState } from 'preact/hooks'
 import { heatLabels, heatLevel, heatSteps, monthCells, trainingDays } from '../lib/calendar'
 import { getEx } from '../lib/exercises'
+import { listAnd, tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { isWorking, sessionTotals } from '../lib/stats'
 import type { Session, Settings } from '../lib/types'
 import { compact, distUnit, kgTo, metersTo, weightUnit } from '../lib/units'
-import { fmtLength, fmtMonth, fmtTime, plural, startOfDay } from '../lib/util'
+import { capitalize, fmtLength, fmtLongDay, fmtMonth, fmtTime, plural, startOfDay, weekdayLetter, workoutName } from '../lib/util'
 
-const longDay = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-const narrowDay = new Intl.DateTimeFormat('en-US', { weekday: 'narrow' })
-const and = new Intl.ListFormat('en-US', { type: 'conjunction' })
 /** months as one number, so they can be counted and compared */
 const monthKey = (d: Date) => d.getFullYear() * 12 + d.getMonth()
 
@@ -87,14 +85,14 @@ export function TrainingCalendar(props: { sessions: Session[]; weekStart: 0 | 1;
   return (
     <>
       <div class="cal-nav">
-        <button class="cal-arrow" aria-label="Previous month" disabled={shown <= first} onClick={() => show(shown - 1)}>
+        <button class="cal-arrow" aria-label={tr('Previous month')} disabled={shown <= first} onClick={() => show(shown - 1)}>
           <ChevronLeft size={20} />
         </button>
         <div class="cal-title" aria-live="polite">
           <b>{fmtMonth(new Date(year, month, 1).getTime())}</b>
-          <span class="tnum">{workouts ? `${plural(workouts, 'workout')} · ${plural(sets, 'set')}` : 'No workouts'}</span>
+          <span class="tnum">{workouts ? `${plural(workouts, 'workout')} · ${plural(sets, 'set')}` : tr('No workouts')}</span>
         </div>
-        <button class="cal-arrow" aria-label="Next month" disabled={shown >= last} onClick={() => show(shown + 1)}>
+        <button class="cal-arrow" aria-label={tr('Next month')} disabled={shown >= last} onClick={() => show(shown + 1)}>
           <ChevronRight size={20} />
         </button>
       </div>
@@ -106,8 +104,7 @@ export function TrainingCalendar(props: { sessions: Session[]; weekStart: 0 | 1;
       >
         {Array.from({ length: 7 }, (_, i) => (
           <span key={`d${i}`} class="cal-dow" aria-hidden="true">
-            {/* January 7, 2024 was a Sunday */}
-            {narrowDay.format(new Date(2024, 0, 7 + ((props.weekStart + i) % 7)))}
+            {weekdayLetter((props.weekStart + i) % 7)}
           </span>
         ))}
         {cells.map((ts, i) => {
@@ -121,14 +118,14 @@ export function TrainingCalendar(props: { sessions: Session[]; weekStart: 0 | 1;
             )
           const day = days.get(ts)
           const lv = day ? heatLevel(day.sets, steps) : 0
-          const what = day ? `${and.format(day.workouts.map((w) => w.name))}, ${plural(day.sets, 'set')}` : 'no workout'
+          const what = day ? `${listAnd(day.workouts.map((w) => workoutName(w.name)))}, ${plural(day.sets, 'set')}` : tr('no workout')
           return (
             <button
               key={ts}
               type="button"
               class={`cal-day${lv ? ` on l${lv}` : ''}${ts === today ? ' today' : ''}${ts === sel ? ' sel' : ''}`}
               aria-pressed={ts === sel}
-              aria-label={`${longDay.format(ts)}${ts === today ? ', today' : ''}: ${what}`}
+              aria-label={`${fmtLongDay(ts)}${ts === today ? tr(', today') : ''}: ${what}`}
               onClick={() => setSel(ts === sel ? null : ts)}
             >
               <span>{n}</span>
@@ -137,7 +134,7 @@ export function TrainingCalendar(props: { sessions: Session[]; weekStart: 0 | 1;
         })}
       </div>
       <div class="cal-legend" aria-hidden="true">
-        <span>Sets in a day</span>
+        <span>{tr('Sets in a day')}</span>
         {heatLabels(steps).map((l, i) => (
           <span key={l} class={`cal-key l${i + 1}`}>
             <i />
@@ -147,23 +144,23 @@ export function TrainingCalendar(props: { sessions: Session[]; weekStart: 0 | 1;
       </div>
       <div class="cal-pick" aria-live="polite">
         {sel == null ? (
-          <p class="muted small-text">Tap a day to see what you did.</p>
+          <p class="muted small-text">{tr('Tap a day to see what you did.')}</p>
         ) : (
           <>
-            <span class="cal-pick-date">{sel === today ? 'Today' : longDay.format(sel)}</span>
+            <span class="cal-pick-date">{sel === today ? tr('Today') : capitalize(fmtLongDay(sel))}</span>
             {picked ? (
               picked.workouts.map((s) => (
                 <button key={s.id} class="cal-workout" onClick={() => go('summary', s.id)}>
                   <span class={`cal-dot l${heatLevel(sessionTotals(s).sets, steps) || 1}`} aria-hidden="true" />
                   <span class="cal-workout-text">
-                    <b>{s.name}</b>
+                    <b>{workoutName(s.name)}</b>
                     <span class="tnum">{workoutLine(s, props.units)}</span>
                   </span>
                   <ChevronRight size={18} aria-hidden="true" />
                 </button>
               ))
             ) : (
-              <p class="muted small-text">No workout on this day.</p>
+              <p class="muted small-text">{tr('No workout on this day.')}</p>
             )}
           </>
         )}

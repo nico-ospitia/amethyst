@@ -3,7 +3,7 @@ import { BookOpen, Pencil, Plus, StickyNote, Trash2, Trophy } from 'lucide-preac
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { LineChart, type Pt } from '../components/charts'
-import { ExerciseBrowser, LangToggle, StravaBadge, Thumb } from '../components/exercise-ui'
+import { ExerciseBrowser, StravaBadge, Thumb } from '../components/exercise-ui'
 import { PhotoPlayer } from '../components/photos'
 import { Chip, confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
 import {
@@ -21,6 +21,7 @@ import {
   MUSCLES_ORDER,
   norm,
 } from '../lib/exercises'
+import { msg, tr } from '../lib/i18n'
 import { back, go } from '../lib/router'
 import { activeSession, deleteCustomExercise, history, saveCustomExercise, sessions, settings } from '../lib/state'
 import { exerciseHistory, recordKinds, RECORD_LABEL, recordSets } from '../lib/stats'
@@ -33,12 +34,12 @@ import { muscleShare } from '../lib/muscles'
 import { fmtSetShort } from './session'
 
 const TRACKING_LABEL: Record<Tracking, string> = {
-  wr: 'Weight × reps',
-  reps: 'Reps (bodyweight)',
-  time: 'Time',
-  dist: 'Distance & time',
-  wdist: 'Weight × distance',
-  assist: 'Assisted (− weight)',
+  wr: msg('Weight × reps'),
+  reps: msg('Reps (bodyweight)'),
+  time: msg('Time'),
+  dist: msg('Distance & time'),
+  wdist: msg('Weight × distance'),
+  assist: msg('Assisted (− weight)'),
 }
 
 // ------------------------------------------------------------------ custom exercise editor
@@ -65,7 +66,7 @@ function CustomExerciseForm(props: { open: boolean; onClose: () => void; editing
   const toggle = (list: string[], v: string, setter: (x: string[]) => void) => setter(list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
   const save = async () => {
     const name = en.trim() || es.trim()
-    if (!name) return toast('Give the exercise a name')
+    if (!name) return toast(tr('Give the exercise a name'))
     const s = strava ?? library.value.find((x) => x.id === 'TOTAL_BODY_GENERIC')!
     const e: Exercise = {
       id: ed?.id ?? `c:${uid()}`,
@@ -83,7 +84,7 @@ function CustomExerciseForm(props: { open: boolean; onClose: () => void; editing
       custom: true,
     }
     await saveCustomExercise(e)
-    toast('Exercise saved')
+    toast(tr('Exercise saved'))
     props.onSaved?.(e)
     props.onClose()
   }
@@ -91,32 +92,32 @@ function CustomExerciseForm(props: { open: boolean; onClose: () => void; editing
     <Sheet
       open={props.open}
       onClose={props.onClose}
-      title={ed ? 'Edit exercise' : 'New exercise'}
+      title={ed ? tr('Edit exercise') : tr('New exercise')}
       full
       footer={
         <button class="btn btn-primary wide" onClick={save}>
-          Save exercise
+          {tr('Save exercise')}
         </button>
       }
     >
       <label class="field">
-        <span>Name in English</span>
-        <input value={en} onInput={(e) => setEn(e.currentTarget.value)} placeholder="e.g. Cable Y Raise" />
+        <span>{tr('Name in English')}</span>
+        <input value={en} onInput={(e) => setEn(e.currentTarget.value)} placeholder={tr('e.g. Cable Y Raise')} />
       </label>
       <label class="field">
-        <span>Name in Spanish</span>
+        <span>{tr('Name in Spanish')}</span>
         <input value={es} onInput={(e) => setEs(e.currentTarget.value)} placeholder="p. ej. Elevación en Y en polea" />
       </label>
-      <h3 class="section-label">How it's measured</h3>
+      <h3 class="section-label">{tr('How it\'s measured')}</h3>
       <div class="chips">
         {(Object.keys(TRACKING_LABEL) as Tracking[]).map((k) => (
           <Chip key={k} on={t === k} onClick={() => setT(k)}>
-            {TRACKING_LABEL[k]}
+            {tr(TRACKING_LABEL[k])}
           </Chip>
         ))}
       </div>
-      <h3 class="section-label">Name to use in Strava</h3>
-      <p class="muted small-text">Pick the closest exercise from Strava's list so the import recognises it.</p>
+      <h3 class="section-label">{tr('Name to use in Strava')}</h3>
+      <p class="muted small-text">{tr('Pick the closest exercise from Strava\'s list so the import recognises it.')}</p>
       {strava ? (
         <div class="card flat row-between">
           <span>
@@ -124,13 +125,13 @@ function CustomExerciseForm(props: { open: boolean; onClose: () => void; editing
             <span class="muted block small-text">{strava.es}</span>
           </span>
           <button class="btn-text" onClick={() => setStrava(null)}>
-            Change
+            {tr('Change')}
           </button>
         </div>
       ) : (
         <>
           <div class="search">
-            <input type="search" placeholder="Search Strava exercises" value={q.value} onInput={(e) => (q.value = e.currentTarget.value)} />
+            <input type="search" placeholder={tr('Search Strava exercises')} value={q.value} onInput={(e) => (q.value = e.currentTarget.value)} />
           </div>
           <div class="ex-list compact">
             {stravaList.map((x) => (
@@ -145,7 +146,7 @@ function CustomExerciseForm(props: { open: boolean; onClose: () => void; editing
           </div>
         </>
       )}
-      <h3 class="section-label">Main muscles</h3>
+      <h3 class="section-label">{tr('Main muscles')}</h3>
       <div class="chips">
         {MUSCLES_ORDER.value.map((m) => (
           <Chip key={m} on={pm.includes(m)} onClick={() => toggle(pm, m, setPm)}>
@@ -153,7 +154,7 @@ function CustomExerciseForm(props: { open: boolean; onClose: () => void; editing
           </Chip>
         ))}
       </div>
-      <h3 class="section-label">Equipment</h3>
+      <h3 class="section-label">{tr('Equipment')}</h3>
       <div class="chips">
         {EQUIPMENT_ORDER.map((k) => (
           <Chip key={k} on={eq.includes(k)} onClick={() => toggle(eq, k, setEq)}>
@@ -172,10 +173,10 @@ export function LibraryScreen() {
     <div>
       <TopBar
         large
-        title="Exercises"
+        title={tr('Exercises')}
         right={
           <button class="btn btn-ghost btn-sm" onClick={() => setCreating(true)}>
-            <Plus size={16} /> Custom
+            <Plus size={16} /> {tr('Custom')}
           </button>
         }
       />
@@ -189,7 +190,7 @@ export function LibraryScreen() {
 
 // ------------------------------------------------------------------ detail
 type Metric = 'e1rm' | 'weight' | 'volume' | 'reps' | 'time' | 'dist'
-const METRIC_LABEL: Record<Metric, string> = { e1rm: 'Est. 1RM', weight: 'Heaviest', volume: 'Volume', reps: 'Reps', time: 'Time', dist: 'Distance' }
+const METRIC_LABEL: Record<Metric, string> = { e1rm: msg('Est. 1RM'), weight: msg('Heaviest'), volume: msg('Volume'), reps: msg('Reps'), time: msg('Time'), dist: msg('Distance') }
 const metricsFor = (t: Tracking): Metric[] =>
   t === 'wr' ? ['e1rm', 'weight', 'volume'] : t === 'reps' || t === 'assist' ? ['reps'] : t === 'time' ? ['time'] : t === 'dist' ? ['dist', 'time'] : ['weight', 'dist']
 
@@ -213,8 +214,8 @@ export function ExerciseScreen({ id }: { id: string }) {
   if (ex.id === '?' || (!library.value.length && !ex.custom)) {
     return (
       <>
-        <TopBar title="Exercise" back="exercises" />
-        <Empty title="Exercise not found" />
+        <TopBar title={tr('Exercise')} back="exercises" />
+        <Empty title={tr('Exercise not found')} />
       </>
     )
   }
@@ -262,13 +263,13 @@ export function ExerciseScreen({ id }: { id: string }) {
             : k === 'dist'
               ? String(metersTo(v, u, ex.t))
               : String(v)
-    const unit = k === 'e1rm' || k === 'weight' || k === 'assist' || k === 'volume' ? wu : k === 'dist' ? distUnit(u, ex.t) : k === 'reps' ? 'reps' : undefined
-    return <Stat key={k} label={RECORD_LABEL[k]} value={text} unit={unit} />
+    const unit = k === 'e1rm' || k === 'weight' || k === 'assist' || k === 'volume' ? wu : k === 'dist' ? distUnit(u, ex.t) : k === 'reps' ? tr('reps') : undefined
+    return <Stat key={k} label={tr(RECORD_LABEL[k])} value={text} unit={unit} />
   }
 
   return (
     <div>
-      <TopBar back="exercises" title={exName(ex, lang)} sub={exAltName(ex, lang)} right={<LangToggle />} />
+      <TopBar back="exercises" title={exName(ex, lang)} sub={exAltName(ex, lang)} />
       <div class="page">
         {ex.img && (
           <div class="photos">
@@ -283,25 +284,25 @@ export function ExerciseScreen({ id }: { id: string }) {
           </div>
           <p class="small-text">
             {ex.sx ? (
-              <>Strava has this exercise: it is exported as <strong>{ex.st}</strong>.</>
+              <>{tr('Strava has this exercise: it is exported as')} <strong>{ex.st}</strong>.</>
             ) : (
-              <>Not in Strava's list — exported as the closest Strava exercise, <strong>{ex.st}</strong>.</>
+              <>{tr('Not in Strava\'s list — exported as the closest Strava exercise,')} <strong>{ex.st}</strong>.</>
             )}
           </p>
           {muscleShare(ex).size > 0 && <MuscleMap work={muscleShare(ex)} lang={lang} list={false} roles />}
           <dl class="facts">
-            <dt>Main muscles</dt>
+            <dt>{tr('Main muscles')}</dt>
             <dd>{ex.pm.map((m) => label(MUSCLE_LABEL, m, lang)).join(', ') || '–'}</dd>
             {ex.sm.length > 0 && (
               <>
-                <dt>Also works</dt>
+                <dt>{tr('Also works')}</dt>
                 <dd>{ex.sm.map((m) => label(MUSCLE_LABEL, m, lang)).join(', ')}</dd>
               </>
             )}
-            <dt>Equipment</dt>
-            <dd>{ex.eq.map((e) => label(EQUIPMENT_LABEL, e, lang)).join(', ') || (lang === 'es' ? 'Cualquiera' : 'Any')}</dd>
-            <dt>Logged as</dt>
-            <dd>{TRACKING_LABEL[ex.t]}</dd>
+            <dt>{tr('Equipment')}</dt>
+            <dd>{ex.eq.map((e) => label(EQUIPMENT_LABEL, e, lang)).join(', ') || tr('Any')}</dd>
+            <dt>{tr('Logged as')}</dt>
+            <dd>{tr(TRACKING_LABEL[ex.t])}</dd>
           </dl>
           <div class="row-gap wrap">
             {activeSession.value && (
@@ -309,27 +310,27 @@ export function ExerciseScreen({ id }: { id: string }) {
                 class="btn btn-primary btn-sm"
                 onClick={() => {
                   addExercises(activeSession.value!.id, [ex.id])
-                  toast('Added to your workout')
+                  toast(tr('Added to your workout'))
                   go('session', activeSession.value!.id)
                 }}
               >
-                <Plus size={16} /> Add to workout
+                <Plus size={16} /> {tr('Add to workout')}
               </button>
             )}
             {ex.custom && (
               <>
                 <button class="btn btn-ghost btn-sm" onClick={() => setEditing(true)}>
-                  <Pencil size={16} /> Edit
+                  <Pencil size={16} /> {tr('Edit')}
                 </button>
                 <button
                   class="btn btn-ghost btn-sm danger"
                   onClick={async () => {
-                    if (!(await confirm('Delete this custom exercise?', { body: 'Logged sets stay in your history.', ok: 'Delete', danger: true }))) return
+                    if (!(await confirm(tr('Delete this custom exercise?'), { body: tr('Logged sets stay in your history.'), ok: tr('Delete'), danger: true }))) return
                     await deleteCustomExercise(ex.id)
                     back('exercises')
                   }}
                 >
-                  <Trash2 size={16} /> Delete
+                  <Trash2 size={16} /> {tr('Delete')}
                 </button>
               </>
             )}
@@ -342,21 +343,21 @@ export function ExerciseScreen({ id }: { id: string }) {
             <section class="card">
               <div class="row-between wrap">
                 <h2>
-                  {METRIC_LABEL[metric]} per workout
+                  {tr('{metric} per workout', { metric: tr(METRIC_LABEL[metric]) })}
                   {metric === 'e1rm' || metric === 'weight' || metric === 'volume' ? ` (${wu})` : metric === 'dist' ? ` (${distUnit(u, ex.t)})` : ''}
                 </h2>
                 {metrics.length > 1 && (
-                  <Segmented small label="Chart metric" value={metric} options={metrics.map((m) => ({ value: m, label: METRIC_LABEL[m] }))} onChange={setMetric} />
+                  <Segmented small label={tr('Chart metric')} value={metric} options={metrics.map((m) => ({ value: m, label: tr(METRIC_LABEL[m]) }))} onChange={setMetric} />
                 )}
               </div>
               {points.length > 0 ? (
-                <LineChart points={points} label={METRIC_LABEL[metric]} fmtY={(v) => fmtMetric(metric, v)} fmtTick={(v) => fmtMetric(metric, v).replace(/ (kg|lb|km|mi|m|yd)$/, '')} fmtX={fmtShortDate} />
+                <LineChart points={points} label={tr(METRIC_LABEL[metric])} fmtY={(v) => fmtMetric(metric, v)} fmtTick={(v) => fmtMetric(metric, v).replace(/ (kg|lb|km|mi|m|yd)$/, '')} fmtX={fmtShortDate} />
               ) : (
-                <p class="muted">No data for this metric yet.</p>
+                <p class="muted">{tr('No data for this metric yet.')}</p>
               )}
             </section>
             <section class="card">
-              <h2>History</h2>
+              <h2>{tr('History')}</h2>
               <ul class="plain-list">
                 {hist.slice(0, 50).map((h) => (
                   <li key={h.sessionId}>
@@ -373,7 +374,7 @@ export function ExerciseScreen({ id }: { id: string }) {
                         {h.sets.map((x) => (
                           <span key={x.id} class={`sum-set ${records.has(x.id) ? 'rec' : ''}`}>
                             {records.has(x.id) && <Trophy size={12} />} {fmtSetShort(x, ex, u)}
-                            {x.type === 'd' ? ' drop' : x.type === 'f' ? ' fail' : ''}
+                            {x.type === 'd' ? ` ${tr('drop')}` : x.type === 'f' ? ` ${tr('fail')}` : ''}
                           </span>
                         ))}
                       </span>
@@ -395,20 +396,20 @@ export function ExerciseScreen({ id }: { id: string }) {
               </ul>
               <p class="muted small-text">
                 {plural(hist.length, 'workout')}
-                {ex.t === 'wr' ? ' · Est. 1RM uses the Epley formula on sets of 12 reps or fewer.' : ''}
+                {ex.t === 'wr' ? ` · ${tr('Est. 1RM uses the Epley formula on sets of 12 reps or fewer.')}` : ''}
               </p>
             </section>
           </>
         ) : (
           <div class="card empty-card">
-            <p class="muted">No sets logged yet. Your records and progress chart appear after your first workout with this exercise.</p>
+            <p class="muted">{tr('No sets logged yet. Your records and progress chart appear after your first workout with this exercise.')}</p>
           </div>
         )}
 
         {steps && steps.length > 0 && (
           <details class="card instructions">
             <summary>
-              <BookOpen size={18} /> How to do it
+              <BookOpen size={18} /> {tr('How to do it')}
             </summary>
             <ol>
               {steps.map((s, i) => (

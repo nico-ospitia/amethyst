@@ -1,5 +1,6 @@
 import { Check, Pencil, Plus, Tag, Trash2, X } from 'lucide-preact'
 import { useMemo, useState } from 'preact/hooks'
+import { tr } from '../lib/i18n'
 import { allTags, deleteTag, hasTag, normTag, rememberTag, renameTag, tagKey } from '../lib/tags'
 import { plural, relativeDay } from '../lib/util'
 import { confirm, Sheet, toast } from './ui'
@@ -50,8 +51,8 @@ function PickerBody(props: { value: string[]; onChange: (tags: string[]) => void
         <input
           value={q}
           onInput={(e) => setQ(e.currentTarget.value)}
-          placeholder="Search or create: Personal trainer, Ana…"
-          aria-label="Search or create a tag"
+          placeholder={tr('Search or create: Personal trainer, Ana…')}
+          aria-label={tr('Search or create a tag')}
           maxLength={40}
           enterKeyHint="done"
           autoComplete="off"
@@ -59,11 +60,11 @@ function PickerBody(props: { value: string[]; onChange: (tags: string[]) => void
       </form>
       {nq && !exact && (
         <button class="btn btn-primary wide create-tag" onClick={create}>
-          <Plus size={18} /> Create “{normTag(q)}”
+          <Plus size={18} /> {tr('Create “{tag}”', { tag: normTag(q) })}
         </button>
       )}
       {shown.length > 0 ? (
-        <ul class="tag-list" aria-label="Tags">
+        <ul class="tag-list" aria-label={tr('Tags')}>
           {shown.map((t) => {
             const on = hasTag(props.value, t.name)
             return (
@@ -73,7 +74,7 @@ function PickerBody(props: { value: string[]; onChange: (tags: string[]) => void
                     {on ? <Check size={16} strokeWidth={3} /> : <Tag size={15} />}
                   </span>
                   <span class="grow">{t.name}</span>
-                  <span class="muted small-text">{t.count ? plural(t.count, 'workout') : 'new'}</span>
+                  <span class="muted small-text">{t.count ? plural(t.count, 'workout') : tr('new')}</span>
                 </button>
               </li>
             )
@@ -82,12 +83,12 @@ function PickerBody(props: { value: string[]; onChange: (tags: string[]) => void
       ) : (
         !nq && (
           <p class="muted small-text">
-            Tags group your workouts: who you trained with (“Personal trainer”, a friend's name), where (“Home gym”) or anything else. Type one above to create it.
+            {tr('Tags group your workouts: who you trained with (“Personal trainer”, a friend\'s name), where (“Home gym”) or anything else. Type one above to create it.')}
           </p>
         )
       )}
       <button class="btn btn-ghost wide" onClick={props.onDone}>
-        Done
+        {tr('Done')}
       </button>
     </>
   )
@@ -96,7 +97,7 @@ function PickerBody(props: { value: string[]; onChange: (tags: string[]) => void
 /** Pick tags for a workout or a routine; new tags are created by typing them. */
 export function TagPicker(props: { open: boolean; onClose: () => void; value: string[]; onChange: (tags: string[]) => void; title?: string }) {
   return (
-    <Sheet open={props.open} onClose={props.onClose} title={props.title ?? 'Tags'}>
+    <Sheet open={props.open} onClose={props.onClose} title={props.title ?? tr('Tags')}>
       {props.open && <PickerBody value={props.value} onChange={props.onChange} onDone={props.onClose} />}
     </Sheet>
   )
@@ -109,15 +110,15 @@ export function TagRow(props: { tags?: string[]; onChange: (tags: string[] | und
   return (
     <div class="tag-row">
       {tags.length > 0 ? (
-        <button class="tag-row-btn" onClick={() => setOpen(true)} aria-label={`Tags: ${tags.join(', ')}. Edit tags`}>
+        <button class="tag-row-btn" onClick={() => setOpen(true)} aria-label={tr('Tags: {tags}. Edit tags', { tags: tags.join(', ') })}>
           <TagChips tags={tags} />
           <span class="tag-edit">
-            <Pencil size={14} /> Edit
+            <Pencil size={14} /> {tr('Edit')}
           </span>
         </button>
       ) : (
         <button class="chip chip-add" onClick={() => setOpen(true)}>
-          <Tag size={14} /> {props.hint ?? 'Add tags'}
+          <Tag size={14} /> <span class="chip-text">{props.hint ?? tr('Add tags')}</span>
         </button>
       )}
       <TagPicker open={open} onClose={() => setOpen(false)} value={tags} onChange={(t) => props.onChange(t.length ? t : undefined)} />
@@ -136,17 +137,24 @@ function ManageRow(props: { name: string; count: number; last: number; onShow?: 
           onSubmit={async (e) => {
             e.preventDefault()
             const merged = allTags.value.some((t) => tagKey(t.name) === tagKey(text) && tagKey(t.name) !== tagKey(props.name))
-            if (merged && !(await confirm(`Merge into “${normTag(text)}”?`, { body: `Workouts tagged “${props.name}” will get “${normTag(text)}” instead.`, ok: 'Merge' }))) return
+            if (
+              merged &&
+              !(await confirm(tr('Merge into “{tag}”?', { tag: normTag(text) }), {
+                body: tr('Workouts tagged “{old}” will get “{tag}” instead.', { old: props.name, tag: normTag(text) }),
+                ok: tr('Merge'),
+              }))
+            )
+              return
             const name = await renameTag(props.name, text)
-            if (name) toast(merged ? `Merged into “${name}”` : `Renamed to “${name}”`)
+            if (name) toast(merged ? tr('Merged into “{tag}”', { tag: name }) : tr('Renamed to “{tag}”', { tag: name }))
             setEditing(false)
           }}
         >
-          <input class="grow" value={text} onInput={(e) => setText(e.currentTarget.value)} aria-label={`New name for ${props.name}`} maxLength={40} autofocus />
-          <button class="icon-btn small" type="submit" aria-label="Save name">
+          <input class="grow" value={text} onInput={(e) => setText(e.currentTarget.value)} aria-label={tr('New name for {tag}', { tag: props.name })} maxLength={40} autofocus />
+          <button class="icon-btn small" type="submit" aria-label={tr('Save name')}>
             <Check size={18} />
           </button>
-          <button class="icon-btn small" type="button" aria-label="Cancel" onClick={() => (setText(props.name), setEditing(false))}>
+          <button class="icon-btn small" type="button" aria-label={tr('Cancel')} onClick={() => (setText(props.name), setEditing(false))}>
             <X size={18} />
           </button>
         </form>
@@ -160,19 +168,26 @@ function ManageRow(props: { name: string; count: number; last: number; onShow?: 
           {props.name}
         </span>
         <span class="muted small-text block">
-          {props.count ? `${plural(props.count, 'workout')} · last ${relativeDay(props.last)}` : 'Not used yet'}
+          {props.count ? `${plural(props.count, 'workout')} · ${tr('last {date}', { date: relativeDay(props.last) })}` : tr('Not used yet')}
         </span>
       </button>
-      <button class="icon-btn small" aria-label={`Rename ${props.name}`} onClick={() => setEditing(true)}>
+      <button class="icon-btn small" aria-label={tr('Rename {tag}', { tag: props.name })} onClick={() => setEditing(true)}>
         <Pencil size={17} />
       </button>
       <button
         class="icon-btn small danger"
-        aria-label={`Delete ${props.name}`}
+        aria-label={tr('Delete {tag}', { tag: props.name })}
         onClick={async () => {
-          if (!(await confirm(`Delete “${props.name}”?`, { body: props.count ? `It will be removed from ${plural(props.count, 'workout')}. The workouts stay.` : undefined, ok: 'Delete', danger: true }))) return
+          if (
+            !(await confirm(tr('Delete “{name}”?', { name: props.name }), {
+              body: props.count ? tr('It will be removed from {workouts}. The workouts stay.', { workouts: plural(props.count, 'workout') }) : undefined,
+              ok: tr('Delete'),
+              danger: true,
+            }))
+          )
+            return
           await deleteTag(props.name)
-          toast('Tag deleted')
+          toast(tr('Tag deleted'))
         }}
       >
         <Trash2 size={17} />
@@ -186,7 +201,7 @@ export function ManageTags(props: { open: boolean; onClose: () => void; onShow?:
   const list = allTags.value
   const total = useMemo(() => list.length, [list])
   return (
-    <Sheet open={props.open} onClose={props.onClose} title={`Tags (${total})`}>
+    <Sheet open={props.open} onClose={props.onClose} title={tr('Tags ({n})', { n: total })}>
       {list.length ? (
         <ul class="manage-list">
           {list.map((t) => (
@@ -194,7 +209,7 @@ export function ManageTags(props: { open: boolean; onClose: () => void; onShow?:
           ))}
         </ul>
       ) : (
-        <p class="muted">No tags yet. Add one to a workout (for example “Personal trainer”) and it shows up here.</p>
+        <p class="muted">{tr('No tags yet. Add one to a workout (for example “Personal trainer”) and it shows up here.')}</p>
       )}
     </Sheet>
   )

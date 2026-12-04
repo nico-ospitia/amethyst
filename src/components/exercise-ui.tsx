@@ -19,10 +19,12 @@ import {
   MUSCLE_LABEL,
   search,
 } from '../lib/exercises'
-import { settings, updateSettings, usage } from '../lib/state'
+import { tr } from '../lib/i18n'
+import { settings, usage } from '../lib/state'
 import type { Exercise, Settings } from '../lib/types'
+import { plural } from '../lib/util'
 import { openPreview, useLongPress } from './photos'
-import { Chip, Segmented, Sheet, Toggle } from './ui'
+import { Chip, Sheet, Toggle } from './ui'
 
 export function Thumb({ ex, size = 52, h }: { ex: Exercise; size?: number; h?: number }) {
   const src = imgUrl(ex, 't')
@@ -42,11 +44,11 @@ export function Thumb({ ex, size = 52, h }: { ex: Exercise; size?: number; h?: n
 
 export function StravaBadge({ ex }: { ex: Exercise }) {
   return ex.sx ? (
-    <span class="badge badge-strava" title="Same name in Strava">
+    <span class="badge badge-strava" title={tr('Same name in Strava')}>
       Strava
     </span>
   ) : (
-    <span class="badge badge-near" title={`Exported to Strava as ${ex.st}`}>
+    <span class="badge badge-near" title={tr('Exported to Strava as {name}', { name: ex.st })}>
       ≈ {ex.st}
     </span>
   )
@@ -71,7 +73,7 @@ export function ExerciseRow(props: {
   return (
     <div class={`ex-row ${props.selected ? 'selected' : ''}`}>
       {props.onPreview ? (
-        <button class="thumb-btn" onClick={props.onPreview} aria-label={`Preview ${exName(ex, lang)}`}>
+        <button class="thumb-btn" onClick={props.onPreview} aria-label={tr('Preview {name}', { name: exName(ex, lang) })}>
           <Thumb ex={ex} />
         </button>
       ) : (
@@ -84,22 +86,13 @@ export function ExerciseRow(props: {
           <span class="ex-row-meta">
             {muscles}
             {eq ? ` · ${label(EQUIPMENT_LABEL, eq, lang)}` : ''}
-            {ex.custom ? ' · Custom' : ''}
+            {ex.custom ? ` · ${tr('Custom')}` : ''}
           </span>
         </span>
         {props.right ?? (props.selected ? <span class="check-dot"><Check size={16} /></span> : ex.sx ? <span class="badge badge-strava">Strava</span> : null)}
       </button>
     </div>
   )
-}
-
-const LANG_OPTIONS: { value: Settings['lang']; label: string }[] = [
-  { value: 'en', label: 'EN' },
-  { value: 'es', label: 'ES' },
-]
-
-export function LangToggle() {
-  return <Segmented small label="Exercise name language" value={settings.value.lang} options={LANG_OPTIONS} onChange={(v) => updateSettings({ lang: v })} />
 }
 
 function FilterSheet(props: { open: boolean; onClose: () => void; filters: Filters; onChange: (f: Filters) => void }) {
@@ -113,20 +106,20 @@ function FilterSheet(props: { open: boolean; onClose: () => void; filters: Filte
     <Sheet
       open={props.open}
       onClose={props.onClose}
-      title="Filters"
+      title={tr('Filters')}
       full
       footer={
         <div class="row-gap">
           <button class="btn btn-ghost grow" onClick={() => props.onChange({ ...EMPTY_FILTERS })}>
-            Clear all
+            {tr('Clear all')}
           </button>
           <button class="btn btn-primary grow" onClick={props.onClose}>
-            Show results
+            {tr('Show results')}
           </button>
         </div>
       }
     >
-      <h3 class="section-label">Muscle</h3>
+      <h3 class="section-label">{tr('Muscle')}</h3>
       <div class="chips">
         {MUSCLE_CHIPS.map((m) => (
           <Chip key={m.key} on={f.muscles.includes(m.key)} onClick={() => toggle('muscles', m.key)}>
@@ -134,7 +127,7 @@ function FilterSheet(props: { open: boolean; onClose: () => void; filters: Filte
           </Chip>
         ))}
       </div>
-      <h3 class="section-label">Equipment</h3>
+      <h3 class="section-label">{tr('Equipment')}</h3>
       <div class="chips">
         {EQUIPMENT_ORDER.map((e) => (
           <Chip key={e} on={f.equipment.includes(e)} onClick={() => toggle('equipment', e)}>
@@ -142,7 +135,7 @@ function FilterSheet(props: { open: boolean; onClose: () => void; filters: Filte
           </Chip>
         ))}
       </div>
-      <h3 class="section-label">Movement</h3>
+      <h3 class="section-label">{tr('Movement')}</h3>
       <div class="chips">
         {[...GROUPS.value].sort().map((g) => (
           <Chip key={g} on={f.groups.includes(g)} onClick={() => toggle('groups', g)}>
@@ -150,7 +143,7 @@ function FilterSheet(props: { open: boolean; onClose: () => void; filters: Filte
           </Chip>
         ))}
       </div>
-      <h3 class="section-label">Type</h3>
+      <h3 class="section-label">{tr('Type')}</h3>
       <div class="chips">
         {Object.keys(CATEGORY_LABEL).map((c) => (
           <Chip key={c} on={f.categories.includes(c)} onClick={() => toggle('categories', c)}>
@@ -159,8 +152,8 @@ function FilterSheet(props: { open: boolean; onClose: () => void; filters: Filte
         ))}
       </div>
       <div class="card flat" style={{ marginTop: '16px' }}>
-        <Toggle label="Only exercises in Strava" hint="Same name in Strava's exercise list" checked={f.stravaOnly} onChange={(v) => props.onChange({ ...f, stravaOnly: v })} />
-        <Toggle label="Only with photos" checked={f.photoOnly} onChange={(v) => props.onChange({ ...f, photoOnly: v })} />
+        <Toggle label={tr('Only exercises in Strava')} hint={tr('Same name in Strava\'s exercise list')} checked={f.stravaOnly} onChange={(v) => props.onChange({ ...f, stravaOnly: v })} />
+        <Toggle label={tr('Only with photos')} checked={f.photoOnly} onChange={(v) => props.onChange({ ...f, photoOnly: v })} />
       </div>
     </Sheet>
   )
@@ -195,8 +188,8 @@ export function ExerciseBrowser(props: {
           <input
             type="search"
             inputMode="search"
-            placeholder={lang === 'es' ? 'Buscar: remo, sentadilla…' : 'Search: row, squat…'}
-            aria-label="Search exercises in English or Spanish"
+            placeholder={tr('Search: row, squat…')}
+            aria-label={tr('Search exercises in English or Spanish')}
             value={query.value}
             onInput={(e) => (query.value = e.currentTarget.value)}
             autofocus={props.autoFocus}
@@ -204,16 +197,15 @@ export function ExerciseBrowser(props: {
             enterKeyHint="search"
           />
           {query.value && (
-            <button class="icon-btn small" aria-label="Clear search" onClick={() => (query.value = '')}>
+            <button class="icon-btn small" aria-label={tr('Clear search')} onClick={() => (query.value = '')}>
               <X size={16} />
             </button>
           )}
         </div>
-        <LangToggle />
       </div>
-      <div class="chips scroll-x" role="group" aria-label="Quick filters">
+      <div class="chips scroll-x" role="group" aria-label={tr('Quick filters')}>
         <Chip on={nf > 0} onClick={() => setShowFilters(true)} count={nf}>
-          <SlidersHorizontal size={14} /> Filters
+          <SlidersHorizontal size={14} /> {tr('Filters')}
         </Chip>
         {quick.map((m) => (
           <Chip
@@ -229,11 +221,11 @@ export function ExerciseBrowser(props: {
       </div>
       {props.header}
       <p class="result-count muted" aria-live="polite">
-        {list.length} {list.length === 1 ? 'exercise' : 'exercises'}
-        {nf ? ` · ${nf} filter${nf > 1 ? 's' : ''}` : ''}
+        {plural(list.length, 'exercise')}
+        {nf ? ` · ${plural(nf, 'filter')}` : ''}
         {nf > 0 && (
           <button class="btn-text" onClick={() => (filters.value = { ...EMPTY_FILTERS })}>
-            Clear
+            {tr('Clear')}
           </button>
         )}
       </p>
@@ -256,13 +248,13 @@ export function ExerciseBrowser(props: {
         ))}
         {list.length > limit && (
           <button class="btn btn-ghost wide" onClick={() => setLimit(limit + 80)}>
-            Show more ({list.length - limit})
+            {tr('Show more ({n})', { n: list.length - limit })}
           </button>
         )}
         {!list.length && (
           <div class="empty small">
-            <p>No exercises match.</p>
-            <p class="muted">Try the other language, fewer words, or clear filters. You can also create a custom exercise.</p>
+            <p>{tr('No exercises match.')}</p>
+            <p class="muted">{tr('Try the other language, fewer words, or clear filters. You can also create a custom exercise.')}</p>
           </div>
         )}
       </div>
@@ -294,18 +286,18 @@ export function ExercisePicker(props: {
     <Sheet
       open={props.open}
       onClose={props.onClose}
-      title={props.title ?? 'Add exercises'}
+      title={props.title ?? tr('Add exercises')}
       full
       class="picker"
       footer={
         props.multi && sel.length ? (
           <div class="picker-actions">
             <button class="btn btn-primary grow" onClick={() => props.onDone(sel)}>
-              Add {sel.length} {sel.length === 1 ? 'exercise' : 'exercises'}
+              {tr('Add {exercises}', { exercises: plural(sel.length, 'exercise') })}
             </button>
             {sel.length > 1 && (
               <button class="btn btn-ghost grow" onClick={() => props.onDone(sel, true)}>
-                <Link2 size={18} /> Add as superset
+                <Link2 size={18} /> {tr('Add as superset')}
               </button>
             )}
           </div>
@@ -314,7 +306,7 @@ export function ExercisePicker(props: {
     >
       {props.open && (
         <>
-          {props.multi && <p class="muted small-text picker-hint">Tap to select several. Tap a photo, or press and hold a row, to see it bigger.</p>}
+          {props.multi && <p class="muted small-text picker-hint">{tr('Tap to select several. Tap a photo, or press and hold a row, to see it bigger.')}</p>}
           <ExerciseBrowser onPick={pick} pickInPreview selected={sel} />
         </>
       )}

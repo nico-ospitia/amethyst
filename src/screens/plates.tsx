@@ -15,6 +15,7 @@ import {
   plateStep,
   solvePlates,
 } from '../lib/plates'
+import { tr } from '../lib/i18n'
 import { activeSession, history, sessions, settings, updateSettings } from '../lib/state'
 import { lastPerformance } from '../lib/stats'
 import { parseNum } from '../lib/units'
@@ -78,7 +79,7 @@ function Sleeve({ side, unit, collar }: { side: number[]; unit: PlateUnit; colla
   const k = total > room ? room / total : 1
   let x = start
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} class="sleeve" role="img" aria-label={side.length ? `Each side: ${side.map(fmtPlate).join(', ')} ${unit}` : 'Empty bar'}>
+    <svg viewBox={`0 0 ${W} ${H}`} class="sleeve" role="img" aria-label={side.length ? tr('Each side: {plates}', { plates: `${side.map(fmtPlate).join(', ')} ${unit}` }) : tr('Empty bar')}>
       <rect class="bar-shaft" x="0" y={mid - 5} width={start - 8} height="10" rx="3" />
       <rect class="bar-stop" x={start - 10} y={mid - 20} width="10" height="40" rx="3" />
       <rect class="bar-sleeve" x={start} y={mid - 8} width={W - start - 4} height="16" rx="4" />
@@ -109,7 +110,7 @@ function Sleeve({ side, unit, collar }: { side: number[]; unit: PlateUnit; colla
 }
 
 function SideList({ side, unit }: { side: number[]; unit: PlateUnit }) {
-  if (!side.length) return <p class="muted">Just the bar — no plates.</p>
+  if (!side.length) return <p class="muted">{tr('Just the bar — no plates.')}</p>
   const groups = groupPlates(side)
   const chip = (g: { size: number; count: number }, i: number) => (
     <span key={i} class="side-plate">
@@ -119,7 +120,7 @@ function SideList({ side, unit }: { side: number[]; unit: PlateUnit }) {
   )
   return (
     <p class="side-list">
-      <span class="muted">Each side:</span>
+      <span class="muted">{tr('Each side:')}</span>
       {groups.slice(0, -1).map(chip)}
       {/* keep the unit on the same line as the last plate */}
       <span class="nowrap">
@@ -137,18 +138,19 @@ function SetupCard({ unit, setup, save }: { unit: PlateUnit; setup: PlateSetup; 
     <details class="card setup" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <span class="grow">
-          <strong>Bar & plates</strong>
+          <strong>{tr('Bar & plates')}</strong>
           <span class="muted small-text block">
-            {fmtPlate(setup.bar)} {unit} bar · {setup.plates.length} plate sizes{setup.collar ? ` · collars ${fmtPlate(setup.collar)} ${unit} each` : ''}
+            {tr('{bar} bar', { bar: `${fmtPlate(setup.bar)} ${unit}` })} · {tr('{n} plate sizes', { n: setup.plates.length })}
+            {setup.collar ? ` · ${tr('collars {weight} each', { weight: `${fmtPlate(setup.collar)} ${unit}` })}` : ''}
           </span>
         </span>
-        <span class="btn-text">{open ? 'Done' : 'Edit'}</span>
+        <span class="btn-text">{open ? tr('Done') : tr('Edit')}</span>
       </summary>
       <div class="setting">
-        <span>Plates in</span>
+        <span>{tr('Plates in')}</span>
         <Segmented
           small
-          label="Plate units"
+          label={tr('Plate units')}
           value={unit}
           options={[
             { value: 'kg' as PlateUnit, label: 'kg' },
@@ -157,7 +159,7 @@ function SetupCard({ unit, setup, save }: { unit: PlateUnit; setup: PlateSetup; 
           onChange={(v) => updateSettings({ plateUnit: v })}
         />
       </div>
-      <h3 class="section-label">Bar</h3>
+      <h3 class="section-label">{tr('Bar')}</h3>
       <div class="chips">
         {BAR_OPTIONS[unit].map((b) => (
           <Chip key={b} on={setup.bar === b} onClick={() => save({ bar: b })}>
@@ -173,10 +175,10 @@ function SetupCard({ unit, setup, save }: { unit: PlateUnit; setup: PlateSetup; 
             setCustom('')
           }}
         >
-          <input class="num-in" inputMode="decimal" placeholder="Other" aria-label={`Other bar weight in ${unit}`} value={custom} onInput={(e) => setCustom(e.currentTarget.value)} />
+          <input class="num-in" inputMode="decimal" placeholder={tr('Other')} aria-label={tr('Other bar weight in {unit}', { unit })} value={custom} onInput={(e) => setCustom(e.currentTarget.value)} />
         </form>
       </div>
-      <h3 class="section-label">Plates your gym has</h3>
+      <h3 class="section-label">{tr('Plates your gym has')}</h3>
       <div class="chips">
         {PLATE_OPTIONS[unit].map((p) => {
           const on = setup.plates.includes(p)
@@ -187,11 +189,11 @@ function SetupCard({ unit, setup, save }: { unit: PlateUnit; setup: PlateSetup; 
           )
         })}
       </div>
-      <h3 class="section-label">Collars</h3>
+      <h3 class="section-label">{tr('Collars')}</h3>
       <div class="chips">
         {collarOptions.map((c) => (
           <Chip key={c} on={setup.collar === c} onClick={() => save({ collar: c })}>
-            {c ? `${fmtPlate(c)} ${unit} each` : 'None / spring clips'}
+            {c ? tr('{weight} each', { weight: `${fmtPlate(c)} ${unit}` }) : tr('None / spring clips')}
           </Chip>
         ))}
       </div>
@@ -227,14 +229,14 @@ export function PlatesScreen() {
 
   return (
     <div>
-      <TopBar large title="Plates" sub={`${fmtPlate(setup.bar)} ${unit} bar${setup.collar ? ` + collars` : ''}`} />
+      <TopBar large title={tr('Plates')} sub={setup.collar ? tr('{bar} bar + collars', { bar: `${fmtPlate(setup.bar)} ${unit}` }) : tr('{bar} bar', { bar: `${fmtPlate(setup.bar)} ${unit}` })} />
       <div class="page">
         <Segmented
-          label="Calculator mode"
+          label={tr('Calculator mode')}
           value={mode}
           options={[
-            { value: 'target', label: 'Load a weight' },
-            { value: 'count', label: 'Count a loaded bar' },
+            { value: 'target', label: tr('Load a weight') },
+            { value: 'count', label: tr('Count a loaded bar') },
           ]}
           onChange={setMode}
         />
@@ -242,30 +244,30 @@ export function PlatesScreen() {
           <>
             <section class="card plates-card">
               <div class="target-row">
-                <button class="icon-btn big-step" aria-label={`Minus ${fmtPlate(step)} ${unit}`} onClick={() => bump(-step)}>
+                <button class="icon-btn big-step" aria-label={tr('Minus {weight}', { weight: `${fmtPlate(step)} ${unit}` })} onClick={() => bump(-step)}>
                   <Minus size={22} />
                 </button>
                 <label class="target-field">
-                  <input class="target-in" inputMode="decimal" aria-label={`Target weight in ${unit}`} value={text} onInput={(e) => setText(e.currentTarget.value)} onFocus={(e) => e.currentTarget.select()} />
+                  <input class="target-in" inputMode="decimal" aria-label={tr('Target weight in {unit}', { unit })} value={text} onInput={(e) => setText(e.currentTarget.value)} onFocus={(e) => e.currentTarget.select()} />
                   <span class="target-unit">{unit}</span>
                 </label>
-                <button class="icon-btn big-step" aria-label={`Plus ${fmtPlate(step)} ${unit}`} onClick={() => bump(step)}>
+                <button class="icon-btn big-step" aria-label={tr('Plus {weight}', { weight: `${fmtPlate(step)} ${unit}` })} onClick={() => bump(step)}>
                   <Plus size={22} />
                 </button>
               </div>
               <Sleeve side={res.side} unit={unit} collar={setup.collar} />
               {res.tooLight ? (
                 <p class="plate-msg">
-                  The empty bar{setup.collar ? ' with collars' : ''} already weighs {fmtPlate(setup.bar + 2 * setup.collar)} {unit}.
+                  {setup.collar
+                    ? tr('The empty bar with collars already weighs {weight}.', { weight: `${fmtPlate(setup.bar + 2 * setup.collar)} ${unit}` })
+                    : tr('The empty bar already weighs {weight}.', { weight: `${fmtPlate(setup.bar)} ${unit}` })}
                 </p>
               ) : (
                 <>
                   <SideList side={res.side} unit={unit} />
                   {!res.exact && (
                     <div class="plate-msg">
-                      <p>
-                        You can't make exactly {fmtPlate(target)} {unit} with these plates. Closest:
-                      </p>
+                      <p>{tr("You can't make exactly {weight} with these plates. Closest:", { weight: `${fmtPlate(target)} ${unit}` })}</p>
                       <div class="row-gap">
                         {res.below != null && (
                           <button class="btn btn-sm btn-pick" onClick={() => setText(fmtPlate(res.below!))}>
@@ -281,14 +283,18 @@ export function PlatesScreen() {
                     </div>
                   )}
                   <p class="muted small-text">
-                    {fmtPlate(setup.bar)} bar{setup.collar ? ` + 2 × ${fmtPlate(setup.collar)} collars` : ''} + 2 × {fmtPlate(res.side.reduce((a, p) => a + p, 0))} = <strong>{fmtPlate(res.total)} {unit}</strong>
+                    {tr('{bar} bar', { bar: fmtPlate(setup.bar) })}
+                    {setup.collar ? ` + 2 × ${tr('{weight} collars', { weight: fmtPlate(setup.collar) })}` : ''} + 2 × {fmtPlate(res.side.reduce((a, p) => a + p, 0))} ={' '}
+                    <strong>
+                      {fmtPlate(res.total)} {unit}
+                    </strong>
                   </p>
                 </>
               )}
             </section>
             {recent.length > 0 && (
               <section>
-                <h3 class="section-label">From your workouts</h3>
+                <h3 class="section-label">{tr('From your workouts')}</h3>
                 <div class="chips">
                   {recent.map((r) => (
                     <Chip key={r.kg} onClick={() => setText(String(fromKg(r.kg, unit)))}>
@@ -302,27 +308,27 @@ export function PlatesScreen() {
         ) : (
           <section class="card plates-card">
             <div class="count-total">
-              <span class="muted small-text">Total on the bar</span>
+              <span class="muted small-text">{tr('Total on the bar')}</span>
               <strong>
                 {fmtPlate(loadedTotal(counted, setup))} <span class="target-unit">{unit}</span>
               </strong>
             </div>
             <Sleeve side={countedSorted} unit={unit} collar={setup.collar} />
             <SideList side={countedSorted} unit={unit} />
-            <p class="muted small-text">Tap the plates on ONE side of the bar:</p>
+            <p class="muted small-text">{tr('Tap the plates on ONE side of the bar:')}</p>
             <div class="plate-keys">
               {setup.plates.map((p) => (
-                <button key={p} class={`plate-key ${plateClass(p, unit)}`} onClick={() => setCounted((c) => [...c, p])} aria-label={`Add ${fmtPlate(p)} ${unit} plate`}>
+                <button key={p} class={`plate-key ${plateClass(p, unit)}`} onClick={() => setCounted((c) => [...c, p])} aria-label={tr('Add {weight} plate', { weight: `${fmtPlate(p)} ${unit}` })}>
                   {fmtPlate(p)}
                 </button>
               ))}
             </div>
             <div class="row-gap">
               <button class="btn btn-ghost grow" disabled={!counted.length} onClick={() => setCounted((c) => c.slice(0, -1))}>
-                <Undo2 size={18} /> Undo
+                <Undo2 size={18} /> {tr('Undo')}
               </button>
               <button class="btn btn-ghost grow" disabled={!counted.length} onClick={() => setCounted([])}>
-                <RotateCcw size={18} /> Clear
+                <RotateCcw size={18} /> {tr('Clear')}
               </button>
             </div>
           </section>

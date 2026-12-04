@@ -2,8 +2,10 @@ import { ArrowRight, KeyRound } from 'lucide-preact'
 import { useState } from 'preact/hooks'
 import { cloudRestoreRequested } from '../components/cloud'
 import { Gem } from '../components/gem'
-import { SEX_OPTIONS, useHeightInput } from '../components/profile'
+import { changeLanguage } from '../components/language'
+import { sexOptions, useHeightInput } from '../components/profile'
 import { Segmented } from '../components/ui'
+import { LANGUAGES, tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { saveBody, settings, updateSettings } from '../lib/state'
 import type { Settings } from '../lib/types'
@@ -17,16 +19,19 @@ export function Onboarding() {
   return (
     <div class="onboarding" role="dialog" aria-modal="true" aria-labelledby="ob-title">
       <button class="link-like ob-skip" onClick={done}>
-        Skip
+        {tr('Skip')}
       </button>
       {step === 'hello' ? (
         <div class="ob-step">
           <Gem size={64} />
           <h1 id="ob-title">Amethyst</h1>
-          <p class="ob-lead">Log every set, watch your body grow where you train, and paste your workouts into Strava.</p>
+          <p class="ob-lead">{tr('Log every set, watch your body grow where you train, and paste your workouts into Strava.')}</p>
+          <div class="ob-lang">
+            <Segmented small label={tr('Language')} value={settings.value.lang} options={LANGUAGES} onChange={changeLanguage} />
+          </div>
           <div class="ob-actions">
             <button class="btn btn-primary wide" onClick={() => setStep('you')}>
-              Get started <ArrowRight size={18} />
+              {tr('Get started')} <ArrowRight size={18} />
             </button>
             <button
               class="btn btn-ghost wide"
@@ -36,7 +41,7 @@ export function Onboarding() {
                 go('settings')
               }}
             >
-              <KeyRound size={18} /> I have a backup key
+              <KeyRound size={18} /> {tr('I have a backup key')}
             </button>
           </div>
         </div>
@@ -67,16 +72,16 @@ function AboutYou({ onDone }: { onDone: () => void }) {
         onDone()
       }}
     >
-      <h1 id="ob-title">About you</h1>
-      <p class="ob-lead">So the 3D body and your healthy ranges fit you. Change it any time in Settings.</p>
+      <h1 id="ob-title">{tr('About you')}</h1>
+      <p class="ob-lead">{tr('So the 3D body and your healthy ranges fit you. Change it any time in Settings.')}</p>
       <label class="field">
-        <span>First name (optional)</span>
+        <span>{tr('First name (optional)')}</span>
         <input value={name} autocomplete="given-name" maxLength={40} onInput={(e) => setName(e.currentTarget.value)} />
       </label>
       <div class="field">
-        <span>Units</span>
+        <span>{tr('Units')}</span>
         <Segmented
-          label="Units"
+          label={tr('Units')}
           value={units}
           options={[
             { value: 'metric', label: 'kg · cm' },
@@ -86,17 +91,17 @@ function AboutYou({ onDone }: { onDone: () => void }) {
         />
       </div>
       <div class="field">
-        <span>Body</span>
-        <Segmented label="Body" value={sex} options={SEX_OPTIONS} onChange={setSex} />
+        <span>{tr('Body')}</span>
+        <Segmented label={tr('Body')} value={sex} options={sexOptions()} onChange={setSex} />
       </div>
       {height.field}
       <label class="field">
-        <span>Weight ({weightUnit(units)})</span>
+        <span>{tr('Weight ({unit})', { unit: weightUnit(units) })}</span>
         <input class="num-in" inputMode="decimal" value={weight} onInput={(e) => setWeight(e.currentTarget.value)} />
       </label>
-      {!height.empty && !height.valid && <p class="form-error">That height doesn't look right.</p>}
+      {!height.empty && !height.valid && <p class="form-error">{tr('That height doesn\'t look right.')}</p>}
       <button class="btn btn-primary wide" type="submit" disabled={!ok}>
-        Done
+        {tr('Done')}
       </button>
     </form>
   )

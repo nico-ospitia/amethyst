@@ -4,11 +4,13 @@ import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { PreviewLayer } from './components/photos'
 import { Dialogs, Toasts } from './components/ui'
 import { libraryError } from './lib/exercises'
+import { msg, tr, trIn } from './lib/i18n'
 import { go, route, type Tab } from './lib/router'
 import { restLeft, rest, stopRest } from './lib/rest'
 import { activeSession, body, memoryOnly, ready, sessions, settings } from './lib/state'
 import { Onboarding } from './screens/onboarding'
 import { fmtDuration } from './lib/units'
+import { workoutName } from './lib/util'
 import { ExerciseScreen, LibraryScreen } from './screens/exercise'
 import { HistoryScreen } from './screens/history'
 import { HomeScreen } from './screens/home'
@@ -22,20 +24,20 @@ import { SummaryScreen } from './screens/summary'
 let resumed = false
 
 const TABS: { tab: Tab; label: string; icon: typeof Dumbbell }[] = [
-  { tab: 'workout', label: 'Workout', icon: Dumbbell },
-  { tab: 'history', label: 'History', icon: History },
-  { tab: 'exercises', label: 'Exercises', icon: ListChecks },
-  { tab: 'plates', label: 'Plates', icon: Disc3 },
-  { tab: 'progress', label: 'Progress', icon: ChartColumn },
+  { tab: 'workout', label: msg('Workout'), icon: Dumbbell },
+  { tab: 'history', label: msg('History'), icon: History },
+  { tab: 'exercises', label: msg('Exercises'), icon: ListChecks },
+  { tab: 'plates', label: msg('Plates'), icon: Disc3 },
+  { tab: 'progress', label: msg('Progress'), icon: ChartColumn },
 ]
 
 function TabBar({ current }: { current: string }) {
   return (
-    <nav class="tabbar" aria-label="Main">
+    <nav class="tabbar" aria-label={tr('Main')}>
       {TABS.map(({ tab, label, icon: Icon }) => (
         <button key={tab} class={current === tab ? 'on' : ''} aria-current={current === tab ? 'page' : undefined} onClick={() => go(tab, undefined, true)}>
           <Icon size={22} />
-          <span>{label}</span>
+          <span>{trIn('tab', label)}</span>
         </button>
       ))}
     </nav>
@@ -54,9 +56,9 @@ function ResumeBar() {
   return (
     <button class="resume-bar" onClick={() => go('session', s.id)}>
       <span class="pulse" aria-hidden="true" />
-      <span class="grow">{s.name}</span>
-      <span class="tnum">{r && !r.over ? `Rest ${fmtDuration(restLeft(r))}` : fmtDuration((Date.now() - s.start) / 1000)}</span>
-      <strong>Resume</strong>
+      <span class="grow">{workoutName(s.name)}</span>
+      <span class="tnum">{r && !r.over ? tr('Rest {time}', { time: fmtDuration(restLeft(r)) }) : fmtDuration((Date.now() - s.start) / 1000)}</span>
+      <strong>{tr('Resume')}</strong>
     </button>
   )
 }
@@ -79,12 +81,12 @@ function UpdateBanner() {
   if (!needRefresh) return null
   return (
     <div class="update-banner" role="status">
-      <span class="grow">A new version of Amethyst is ready.</span>
+      <span class="grow">{tr('A new version of Amethyst is ready.')}</span>
       <button class="btn btn-light btn-sm" onClick={() => updateServiceWorker(true)}>
-        Update
+        {tr('Update')}
       </button>
       <button class="btn-text on-band" onClick={() => setNeedRefresh(false)}>
-        Later
+        {tr('Later')}
       </button>
     </div>
   )
@@ -154,7 +156,13 @@ export function App() {
     )
 
   // first run on this phone: ask the basics (never shown once there is any data)
-  if (!st.onboarded && !st.height && !sessions.value.length && !body.value.length) return <Onboarding />
+  if (!st.onboarded && !st.height && !sessions.value.length && !body.value.length)
+    return (
+      <>
+        <Onboarding />
+        <Dialogs />
+      </>
+    )
 
   const isTab = r.name === 'workout' || r.name === 'history' || r.name === 'exercises' || r.name === 'plates' || r.name === 'progress'
   let screen
@@ -193,8 +201,8 @@ export function App() {
   return (
     <div class={`app ${isTab ? 'has-tabs' : ''}`}>
       <UpdateBanner />
-      {memoryOnly.value && <div class="warn-banner">This browser is blocking storage — workouts won't be saved after you close it.</div>}
-      {libraryError.value && <div class="warn-banner">Couldn't load the exercise list ({libraryError.value}). Check your connection and reopen the app.</div>}
+      {memoryOnly.value && <div class="warn-banner">{tr('This browser is blocking storage — workouts won\'t be saved after you close it.')}</div>}
+      {libraryError.value && <div class="warn-banner">{tr("Couldn't load the exercise list ({error}). Check your connection and reopen the app.", { error: libraryError.value })}</div>}
       <main class="screen">{screen}</main>
       {isTab && r.name !== 'workout' && <ResumeBar />}
       {isTab && <TabBar current={r.name} />}

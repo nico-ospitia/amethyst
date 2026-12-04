@@ -2600,6 +2600,9 @@ tr.clickable {
   gap: 10px;
   margin-top: 16px;
 }
+.ob-lang {
+  justify-self: start;
+}
 .ob-form .field {
   margin: 0;
 }
@@ -2991,6 +2994,14 @@ tr.clickable {
   border-style: dashed;
   color: var(--ink-2);
   background: transparent;
+  /* a long hint shrinks to the row and ends in "…" instead of running off the screen */
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tag-new {
   display: flex;

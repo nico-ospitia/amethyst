@@ -1,6 +1,7 @@
 import { batch } from '@preact/signals'
 import * as db from './db'
 import { customExercises, getEx, reindex } from './exercises'
+import { msg, tr } from './i18n'
 import { body, flush, markChanged, routines, sessions, settings, updateSettings } from './state'
 import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
 import { fmtDuration } from './units'
@@ -87,14 +88,14 @@ export interface ImportResult {
   exercises: number
 }
 
-const NOT_A_BACKUP = 'This is not an Amethyst backup file.'
+const NOT_A_BACKUP = msg('This is not an Amethyst backup file.')
 
 export async function importBackup(file: File): Promise<ImportResult> {
   let data: unknown
   try {
     data = JSON.parse(await file.text())
   } catch {
-    throw new Error(NOT_A_BACKUP)
+    throw new Error(tr(NOT_A_BACKUP))
   }
   return importBackupData(data)
 }
@@ -102,7 +103,7 @@ export async function importBackup(file: File): Promise<ImportResult> {
 /** Merge a backup into the current data. Items with the same id are replaced by the backup's copy. */
 export async function importBackupData(raw: unknown): Promise<ImportResult> {
   const data = (raw ?? {}) as Partial<BackupFile>
-  if (data.app !== 'amethyst' || !Array.isArray(data.sessions)) throw new Error(NOT_A_BACKUP)
+  if (data.app !== 'amethyst' || !Array.isArray(data.sessions)) throw new Error(tr(NOT_A_BACKUP))
   const merge = <T extends { id: string }>(cur: T[], inc: T[] = []) => {
     const m = new Map(cur.map((x) => [x.id, x]))
     for (const x of inc) if (x && typeof x.id === 'string') m.set(x.id, x)

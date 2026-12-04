@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals'
+import { tr } from './i18n'
 
 /**
  * The rest between sets. It only counts down: nothing waits for it, so it can be skipped, ignored
@@ -19,7 +20,7 @@ export const rest = signal<Rest | null>(null)
 /** Seconds of rest after each set; 0 = no timer. */
 export const REST_CHOICES = [0, 60, 90, 120, 180] as const
 export const DEFAULT_REST = 90
-export const restLabel = (secs: number) => (secs ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : 'Off')
+export const restLabel = (secs: number) => (secs ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : tr('Off'))
 
 /** How long "Rest over" stays up before the timer clears itself. */
 export const OVER_MS = 6000

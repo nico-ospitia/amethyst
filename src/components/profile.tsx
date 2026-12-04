@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { tr } from '../lib/i18n'
 import { latestWeight, saveBody } from '../lib/state'
 import type { Settings } from '../lib/types'
 import { fmtWeight, parseNum, toKg, weightUnit } from '../lib/units'
@@ -7,9 +8,9 @@ import { Sheet } from './ui'
 
 const CM_PER_IN = 2.54
 
-export const SEX_OPTIONS: { value: 'male' | 'female'; label: string }[] = [
-  { value: 'male', label: 'Man' },
-  { value: 'female', label: 'Woman' },
+export const sexOptions = (): { value: 'male' | 'female'; label: string }[] => [
+  { value: 'male', label: tr('Man') },
+  { value: 'female', label: tr('Woman') },
 ]
 
 /** Height input in cm, or ft + in for imperial units. Returns cm (or 0 when empty). */
@@ -23,17 +24,17 @@ export function useHeightInput(units: Settings['units'], initialCm?: number) {
     units === 'imperial' ? (
       <div class="grid-2">
         <label class="field">
-          <span>Height (ft)</span>
+          <span>{tr('Height (ft)')}</span>
           <input class="num-in" inputMode="numeric" value={ft} onInput={(e) => setFt(e.currentTarget.value)} />
         </label>
         <label class="field">
-          <span>Height (in)</span>
+          <span>{tr('Height (in)')}</span>
           <input class="num-in" inputMode="decimal" value={inch} onInput={(e) => setInch(e.currentTarget.value)} />
         </label>
       </div>
     ) : (
       <label class="field">
-        <span>Height (cm)</span>
+        <span>{tr('Height (cm)')}</span>
         <input class="num-in" inputMode="decimal" value={cm} onInput={(e) => setCm(e.currentTarget.value)} />
       </label>
     )
@@ -53,7 +54,7 @@ function WeightForm(props: { onClose: () => void; units: Settings['units'] }) {
     <Sheet
       open
       onClose={props.onClose}
-      title="Your weight today"
+      title={tr('Your weight today')}
       footer={
         <button
           class="btn btn-primary wide"
@@ -63,15 +64,15 @@ function WeightForm(props: { onClose: () => void; units: Settings['units'] }) {
             props.onClose()
           }}
         >
-          Save
+          {tr('Save')}
         </button>
       }
     >
       <label class="field">
-        <span>Body weight ({weightUnit(props.units)})</span>
+        <span>{tr('Body weight ({unit})', { unit: weightUnit(props.units) })}</span>
         <input class="num-in" inputMode="decimal" value={w} onInput={(e) => setW(e.currentTarget.value)} autofocus />
       </label>
-      <p class="muted small-text">Saved as today's entry in Progress → Body, with your measurements.</p>
+      <p class="muted small-text">{tr('Saved as today\'s entry in Progress → Body, with your measurements.')}</p>
     </Sheet>
   )
 }

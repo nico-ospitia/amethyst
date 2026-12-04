@@ -3,12 +3,13 @@ import { useMemo, useState } from 'preact/hooks'
 import { ManageTags, TagChips } from '../components/tags'
 import { Chip, Empty, Segmented, Stat, TopBar } from '../components/ui'
 import { exById, exName, getEx } from '../lib/exercises'
+import { tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { history, settings } from '../lib/state'
 import { recordSets, sessionTotals } from '../lib/stats'
 import { allTags, hasTag, historyFilter, matchesTags, tagKey, type TagMode } from '../lib/tags'
 import { compact, kgTo, weightUnit } from '../lib/units'
-import { fmtDate, fmtLength, fmtMonth, plural, relativeDay } from '../lib/util'
+import { fmtDate, fmtLength, fmtMonth, plural, relativeDay, workoutName } from '../lib/util'
 
 function TagFilterBar(props: { onManage: () => void }) {
   const f = historyFilter.value
@@ -16,16 +17,16 @@ function TagFilterBar(props: { onManage: () => void }) {
   if (!tags.length)
     return (
       <p class="muted small-text tag-tip">
-        <Tag size={14} aria-hidden="true" /> Tip: tag a workout (for example “Personal trainer” or who you trained with) to filter your history by it.
+        <Tag size={14} aria-hidden="true" /> {tr('Tip: tag a workout (for example “Personal trainer” or who you trained with) to filter your history by it.')}
       </p>
     )
   const toggle = (name: string) =>
     (historyFilter.value = { ...f, tags: hasTag(f.tags, name) ? f.tags.filter((t) => tagKey(t) !== tagKey(name)) : [...f.tags, name] })
   return (
     <div class="tag-filter">
-      <div class="chips scroll-x" role="group" aria-label="Filter workouts by tag">
+      <div class="chips scroll-x" role="group" aria-label={tr('Filter workouts by tag')}>
         <Chip onClick={props.onManage}>
-          <Tag size={14} /> Tags
+          <Tag size={14} /> {tr('Tags')}
         </Chip>
         {tags.map((t) => (
           <Chip key={t.name} on={hasTag(f.tags, t.name)} onClick={() => toggle(t.name)}>
@@ -35,14 +36,14 @@ function TagFilterBar(props: { onManage: () => void }) {
       </div>
       {f.tags.length > 1 && (
         <div class="row-gap">
-          <span class="muted small-text">Show workouts with</span>
+          <span class="muted small-text">{tr('Show workouts with')}</span>
           <Segmented
             small
-            label="Match"
+            label={tr('Match')}
             value={f.mode}
             options={[
-              { value: 'any' as TagMode, label: 'any of these' },
-              { value: 'all' as TagMode, label: 'all of these' },
+              { value: 'any' as TagMode, label: tr('any of these') },
+              { value: 'all' as TagMode, label: tr('all of these') },
             ]}
             onChange={(mode) => (historyFilter.value = { ...f, mode })}
           />
@@ -67,7 +68,7 @@ export function HistoryScreen() {
       m.get(k)!.push(s)
     }
     return [...m]
-  }, [list])
+  }, [list, lang])
   const totals = useMemo(
     () =>
       list.reduce(
@@ -82,11 +83,11 @@ export function HistoryScreen() {
   const filtering = f.tags.length > 0
   return (
     <div>
-      <TopBar large title="History" sub={history.value.length ? plural(history.value.length, 'workout') : undefined} />
+      <TopBar large title={tr('History')} sub={history.value.length ? plural(history.value.length, 'workout') : undefined} />
       <div class="page">
         {!history.value.length ? (
-          <Empty title="No workouts yet" icon={<Dumbbell size={36} />}>
-            Finished workouts show up here, with their sets and the text for Strava.
+          <Empty title={tr('No workouts yet')} icon={<Dumbbell size={36} />}>
+            {tr('Finished workouts show up here, with their sets and the text for Strava.')}
           </Empty>
         ) : (
           <TagFilterBar onManage={() => setManage(true)} />
@@ -95,23 +96,26 @@ export function HistoryScreen() {
           <section class="card filter-summary" aria-live="polite">
             <div class="row-between">
               <h2>
-                {plural(list.length, 'workout')} {f.tags.length === 1 ? `with “${f.tags[0]}”` : f.mode === 'all' ? 'with all these tags' : 'with any of these tags'}
+                {plural(list.length, 'workout')}{' '}
+                {f.tags.length === 1 ? tr('with “{tag}”', { tag: f.tags[0] }) : f.mode === 'all' ? tr('with all these tags') : tr('with any of these tags')}
               </h2>
-              <button class="icon-btn small" aria-label="Clear tag filter" onClick={() => (historyFilter.value = { ...f, tags: [] })}>
+              <button class="icon-btn small" aria-label={tr('Clear tag filter')} onClick={() => (historyFilter.value = { ...f, tags: [] })}>
                 <X size={18} />
               </button>
             </div>
             {list.length > 0 && (
               <div class="stats n3">
-                <Stat label="Time" value={fmtLength(totals.dur)} />
-                <Stat label="Sets" value={compact(totals.sets)} />
-                <Stat label="Volume" value={compact(kgTo(totals.vol, u))} unit={weightUnit(u)} />
+                <Stat label={tr('Time')} value={fmtLength(totals.dur)} />
+                <Stat label={tr('Sets')} value={compact(totals.sets)} />
+                <Stat label={tr('Volume')} value={compact(kgTo(totals.vol, u))} unit={weightUnit(u)} />
               </div>
             )}
-            {list.length > 0 && <p class="muted small-text">Last one {relativeDay(list[0].start)} · first {fmtDate(list[list.length - 1].start)}</p>}
+            {list.length > 0 && (
+              <p class="muted small-text">{tr('Last one {when} · first {date}', { when: relativeDay(list[0].start), date: fmtDate(list[list.length - 1].start) })}</p>
+            )}
           </section>
         )}
-        {filtering && !list.length && <p class="muted">No workouts match these tags.</p>}
+        {filtering && !list.length && <p class="muted">{tr('No workouts match these tags.')}</p>}
         {months.map(([month, items]) => (
           <section key={month}>
             <h2 class="month">
@@ -123,7 +127,7 @@ export function HistoryScreen() {
               return (
                 <button key={s.id} class="card hist" onClick={() => go('summary', s.id)}>
                   <div class="row-between">
-                    <strong>{s.name}</strong>
+                    <strong>{workoutName(s.name)}</strong>
                     <span class="muted small-text">{fmtDate(s.start)}</span>
                   </div>
                   <TagChips tags={s.tags} small />
@@ -149,7 +153,7 @@ export function HistoryScreen() {
                         {e.sets.filter((x) => x.type !== 'w').length} × {exName(getEx(e.ex), lang)}
                       </li>
                     ))}
-                    {s.entries.length > 4 && <li class="muted">+{s.entries.length - 4} more</li>}
+                    {s.entries.length > 4 && <li class="muted">{tr('+{n} more', { n: s.entries.length - 4 })}</li>}
                   </ul>
                 </button>
               )

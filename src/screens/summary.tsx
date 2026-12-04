@@ -10,6 +10,7 @@ import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
 import { workoutEquivalents } from '../lib/equivalents'
 import { exById, exName, getEx } from '../lib/exercises'
+import { tr } from '../lib/i18n'
 import { muscleWork } from '../lib/muscles'
 import { appAddress, type CardData } from '../lib/share-card'
 import { go } from '../lib/router'
@@ -17,9 +18,9 @@ import { activeSession, deleteSession, editSession, history, saveRoutine, sessio
 import { RECORD_LABEL, recordSets, sessionTotals } from '../lib/stats'
 import { stravaExport } from '../lib/strava'
 import { compact, kgTo, weightUnit } from '../lib/units'
-import { fmtDate, fmtTime, plural } from '../lib/util'
+import { fmtDate, fmtTime, workoutName } from '../lib/util'
 import { justFinished, routineFromSession, startWorkout, supersetLetter } from '../lib/workout'
-import { fmtSetShort } from './session'
+import { fmtSetShort, typeTag } from './session'
 
 export function StravaCard({ sessionId }: { sessionId: string }) {
   const s = sessions.value.find((x) => x.id === sessionId)
@@ -34,33 +35,33 @@ export function StravaCard({ sessionId }: { sessionId: string }) {
   return (
     <section class="card strava">
       <div class="row-between">
-        <h2>Text for Strava</h2>
+        <h2>{tr('Text for Strava')}</h2>
         <button
           class="btn btn-primary btn-sm"
           onClick={async () => {
             const ok = await copyText(exp.text)
             setCopied(ok)
-            toast(ok ? 'Copied — paste it in Strava' : 'Copy failed — select the text and copy it', ok ? 'info' : 'error')
+            toast(ok ? tr('Copied — paste it in Strava') : tr('Copy failed — select the text and copy it'), ok ? 'info' : 'error')
           }}
         >
-          <Copy size={16} /> {copied ? 'Copied' : 'Copy'}
+          <Copy size={16} /> {copied ? tr('Copied') : tr('Copy')}
         </button>
       </div>
       <p class="muted small-text">
-        In the Strava app, open your strength activity, add exercises with <strong>Import → Text</strong> and paste. Names match Strava's exercise list.
+        {tr('In the Strava app, open your strength activity, add exercises with')} <strong>{tr('Import → Text')}</strong> {tr('and paste. Names match Strava\'s exercise list.')}
       </p>
       {exp.text ? (
-        <pre class="strava-text" tabIndex={0} aria-label="Strava text">
+        <pre class="strava-text" tabIndex={0} aria-label={tr('Strava text')}>
           {exp.text}
         </pre>
       ) : (
-        <p class="muted">No completed sets to export.</p>
+        <p class="muted">{tr('No completed sets to export.')}</p>
       )}
-      <Toggle label="Include warm-up sets" checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
+      <Toggle label={tr('Include warm-up sets')} checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
       {hasNotes && (
         <Toggle
-          label="Include notes"
-          hint="Adds your notes in brackets. Strava may keep them or ignore them."
+          label={tr('Include notes')}
+          hint={tr('Adds your notes in brackets. Strava may keep them or ignore them.')}
           checked={st.stravaNotes}
           onChange={(v) => updateSettings({ stravaNotes: v })}
         />
@@ -68,7 +69,9 @@ export function StravaCard({ sessionId }: { sessionId: string }) {
       {exp.mapped.length > 0 && (
         <details class="mapped">
           <summary>
-            {plural(exp.mapped.length, 'exercise')} not in Strava, exported as the closest match
+            {exp.mapped.length === 1
+              ? tr('1 exercise not in Strava, exported as the closest match')
+              : tr('{n} exercises not in Strava, exported as the closest match', { n: exp.mapped.length })}
           </summary>
           <ul>
             {exp.mapped.map((m) => (
@@ -97,8 +100,8 @@ export function SummaryScreen({ id }: { id: string }) {
   if (!s)
     return (
       <>
-        <TopBar title="Workout" back="history" />
-        <Empty title="Workout not found">It may have been deleted.</Empty>
+        <TopBar title={tr('Workout')} back="history" />
+        <Empty title={tr('Workout not found')}>{tr('It may have been deleted.')}</Empty>
       </>
     )
   const lang = settings.value.lang
@@ -107,7 +110,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const recs = s.entries.flatMap((e) => e.sets.filter((x) => records.has(x.id)).map((x) => ({ e, x, kinds: records.get(x.id)! })))
 
   const card: CardData = {
-    name: s.name,
+    name: workoutName(s.name),
     start: s.start,
     durationMs: t.duration,
     sets: t.sets,
@@ -123,27 +126,27 @@ export function SummaryScreen({ id }: { id: string }) {
 
   const menu = () =>
     openMenu([
-      { label: 'Share as image', icon: <Share size={18} />, run: () => setShareOpen(true) },
-      { label: 'Edit workout', icon: <Pencil size={18} />, run: () => go('session', s.id) },
+      { label: tr('Share as image'), icon: <Share size={18} />, run: () => setShareOpen(true) },
+      { label: tr('Edit workout'), icon: <Pencil size={18} />, run: () => go('session', s.id) },
       {
-        label: 'Repeat this workout',
+        label: tr('Repeat this workout'),
         icon: <Repeat size={18} />,
         run: async () => {
           if (activeSession.value) {
-            toast('Finish or discard the current workout first')
+            toast(tr('Finish or discard the current workout first'))
             return
           }
           const n = startWorkout({ from: s })
           go('session', n.id)
         },
       },
-      { label: 'Save as routine', icon: <Save size={18} />, run: () => (setRname(s.name), setSaveOpen(true)) },
+      { label: tr('Save as routine'), icon: <Save size={18} />, run: () => (setRname(workoutName(s.name)), setSaveOpen(true)) },
       {
-        label: 'Delete workout',
+        label: tr('Delete workout'),
         danger: true,
         icon: <Trash2 size={18} />,
         run: async () => {
-          if (!(await confirm('Delete this workout?', { body: 'This cannot be undone.', ok: 'Delete', danger: true }))) return
+          if (!(await confirm(tr('Delete this workout?'), { body: tr('This cannot be undone.'), ok: tr('Delete'), danger: true }))) return
           await deleteSession(s.id)
           go('history', undefined, true)
         },
@@ -157,11 +160,11 @@ export function SummaryScreen({ id }: { id: string }) {
       <TopBar
         large
         back={fresh ? 'workout' : 'history'}
-        kicker={fresh ? 'Workout complete' : undefined}
-        title={s.name}
+        kicker={fresh ? tr('Workout complete') : undefined}
+        title={workoutName(s.name)}
         sub={`${fmtDate(s.start)} · ${fmtTime(s.start)}`}
         right={
-          <button class="icon-btn" aria-label="Workout options" onClick={menu}>
+          <button class="icon-btn" aria-label={tr('Workout options')} onClick={menu}>
             <Ellipsis size={22} />
           </button>
         }
@@ -174,30 +177,30 @@ export function SummaryScreen({ id }: { id: string }) {
       <div class={`page ${fresh ? 'has-float' : ''}`}>
         <div class="sum-stats">
           <div class="sum-stat">
-            <span>Duration</span>
+            <span>{tr('Duration')}</span>
             <b>
               {dur.v}
               <small>{dur.u}</small>
             </b>
           </div>
           <div class="sum-stat">
-            <span>Sets</span>
+            <span>{tr('Sets')}</span>
             <b>{t.sets}</b>
           </div>
           <div class="sum-stat">
-            <span>Volume</span>
+            <span>{tr('Volume')}</span>
             <b>
               {compact(kgTo(t.volume, u))}
               <small>{weightUnit(u)}</small>
             </b>
           </div>
           <div class={`sum-stat ${recs.length ? 'rec' : ''}`}>
-            <span>Records</span>
+            <span>{tr('Records')}</span>
             <b>{recs.length}</b>
           </div>
         </div>
         {equiv && <EquivalentNote e={equiv} />}
-        <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t), true)} hint="Add tags: trainer, partner, place…" />
+        <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t), true)} hint={tr('Add tags: trainer, partner, place…')} />
         {fresh && cloud.value.key && (
           <p class="cloud-summary">
             <CloudStatusText />
@@ -206,7 +209,7 @@ export function SummaryScreen({ id }: { id: string }) {
         {recs.length > 0 && (
           <section class="card">
             <h2 class="row-gap records-head">
-              <Trophy size={18} class="accent-ink" /> New records
+              <Trophy size={18} class="accent-ink" /> {tr('New records')}
             </h2>
             <ul class="plain-list rec-list">
               {recs.map(({ e, x, kinds }) => (
@@ -214,7 +217,7 @@ export function SummaryScreen({ id }: { id: string }) {
                   <span class="rec-name">
                     {exName(getEx(e.ex), lang)} <b class="tnum">{fmtSetShort(x, getEx(e.ex), u)}</b>
                   </span>
-                  <span class="muted small-text">{kinds.map((k) => RECORD_LABEL[k]).join(' · ')}</span>
+                  <span class="muted small-text">{kinds.map((k) => tr(RECORD_LABEL[k])).join(' · ')}</span>
                 </li>
               ))}
             </ul>
@@ -222,20 +225,20 @@ export function SummaryScreen({ id }: { id: string }) {
         )}
         {work.size > 0 && (
           <section class="card">
-            <h2>Muscles worked</h2>
-            <p class="muted small-text">The more sets a muscle got, the bigger it gets; what you skipped shrinks. Main muscles count 1 set, secondary ½.</p>
+            <h2>{tr('Muscles worked')}</h2>
+            <p class="muted small-text">{tr('The more sets a muscle got, the bigger it gets; what you skipped shrinks. Main muscles count 1 set, secondary ½.')}</p>
             <MuscleMap work={work} lang={lang} body={false} />
           </section>
         )}
         <StravaCard sessionId={s.id} />
         <section class="card">
-          <h2>Exercises</h2>
+          <h2>{tr('Exercises')}</h2>
           {s.entries.map((e, ei) => {
             const ex = getEx(e.ex)
             let n = 0
             let pos = 1
             while (e.ss && ei - pos >= 0 && s.entries[ei - pos].ss === e.ss) pos++
-            const labels = e.sets.map((x) => (x.type === 'w' ? 'W' : `${++n}${x.type === 'd' ? ' drop' : x.type === 'f' ? ' fail' : ''}`))
+            const labels = e.sets.map((x) => (x.type === 'w' ? typeTag('w') : `${++n}${x.type === 'd' ? ` ${tr('drop')}` : x.type === 'f' ? ` ${tr('fail')}` : ''}`))
             return (
               <div class="sum-ex" key={e.id}>
                 <button class="link-like" onClick={() => go('exercise', e.ex)}>
@@ -250,7 +253,7 @@ export function SummaryScreen({ id }: { id: string }) {
                 <div class="sum-sets">
                   {e.sets.map((x, i) => (
                     <span key={x.id} class={`sum-set ${x.type !== 'n' ? 't-' + x.type : ''} ${records.has(x.id) ? 'rec' : ''}`}>
-                      {labels[i] === 'W' ? 'W ' : `${labels[i]}. `}
+                      {x.type === 'w' ? `${labels[i]} ` : `${labels[i]}. `}
                       {fmtSetShort(x, ex, u)}
                       {x.rpe ? ` @${x.rpe}` : ''}
                       {x.note ? ' *' : ''}
@@ -265,7 +268,7 @@ export function SummaryScreen({ id }: { id: string }) {
                 {e.sets.map((x, i) =>
                   x.note ? (
                     <p class="note-line" key={x.id}>
-                      <StickyNote size={13} aria-hidden="true" /> Set {labels[i]}: {x.note}
+                      <StickyNote size={13} aria-hidden="true" /> {tr('Set {n}: {note}', { n: labels[i], note: x.note })}
                     </p>
                   ) : null,
                 )}
@@ -276,11 +279,11 @@ export function SummaryScreen({ id }: { id: string }) {
         </section>
         {fresh && (
           <div class="row-gap">
-            <button class="btn btn-ghost grow" onClick={() => (setRname(s.name), setSaveOpen(true))}>
-              <Save size={18} /> Save as routine
+            <button class="btn btn-ghost grow" onClick={() => (setRname(workoutName(s.name)), setSaveOpen(true))}>
+              <Save size={18} /> {tr('Save as routine')}
             </button>
             <button class="btn btn-primary grow" onClick={() => go('workout', undefined, true)}>
-              Done
+              {tr('Done')}
             </button>
           </div>
         )}
@@ -288,14 +291,14 @@ export function SummaryScreen({ id }: { id: string }) {
       {fresh && (
         <div class="float-bar">
           <button class="btn btn-primary big share-btn" onClick={() => setShareOpen(true)}>
-            <Share size={20} /> Share workout
+            <Share size={20} /> {tr('Share workout')}
           </button>
         </div>
       )}
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} data={card} />
-      <Sheet open={saveOpen} onClose={() => setSaveOpen(false)} title="Save as routine">
+      <Sheet open={saveOpen} onClose={() => setSaveOpen(false)} title={tr('Save as routine')}>
         <label class="field">
-          <span>Routine name</span>
+          <span>{tr('Routine name')}</span>
           <input value={rname} onInput={(e) => setRname(e.currentTarget.value)} autofocus />
         </label>
         <button
@@ -304,10 +307,10 @@ export function SummaryScreen({ id }: { id: string }) {
           onClick={async () => {
             await saveRoutine(routineFromSession(s, rname.trim()))
             setSaveOpen(false)
-            toast('Routine saved')
+            toast(tr('Routine saved'))
           }}
         >
-          Save routine
+          {tr('Save routine')}
         </button>
       </Sheet>
     </div>

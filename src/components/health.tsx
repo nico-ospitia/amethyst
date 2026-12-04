@@ -1,8 +1,9 @@
 import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
 import { type Sex, type Zone, zoneFrom, zoneOf } from '../lib/health'
+import { tr } from '../lib/i18n'
 import { settings, updateSettings } from '../lib/state'
-import { SEX_OPTIONS, useHeightInput } from './profile'
+import { sexOptions, useHeightInput } from './profile'
 import { Segmented, Sheet } from './ui'
 
 const CM_PER_IN = 2.54
@@ -41,7 +42,7 @@ export function RangeBar(props: {
         <span class="range-title">{props.title}</span>
         <strong class="range-value">{props.fmt(props.value)}</strong>
       </div>
-      <div class="range-track" role="img" aria-label={`${props.title} ${props.fmt(props.value)}: ${cur.label}`}>
+      <div class="range-track" role="img" aria-label={`${props.title} ${props.fmt(props.value)}: ${tr(cur.label)}`}>
         {segs.map((s) => (
           <span key={s.z.label} class={`range-seg t-${s.z.tone}${s.z === cur ? ' on' : ''}`} style={{ left: `${s.a}%`, width: `${s.b - s.a}%` }} />
         ))}
@@ -56,7 +57,7 @@ export function RangeBar(props: {
       </div>
       <p class="range-zone">
         <span class={`tone-dot t-${cur.tone}`} aria-hidden="true" />
-        <strong>{cur.label}</strong>
+        <strong>{tr(cur.label)}</strong>
       </p>
       {props.detail && <p class="range-detail muted">{props.detail}</p>}
     </div>
@@ -76,7 +77,7 @@ function ProfileForm(props: { onClose: () => void }) {
     <Sheet
       open
       onClose={props.onClose}
-      title="Your body"
+      title={tr('Your body')}
       footer={
         <button
           class="btn btn-primary wide"
@@ -86,15 +87,15 @@ function ProfileForm(props: { onClose: () => void }) {
             props.onClose()
           }}
         >
-          Save
+          {tr('Save')}
         </button>
       }
     >
-      <p class="muted small-text">Used for the 3D body, BMI, waist-to-height and the body fat ranges, which are different for men and women. Stays on this phone and in your backups.</p>
+      <p class="muted small-text">{tr('Used for the 3D body, BMI, waist-to-height and the body fat ranges, which are different for men and women. Stays on this phone and in your backups.')}</p>
       {height.field}
       <div class="field">
-        <span>Body</span>
-        <Segmented label="Body" value={sex} options={SEX_OPTIONS} onChange={setSex} />
+        <span>{tr('Body')}</span>
+        <Segmented label={tr('Body')} value={sex} options={sexOptions()} onChange={setSex} />
       </div>
     </Sheet>
   )

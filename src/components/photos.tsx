@@ -3,6 +3,7 @@ import { Check, ExternalLink, Plus, X } from 'lucide-preact'
 import { createPortal } from 'preact/compat'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { EQUIPMENT_LABEL, exAltName, exName, imgUrl, label, MUSCLE_LABEL } from '../lib/exercises'
+import { tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { settings } from '../lib/state'
 import type { Exercise } from '../lib/types'
@@ -32,7 +33,7 @@ export function PhotoPlayer({ ex, interval = 1000 }: { ex: Exercise; interval?: 
     <button
       class={`player ${paused ? 'paused' : ''}`}
       onClick={() => (paused && frames.length > 1 ? (setI((x) => (x + 1) % frames.length), setPaused(reducedMotion())) : setPaused(true))}
-      aria-label={`${ex.en}: ${frames.length > 1 ? (i % 2 ? 'end' : 'start') + ' position' : 'photo'}. ${paused ? 'Tap to play' : 'Tap to pause'}`}
+      aria-label={`${exName(ex, settings.value.lang)}: ${frames.length > 1 ? (i % 2 ? tr('end position') : tr('start position')) : tr('photo')}. ${paused ? tr('Tap to play') : tr('Tap to pause')}`}
     >
       {urls.map((u) =>
         missing[u] ? null : (
@@ -49,9 +50,9 @@ export function PhotoPlayer({ ex, interval = 1000 }: { ex: Exercise; interval?: 
       )}
       {frames.length > 1 && (
         <span class="player-steps" aria-hidden="true">
-          <span class={i % 2 === 0 ? 'on' : ''}>Start</span>
-          <span class={i % 2 === 1 ? 'on' : ''}>End</span>
-          {paused && <span class="player-paused">Paused</span>}
+          <span class={i % 2 === 0 ? 'on' : ''}>{tr('Start')}</span>
+          <span class={i % 2 === 1 ? 'on' : ''}>{tr('End')}</span>
+          {paused && <span class="player-paused">{tr('Paused')}</span>}
         </span>
       )}
     </button>
@@ -87,10 +88,10 @@ export function PreviewLayer() {
   return createPortal(
     <div class="preview-wrap" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="preview" role="dialog" aria-modal="true" aria-label={exName(ex, lang)} tabIndex={-1} ref={ref}>
-        <button class="icon-btn preview-close" aria-label="Close preview" onClick={close}>
+        <button class="icon-btn preview-close" aria-label={tr('Close preview')} onClick={close}>
           <X size={22} />
         </button>
-        {ex.img ? <PhotoPlayer ex={ex} /> : <div class="preview-nophoto">No photo for this exercise</div>}
+        {ex.img ? <PhotoPlayer ex={ex} /> : <div class="preview-nophoto">{tr('No photo for this exercise')}</div>}
         <div class="preview-body">
           <h2>{exName(ex, lang)}</h2>
           <p class="muted">{exAltName(ex, lang)}</p>
@@ -98,7 +99,7 @@ export function PreviewLayer() {
             {ex.pm.map((m) => label(MUSCLE_LABEL, m, lang)).join(', ')}
             {ex.eq.length ? ` · ${ex.eq.map((e) => label(EQUIPMENT_LABEL, e, lang)).join(', ')}` : ''}
           </p>
-          <p class="small-text muted">{ex.sx ? 'In Strava with this name.' : `Exported to Strava as ${ex.st}.`}</p>
+          <p class="small-text muted">{ex.sx ? tr('In Strava with this name.') : tr('Exported to Strava as {name}.', { name: ex.st })}</p>
           <div class="row-gap">
             {p.onPick && (
               <button
@@ -110,11 +111,11 @@ export function PreviewLayer() {
               >
                 {p.picked ? (
                   <>
-                    <Check size={18} /> Selected — remove
+                    <Check size={18} /> {tr('Selected — remove')}
                   </>
                 ) : (
                   <>
-                    <Plus size={18} /> Select
+                    <Plus size={18} /> {tr('Select')}
                   </>
                 )}
               </button>
@@ -127,7 +128,7 @@ export function PreviewLayer() {
                   go('exercise', ex.id)
                 }}
               >
-                <ExternalLink size={18} /> Details & history
+                <ExternalLink size={18} /> {tr('Details & history')}
               </button>
             )}
           </div>

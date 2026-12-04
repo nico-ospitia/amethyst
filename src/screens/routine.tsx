@@ -5,6 +5,7 @@ import { ExercisePicker, Thumb } from '../components/exercise-ui'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
+import { tr } from '../lib/i18n'
 import { back, go } from '../lib/router'
 import { activeSession, deleteRoutine, routines, saveRoutine, settings } from '../lib/state'
 import type { Routine, RoutineItem } from '../lib/types'
@@ -21,8 +22,8 @@ export function RoutineScreen({ id }: { id: string }) {
   if (id !== 'new' && !existing)
     return (
       <>
-        <TopBar title="Routine" back />
-        <Empty title="Routine not found" />
+        <TopBar title={tr('Routine')} back />
+        <Empty title={tr('Routine not found')} />
       </>
     )
 
@@ -33,9 +34,9 @@ export function RoutineScreen({ id }: { id: string }) {
       return n
     })
   const save = async () => {
-    const name = draft.name.trim() || 'My routine'
+    const name = draft.name.trim() || tr('My routine')
     await saveRoutine({ ...draft, name, updated: Date.now() })
-    toast('Routine saved')
+    toast(tr('Routine saved'))
     back('workout')
   }
   const itemMenu = (it: RoutineItem, i: number) => {
@@ -43,11 +44,11 @@ export function RoutineScreen({ id }: { id: string }) {
     openMenu(
       [
         next && (!it.ss || next.ss !== it.ss)
-          ? { label: 'Superset with next exercise', icon: <Link2 size={18} />, run: () => set((r) => linkWithNext(r.items, i)) }
+          ? { label: tr('Superset with next exercise'), icon: <Link2 size={18} />, run: () => set((r) => linkWithNext(r.items, i)) }
           : null,
         it.ss
           ? {
-              label: 'Remove from superset',
+              label: tr('Remove from superset'),
               icon: <Unlink2 size={18} />,
               run: () =>
                 set((r) => {
@@ -63,7 +64,7 @@ export function RoutineScreen({ id }: { id: string }) {
           : null,
         i > 0
           ? {
-              label: 'Move up',
+              label: tr('Move up'),
               icon: <ArrowUp size={18} />,
               run: () =>
                 set((r) => {
@@ -74,7 +75,7 @@ export function RoutineScreen({ id }: { id: string }) {
           : null,
         next
           ? {
-              label: 'Move down',
+              label: tr('Move down'),
               icon: <ArrowDown size={18} />,
               run: () =>
                 set((r) => {
@@ -84,7 +85,7 @@ export function RoutineScreen({ id }: { id: string }) {
             }
           : null,
         {
-          label: 'Remove',
+          label: tr('Remove'),
           danger: true,
           icon: <Trash2 size={18} />,
           run: () =>
@@ -103,30 +104,30 @@ export function RoutineScreen({ id }: { id: string }) {
     <div>
       <TopBar
         back
-        title={existing ? 'Edit routine' : 'New routine'}
+        title={existing ? tr('Edit routine') : tr('New routine')}
         right={
           <button class="btn btn-primary btn-sm" onClick={save}>
-            Save
+            {tr('Save')}
           </button>
         }
       />
       <div class="page">
         <label class="field">
-          <span>Name</span>
-          <input value={draft.name} placeholder="Push day, Legs, Full body…" onInput={(e) => set((r) => (r.name = e.currentTarget.value))} />
+          <span>{tr('Name')}</span>
+          <input value={draft.name} placeholder={tr('Push day, Legs, Full body…')} onInput={(e) => set((r) => (r.name = e.currentTarget.value))} />
         </label>
-        <TagRow tags={draft.tags} onChange={(t) => set((r) => (r.tags = t))} hint="Tags for these workouts (e.g. Personal trainer)" />
-        {draft.items.length === 0 && <Empty title="No exercises yet">Add the exercises you do in this routine.</Empty>}
+        <TagRow tags={draft.tags} onChange={(t) => set((r) => (r.tags = t))} hint={tr('Tags for these workouts (e.g. Personal trainer)')} />
+        {draft.items.length === 0 && <Empty title={tr('No exercises yet')}>{tr('Add the exercises you do in this routine.')}</Empty>}
         {blocks(draft.items).map((group, gi, all) => (
           <Fragment key={group[0].id}>
           <div class={group.length > 1 ? 'superset' : ''}>
             {group.length > 1 && (
               <div class="superset-label">
                 <span>
-                  <Link2 size={14} aria-hidden="true" /> Superset · {group.length} exercises
+                  <Link2 size={14} aria-hidden="true" /> {tr('Superset · {exercises}', { exercises: plural(group.length, 'exercise') })}
                 </span>
                 <button class="btn-text" onClick={() => set((r) => ungroup(r.items, r.items.findIndex((x) => x.id === group[0].id)))}>
-                  Unlink
+                  {tr('Unlink')}
                 </button>
               </div>
             )}
@@ -142,32 +143,32 @@ export function RoutineScreen({ id }: { id: string }) {
                     <strong class="block">{exName(ex, lang)}</strong>
                     <span class="muted small-text">{exAltName(ex, lang)}</span>
                     <div class="row-gap item-controls">
-                      <div class="stepper" role="group" aria-label="Sets">
-                        <button class="icon-btn small" aria-label="Fewer sets" onClick={() => set((r) => (r.items[i].sets = Math.max(1, r.items[i].sets - 1)))}>
+                      <div class="stepper" role="group" aria-label={tr('Sets')}>
+                        <button class="icon-btn small" aria-label={tr('Fewer sets')} onClick={() => set((r) => (r.items[i].sets = Math.max(1, r.items[i].sets - 1)))}>
                           <Minus size={16} />
                         </button>
                         <span class="tnum">{plural(it.sets, 'set')}</span>
-                        <button class="icon-btn small" aria-label="More sets" onClick={() => set((r) => (r.items[i].sets = Math.min(20, r.items[i].sets + 1)))}>
+                        <button class="icon-btn small" aria-label={tr('More sets')} onClick={() => set((r) => (r.items[i].sets = Math.min(20, r.items[i].sets + 1)))}>
                           <Plus size={16} />
                         </button>
                       </div>
                       <input
                         class="reps-target"
-                        aria-label="Target reps"
-                        placeholder="reps, e.g. 8–12"
+                        aria-label={tr('Target reps')}
+                        placeholder={tr('reps, e.g. 8–12')}
                         value={it.reps ?? ''}
                         onInput={(e) => set((r) => (r.items[i].reps = e.currentTarget.value || undefined))}
                       />
                     </div>
                     <input
                       class="item-note"
-                      aria-label={`Note for ${exName(ex, lang)}`}
-                      placeholder="Note: tempo, grip, drop sets… (copied into each workout)"
+                      aria-label={tr('Note for {name}', { name: exName(ex, lang) })}
+                      placeholder={tr('Note: tempo, grip, drop sets… (copied into each workout)')}
                       value={it.note ?? ''}
                       onInput={(e) => set((r) => (r.items[i].note = e.currentTarget.value || undefined))}
                     />
                   </div>
-                  <button class="icon-btn" aria-label="Options" onClick={() => itemMenu(it, i)}>
+                  <button class="icon-btn" aria-label={tr('Options')} onClick={() => itemMenu(it, i)}>
                     <Ellipsis size={20} />
                   </button>
                 </div>
@@ -179,37 +180,38 @@ export function RoutineScreen({ id }: { id: string }) {
               class="link-chip"
               onClick={() => set((r) => linkWithNext(r.items, r.items.findIndex((x) => x.id === group[group.length - 1].id)))}
             >
-              <Link2 size={14} aria-hidden="true" /> {group.length > 1 ? 'Add next to this superset' : 'Superset with next'}
+              <Link2 size={14} aria-hidden="true" /> {group.length > 1 ? tr('Add next to this superset') : tr('Superset with next')}
             </button>
           )}
           </Fragment>
         ))}
         <button class="btn btn-primary wide" onClick={() => setPicking(true)}>
-          <Plus size={18} /> Add exercises
+          <Plus size={18} /> {tr('Add exercises')}
         </button>
-        <textarea class="note-in" rows={2} placeholder="Notes" value={draft.note ?? ''} onInput={(e) => set((r) => (r.note = e.currentTarget.value || undefined))} />
+        <textarea class="note-in" rows={2} placeholder={tr('Notes')} value={draft.note ?? ''} onInput={(e) => set((r) => (r.note = e.currentTarget.value || undefined))} />
         {existing && (
           <div class="row-gap">
             <button
               class="btn btn-ghost grow"
               onClick={async () => {
-                if (activeSession.value) return toast('Finish or discard the current workout first')
-                await saveRoutine({ ...draft, name: draft.name.trim() || 'My routine', updated: Date.now() })
-                const s = startWorkout({ routine: { ...draft, name: draft.name.trim() || 'My routine' } })
+                if (activeSession.value) return toast(tr('Finish or discard the current workout first'))
+                const name = draft.name.trim() || tr('My routine')
+                await saveRoutine({ ...draft, name, updated: Date.now() })
+                const s = startWorkout({ routine: { ...draft, name } })
                 go('session', s.id, true)
               }}
             >
-              <Play size={18} /> Start now
+              <Play size={18} /> {tr('Start now')}
             </button>
             <button
               class="btn btn-ghost danger grow"
               onClick={async () => {
-                if (!(await confirm('Delete this routine?', { ok: 'Delete', danger: true }))) return
+                if (!(await confirm(tr('Delete this routine?'), { ok: tr('Delete'), danger: true }))) return
                 await deleteRoutine(draft.id)
                 back('workout')
               }}
             >
-              <Trash2 size={18} /> Delete
+              <Trash2 size={18} /> {tr('Delete')}
             </button>
           </div>
         )}

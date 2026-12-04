@@ -1,3 +1,4 @@
+import { msg } from './i18n'
 import type { Exercise, Session, SetEntry, Tracking } from './types'
 import { addDays, startOfDay, startOfWeek } from './util'
 
@@ -46,14 +47,15 @@ export function recordKinds(t: Tracking): RecordKind[] {
   }
 }
 
+/** English; shown with tr() */
 export const RECORD_LABEL: Record<RecordKind, string> = {
-  e1rm: 'Est. 1RM',
-  weight: 'Heaviest',
-  reps: 'Most reps',
-  volume: 'Best set volume',
-  time: 'Longest',
-  dist: 'Longest distance',
-  assist: 'Least assistance',
+  e1rm: msg('Est. 1RM'),
+  weight: msg('Heaviest'),
+  reps: msg('Most reps'),
+  volume: msg('Best set volume'),
+  time: msg('Longest'),
+  dist: msg('Longest distance'),
+  assist: msg('Least assistance'),
 }
 
 function setValue(kind: RecordKind, s: SetEntry): number {

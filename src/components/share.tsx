@@ -1,5 +1,6 @@
 import { Download, Share } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
+import { tr } from '../lib/i18n'
 import { type CardData, cardBlob, drawWorkoutCard } from '../lib/share-card'
 import { compact, kgTo, weightUnit } from '../lib/units'
 import { Sheet, toast } from './ui'
@@ -7,7 +8,7 @@ import { Sheet, toast } from './ui'
 /** Preview of the workout image with Share (to other apps) and Save image. */
 export function ShareSheet(props: { open: boolean; onClose: () => void; data: CardData }) {
   return (
-    <Sheet open={props.open} onClose={props.onClose} title="Share workout">
+    <Sheet open={props.open} onClose={props.onClose} title={tr('Share workout')}>
       {props.open && <ShareBody data={props.data} />}
     </Sheet>
   )
@@ -36,15 +37,18 @@ function ShareBody({ data }: { data: CardData }) {
   const file = img ? new File([img.blob], name, { type: 'image/png' }) : null
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
   const canShare = !!file && !!nav.canShare?.({ files: [file] })
-  const text = `${data.name}: ${compact(kgTo(data.volumeKg, data.units))} ${weightUnit(data.units)} lifted${
-    data.equivalent ? `, the weight of ${data.equivalent.text}` : ''
-  }. Logged with Amethyst: https://${data.appUrl}/`
+  const text = tr('{name}: {volume} lifted{equivalent}. Logged with Amethyst: {url}', {
+    name: data.name,
+    volume: `${compact(kgTo(data.volumeKg, data.units))} ${weightUnit(data.units)}`,
+    equivalent: data.equivalent ? tr(', the weight of {thing}', { thing: data.equivalent.text }) : '',
+    url: `https://${data.appUrl}/`,
+  })
   return (
     <div class="share">
       {img ? (
-        <img class="share-preview" src={img.url} alt={`Image of the workout ${data.name}`} />
+        <img class="share-preview" src={img.url} alt={tr('Image of the workout {name}', { name: data.name })} />
       ) : (
-        <div class="share-preview share-wait muted">{failed ? "Couldn't make the image." : 'Making the image…'}</div>
+        <div class="share-preview share-wait muted">{failed ? tr("Couldn't make the image.") : tr('Making the image…')}</div>
       )}
       <div class="row-gap">
         {canShare && (
@@ -54,11 +58,11 @@ function ShareBody({ data }: { data: CardData }) {
               try {
                 await navigator.share({ files: [file!], text })
               } catch (e) {
-                if ((e as Error).name !== 'AbortError') toast("Couldn't share. Save the image instead.", 'error')
+                if ((e as Error).name !== 'AbortError') toast(tr("Couldn't share. Save the image instead."), 'error')
               }
             }}
           >
-            <Share size={18} /> Share
+            <Share size={18} /> {tr('Share')}
           </button>
         )}
         <button
@@ -73,7 +77,7 @@ function ShareBody({ data }: { data: CardData }) {
             a.remove()
           }}
         >
-          <Download size={18} /> Save image
+          <Download size={18} /> {tr('Save image')}
         </button>
       </div>
     </div>

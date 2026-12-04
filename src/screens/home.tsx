@@ -7,13 +7,14 @@ import { confirm, openMenu, toast } from '../components/ui'
 import { cloud } from '../lib/cloud'
 import { workoutEquivalents } from '../lib/equivalents'
 import { exById, getEx } from '../lib/exercises'
+import { listAnd, tr } from '../lib/i18n'
 import { muscleWork } from '../lib/muscles'
 import { go } from '../lib/router'
 import { activeSession, deleteRoutine, history, ready, routines, saveRoutine, settings, updateSettings } from '../lib/state'
 import { sessionTotals, weekStreak } from '../lib/stats'
 import type { Routine, Session } from '../lib/types'
 import { compact, fmtDuration, kgTo, weightUnit } from '../lib/units'
-import { fmtLength, plural, relativeDay, startOfWeek, uid } from '../lib/util'
+import { dateFormat, fmtLength, fmtLongDay, plural, relativeDay, startOfWeek, uid, weekdayLetter, workoutName } from '../lib/util'
 import { startWorkout } from '../lib/workout'
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -41,13 +42,13 @@ function InstallCard() {
         <Smartphone size={20} />
       </span>
       <div class="grow">
-        <h2>Install on your phone</h2>
+        <h2>{tr('Install on your phone')}</h2>
         {ios ? (
-          <p class="muted small-text">In Safari, tap Share, then “Add to Home Screen”. It then opens like an app and works without internet.</p>
+          <p class="muted small-text">{tr('In Safari, tap Share, then “Add to Home Screen”. It then opens like an app and works without internet.')}</p>
         ) : deferredPrompt ? (
-          <p class="muted small-text">Add Amethyst to your home screen. It works without internet.</p>
+          <p class="muted small-text">{tr('Add Amethyst to your home screen. It works without internet.')}</p>
         ) : (
-          <p class="muted small-text">In your browser menu, choose “Install app” or “Add to Home screen”. It works without internet.</p>
+          <p class="muted small-text">{tr('In your browser menu, choose “Install app” or “Add to Home screen”. It works without internet.')}</p>
         )}
         {deferredPrompt && (
           <button
@@ -58,11 +59,11 @@ function InstallCard() {
               force((n) => n + 1)
             }}
           >
-            <Download size={16} /> Install
+            <Download size={16} /> {tr('Install')}
           </button>
         )}
       </div>
-      <button class="icon-btn small" aria-label="Dismiss" onClick={() => updateSettings({ installDismissed: true })}>
+      <button class="icon-btn small" aria-label={tr('Dismiss')} onClick={() => updateSettings({ installDismissed: true })}>
         <X size={18} />
       </button>
     </section>
@@ -81,17 +82,17 @@ function ActiveCard() {
     <button class="card active-card" onClick={() => go('session', s.id)}>
       <span class="pulse" aria-hidden="true" />
       <span class="grow">
-        <strong>{s.name}</strong>
+        <strong>{workoutName(s.name)}</strong>
         <span class="muted block small-text">
-          In progress · <span class="tnum">{fmtDuration((Date.now() - s.start) / 1000)}</span> · {plural(done, 'set')}
+          {tr('In progress')} · <span class="tnum">{fmtDuration((Date.now() - s.start) / 1000)}</span> · {plural(done, 'set')}
         </span>
       </span>
-      <span class="btn btn-primary btn-sm">Resume</span>
+      <span class="btn btn-primary btn-sm">{tr('Resume')}</span>
     </button>
   )
 }
 
-const greeting = (h: number) => (h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening')
+const greeting = (h: number) => (h >= 5 && h < 12 ? tr('Good morning') : h >= 12 && h < 18 ? tr('Good afternoon') : tr('Good evening'))
 
 /** This week on a violet card: three numbers and a dot per day (filled when you trained). */
 function WeekCard() {
@@ -104,36 +105,41 @@ function WeekCard() {
   const dayIndex = (ts: number) => (new Date(ts).getDay() - st.weekStart + 7) % 7
   const trained = new Set(thisWeek.map((s) => dayIndex(s.start)))
   const today = dayIndex(now)
-  const names = st.weekStart === 1 ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-  const trainedNames = names.filter((_, i) => trained.has(i))
+  // the days of the week in order, 0 = Sunday
+  const days = Array.from({ length: 7 }, (_, i) => (st.weekStart + i) % 7)
+  const trainedNames = days.filter((_, i) => trained.has(i)).map((d) => dateFormat({ weekday: 'long' }).format(new Date(2024, 0, 7 + d)))
   return (
     <section class="week-card" aria-labelledby="week-label">
       <div class="row-between">
         <h2 id="week-label" class="week-label">
-          This week
+          {tr('This week')}
         </h2>
         <button class="week-link" onClick={() => go('progress', undefined, true)}>
-          Progress <ChevronRight size={16} aria-hidden="true" />
+          {tr('Progress')} <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
       <div class="week-stats">
         <div>
           <b class="tnum">{thisWeek.length}</b>
-          <span>{thisWeek.length === 1 ? 'Workout' : 'Workouts'}</span>
+          <span>{thisWeek.length === 1 ? tr('Workout') : tr('Workouts')}</span>
         </div>
         <div>
           <b class="tnum">{sets}</b>
-          <span>Sets</span>
+          <span>{tr('Sets')}</span>
         </div>
         <div>
           <b class="tnum">{streak}</b>
-          <span>Week streak</span>
+          <span>{tr('Week streak')}</span>
         </div>
       </div>
-      <div class="week-days" role="img" aria-label={trainedNames.length ? `Trained on ${trainedNames.join(', ')}` : 'No workouts yet this week'}>
-        {names.map((n, i) => (
-          <span key={n} class={`${trained.has(i) ? 'done' : ''} ${i === today ? 'today' : ''}`} aria-hidden="true">
-            {n[0]}
+      <div
+        class="week-days"
+        role="img"
+        aria-label={trainedNames.length ? tr('Trained on {days}', { days: listAnd(trainedNames) }) : tr('No workouts yet this week')}
+      >
+        {days.map((d, i) => (
+          <span key={d} class={`${trained.has(i) ? 'done' : ''} ${i === today ? 'today' : ''}`} aria-hidden="true">
+            {weekdayLetter(d)}
           </span>
         ))}
       </div>
@@ -175,15 +181,15 @@ function LastWorkout({ s }: { s: Session }) {
         {src && <img src={src} alt="" />}
       </span>
       <span class="grow last-text">
-        <span class="last-when">Last workout · {relativeDay(s.start)}</span>
-        <strong>{s.name}</strong>
+        <span class="last-when">{tr('Last workout · {when}', { when: relativeDay(s.start) })}</span>
+        <strong>{workoutName(s.name)}</strong>
         <span class="muted small-text">
           {t.volume > 0 ? (
             <>
               <b class="last-vol">
                 {compact(kgTo(t.volume, u))} {weightUnit(u)}
               </b>
-              {equiv ? `, the weight of ${equiv.text}` : ''}
+              {equiv ? tr(', the weight of {thing}', { thing: equiv.text }) : ''}
             </>
           ) : (
             `${plural(t.sets, 'set')} · ${fmtLength(t.duration)}`
@@ -200,7 +206,7 @@ function RoutineCard({ r }: { r: Routine }) {
   const sets = r.items.reduce((n, it) => n + (it.sets || 0), 0)
   const start = async () => {
     if (activeSession.value) {
-      toast('Finish or discard the current workout first')
+      toast(tr('Finish or discard the current workout first'))
       go('session', activeSession.value.id)
       return
     }
@@ -210,18 +216,19 @@ function RoutineCard({ r }: { r: Routine }) {
   const menu = () =>
     openMenu(
       [
-        { label: 'Edit routine', icon: <Pencil size={18} />, run: () => go('routine', r.id) },
+        { label: tr('Edit routine'), icon: <Pencil size={18} />, run: () => go('routine', r.id) },
         {
-          label: 'Duplicate',
+          label: tr('Duplicate'),
           icon: <Copy size={18} />,
-          run: () => saveRoutine({ ...structuredClone(r), id: uid(), name: `${r.name} (copy)`, created: Date.now(), updated: Date.now(), lastUsed: undefined }),
+          run: () =>
+            saveRoutine({ ...structuredClone(r), id: uid(), name: tr('{name} (copy)', { name: r.name }), created: Date.now(), updated: Date.now(), lastUsed: undefined }),
         },
         {
-          label: 'Delete routine',
+          label: tr('Delete routine'),
           danger: true,
           icon: <Trash2 size={18} />,
           run: async () => {
-            if (await confirm(`Delete “${r.name}”?`, { ok: 'Delete', danger: true })) await deleteRoutine(r.id)
+            if (await confirm(tr('Delete “{name}”?', { name: r.name }), { ok: tr('Delete'), danger: true })) await deleteRoutine(r.id)
           },
         },
       ],
@@ -229,7 +236,7 @@ function RoutineCard({ r }: { r: Routine }) {
     )
   return (
     <div class="card routine">
-      <button class="routine-main grow" onClick={start} aria-label={`Start ${r.name}`}>
+      <button class="routine-main grow" onClick={start} aria-label={tr('Start {name}', { name: r.name })}>
         {first && first.id !== '?' ? (
           <Thumb ex={first} size={52} h={52} />
         ) : (
@@ -239,15 +246,15 @@ function RoutineCard({ r }: { r: Routine }) {
         )}
         <span class="routine-text">
           <strong>{r.name}</strong>
-          <span class="muted small-text">{r.items.length ? `${plural(r.items.length, 'exercise')} · ${plural(sets, 'set')}` : 'No exercises yet'}</span>
-          {r.lastUsed && <span class="muted small-text">Last done {relativeDay(r.lastUsed)}</span>}
+          <span class="muted small-text">{r.items.length ? `${plural(r.items.length, 'exercise')} · ${plural(sets, 'set')}` : tr('No exercises yet')}</span>
+          {r.lastUsed && <span class="muted small-text">{tr('Last done {when}', { when: relativeDay(r.lastUsed) })}</span>}
         </span>
       </button>
       <div class="routine-actions">
-        <button class="icon-btn" aria-label={`Options for ${r.name}`} onClick={menu}>
+        <button class="icon-btn" aria-label={tr('Options for {name}', { name: r.name })} onClick={menu}>
           <Ellipsis size={20} />
         </button>
-        <button class="icon-btn play" aria-label={`Start ${r.name}`} onClick={start}>
+        <button class="icon-btn play" aria-label={tr('Start {name}', { name: r.name })} onClick={start}>
           <Play size={18} fill="currentColor" />
         </button>
       </div>
@@ -267,13 +274,13 @@ export function HomeScreen() {
     <div class="home">
       <header class="home-head">
         <div class="grow">
-          <p class="kicker">{new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(now)}</p>
+          <p class="kicker">{fmtLongDay(now)}</p>
           <h1 class="home-title">
             {greeting(new Date(now).getHours())}
             {first ? `, ${first}` : ''}
           </h1>
         </div>
-        <button class="avatar" aria-label="Settings" onClick={() => go('settings')}>
+        <button class="avatar" aria-label={tr('Settings')} onClick={() => go('settings')}>
           {first ? first[0].toUpperCase() : <UserRound size={20} />}
         </button>
       </header>
@@ -289,7 +296,7 @@ export function HomeScreen() {
               go('session', s.id)
             }}
           >
-            <Plus size={22} /> Start empty workout
+            <Plus size={22} /> {tr('Start empty workout')}
           </button>
         )}
         {last && <LastWorkout s={last} />}
@@ -300,8 +307,8 @@ export function HomeScreen() {
               <Download size={20} />
             </span>
             <span class="grow">
-              <strong>Back up your data</strong>
-              <span class="muted block small-text">Your workouts live only on this phone. Turn on cloud backup or save a backup file in Settings.</span>
+              <strong>{tr('Back up your data')}</strong>
+              <span class="muted block small-text">{tr('Your workouts live only on this phone. Turn on cloud backup or save a backup file in Settings.')}</span>
             </span>
           </button>
         )}
@@ -317,25 +324,25 @@ export function HomeScreen() {
               <CloudDownload size={20} />
             </span>
             <span class="grow">
-              <strong>New phone? Get your data back</strong>
-              <span class="muted block small-text">Restore from your cloud backup with your backup key.</span>
+              <strong>{tr('New phone? Get your data back')}</strong>
+              <span class="muted block small-text">{tr('Restore from your cloud backup with your backup key.')}</span>
             </span>
           </button>
         )}
         <div class="row-between section-head">
-          <h2>Routines</h2>
+          <h2>{tr('Routines')}</h2>
           <button class="btn btn-text" onClick={() => go('routine', 'new')}>
-            <Plus size={16} /> New routine
+            <Plus size={16} /> {tr('New routine')}
           </button>
         </div>
         {list.length === 0 ? (
           <div class="card empty-card">
             <p>
-              <strong>Save the workouts you repeat.</strong>
+              <strong>{tr('Save the workouts you repeat.')}</strong>
             </p>
-            <p class="muted small-text">A routine is a list of exercises and sets — start it with one tap and it fills in what you lifted last time.</p>
+            <p class="muted small-text">{tr('A routine is a list of exercises and sets — start it with one tap and it fills in what you lifted last time.')}</p>
             <button class="btn btn-primary btn-sm" onClick={() => go('routine', 'new')}>
-              <Plus size={16} /> Create routine
+              <Plus size={16} /> {tr('Create routine')}
             </button>
           </div>
         ) : (

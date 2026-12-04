@@ -1,3 +1,5 @@
+import { msg } from './i18n'
+
 /*
  * Healthy ranges for body measurements.
  *   BMI: WHO adult categories (severe thinness < 16, underweight < 18.5, normal < 25, pre-obese < 30,
@@ -13,6 +15,7 @@ export type Sex = 'male' | 'female'
 export interface Zone {
   /** upper bound (exclusive); the last zone is open-ended */
   to: number
+  /** English; shown with tr() */
   label: string
   tone: Tone
 }
@@ -20,33 +23,33 @@ export interface Zone {
 // Names are jokes; the colours and the numbers under each scale carry the serious part.
 // WHO: severe thinness, underweight, normal, pre-obese, obese class I, II, III.
 export const BMI_ZONES: Zone[] = [
-  { to: 16, label: 'Walking Skeleton', tone: 'bad' },
-  { to: 18.5, label: 'Noodle', tone: 'warn' },
-  { to: 25, label: 'Fits in Economy', tone: 'good' },
-  { to: 30, label: 'Big Boy', tone: 'warn' },
-  { to: 35, label: 'Chonker', tone: 'bad' },
-  { to: 40, label: 'Humongous', tone: 'bad' },
-  { to: Infinity, label: 'Has Its Own Gravity', tone: 'bad' },
+  { to: 16, label: msg('Walking Skeleton'), tone: 'bad' },
+  { to: 18.5, label: msg('Noodle'), tone: 'warn' },
+  { to: 25, label: msg('Fits in Economy'), tone: 'good' },
+  { to: 30, label: msg('Big Boy'), tone: 'warn' },
+  { to: 35, label: msg('Chonker'), tone: 'bad' },
+  { to: 40, label: msg('Humongous'), tone: 'bad' },
+  { to: Infinity, label: msg('Has Its Own Gravity'), tone: 'bad' },
 ]
 
 export function bodyFatZones(sex: Sex): Zone[] {
   const [essential, athletes, fitness, average, obese] = sex === 'male' ? [2, 6, 14, 18, 25] : [10, 14, 21, 25, 32]
   // ACE: below essential, essential fat, athletes, fitness, average, obese
   return [
-    { to: essential, label: 'Anatomy Poster', tone: 'bad' },
-    { to: athletes, label: 'Chicken Breast', tone: 'warn' },
-    { to: fitness, label: 'Greek Statue', tone: 'good' },
-    { to: average, label: 'Beach Ready', tone: 'good' },
-    { to: obese, label: 'Dad Bod', tone: 'fair' },
-    { to: Infinity, label: 'Pork Belly', tone: 'bad' },
+    { to: essential, label: msg('Anatomy Poster'), tone: 'bad' },
+    { to: athletes, label: msg('Chicken Breast'), tone: 'warn' },
+    { to: fitness, label: msg('Greek Statue'), tone: 'good' },
+    { to: average, label: msg('Beach Ready'), tone: 'good' },
+    { to: obese, label: msg('Dad Bod'), tone: 'fair' },
+    { to: Infinity, label: msg('Pork Belly'), tone: 'bad' },
   ]
 }
 
 export const WAIST_HEIGHT_ZONES: Zone[] = [
-  { to: 0.4, label: 'Very slim', tone: 'warn' },
-  { to: 0.5, label: 'Healthy', tone: 'good' },
-  { to: 0.6, label: 'Increased risk', tone: 'warn' },
-  { to: Infinity, label: 'High risk', tone: 'bad' },
+  { to: 0.4, label: msg('Very slim'), tone: 'warn' },
+  { to: 0.5, label: msg('Healthy'), tone: 'good' },
+  { to: 0.6, label: msg('Increased risk'), tone: 'warn' },
+  { to: Infinity, label: msg('High risk'), tone: 'bad' },
 ]
 
 export const zoneOf = (zones: Zone[], v: number): Zone => zones.find((z) => v < z.to) ?? zones[zones.length - 1]

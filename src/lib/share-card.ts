@@ -1,6 +1,7 @@
 import { renderBodySnapshot } from '../components/body3d'
 import type { Equivalent } from './equivalents'
 import { label, MUSCLE_LABEL } from './exercises'
+import { tr } from './i18n'
 import type { Sex } from './body3d'
 import type { Settings } from './types'
 import { compact, kgTo, weightUnit } from './units'
@@ -149,10 +150,10 @@ export async function drawWorkoutCard(d: CardData): Promise<HTMLCanvasElement> {
   // stats
   const wu = weightUnit(d.units)
   const tiles: [string, string][] = [
-    ['Duration', fmtLength(d.durationMs)],
-    ['Sets', String(d.sets)],
-    ['Volume', `${compact(kgTo(d.volumeKg, d.units))} ${wu}`],
-    ['Records', String(d.records.length)],
+    [tr('Duration'), fmtLength(d.durationMs)],
+    [tr('Sets'), String(d.sets)],
+    [tr('Volume'), `${compact(kgTo(d.volumeKg, d.units))} ${wu}`],
+    [tr('Records'), String(d.records.length)],
   ]
   const ty = 1400
   const tw = (W - 144 - 3 * 20) / 4
@@ -167,7 +168,7 @@ export async function drawWorkoutCard(d: CardData): Promise<HTMLCanvasElement> {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
     ctx.font = `500 28px ${TEXT}`
     ctx.fillText(k, x + 24, ty + 52)
-    ctx.fillStyle = k === 'Records' && d.records.length ? GOLD : '#ffffff'
+    ctx.fillStyle = i === 3 && d.records.length ? GOLD : '#ffffff'
     let size = 56
     ctx.font = `400 ${size}px ${DISPLAY}`
     track(-1.5)
@@ -181,7 +182,7 @@ export async function drawWorkoutCard(d: CardData): Promise<HTMLCanvasElement> {
   if (d.equivalent) {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
     ctx.font = `500 34px ${TEXT}`
-    ctx.fillText("That's the weight of", 72, y)
+    ctx.fillText(tr("That's the weight of"), 72, y)
     ctx.fillStyle = '#ffffff'
     ctx.font = `600 56px ${DISPLAY}`
     track(-1.5)
@@ -191,27 +192,27 @@ export async function drawWorkoutCard(d: CardData): Promise<HTMLCanvasElement> {
     y += 68 + (lines.length - 1) * 62 + 48
     ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'
     ctx.font = `400 28px ${TEXT}`
-    wrap(ctx, d.equivalent.thing.about, W - 144, 1).forEach((line) => ctx.fillText(line, 72, y))
+    wrap(ctx, d.equivalent.about, W - 144, 1).forEach((line) => ctx.fillText(line, 72, y))
   } else {
     const top3 = [...d.work].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([m]) => label(MUSCLE_LABEL, m, d.lang))
     ctx.fillStyle = '#ffffff'
     ctx.font = `600 44px ${DISPLAY}`
-    if (top3.length) ctx.fillText(`Most worked: ${top3.join(', ')}`, 72, y + 40)
+    if (top3.length) ctx.fillText(tr('Most worked: {muscles}', { muscles: top3.join(', ') }), 72, y + 40)
   }
 
   // records and where to get the app
   if (d.records.length) {
     ctx.fillStyle = GOLD
     ctx.font = `600 30px ${TEXT}`
-    const rec = d.records.length > 1 ? `${plural(d.records.length, 'new record')}: ${d.records[0]}` : `New record: ${d.records[0]}`
+    const rec = d.records.length > 1 ? `${plural(d.records.length, 'new record')}: ${d.records[0]}` : tr('New record: {record}', { record: d.records[0] })
     wrap(ctx, rec, W - 144, 1).forEach((line) => ctx.fillText(line, 72, 1800))
   }
   ctx.fillStyle = 'rgba(255, 255, 255, 0.72)'
   ctx.font = `500 28px ${TEXT}`
-  ctx.fillText(`Logged with Amethyst · ${d.appUrl}`, 72, 1860)
+  ctx.fillText(tr('Logged with Amethyst · {url}', { url: d.appUrl }), 72, 1860)
   return canvas
 }
 
 export function cardBlob(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not make the image'))), 'image/png'))
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(tr('Could not make the image')))), 'image/png'))
 }

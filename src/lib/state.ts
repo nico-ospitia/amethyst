@@ -1,6 +1,7 @@
-import { batch, computed, signal } from '@preact/signals'
+import { batch, computed, effect, signal } from '@preact/signals'
 import * as db from './db'
 import { customExercises, reindex } from './exercises'
+import { uiLang } from './i18n'
 import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
 import { DEFAULT_SETTINGS } from './types'
 import { clone } from './util'
@@ -20,6 +21,13 @@ export const body = signal<BodyEntry[]>([])
  */
 export const dataVersion = signal(0)
 export const markChanged = () => void dataVersion.value++
+
+// the app speaks the language chosen in Settings (exercise names included)
+effect(() => {
+  const lang = settings.value.lang
+  uiLang.value = lang
+  globalThis.document?.documentElement?.setAttribute('lang', lang)
+})
 
 export const activeSession = computed(() => sessions.value.find((s) => !s.end))
 /** Finished sessions, newest first. */

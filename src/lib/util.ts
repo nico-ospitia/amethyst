@@ -1,3 +1,6 @@
+import { ES, ES_NOUNS } from './es'
+import { locale, msg, tr, uiLang } from './i18n'
+
 export function uid(): string {
   const c = globalThis.crypto
   if (c?.randomUUID) return c.randomUUID().replace(/-/g, '').slice(0, 16)
@@ -28,17 +31,35 @@ export function addDays(ts: number, n: number): number {
   return d.getTime()
 }
 
-const dateFmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-const dateYearFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-const shortFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
-const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })
-const timeFmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
+const formats = new Map<string, Intl.DateTimeFormat>()
+/** A date format in the app's language, made once per language and options. */
+export function dateFormat(o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const loc = locale()
+  const key = loc + JSON.stringify(o)
+  let f = formats.get(key)
+  if (!f) formats.set(key, (f = new Intl.DateTimeFormat(loc, o)))
+  return f
+}
+
+/** First letter upper case: Spanish months and weekdays are lower case unless they start a title. */
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export const fmtDate = (ts: number) =>
-  new Date(ts).getFullYear() === new Date().getFullYear() ? dateFmt.format(ts) : dateYearFmt.format(ts)
-export const fmtShortDate = (ts: number) => shortFmt.format(ts)
-export const fmtMonth = (ts: number) => monthFmt.format(ts)
-export const fmtTime = (ts: number) => timeFmt.format(ts)
+  dateFormat(
+    new Date(ts).getFullYear() === new Date().getFullYear()
+      ? { weekday: 'short', month: 'short', day: 'numeric' }
+      : { month: 'short', day: 'numeric', year: 'numeric' },
+  ).format(ts)
+export const fmtShortDate = (ts: number) => dateFormat({ month: 'short', day: 'numeric' }).format(ts)
+/** "November 2026" / "Noviembre de 2026" (a title) */
+export const fmtMonth = (ts: number) => capitalize(dateFormat({ month: 'long', year: 'numeric' }).format(ts))
+export const fmtTime = (ts: number) => dateFormat({ hour: 'numeric', minute: '2-digit' }).format(ts)
+/** "Tuesday, November 24" / "martes, 24 de noviembre" */
+export const fmtLongDay = (ts: number) => dateFormat({ weekday: 'long', month: 'long', day: 'numeric' }).format(ts)
+
+/** One-letter weekday, 0 = Sunday. Spanish uses X for miércoles, so Tuesday and Wednesday differ. */
+export const weekdayLetter = (day: number) =>
+  uiLang.value === 'es' ? 'DLMXJVS'[day] : dateFormat({ weekday: 'narrow' }).format(new Date(2024, 0, 7 + day))
 
 /** "1 h 12 min" / "48 min" */
 export function fmtLength(ms: number): string {
@@ -51,19 +72,23 @@ export function fmtLength(ms: number): string {
 /** For use inside a sentence: "today", "yesterday", "3 days ago", "Nov 20". */
 export function relativeDay(ts: number): string {
   const days = Math.round((startOfDay(Date.now()) - startOfDay(ts)) / DAY)
-  if (days === 0) return 'today'
-  if (days === 1) return 'yesterday'
-  if (days < 7) return `${days} days ago`
+  if (days === 0) return tr('today')
+  if (days === 1) return tr('yesterday')
+  if (days < 7) return tr('{n} days ago', { n: days })
   return fmtShortDate(ts)
 }
 
+const WORKOUT_NAMES = [msg('Night workout'), msg('Morning workout'), msg('Afternoon workout'), msg('Evening workout')]
+
 export function defaultWorkoutName(ts = Date.now()): string {
   const h = new Date(ts).getHours()
-  if (h < 5) return 'Night workout'
-  if (h < 12) return 'Morning workout'
-  if (h < 17) return 'Afternoon workout'
-  if (h < 21) return 'Evening workout'
-  return 'Night workout'
+  return tr(WORKOUT_NAMES[h < 5 || h >= 21 ? 0 : h < 12 ? 1 : h < 17 ? 2 : 3])
+}
+
+/** A workout's name to show. The names a workout gets on its own follow the app's language. */
+export function workoutName(name: string): string {
+  const en = WORKOUT_NAMES.find((n) => n === name || ES[n] === name)
+  return en ? tr(en) : name
 }
 
 export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number) {
@@ -74,4 +99,8 @@ export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number)
   }
 }
 
-export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
+/** "1 set", "5 sets" / "1 serie", "5 series" (Spanish nouns in ES_NOUNS). */
+export function plural(n: number, one: string, many = one + 's'): string {
+  const es = uiLang.value === 'es' ? ES_NOUNS[one] : undefined
+  return `${n} ${es ? es[n === 1 ? 0 : 1] : n === 1 ? one : many}`
+}

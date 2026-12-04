@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks'
 import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
 import { TagRow } from '../components/tags'
+import { msg, tr } from '../lib/i18n'
 import { plateTarget } from './plates'
 import { confirm, Empty, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
@@ -14,7 +15,7 @@ import { deleteSession, editSession, sessions, settings } from '../lib/state'
 import { bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LABEL, recordsBeaten, updateBests } from '../lib/stats'
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
-import { fmtShortDate, plural } from '../lib/util'
+import { fmtShortDate, plural, workoutName } from '../lib/util'
 import { addExercises, blocks, emptySet, finishCheck, finishWorkout, fixSupersets, justFinished, linkWithNext, supersetLetter, ungroup } from '../lib/workout'
 
 type Vals = Pick<SetEntry, 'w' | 'r' | 't' | 'd'>
@@ -60,7 +61,8 @@ function Field(props: {
       onFocus={(e) => {
         setText(shown)
         const el = e.currentTarget
-        requestAnimationFrame(() => el.select())
+        // only if it still has focus: select() would pull the focus back from a button tapped in between
+        requestAnimationFrame(() => document.activeElement === el && el.select())
       }}
       onInput={(e) => {
         const t = e.currentTarget.value
@@ -82,21 +84,24 @@ function Elapsed({ start }: { start: number }) {
   return <span class="tnum">{fmtDuration((Date.now() - start) / 1000)}</span>
 }
 
-const TYPE_LABEL: Record<SetEntry['type'], string> = { n: 'Normal set', w: 'Warm-up', d: 'Drop set', f: 'To failure' }
+const TYPE_LABEL: Record<SetEntry['type'], string> = { n: msg('Normal set'), w: msg('Warm-up'), d: msg('Drop set'), f: msg('To failure') }
+const TYPE_TAG: Record<Exclude<SetEntry['type'], 'n'>, string> = { w: msg('W'), d: msg('D'), f: msg('F') }
+/** The letter on a set that isn't a normal one: W (warm-up), D (drop set), F (to failure). */
+export const typeTag = (type: Exclude<SetEntry['type'], 'n'>) => tr(TYPE_TAG[type])
 
 function columns(ex: Exercise, u: 'metric' | 'imperial'): { key: keyof Vals; label: string }[] {
   const wu = weightUnit(u)
   switch (ex.t) {
     case 'wr':
-      return [{ key: 'w', label: wu }, { key: 'r', label: 'reps' }]
+      return [{ key: 'w', label: wu }, { key: 'r', label: tr('reps') }]
     case 'reps':
-      return [{ key: 'w', label: `+${wu}` }, { key: 'r', label: 'reps' }]
+      return [{ key: 'w', label: `+${wu}` }, { key: 'r', label: tr('reps') }]
     case 'assist':
-      return [{ key: 'w', label: `−${wu}` }, { key: 'r', label: 'reps' }]
+      return [{ key: 'w', label: `−${wu}` }, { key: 'r', label: tr('reps') }]
     case 'time':
-      return [{ key: 'w', label: `+${wu}` }, { key: 't', label: 'time' }]
+      return [{ key: 'w', label: `+${wu}` }, { key: 't', label: tr('time') }]
     case 'dist':
-      return [{ key: 'd', label: distUnit(u, 'dist') }, { key: 't', label: 'time' }]
+      return [{ key: 'd', label: distUnit(u, 'dist') }, { key: 't', label: tr('time') }]
     case 'wdist':
       return [{ key: 'w', label: wu }, { key: 'd', label: distUnit(u, 'wdist') }]
   }
@@ -109,11 +114,11 @@ export function fmtSetShort(s: Vals, ex: Exercise, u: 'metric' | 'imperial'): st
   const w = s.w != null ? fmtWeight(s.w, u) : ''
   switch (ex.t) {
     case 'wr':
-      return s.r != null ? (w ? `${w} × ${s.r}` : `${s.r} reps`) : w
+      return s.r != null ? (w ? `${w} × ${s.r}` : tr('{n} reps', { n: s.r })) : w
     case 'reps':
-      return s.r != null ? (s.w ? `+${w} × ${s.r}` : `${s.r} reps`) : ''
+      return s.r != null ? (s.w ? `+${w} × ${s.r}` : tr('{n} reps', { n: s.r })) : ''
     case 'assist':
-      return s.r != null ? (s.w ? `−${w} × ${s.r}` : `${s.r} reps`) : ''
+      return s.r != null ? (s.w ? `−${w} × ${s.r}` : tr('{n} reps', { n: s.r })) : ''
     case 'time':
       return s.t != null ? fmtDuration(s.t) + (s.w ? ` +${w}` : '') : ''
     case 'dist':
@@ -125,10 +130,10 @@ export function fmtSetShort(s: Vals, ex: Exercise, u: 'metric' | 'imperial'): st
 
 function RpeSheet(props: { open: boolean; value?: number; onPick: (v: number | undefined) => void; onClose: () => void }) {
   const opts = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
-  const hint: Record<number, string> = { 6: '4+ reps left', 7: '3 left', 8: '2 left', 9: '1 left', 10: 'Max effort' }
+  const hint: Record<number, string> = { 6: tr('4+ reps left'), 7: tr('3 left'), 8: tr('2 left'), 9: tr('1 left'), 10: tr('Max effort') }
   return (
-    <Sheet open={props.open} onClose={props.onClose} title="Effort (RPE)">
-      <p class="muted small-text">How hard was the set? RPE 10 = nothing left, RPE 8 = two more reps possible.</p>
+    <Sheet open={props.open} onClose={props.onClose} title={tr('Effort (RPE)')}>
+      <p class="muted small-text">{tr('How hard was the set? RPE 10 = nothing left, RPE 8 = two more reps possible.')}</p>
       <div class="rpe-grid">
         {opts.map((v) => (
           <button key={v} class={`rpe-opt ${props.value === v ? 'on' : ''}`} onClick={() => props.onPick(v)}>
@@ -138,7 +143,7 @@ function RpeSheet(props: { open: boolean; value?: number; onPick: (v: number | u
         ))}
       </div>
       <button class="btn btn-ghost wide" onClick={() => props.onPick(undefined)}>
-        Clear
+        {tr('Clear')}
       </button>
     </Sheet>
   )
@@ -189,6 +194,9 @@ function goToSet(id: string) {
   el.querySelector('input')?.focus({ preventScroll: true })
 }
 
+/** The "next in the superset" toast on screen, replaced by the next one. */
+let supersetToast = ''
+
 function SetRow(props: {
   s: Session
   e: Entry
@@ -215,19 +223,19 @@ function SetRow(props: {
     openMenu(
       [
         ...(['n', 'w', 'd', 'f'] as const).map((t) => ({
-          label: TYPE_LABEL[t],
-          hint: t === 'w' ? 'Not counted in stats or records' : undefined,
+          label: tr(TYPE_LABEL[t]),
+          hint: t === 'w' ? tr('Not counted in stats or records') : undefined,
           icon: set.type === t ? <Check size={18} /> : <span class="menu-icon-pad" />,
           run: () => edit((x) => (x.type = t)),
         })),
         {
-          label: set.note ? 'Edit note' : 'Add note',
-          hint: 'Tempo, drop-set weights, how it felt…',
+          label: set.note ? tr('Edit note') : tr('Add note'),
+          hint: tr('Tempo, drop-set weights, how it felt…'),
           icon: <StickyNote size={18} />,
           run: props.onNote,
         },
         {
-          label: 'Delete set',
+          label: tr('Delete set'),
           danger: true,
           icon: <Trash2 size={18} />,
           run: () =>
@@ -237,7 +245,7 @@ function SetRow(props: {
             }),
         },
       ],
-      `Set ${props.index + 1}`,
+      tr('Set {n}', { n: props.index + 1 }),
     )
 
   const toggleDone = () => {
@@ -252,7 +260,7 @@ function SetRow(props: {
     const filled = merge(ph, pickVals(set))
     const missing = required(ex).filter((k) => filled[k] == null)
     if (missing.length) {
-      toast(ex.t === 'dist' || ex.t === 'wdist' ? 'Enter the distance first' : ex.t === 'time' ? 'Enter the time first' : 'Enter the reps first')
+      toast(ex.t === 'dist' || ex.t === 'wdist' ? tr('Enter the distance first') : ex.t === 'time' ? tr('Enter the time first') : tr('Enter the reps first'))
       return
     }
     const doneSet: SetEntry = { ...set, ...filled, done: true, at: Date.now() }
@@ -269,13 +277,13 @@ function SetRow(props: {
           k === 'e1rm' || k === 'weight' || k === 'assist'
             ? `${fmtWeight(k === 'e1rm' ? e1rm(doneSet.w, doneSet.r) : doneSet.w, u)} ${weightUnit(u)}`
             : k === 'reps'
-              ? `${doneSet.r} reps`
+              ? tr('{n} reps', { n: doneSet.r ?? 0 })
               : k === 'time'
                 ? fmtDuration(doneSet.t)
                 : k === 'dist'
                   ? `${metersTo(doneSet.d ?? 0, u, ex.t)} ${distUnit(u, ex.t)}`
                   : `${fmtWeight(doneSet.w, u)} × ${doneSet.r}`
-        toast(`New record · ${RECORD_LABEL[k]} ${val}`, 'record')
+        toast(tr('New record · {record} {value}', { record: tr(RECORD_LABEL[k]), value: val }), 'record')
         navigator.vibrate?.([20, 40, 20])
       } else navigator.vibrate?.(12)
     }
@@ -285,15 +293,16 @@ function SetRow(props: {
     if (!s.end && secs > 0 && more) startRest(secs, { setId: set.id, sound: () => settings.value.restSound !== false })
     else if (!more) stopRest()
     const next = supersetNext(s, e, set.id)
-    toasts.value = toasts.value.filter((t) => !t.text.startsWith('Superset ·'))
+    toasts.value = toasts.value.filter((t) => t.text !== supersetToast)
     if (next && next.entry.id !== e.id) {
       const name = exName(getEx(next.entry.ex), settings.value.lang)
-      toast(`Superset · next: ${name}, set ${next.index + 1}`, 'info', { label: 'Go', run: () => goToSet(next.set.id) }, 5000)
+      supersetToast = tr('Superset · next: {name}, set {n}', { name, n: next.index + 1 })
+      toast(supersetToast, 'info', { label: tr('Go'), run: () => goToSet(next.set.id) }, 5000)
     }
   }
 
   const fieldFor = (key: keyof Vals, colLabel: string) => {
-    const common = { label: `Set ${props.index + 1} ${colLabel}` }
+    const common = { label: tr('Set {n} {column}', { n: props.index + 1, column: colLabel }) }
     if (key === 't')
       return (
         <Field
@@ -350,14 +359,14 @@ function SetRow(props: {
     )
   }
 
-  const tag = set.type === 'n' ? String(props.workNo) : set.type.toUpperCase()
+  const tag = set.type === 'n' ? String(props.workNo) : typeTag(set.type)
   return (
     <>
     <div id={`set-${set.id}`} class={`set-row ${set.done ? 'done' : ''} ${props.current ? 'cur' : ''} ${settings.value.rpe ? 'with-rpe' : ''} ${set.note ? 'has-note' : ''}`}>
-      <button class={`set-tag t-${set.type}`} onClick={typeMenu} aria-label={`Set ${props.index + 1}: ${TYPE_LABEL[set.type]}. Change type or delete`}>
+      <button class={`set-tag t-${set.type}`} onClick={typeMenu} aria-label={tr('Set {n}: {type}. Change type or delete', { n: props.index + 1, type: tr(TYPE_LABEL[set.type]) })}>
         {tag}
       </button>
-      <span class="set-prev" title="Last time">
+      <span class="set-prev" title={tr('Last time')}>
         {props.prev ? fmtSetShort(props.prev, ex, u) || '–' : '–'}
       </span>
       {cols.map((c) => (
@@ -370,12 +379,12 @@ function SetRow(props: {
           {set.rpe ?? 'RPE'}
         </button>
       )}
-      <button class="set-done" aria-pressed={set.done} aria-label={set.done ? 'Mark set not done' : 'Mark set done'} onClick={toggleDone}>
+      <button class="set-done" aria-pressed={set.done} aria-label={set.done ? tr('Mark set not done') : tr('Mark set done')} onClick={toggleDone}>
         <Check size={20} strokeWidth={3} />
       </button>
     </div>
     {set.note && (
-      <button class={`set-note ${set.done ? 'done' : ''}`} onClick={props.onNote} aria-label={`Set ${props.index + 1} note: ${set.note}. Edit`}>
+      <button class={`set-note ${set.done ? 'done' : ''}`} onClick={props.onNote} aria-label={tr('Set {n} note: {note}. Edit', { n: props.index + 1, note: set.note })}>
         <StickyNote size={13} aria-hidden="true" />
         <span>{set.note}</span>
       </button>
@@ -426,11 +435,11 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const menu = () =>
     openMenu(
       [
-        { label: 'History & records', icon: <History size={18} />, run: () => go('exercise', e.ex) },
+        { label: tr('History & records'), icon: <History size={18} />, run: () => go('exercise', e.ex) },
         ex.eq.some((q) => ['barbell', 'smith machine', 'ez bar', 'trap bar', 'landmine'].includes(q))
           ? {
-              label: 'Plate calculator',
-              hint: 'Which plates to load for the next set',
+              label: tr('Plate calculator'),
+              hint: tr('Which plates to load for the next set'),
               icon: <Disc3 size={18} />,
               run: () => {
                 const k = e.sets.findIndex((x) => !x.done)
@@ -440,10 +449,10 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
               },
             }
           : null,
-        { label: 'Replace exercise', icon: <Replace size={18} />, run: () => props.onReplace(e) },
+        { label: tr('Replace exercise'), icon: <Replace size={18} />, run: () => props.onReplace(e) },
         next && (!e.ss || next.ss !== e.ss)
           ? {
-              label: 'Superset with next exercise',
+              label: tr('Superset with next exercise'),
               hint: exName(getEx(next.ex), lang),
               icon: <Link2 size={18} />,
               run: () => editSession(s.id, (d) => linkWithNext(d.entries, d.entries.findIndex((y) => y.id === e.id))),
@@ -451,7 +460,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
           : null,
         e.ss
           ? {
-              label: 'Remove from superset',
+              label: tr('Remove from superset'),
               icon: <Unlink2 size={18} />,
               run: () =>
                 editSession(s.id, (d) => {
@@ -466,15 +475,15 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
                 }),
             }
           : null,
-        { label: e.note ? 'Edit note' : 'Add note', hint: 'Tempo, grip, seat height…', icon: <StickyNote size={18} />, run: () => setNoteFor('entry') },
-        i > 0 ? { label: 'Move up', icon: <ArrowUp size={18} />, run: () => move(-1) } : null,
-        next ? { label: 'Move down', icon: <ArrowDown size={18} />, run: () => move(1) } : null,
+        { label: e.note ? tr('Edit note') : tr('Add note'), hint: tr('Tempo, grip, seat height…'), icon: <StickyNote size={18} />, run: () => setNoteFor('entry') },
+        i > 0 ? { label: tr('Move up'), icon: <ArrowUp size={18} />, run: () => move(-1) } : null,
+        next ? { label: tr('Move down'), icon: <ArrowDown size={18} />, run: () => move(1) } : null,
         {
-          label: 'Remove exercise',
+          label: tr('Remove exercise'),
           danger: true,
           icon: <Trash2 size={18} />,
           run: async () => {
-            if (e.sets.some((x) => x.done) && !(await confirm('Remove this exercise?', { body: 'Its logged sets will be deleted.', ok: 'Remove', danger: true }))) return
+            if (e.sets.some((x) => x.done) && !(await confirm(tr('Remove this exercise?'), { body: tr('Its logged sets will be deleted.'), ok: tr('Remove'), danger: true }))) return
             editSession(s.id, (d) => {
               d.entries = d.entries.filter((y) => y.id !== e.id)
               fixSupersets(d.entries)
@@ -505,16 +514,16 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
             <span class="entry-alt">{exAltName(ex, lang)}</span>
           </span>
         </button>
-        <button class="icon-btn" aria-label={`Options for ${exName(ex, lang)}`} onClick={menu}>
+        <button class="icon-btn" aria-label={tr('Options for {name}', { name: exName(ex, lang) })} onClick={menu}>
           <Ellipsis size={22} />
         </button>
       </div>
       <div class="entry-meta">
         <StravaBadge ex={ex} />
-        {e.target && <span class="badge">Target {e.target}{/^[\d\s–-]+$/.test(e.target) ? ' reps' : ''}</span>}
+        {e.target && <span class="badge">{/^[\d\s–-]+$/.test(e.target) ? tr('Target {target} reps', { target: e.target }) : tr('Target {target}', { target: e.target })}</span>}
         {last && (
           <span class="muted">
-            Last {fmtShortDate(last.date)}:{' '}
+            {tr('Last {date}:', { date: fmtShortDate(last.date) })}{' '}
             {last.sets
               .filter((x) => x.type !== 'w')
               .slice(0, 4)
@@ -524,20 +533,20 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
         )}
       </div>
       {e.note ? (
-        <button class="entry-note" onClick={() => setNoteFor('entry')} aria-label={`Note: ${e.note}. Edit`}>
+        <button class="entry-note" onClick={() => setNoteFor('entry')} aria-label={tr('Note: {note}. Edit', { note: e.note })}>
           <StickyNote size={16} aria-hidden="true" />
           <span class="grow">{e.note}</span>
         </button>
       ) : (
         prevNote && (
           <p class="entry-last-note muted small-text">
-            <StickyNote size={13} aria-hidden="true" /> Last note ({fmtShortDate(prevNote.date)}): {prevNote.text}
+            <StickyNote size={13} aria-hidden="true" /> {tr('Last note ({date}): {text}', { date: fmtShortDate(prevNote.date), text: prevNote.text })}
           </p>
         )
       )}
       <div class={`set-row set-head ${settings.value.rpe ? 'with-rpe' : ''}`} aria-hidden="true">
-        <span>Set</span>
-        <span class="set-prev">Last</span>
+        <span>{tr('Set')}</span>
+        <span class="set-prev">{tr('Last')}</span>
         {cols.map((c) => (
           <span key={c.key}>{c.label}</span>
         ))}
@@ -572,30 +581,30 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
             })
           }
         >
-          <Plus size={18} /> Add set
+          <Plus size={18} /> {tr('Add set')}
         </button>
-        <button class="btn btn-ghost add-set" onClick={() => setNoteFor('entry')} aria-label={e.note ? `Edit note for ${exName(ex, lang)}` : `Add note to ${exName(ex, lang)}`}>
-          <StickyNote size={18} /> Note
+        <button class="btn btn-ghost add-set" onClick={() => setNoteFor('entry')} aria-label={e.note ? tr('Edit note for {name}', { name: exName(ex, lang) }) : tr('Add note to {name}', { name: exName(ex, lang) })}>
+          <StickyNote size={18} /> {tr('Note')}
         </button>
       </div>
       <NoteSheet
         open={noteFor === 'entry'}
         onClose={() => setNoteFor(null)}
-        title={`Note · ${exName(ex, lang)}`}
+        title={tr('Note · {name}', { name: exName(ex, lang) })}
         value={e.note}
         ideas={EXERCISE_NOTE_IDEAS}
         lastNote={prevNote ? { date: fmtShortDate(prevNote.date), text: prevNote.text } : undefined}
-        placeholder="Tempo, grip, seat height, how it felt…"
+        placeholder={tr('Tempo, grip, seat height, how it felt…')}
         onSave={(n) => editEntry((x) => (x.note = n))}
       />
       <NoteSheet
         open={!!noteSet}
         onClose={() => setNoteFor(null)}
-        title={noteSet ? `Set ${e.sets.indexOf(noteSet) + 1} note` : 'Set note'}
+        title={noteSet ? tr('Set {n} note', { n: e.sets.indexOf(noteSet) + 1 }) : tr('Set note')}
         value={noteSet?.note}
         type={noteSet?.type}
         ideas={SET_NOTE_IDEAS}
-        placeholder="e.g. 80 → 60 → 40 kg, slow tempo"
+        placeholder={tr('e.g. 80 → 60 → 40 kg, slow tempo')}
         onSave={(n, t) =>
           editEntry((x) => {
             const st = x.sets.find((y) => y.id === noteFor)
@@ -630,7 +639,7 @@ function describeSet(s: Session, id: string | null): string | null {
       if (x.type !== 'w') work++
       if (x.id !== id) continue
       const name = exName(getEx(e.ex), settings.value.lang)
-      return x.type === 'w' ? `warm-up, ${name}` : `set ${work} of ${name}`
+      return x.type === 'w' ? tr('warm-up, {name}', { name }) : tr('set {n} of {name}', { n: work, name })
     }
   }
   return null
@@ -643,8 +652,8 @@ export function SessionScreen({ id }: { id: string }) {
   if (!s)
     return (
       <>
-        <TopBar title="Workout" back="history" />
-        <Empty title="Workout not found">It may have been deleted.</Empty>
+        <TopBar title={tr('Workout')} back="history" />
+        <Empty title={tr('Workout not found')}>{tr('It may have been deleted.')}</Empty>
       </>
     )
   const active = !s.end
@@ -655,16 +664,16 @@ export function SessionScreen({ id }: { id: string }) {
   const finish = async () => {
     const c = finishCheck(s)
     if (!c.done && !c.unchecked) {
-      if (await confirm('Nothing logged yet', { body: 'Discard this empty workout?', ok: 'Discard', danger: true })) {
+      if (await confirm(tr('Nothing logged yet'), { body: tr('Discard this empty workout?'), ok: tr('Discard'), danger: true })) {
         await deleteSession(s.id)
         go('workout', undefined, true)
       }
       return
     }
     const notes: string[] = []
-    if (c.unchecked) notes.push(`${plural(c.unchecked, 'set')} with values will be marked done.`)
-    if (c.empty) notes.push(`${plural(c.empty, 'empty set')} will be removed.`)
-    if (!(await confirm('Finish workout?', { body: notes.join(' ') || 'Great work.', ok: 'Finish' }))) return
+    if (c.unchecked) notes.push(c.unchecked === 1 ? tr('1 set with values will be marked done.') : tr('{n} sets with values will be marked done.', { n: c.unchecked }))
+    if (c.empty) notes.push(c.empty === 1 ? tr('1 empty set will be removed.') : tr('{n} empty sets will be removed.', { n: c.empty }))
+    if (!(await confirm(tr('Finish workout?'), { body: notes.join(' ') || tr('Great work.'), ok: tr('Finish') }))) return
     stopRest()
     finishWorkout(s.id)
     justFinished.value = s.id
@@ -674,11 +683,11 @@ export function SessionScreen({ id }: { id: string }) {
   const sessionMenu = () =>
     openMenu([
       {
-        label: 'Discard workout',
+        label: tr('Discard workout'),
         danger: true,
         icon: <Trash2 size={18} />,
         run: async () => {
-          if (!(await confirm('Discard this workout?', { body: 'Everything logged in it will be deleted.', ok: 'Discard', danger: true }))) return
+          if (!(await confirm(tr('Discard this workout?'), { body: tr('Everything logged in it will be deleted.'), ok: tr('Discard'), danger: true }))) return
           stopRest()
           await deleteSession(s.id)
           go('workout', undefined, true)
@@ -699,8 +708,8 @@ export function SessionScreen({ id }: { id: string }) {
         title={
           <input
             class="title-in"
-            aria-label="Workout name"
-            value={s.name}
+            aria-label={tr('Workout name')}
+            value={workoutName(s.name)}
             onInput={(e) => {
               const v = e.currentTarget.value
               editSession(s.id, (d) => (d.name = v))
@@ -713,39 +722,39 @@ export function SessionScreen({ id }: { id: string }) {
               <span class="elapsed">
                 <Timer size={14} aria-hidden="true" /> <Elapsed start={s.start} />
               </span>{' '}
-              · {plural(done, 'set')} done
+              · {done === 1 ? tr('1 set done') : tr('{n} sets done', { n: done })}
             </>
           ) : (
-            'Editing a past workout'
+            tr('Editing a past workout')
           )
         }
         right={
           active ? (
             <>
-              <button class="icon-btn" aria-label="Workout options" onClick={sessionMenu}>
+              <button class="icon-btn" aria-label={tr('Workout options')} onClick={sessionMenu}>
                 <Ellipsis size={22} />
               </button>
               <button class="btn btn-primary btn-sm" onClick={finish}>
-                Finish
+                {tr('Finish')}
               </button>
             </>
           ) : (
             <button class="btn btn-primary btn-sm" onClick={() => back('history')}>
-              Done
+              {tr('Done')}
             </button>
           )
         }
       />
       <div class="page">
         {active && total > 0 && (
-          <div class="progress-line" role="progressbar" aria-label="Sets done" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+          <div class="progress-line" role="progressbar" aria-label={tr('Sets done')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
             <span style={{ width: `${Math.min(100, (done / total) * 100)}%` }} />
           </div>
         )}
         {!active && (
           <div class="card row-gap wrap">
             <label class="field grow">
-              <span>Started</span>
+              <span>{tr('Started')}</span>
               <input
                 type="datetime-local"
                 value={toLocalInput(s.start)}
@@ -760,7 +769,7 @@ export function SessionScreen({ id }: { id: string }) {
               />
             </label>
             <label class="field">
-              <span>Minutes</span>
+              <span>{tr('Minutes')}</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -774,9 +783,9 @@ export function SessionScreen({ id }: { id: string }) {
             </label>
           </div>
         )}
-        <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t))} hint="Add tags: trainer, partner, place…" />
+        <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t))} hint={tr('Add tags: trainer, partner, place…')} />
         {s.entries.length === 0 && (
-          <Empty title="Add your first exercise">Search in English or Spanish, or filter by muscle and equipment.</Empty>
+          <Empty title={tr('Add your first exercise')}>{tr('Search in English or Spanish, or filter by muscle and equipment.')}</Empty>
         )}
         {blocks(s.entries).map((group, gi, all) => {
           const lastIdx = s.entries.findIndex((x) => x.id === group[group.length - 1].id)
@@ -786,10 +795,10 @@ export function SessionScreen({ id }: { id: string }) {
                 <div class="superset">
                   <div class="superset-label">
                     <span>
-                      <Link2 size={14} aria-hidden="true" /> Superset {supersetLetter(s.entries, group[0].ss!)} · {group.length} exercises
+                      <Link2 size={14} aria-hidden="true" /> {tr('Superset {letter} · {exercises}', { letter: supersetLetter(s.entries, group[0].ss!), exercises: plural(group.length, 'exercise') })}
                     </span>
                     <button class="btn-text" onClick={() => editSession(s.id, (d) => ungroup(d.entries, lastIdx))}>
-                      Unlink
+                      {tr('Unlink')}
                     </button>
                   </div>
                   {group.map((e, k) => (
@@ -801,7 +810,7 @@ export function SessionScreen({ id }: { id: string }) {
               )}
               {gi < all.length - 1 && (
                 <button class="link-chip" onClick={() => editSession(s.id, (d) => linkWithNext(d.entries, lastIdx))}>
-                  <Link2 size={14} aria-hidden="true" /> {group.length > 1 ? 'Add next to this superset' : 'Superset with next'}
+                  <Link2 size={14} aria-hidden="true" /> {group.length > 1 ? tr('Add next to this superset') : tr('Superset with next')}
                 </button>
               )}
             </Fragment>
@@ -809,13 +818,13 @@ export function SessionScreen({ id }: { id: string }) {
         })}
         {active && (
           <button class="btn btn-ghost wide" onClick={finish}>
-            <Trophy size={18} /> Finish workout
+            <Trophy size={18} /> {tr('Finish workout')}
           </button>
         )}
         <textarea
           class="note-in"
           rows={2}
-          placeholder="Workout note"
+          placeholder={tr('Workout note')}
           value={s.note ?? ''}
           onInput={(ev) => {
             const v = ev.currentTarget.value
@@ -828,7 +837,7 @@ export function SessionScreen({ id }: { id: string }) {
           <RestBar next={describeSet(s, cur)} onAdd={() => setPicker('add')} onOpen={() => setRestOpen(true)} />
         ) : (
           <button class="glass-btn" onClick={() => setPicker('add')}>
-            <Plus size={20} /> Add exercises
+            <Plus size={20} /> {tr('Add exercises')}
           </button>
         )}
       </div>
@@ -836,7 +845,7 @@ export function SessionScreen({ id }: { id: string }) {
       <ExercisePicker
         open={picker !== null}
         multi={picker === 'add'}
-        title={picker === 'add' ? 'Add exercises' : 'Replace exercise'}
+        title={picker === 'add' ? tr('Add exercises') : tr('Replace exercise')}
         onClose={() => setPicker(null)}
         onDone={(ids, asSuperset) => {
           if (picker === 'add') addExercises(s.id, ids, asSuperset)

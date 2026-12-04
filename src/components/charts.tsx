@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Tone } from '../lib/health'
+import { tr } from '../lib/i18n'
 
 /*
  * Small SVG charts drawn at real pixel size. Specs: 2px lines, ≥8px markers with a 2px surface ring,
@@ -57,7 +58,7 @@ function Tooltip({ tip, width }: { tip: Tip | null; width: number }) {
 function DataTable(props: { head: [string, string]; rows: [string, string][] }) {
   return (
     <details class="table-twin">
-      <summary>Show data</summary>
+      <summary>{tr('Show data')}</summary>
       <table>
         <thead>
           <tr>
@@ -154,7 +155,7 @@ export function LineChart(props: {
             width={width}
             height={H}
             role="img"
-            aria-label={`${props.label}: ${pts.length} points, latest ${props.fmtY(last.y)}`}
+            aria-label={tr('{chart}: {n} points, latest {value}', { chart: props.label, n: pts.length, value: props.fmtY(last.y) })}
             onPointerMove={onMove}
             onPointerDown={onMove}
             onPointerLeave={() => setTip(null)}
@@ -211,7 +212,7 @@ export function LineChart(props: {
         )}
         <Tooltip tip={tip} width={width} />
       </div>
-      <DataTable head={['Date', props.label]} rows={[...pts].reverse().map((p) => [props.fmtX(p.x), props.fmtY(p.y)])} />
+      <DataTable head={[tr('Date'), props.label]} rows={[...pts].reverse().map((p) => [props.fmtX(p.x), props.fmtY(p.y)])} />
     </div>
   )
 }
@@ -229,7 +230,15 @@ export interface Bar {
 }
 
 /** Single-series columns (e.g. workouts per week). The latest column carries its value. */
-export function ColumnChart(props: { bars: Bar[]; height?: number; fmt: (v: number) => string; label: string; tickLabel: (b: Bar) => string }) {
+export function ColumnChart(props: {
+  bars: Bar[]
+  height?: number
+  fmt: (v: number) => string
+  label: string
+  tickLabel: (b: Bar) => string
+  /** what one column is, for the data table: "Week" (default) or "Month" */
+  period?: string
+}) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [hot, setHot] = useState<number | null>(null)
   const H = props.height ?? 160
@@ -249,7 +258,7 @@ export function ColumnChart(props: { bars: Bar[]; height?: number; fmt: (v: numb
     <div class="chart">
       <div class="fig" ref={ref} style={{ height: `${H}px` }}>
         {width > 0 && (
-          <svg width={width} height={H} role="img" aria-label={`${props.label}, ${n} columns`} onPointerLeave={() => setHot(null)}>
+          <svg width={width} height={H} role="img" aria-label={tr('{chart}, {n} columns', { chart: props.label, n })} onPointerLeave={() => setHot(null)}>
             {ticks.map((t) => (
               <g key={t}>
                 <line class="grid" x1={pad.l} x2={width - pad.r} y1={sy(t)} y2={sy(t)} />
@@ -306,7 +315,7 @@ export function ColumnChart(props: { bars: Bar[]; height?: number; fmt: (v: numb
           <Tooltip tip={{ x: pad.l + hot * slot + slot / 2, y: sy(hotBar.value), title: hotBar.label, value: props.fmt(hotBar.value) }} width={width} />
         )}
       </div>
-      <DataTable head={['Week', props.label]} rows={[...props.bars].reverse().map((b) => [b.label, props.fmt(b.value)])} />
+      <DataTable head={[props.period ?? tr('Week'), props.label]} rows={[...props.bars].reverse().map((b) => [b.label, props.fmt(b.value)])} />
     </div>
   )
 }
