@@ -498,7 +498,7 @@ export const ES: Record<string, string> = {
   'This week: {n} · best {best}': 'Esta semana: {n} · mejor: {best}',
   'Volume per month ({unit})': 'Volumen por mes ({unit})',
   'Volume per week ({unit})': 'Volumen por semana ({unit})',
-  'Weight × reps of all working sets.': 'Peso × reps de todas las series de trabajo.',
+  'Weight × reps of every set, warm-ups included.': 'Peso × reps de todas las series, calentamientos incluidos.',
   'This month: {value}': 'Este mes: {value}',
   'This week: {value}': 'Esta semana: {value}',
   'Volume ({unit})': 'Volumen ({unit})',

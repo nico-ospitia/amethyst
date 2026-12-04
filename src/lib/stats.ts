@@ -2,7 +2,10 @@ import { msg } from './i18n'
 import type { Exercise, Session, SetEntry, Tracking } from './types'
 import { addDays, startOfDay, startOfWeek } from './util'
 
-/** Warm-ups never count toward stats or records. */
+/**
+ * A done set that isn't a warm-up. Warm-ups never count as sets, toward records or for muscles,
+ * but their weight × reps do count toward volume and reps (see sessionTotals).
+ */
 export const isWorking = (s: SetEntry) => s.done && s.type !== 'w'
 
 /** Estimated one-rep max (Epley). Unreliable above 12 reps, so those return 0. */
@@ -176,11 +179,16 @@ export function exerciseHistory(exId: string, sessions: Session[]): ExerciseSess
     let dist = 0
     for (const set of sets) {
       updateBests(best, set)
-      volume += setVolume(set)
-      reps += set.r ?? 0
       time += set.t ?? 0
       dist += set.d ?? 0
     }
+    // warm-ups add to the volume and reps too
+    for (const e of entries)
+      for (const set of e.sets)
+        if (set.done) {
+          volume += setVolume(set)
+          reps += set.r ?? 0
+        }
     out.push({ sessionId: s.id, date: s.start, sets, notes, best, volume, reps, time, dist })
   }
   return out.sort((a, b) => b.date - a.date)
@@ -224,8 +232,9 @@ export function sessionTotals(s: Session): SessionTotals {
   let volume = 0
   for (const e of s.entries)
     for (const set of e.sets) {
-      if (!isWorking(set)) continue
-      sets++
+      if (!set.done) continue
+      // a warm-up's weight and reps count toward volume and reps, but it isn't counted as a set
+      if (set.type !== 'w') sets++
       reps += set.r ?? 0
       volume += setVolume(set)
     }

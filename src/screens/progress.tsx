@@ -565,7 +565,7 @@ export function ProgressScreen() {
             <section class="card">
               <h2>{monthly ? tr('Volume per month ({unit})', { unit: wu }) : tr('Volume per week ({unit})', { unit: wu })}</h2>
               <p class="muted small-text">
-                {tr('Weight × reps of all working sets.')} {monthly ? tr('This month: {value}', lastVolume) : tr('This week: {value}', lastVolume)}
+                {tr('Weight × reps of every set, warm-ups included.')} {monthly ? tr('This month: {value}', lastVolume) : tr('This week: {value}', lastVolume)}
               </p>
               <ColumnChart bars={bars.volume} label={tr('Volume ({unit})', { unit: wu })} period={monthly ? tr('Month') : undefined} fmt={(v) => compact(v)} tickLabel={tick} />
             </section>

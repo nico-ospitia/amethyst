@@ -2,7 +2,7 @@
 
 A workout log for your phone that works without internet. Log sets live, keep routines, see your progress, and finish each workout with a text that Strava's strength log can import.
 
-- **Live logging**: weight × reps, bodyweight, time, distance and assisted sets; warm-up / drop / failure sets; RPE. A workout in progress is saved on every change and reopens by itself if the app is closed.
+- **Live logging**: weight × reps, bodyweight, time, distance and assisted sets; warm-up / drop / failure sets; RPE. Warm-ups add to volume and reps but don't count as sets, records or for the muscles. A workout in progress is saved on every change and reopens by itself if the app is closed.
 - **Rest timer** (optional): ticking a set starts a countdown in the bar at the bottom (1:30 by default) that also says what's next. Nothing waits for it: log the next set whenever you're ready, tap *Skip*, or tap the timer for ±15 s. When it's over you get a vibration and a short chime that plays over your music instead of stopping it (nothing while the phone is locked). Change the length or turn it off in *Settings → Workout* or from the timer itself.
 - **Supersets** of two or more exercises: "Add as superset" when picking several exercises, or the "Superset with next" link between exercises; after each set the app points to the next exercise of the superset.
 - **Photo preview**: tap an exercise photo, or press and hold a row, to see the full-resolution start and end photos alternating every second.

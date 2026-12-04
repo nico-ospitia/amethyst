@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { EMPTY_FILTERS, search } from '../src/lib/exercises'
-import { e1rm, recordSets, recordsBeaten, emptyBests, weekStreak } from '../src/lib/stats'
+import { e1rm, exerciseHistory, recordSets, recordsBeaten, emptyBests, sessionTotals, weekStreak } from '../src/lib/stats'
 import { stravaExport } from '../src/lib/strava'
 import type { Exercise, Session } from '../src/lib/types'
 import { fmtDuration, parseDuration, parseNum, toKg, fmtWeight } from '../src/lib/units'
@@ -103,6 +103,23 @@ describe('records and stats', () => {
     expect(recordsBeaten('wr', set(72.5, 8), prior, true)).toEqual(['e1rm', 'weight', 'volume'])
     expect(recordsBeaten('wr', set(72.5, 8), emptyBests(), false)).toEqual([])
     expect(recordsBeaten('wr', set(72.5, 8, 'w'), prior, true)).toEqual([])
+  })
+  it('counts warm-ups toward volume and reps, but not as sets or records', () => {
+    const s: Session = {
+      id: 'w1',
+      name: '',
+      start: 0,
+      end: 1,
+      entries: [{ id: 'e', ex: 'BARBELL_BENCH_PRESS', sets: [set(40, 10, 'w'), set(60, 8), set(62.5, 6), { ...set(70, 5), done: false }] }],
+    }
+    expect(sessionTotals(s)).toMatchObject({ exercises: 1, sets: 2, reps: 24, volume: 400 + 480 + 375 })
+    const [h] = exerciseHistory('BARBELL_BENCH_PRESS', [s])
+    expect(h.sets.length).toBe(2)
+    expect(h.volume).toBe(1255)
+    expect(h.reps).toBe(24)
+    // the warm-up's 10 reps are not the most reps in a set
+    expect(h.best.reps).toBe(8)
+    expect(h.best.weight).toBe(62.5)
   })
   it('replays history to find record sets', () => {
     const day = 86_400_000
