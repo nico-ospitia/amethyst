@@ -64,6 +64,11 @@ export interface Entry {
   note?: string
   /** target from the routine, e.g. "8–12" reps */
   target?: string
+  /**
+   * Two-dumbbell (or kettlebell) exercises: the weights are for both together. Unset = per dumbbell,
+   * so the load is twice the weight logged. See pairs.ts.
+   */
+  both?: true
   sets: SetEntry[]
 }
 

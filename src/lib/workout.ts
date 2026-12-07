@@ -11,6 +11,7 @@ export const emptySet = (type: SetEntry['type'] = 'n'): SetEntry => ({ id: uid()
  * Sets for a new entry. Without a target: the same sets as last time (warm-ups included), else a default.
  * With a target number of working sets (routines): last time's leading warm-ups + that many working sets,
  * so rows line up with last time's sets for the "previous" placeholders.
+ * A two-dumbbell exercise keeps last time's choice of per dumbbell or both.
  */
 export function newEntry(exId: string, workingSets?: number): Entry {
   const ex = getEx(exId)
@@ -25,7 +26,8 @@ export function newEntry(exId: string, workingSets?: number): Entry {
   } else {
     types = Array(ex.t === 'dist' || ex.t === 'time' || ex.t === 'wdist' ? 1 : 3).fill('n')
   }
-  return { id: uid(), ex: exId, sets: types.map((t) => emptySet(t)) }
+  // two-dumbbell exercises: weights per dumbbell or for both, the way it was logged last time
+  return { id: uid(), ex: exId, ...(last?.both ? { both: true as const } : {}), sets: types.map((t) => emptySet(t)) }
 }
 
 /** Working sets to plan for an exercise in a routine: last time's count, else 3 (1 for cardio/holds). */

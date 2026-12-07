@@ -8,17 +8,20 @@ import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, Sheet, toast, Toggle, TopBar } from '../components/ui'
 import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
-import { workoutEquivalents } from '../lib/equivalents'
+import { type Equivalent, workoutEquivalents } from '../lib/equivalents'
 import { exById, exName, getEx } from '../lib/exercises'
 import { tr } from '../lib/i18n'
 import { muscleWork } from '../lib/muscles'
+import { PAIR_LABEL, pairFor } from '../lib/pairs'
 import { appAddress, type CardData } from '../lib/share-card'
 import { go } from '../lib/router'
 import { activeSession, deleteSession, editSession, history, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
-import { RECORD_LABEL, recordSets, sessionTotals } from '../lib/stats'
+import { RECORD_LABEL, type RecordKind, recordSets, sessionTotals } from '../lib/stats'
 import { stravaExport } from '../lib/strava'
+import { stravaDescription } from '../lib/strava-description'
 import { compact, kgTo, weightUnit } from '../lib/units'
 import { fmtDate, fmtTime, workoutName } from '../lib/util'
+import type { Session } from '../lib/types'
 import { justFinished, routineFromSession, startWorkout, supersetLetter } from '../lib/workout'
 import { fmtSetShort, typeTag } from './session'
 
@@ -86,6 +89,45 @@ export function StravaCard({ sessionId }: { sessionId: string }) {
   )
 }
 
+/** A description for the Strava activity: every set, warm-ups told apart, effort, records and notes. */
+function StravaDescriptionCard({ s, records, equiv }: { s: Session; records: Map<string, RecordKind[]>; equiv?: Equivalent }) {
+  const st = settings.value
+  const text = useMemo(
+    () =>
+      stravaDescription(s, {
+        getEx,
+        units: st.units,
+        lang: st.lang,
+        records,
+        equivalent: equiv ? `${tr("That's the weight of")} ${equiv.text}` : undefined,
+        appUrl: appAddress(),
+      }),
+    [s, st.units, st.lang, records, equiv],
+  )
+  const [copied, setCopied] = useState(false)
+  return (
+    <section class="card strava">
+      <div class="row-between">
+        <h2>{tr('Description for Strava')}</h2>
+        <button
+          class="btn btn-primary btn-sm"
+          onClick={async () => {
+            const ok = await copyText(text)
+            setCopied(ok)
+            toast(ok ? tr('Copied — paste it in the activity description') : tr('Copy failed — select the text and copy it'), ok ? 'info' : 'error')
+          }}
+        >
+          <Copy size={16} /> {copied ? tr('Copied') : tr('Copy')}
+        </button>
+      </div>
+      <p class="muted small-text">{tr('For the description of your Strava activity: every set, warm-ups apart, with effort, records and notes.')}</p>
+      <pre class="strava-text strava-desc" tabIndex={0} aria-label={tr('Description for Strava')}>
+        {text}
+      </pre>
+    </section>
+  )
+}
+
 export function SummaryScreen({ id }: { id: string }) {
   const s = sessions.value.find((x) => x.id === id)
   const fresh = justFinished.value === id
@@ -126,7 +168,7 @@ export function SummaryScreen({ id }: { id: string }) {
 
   const menu = () =>
     openMenu([
-      { label: tr('Share as image'), icon: <Share size={18} />, run: () => setShareOpen(true) },
+      { label: tr('Share workout'), icon: <Share size={18} />, run: () => setShareOpen(true) },
       { label: tr('Edit workout'), icon: <Pencil size={18} />, run: () => go('session', s.id) },
       {
         label: tr('Repeat this workout'),
@@ -231,10 +273,12 @@ export function SummaryScreen({ id }: { id: string }) {
           </section>
         )}
         <StravaCard sessionId={s.id} />
+        <StravaDescriptionCard s={s} records={records} equiv={equiv} />
         <section class="card">
           <h2>{tr('Exercises')}</h2>
           {s.entries.map((e, ei) => {
             const ex = getEx(e.ex)
+            const pair = pairFor(e.ex)
             let n = 0
             let pos = 1
             while (e.ss && ei - pos >= 0 && s.entries[ei - pos].ss === e.ss) pos++
@@ -249,6 +293,7 @@ export function SummaryScreen({ id }: { id: string }) {
                     </span>
                   )}
                   {exName(ex, lang)}
+                  {pair && <span class="pair-note"> · {tr(e.both ? PAIR_LABEL[pair].both : PAIR_LABEL[pair].one)}</span>}
                 </button>
                 <div class="sum-sets">
                   {e.sets.map((x, i) => (

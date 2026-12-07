@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { EMPTY_FILTERS, search } from '../src/lib/exercises'
-import { e1rm, exerciseHistory, recordSets, recordsBeaten, emptyBests, sessionTotals, weekStreak } from '../src/lib/stats'
+import { EMPTY_FILTERS, library, search } from '../src/lib/exercises'
+import { loadFactor, pairOf } from '../src/lib/pairs'
+import { e1rm, exerciseHistory, lastPerformance, recordSets, recordsBeaten, emptyBests, sessionTotals, weekStreak } from '../src/lib/stats'
 import { stravaExport } from '../src/lib/strava'
+import { stravaDescription } from '../src/lib/strava-description'
+import { uiLang } from '../src/lib/i18n'
 import type { Exercise, Session } from '../src/lib/types'
 import { fmtDuration, parseDuration, parseNum, toKg, fmtWeight } from '../src/lib/units'
 
@@ -131,6 +134,133 @@ describe('records and stats', () => {
     const now = new Date(2026, 10, 26).getTime() // Thursday
     const w = (d: number): Session => ({ id: String(d), name: '', start: now - d * 86_400_000, end: 1, entries: [] })
     expect(weekStreak([w(0), w(7), w(14), w(28)], 1, now)).toBe(3)
+  })
+})
+
+describe('two dumbbells: weight per dumbbell or for both', () => {
+  it('knows which exercises use a weight in each hand', () => {
+    const two = new Set(lib.filter((e) => pairOf(e)).map((e) => e.en))
+    for (const n of [
+      'Dumbbell Bench Press',
+      'Lateral Raise',
+      'Standing Dumbbell Biceps Curl',
+      'Bent over Dumbbell Row',
+      'Dumbbell Thrusters',
+      "Farmer's Walk",
+      'Renegade Row',
+      'Single Leg Double Dumbbell Romanian Deadlifts',
+      'Double Kettlebell Jerk',
+      'Two-Arm Kettlebell Row',
+      'Alternating Kettlebell Press',
+      'Kettlebell Front Racked Squat',
+      'Reverse Flyes With External Rotation',
+    ])
+      expect(two.has(n), n).toBe(true)
+    for (const n of [
+      'Barbell Bench Press',
+      'Dumbbell Row',
+      'Goblet Squat',
+      'Concentration Curl',
+      'Dumbbell Pullover',
+      'Overhead Dumbbell Triceps Extension',
+      'Single Arm Dumbbell Bench Press',
+      'Single Leg Dumbbell Romanian Deadlifts',
+      'Dumbbell Hip Thrust',
+      'Suitcase Carry',
+      'Overhead Carry',
+      'Drag Curl',
+      'Kettlebell Swing',
+      'Kettlebell Deadlift',
+      'One-Arm Kettlebell Row',
+      'Turkish Get Up',
+      'External Rotation',
+    ])
+      expect(two.has(n), n).toBe(false)
+    expect(pairOf(get('DUMBBELL_BENCH_PRESS'))).toBe('dumbbell')
+    expect(pairOf(get('f:Two-Arm_Kettlebell_Row'))).toBe('kettlebell')
+    expect(two.size).toBeGreaterThan(110)
+  })
+
+  it('counts both dumbbells in volume and compares loads for records', () => {
+    library.value = lib
+    try {
+      expect(loadFactor({ ex: 'DUMBBELL_BENCH_PRESS' })).toBe(2)
+      expect(loadFactor({ ex: 'DUMBBELL_BENCH_PRESS', both: true })).toBe(1)
+      expect(loadFactor({ ex: 'BARBELL_BENCH_PRESS' })).toBe(1)
+      // 30 kg per dumbbell, then the same 60 kg logged for both, then 64 for both
+      const per: Session = { id: 'p1', name: '', start: 1000, end: 2000, entries: [{ id: 'a', ex: 'DUMBBELL_BENCH_PRESS', sets: [{ ...set(30, 10), id: 'a1' }, set(30, 8)] }] }
+      const both: Session = {
+        id: 'p2',
+        name: '',
+        start: 3000,
+        end: 4000,
+        entries: [{ id: 'b', ex: 'DUMBBELL_BENCH_PRESS', both: true, sets: [{ ...set(60, 10), id: 'b1' }, { ...set(64, 8), id: 'b2' }] }],
+      }
+      expect(sessionTotals(per).volume).toBe((300 + 240) * 2)
+      expect(sessionTotals(both).volume).toBe(600 + 512)
+      const recs = recordSets([per, both], byId)
+      expect(recs.has('b1')).toBe(false)
+      expect(recs.get('b2')).toEqual(['e1rm', 'weight'])
+      const [h2, h1] = exerciseHistory('DUMBBELL_BENCH_PRESS', [per, both])
+      expect(h1.best.weight).toBe(60)
+      expect(h2.best.weight).toBe(64)
+      expect(h1.volume).toBe(1080)
+      // last time's sets come as logged, with how they were logged
+      expect(lastPerformance('DUMBBELL_BENCH_PRESS', [per, both])).toMatchObject({ k: 1, both: true })
+      expect(lastPerformance('DUMBBELL_BENCH_PRESS', [per])).toMatchObject({ k: 2, sets: [{ w: 30 }, { w: 30 }] })
+    } finally {
+      library.value = []
+    }
+  })
+})
+
+describe('Strava description', () => {
+  const day: Session = {
+    id: 'd1',
+    name: 'Push day',
+    start: 0,
+    end: 65 * 60_000,
+    note: 'Felt strong',
+    entries: [
+      {
+        id: 'e1',
+        ex: 'BARBELL_BENCH_PRESS',
+        note: 'Paused reps',
+        sets: [set(40, 10, 'w'), { ...set(60, 8), id: 'r1', rpe: 8 }, { ...set(60, 6), type: 'f', rpe: 10 }, { ...set(40, 12), type: 'd', note: 'fast' }],
+      },
+      { id: 'e2', ex: 'DUMBBELL_BENCH_PRESS', ss: 'x', sets: [set(20, 10)] },
+      { id: 'e3', ex: 'LATERAL_RAISE_GENERIC', ss: 'x', both: true, sets: [set(16, 12)] },
+    ],
+  }
+  const opts = { getEx: get, units: 'metric' as const, lang: 'en' as const, records: new Map([['r1', ['weight' as const]]]), equivalent: "That's the weight of 2 Harambes", appUrl: 'example.org' }
+
+  it('tells warm-ups from working sets, with effort, records and notes', () => {
+    library.value = lib
+    try {
+      const text = stravaDescription(day, opts)
+      const lines = text.split('\n')
+      expect(lines[0]).toBe('Push day · 1 h 5 min · 5 sets · 2,312 kg lifted')
+      expect(lines[1]).toBe('Effort: average RPE 9, hardest 10 · 1 set to failure')
+      expect(lines[2]).toBe('🏆 New records: 1')
+      expect(text).toContain('Barbell Bench Press\nWarm-up: 40 kg × 10\nSet 1: 60 kg × 8 · RPE 8 · 🏆 Heaviest\nSet 2: 60 kg × 6 · to failure · RPE 10\nSet 3: 40 kg × 12 · drop set · “fast”\nNote: Paused reps')
+      expect(text).toContain('Dumbbell Bench Press · per dumbbell · superset A\nSet 1: 20 kg × 10')
+      expect(text).toContain('Lateral Raise · both dumbbells · superset A')
+      expect(text.endsWith("Note: Felt strong\nThat's the weight of 2 Harambes.\nLogged with Amethyst · example.org")).toBe(true)
+    } finally {
+      library.value = []
+    }
+  })
+
+  it('follows the app language', () => {
+    uiLang.value = 'es'
+    try {
+      const text = stravaDescription(day, { ...opts, lang: 'es', equivalent: undefined, appUrl: undefined })
+      expect(text.split('\n')[1]).toBe('Esfuerzo: RPE promedio 9, máximo 10 · 1 serie al fallo')
+      expect(text).toContain('Calentamiento: 40 kg × 10\nSerie 1: 60 kg × 8')
+      expect(text).toContain('Press de banca con barra')
+    } finally {
+      uiLang.value = 'en'
+    }
   })
 })
 

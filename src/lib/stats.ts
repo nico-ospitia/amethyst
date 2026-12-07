@@ -1,4 +1,5 @@
 import { msg } from './i18n'
+import { loadFactor } from './pairs'
 import type { Exercise, Session, SetEntry, Tracking } from './types'
 import { addDays, startOfDay, startOfWeek } from './util'
 
@@ -17,6 +18,12 @@ export function e1rm(w?: number, r?: number): number {
 }
 
 export const setVolume = (s: SetEntry) => (s.w && s.r ? s.w * s.r : 0)
+
+/**
+ * The set with its weight as the load it really was: ×2 for a two-dumbbell exercise logged per dumbbell
+ * (k from loadFactor). Records and volume compare loads, so per dumbbell and both dumbbells agree.
+ */
+export const asLoad = (s: SetEntry, k: number): SetEntry => (k === 1 || s.w == null ? s : { ...s, w: s.w * k })
 
 export type RecordKind = 'e1rm' | 'weight' | 'reps' | 'volume' | 'time' | 'dist' | 'assist'
 
@@ -103,7 +110,7 @@ export function recordsBeaten(t: Tracking, s: SetEntry, prior: Bests, hasHistory
   return out
 }
 
-/** Best values for an exercise across finished sessions (optionally excluding one). */
+/** Best values for an exercise across finished sessions (optionally excluding one), weights as loads (asLoad). */
 export function bestsFor(exId: string, sessions: Session[], excludeId?: string): { bests: Bests; count: number } {
   const bests = emptyBests()
   let count = 0
@@ -111,9 +118,10 @@ export function bestsFor(exId: string, sessions: Session[], excludeId?: string):
     if (!s.end || s.id === excludeId) continue
     for (const e of s.entries) {
       if (e.ex !== exId) continue
+      const k = loadFactor(e)
       for (const set of e.sets) {
         if (!isWorking(set)) continue
-        updateBests(bests, set)
+        updateBests(bests, asLoad(set, k))
         count++
       }
     }
@@ -134,16 +142,18 @@ export function recordSets(sessions: Session[], exById: Map<string, Exercise>): 
       if (!b) running.set(e.ex, (b = emptyBests()))
       const hadHistory = seen.has(e.ex)
       const before = { ...b }
+      const k = loadFactor(e)
       for (const set of e.sets) {
         if (!isWorking(set)) continue
-        const beaten = recordsBeaten(t, set, before, hadHistory)
+        const load = asLoad(set, k)
+        const beaten = recordsBeaten(t, load, before, hadHistory)
         if (beaten.length) {
           out.set(set.id, beaten)
           // later sets in the same session must beat this one to count too
-          updateBests(before, set)
+          updateBests(before, load)
         }
       }
-      for (const set of e.sets) if (isWorking(set)) updateBests(b, set)
+      for (const set of e.sets) if (isWorking(set)) updateBests(b, asLoad(set, k))
       if (e.sets.some(isWorking)) seen.add(e.ex)
     }
   }
@@ -153,6 +163,7 @@ export function recordSets(sessions: Session[], exById: Map<string, Exercise>): 
 export interface ExerciseSession {
   sessionId: string
   date: number
+  /** working sets, weights as loads (asLoad): divide by loadFactor() to show them per dumbbell */
   sets: SetEntry[]
   /** exercise notes written in that workout */
   notes: string[]
@@ -169,7 +180,7 @@ export function exerciseHistory(exId: string, sessions: Session[]): ExerciseSess
   for (const s of sessions) {
     if (!s.end) continue
     const entries = s.entries.filter((e) => e.ex === exId)
-    const sets = entries.flatMap((e) => e.sets.filter(isWorking))
+    const sets = entries.flatMap((e) => e.sets.filter(isWorking).map((x) => asLoad(x, loadFactor(e))))
     if (!sets.length) continue
     const notes = entries.map((e) => e.note).filter((n): n is string => !!n)
     const best = emptyBests()
@@ -186,7 +197,7 @@ export function exerciseHistory(exId: string, sessions: Session[]): ExerciseSess
     for (const e of entries)
       for (const set of e.sets)
         if (set.done) {
-          volume += setVolume(set)
+          volume += setVolume(set) * loadFactor(e)
           reps += set.r ?? 0
         }
     out.push({ sessionId: s.id, date: s.start, sets, notes, best, volume, reps, time, dist })
@@ -194,8 +205,11 @@ export function exerciseHistory(exId: string, sessions: Session[]): ExerciseSess
   return out.sort((a, b) => b.date - a.date)
 }
 
-/** The sets done the last time this exercise was trained (all set types, in order). */
-export function lastPerformance(exId: string, sessions: Session[], excludeId?: string): { date: number; sets: SetEntry[] } | null {
+/**
+ * The sets done the last time this exercise was trained (all set types, in order), and that time's
+ * loadFactor: the sets are as logged then (per dumbbell or both, see pairs.ts).
+ */
+export function lastPerformance(exId: string, sessions: Session[], excludeId?: string): { date: number; sets: SetEntry[]; k: 1 | 2; both?: true } | null {
   let best: Session | null = null
   for (const s of sessions) {
     if (!s.end || s.id === excludeId) continue
@@ -203,8 +217,11 @@ export function lastPerformance(exId: string, sessions: Session[], excludeId?: s
     if (!best || s.start > best.start) best = s
   }
   if (!best) return null
-  const sets = best.entries.filter((e) => e.ex === exId).flatMap((e) => e.sets.filter((x) => x.done))
-  return { date: best.start, sets }
+  const entries = best.entries.filter((e) => e.ex === exId && e.sets.some((x) => x.done))
+  const k = loadFactor(entries[0])
+  // a second entry of the exercise logged the other way: in the first one's terms
+  const sets = entries.flatMap((e) => e.sets.filter((x) => x.done).map((x) => asLoad(x, loadFactor(e) / k)))
+  return { date: best.start, sets, k, ...(entries[0].both ? { both: true as const } : {}) }
 }
 
 /** The most recent note written for this exercise in a finished workout. */
@@ -230,14 +247,17 @@ export function sessionTotals(s: Session): SessionTotals {
   let sets = 0
   let reps = 0
   let volume = 0
-  for (const e of s.entries)
+  for (const e of s.entries) {
+    // both dumbbells of a two-dumbbell exercise logged per dumbbell
+    const k = loadFactor(e)
     for (const set of e.sets) {
       if (!set.done) continue
       // a warm-up's weight and reps count toward volume and reps, but it isn't counted as a set
       if (set.type !== 'w') sets++
       reps += set.r ?? 0
-      volume += setVolume(set)
+      volume += setVolume(set) * k
     }
+  }
   return {
     exercises: s.entries.filter((e) => e.sets.some(isWorking)).length,
     sets,

@@ -2,6 +2,7 @@ import { batch } from '@preact/signals'
 import * as db from './db'
 import { customExercises, getEx, reindex } from './exercises'
 import { msg, tr } from './i18n'
+import { pairFor } from './pairs'
 import { body, flush, markChanged, routines, sessions, settings, updateSettings } from './state'
 import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
 import { fmtDuration } from './units'
@@ -41,17 +42,19 @@ const csvCell = (v: unknown) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
-/** One row per set, metric units. */
+/** One row per set, metric units. weight_of: for two-dumbbell exercises, whether weight_kg is one dumbbell or both. */
 export function setsCsv(): Blob {
-  const rows = [['date', 'workout', 'exercise', 'strava_name', 'set', 'type', 'weight_kg', 'reps', 'time', 'distance_m', 'rpe', 'set_note', 'exercise_note', 'tags']]
+  const rows = [['date', 'workout', 'exercise', 'strava_name', 'set', 'type', 'weight_kg', 'reps', 'time', 'distance_m', 'rpe', 'set_note', 'exercise_note', 'tags', 'weight_of']]
   const list = [...sessions.value].filter((s) => s.end).sort((a, b) => a.start - b.start)
   for (const s of list) {
     const date = new Date(s.start).toISOString().slice(0, 16).replace('T', ' ')
     for (const e of s.entries) {
       const ex = getEx(e.ex)
+      const pair = pairFor(e.ex)
+      const of = pair ? `${e.both ? 'both' : 'one'}_${pair}${e.both ? 's' : ''}` : ''
       e.sets.forEach((set, i) => {
         if (!set.done) return
-        rows.push([date, s.name, ex.en, ex.st, String(i + 1), set.type, String(set.w ?? ''), String(set.r ?? ''), set.t ? fmtDuration(set.t) : '', String(set.d ?? ''), String(set.rpe ?? ''), set.note ?? '', e.note ?? '', (s.tags ?? []).join('; ')])
+        rows.push([date, s.name, ex.en, ex.st, String(i + 1), set.type, String(set.w ?? ''), String(set.r ?? ''), set.t ? fmtDuration(set.t) : '', String(set.d ?? ''), String(set.rpe ?? ''), set.note ?? '', e.note ?? '', (s.tags ?? []).join('; '), of])
       })
     }
   }

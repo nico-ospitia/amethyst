@@ -13,7 +13,8 @@ import { msg, tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { bodySorted, deleteBody, history, saveBody, settings } from '../lib/state'
 import { fmtSets, muscleWork } from '../lib/muscles'
-import { e1rm, isWorking, RECORD_LABEL, recordSets, sessionTotals, weeklyStats } from '../lib/stats'
+import { asLoad, e1rm, isWorking, RECORD_LABEL, recordSets, sessionTotals, weeklyStats } from '../lib/stats'
+import { loadFactor } from '../lib/pairs'
 import type { BodyEntry } from '../lib/types'
 import { cmTo, compact, fmtWeight, kgTo, lengthUnit, parseNum, toCm, toKg, weightUnit } from '../lib/units'
 import { DAY, dateFormat, fmtDate, fmtLength, fmtShortDate, plural, startOfDay, startOfWeek, uid } from '../lib/util'
@@ -516,14 +517,16 @@ export function ProgressScreen() {
     .slice(0, 12)
 
   const top = useMemo(() => {
-    const m = new Map<string, { sets: number; first?: number; last?: number }>()
+    // e1RM of the load (both dumbbells), shown the way the latest workout logs the weight (k)
+    const m = new Map<string, { sets: number; first?: number; last?: number; k: number }>()
     for (const s of [...inRange].reverse())
       for (const e of s.entries) {
         const w = e.sets.filter(isWorking)
         if (!w.length) continue
-        const cur = m.get(e.ex) ?? { sets: 0 }
+        const cur = m.get(e.ex) ?? { sets: 0, k: 1 }
         cur.sets += w.length
-        const best = Math.max(...w.map((x) => e1rm(x.w, x.r)))
+        cur.k = loadFactor(e)
+        const best = Math.max(...w.map((x) => e1rm(asLoad(x, cur.k).w, x.r)))
         if (best > 0) {
           cur.first ??= best
           cur.last = best
@@ -625,12 +628,12 @@ export function ProgressScreen() {
                       <td>{exName(getEx(id), lang)}</td>
                       <td class="num">{v.sets}</td>
                       <td class="num">
-                        {v.last ? `${fmtWeight(v.last, u)}` : '–'}
+                        {v.last ? `${fmtWeight(v.last / v.k, u)}` : '–'}
                         {v.first && v.last && v.last !== v.first ? (
                           <span class={v.last > v.first ? 'delta-up' : 'delta-down'}>
                             {' '}
                             {v.last > v.first ? '+' : '−'}
-                            {fmtWeight(Math.abs(v.last - v.first), u)}
+                            {fmtWeight(Math.abs(v.last - v.first) / v.k, u)}
                           </span>
                         ) : null}
                       </td>

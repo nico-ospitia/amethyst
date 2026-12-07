@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals'
-import { Minus, Plus, RotateCcw, Undo2 } from 'lucide-preact'
+import { Disc3, Minus, Plus, RotateCcw, Undo2 } from 'lucide-preact'
 import { useMemo, useState } from 'preact/hooks'
 import { Chip, Segmented, TopBar } from '../components/ui'
 import { exName, getEx } from '../lib/exercises'
@@ -28,6 +28,57 @@ export const plateTarget = signal<number | null>(null)
 let lastTarget: Record<PlateUnit, string> = { kg: '60', lb: '135' }
 
 const fromKg = (kg: number, unit: PlateUnit) => (unit === 'lb' ? Math.round((kg / KG_PER_LB) * 10) / 10 : Math.round(kg * 100) / 100)
+
+/** What the converter showed last, kept while the app is open. */
+let lastConv: Record<PlateUnit, string> = { kg: '20', lb: '44.09' }
+
+/** Pounds ↔ kilograms: type in either box and the other follows. */
+function Converter({ unit, onLoad }: { unit: PlateUnit; onLoad: (v: number) => void }) {
+  const [vals, setVals] = useState(lastConv)
+  const type = (from: PlateUnit, t: string) => {
+    const n = parseNum(t)
+    const v = n == null ? '' : String(Math.round((from === 'kg' ? n / KG_PER_LB : n * KG_PER_LB) * 100) / 100)
+    const next = from === 'kg' ? { kg: t, lb: v } : { kg: v, lb: t }
+    lastConv = next
+    setVals(next)
+  }
+  // the weight in the unit of the gym's plates, to load on the bar
+  const load = parseNum(vals[unit])
+  const field = (u: PlateUnit) => (
+    <label class="conv-field">
+      <input
+        class="conv-in"
+        inputMode="decimal"
+        aria-label={u === 'kg' ? tr('Kilograms') : tr('Pounds')}
+        value={vals[u]}
+        onInput={(e) => type(u, e.currentTarget.value)}
+        onFocus={(e) => e.currentTarget.select()}
+      />
+      <span class="target-unit">{u}</span>
+    </label>
+  )
+  return (
+    <section class="card conv-card">
+      <div class="row-between">
+        <h2>{tr('Convert lb ↔ kg')}</h2>
+        <span class="muted small-text">{tr('Type in either one')}</span>
+      </div>
+      <div class="conv-row">
+        {field('kg')}
+        <span class="conv-eq" aria-hidden="true">
+          =
+        </span>
+        {field('lb')}
+      </div>
+      <p class="muted small-text">1 kg = 2.2046 lb · 1 lb = 0.4536 kg</p>
+      {load != null && load > 0 && (
+        <button class="btn btn-ghost btn-sm conv-load" onClick={() => onLoad(load)}>
+          <Disc3 size={16} /> {tr('Load {weight} on the bar', { weight: `${fmtPlate(load)} ${unit}` })}
+        </button>
+      )}
+    </section>
+  )
+}
 
 /** Barbell weights from the workout in progress and recent workouts, newest first. */
 function recentBarbellWeights(): { kg: number; label: string }[] {
@@ -333,6 +384,14 @@ export function PlatesScreen() {
             </div>
           </section>
         )}
+        <Converter
+          unit={unit}
+          onLoad={(v) => {
+            setMode('target')
+            setText(fmtPlate(v))
+            window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+          }}
+        />
         <SetupCard unit={unit} setup={setup} save={save} />
       </div>
     </div>

@@ -24,8 +24,9 @@ import {
 import { msg, tr } from '../lib/i18n'
 import { back, go } from '../lib/router'
 import { activeSession, deleteCustomExercise, history, saveCustomExercise, sessions, settings } from '../lib/state'
-import { exerciseHistory, recordKinds, RECORD_LABEL, recordSets } from '../lib/stats'
-import type { Exercise, Tracking } from '../lib/types'
+import { asLoad, exerciseHistory, recordKinds, RECORD_LABEL, recordSets } from '../lib/stats'
+import { loadFactor, pairFor } from '../lib/pairs'
+import type { Entry, Exercise, SetEntry, Tracking } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, weightUnit } from '../lib/units'
 import { fmtDate, fmtShortDate, plural, uid } from '../lib/util'
 import { addExercises } from '../lib/workout'
@@ -201,6 +202,19 @@ export function ExerciseScreen({ id }: { id: string }) {
   const [editing, setEditing] = useState(false)
   const [steps, setSteps] = useState<string[] | null>(null)
   const hist = useMemo(() => exerciseHistory(id, history.value), [id, history.value])
+  // two dumbbells: history holds loads (both dumbbells); show weights the way the latest workout logs them
+  const pair = pairFor(id)
+  const div = useMemo(() => {
+    // the most recent workout with this exercise, the one in progress included
+    let latest: { start: number; e: Entry } | null = null
+    for (const s of sessions.value) {
+      if (latest && s.start <= latest.start) continue
+      const e = s.entries.find((x) => x.ex === id)
+      if (e) latest = { start: s.start, e }
+    }
+    return loadFactor(latest?.e ?? { ex: id })
+  }, [id, sessions.value, pair])
+  const shown = (x: SetEntry) => asLoad(x, 1 / div)
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
   const metrics = metricsFor(ex.t)
   const [metric, setMetric] = useState<Metric>(metrics[0])
@@ -245,13 +259,13 @@ export function ExerciseScreen({ id }: { id: string }) {
             : `${metersTo(v, u, ex.t)} ${distUnit(u, ex.t)}`
   const points: Pt[] = hist
     .map((h) => {
-      const v = metric === 'e1rm' ? h.best.e1rm : metric === 'weight' ? h.best.weight : metric === 'volume' ? h.volume : metric === 'reps' ? h.best.reps : metric === 'time' ? h.best.time : h.best.dist
+      const v = metric === 'e1rm' ? h.best.e1rm / div : metric === 'weight' ? h.best.weight / div : metric === 'volume' ? h.volume : metric === 'reps' ? h.best.reps : metric === 'time' ? h.best.time : h.best.dist
       return { x: h.date, y: v }
     })
     .filter((p) => p.y > 0)
   const kinds = recordKinds(ex.t)
   const tile = (k: (typeof kinds)[number]) => {
-    const v = k === 'assist' ? best.assist : best[k]
+    const v = k === 'assist' ? best.assist : k === 'e1rm' || k === 'weight' ? best[k] / div : best[k]
     if (!v || v === Infinity) return null
     const text =
       k === 'e1rm' || k === 'weight' || k === 'assist'
@@ -366,14 +380,14 @@ export function ExerciseScreen({ id }: { id: string }) {
                         <strong>{fmtDate(h.date)}</strong>
                         {ex.t === 'wr' && h.best.e1rm > 0 && (
                           <span class="muted small-text">
-                            1RM ≈ {fmtWeight(h.best.e1rm, u)} {wu}
+                            1RM ≈ {fmtWeight(h.best.e1rm / div, u)} {wu}
                           </span>
                         )}
                       </span>
                       <span class="sum-sets">
                         {h.sets.map((x) => (
                           <span key={x.id} class={`sum-set ${records.has(x.id) ? 'rec' : ''}`}>
-                            {records.has(x.id) && <Trophy size={12} />} {fmtSetShort(x, ex, u)}
+                            {records.has(x.id) && <Trophy size={12} />} {fmtSetShort(shown(x), ex, u)}
                             {x.type === 'd' ? ` ${tr('drop')}` : x.type === 'f' ? ` ${tr('fail')}` : ''}
                           </span>
                         ))}
@@ -387,7 +401,7 @@ export function ExerciseScreen({ id }: { id: string }) {
                         .filter((x) => x.note)
                         .map((x) => (
                           <span class="note-line" key={x.id}>
-                            <StickyNote size={13} aria-hidden="true" /> {fmtSetShort(x, ex, u)}: {x.note}
+                            <StickyNote size={13} aria-hidden="true" /> {fmtSetShort(shown(x), ex, u)}: {x.note}
                           </span>
                         ))}
                     </button>
@@ -397,6 +411,16 @@ export function ExerciseScreen({ id }: { id: string }) {
               <p class="muted small-text">
                 {plural(hist.length, 'workout')}
                 {ex.t === 'wr' ? ` · ${tr('Est. 1RM uses the Epley formula on sets of 12 reps or fewer.')}` : ''}
+                {pair &&
+                  ` · ${
+                    pair === 'dumbbell'
+                      ? div === 2
+                        ? tr('Weights per dumbbell, as you log them. Volume counts both.')
+                        : tr('Weights for both dumbbells, as you log them.')
+                      : div === 2
+                        ? tr('Weights per kettlebell, as you log them. Volume counts both.')
+                        : tr('Weights for both kettlebells, as you log them.')
+                  }`}
               </p>
             </section>
           </>

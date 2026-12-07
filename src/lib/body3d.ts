@@ -108,9 +108,13 @@ export function regionLevels(work: Map<string, number>): Record<string, number> 
   return out
 }
 
-/** Untrained parts shrink, the most trained parts get huge, and the head gets smaller as the body grows. */
-export function regionScales(work: Map<string, number>): Record<string, Scale> {
+/**
+ * Untrained parts shrink, the most trained parts get huge, and the head gets smaller as the body grows.
+ * `amount` (0–1) grows it part of the way, from untrained (0) to the full workout (1), for the share video.
+ */
+export function regionScales(work: Map<string, number>, amount = 1): Record<string, Scale> {
   const lv = regionLevels(work)
+  if (amount !== 1) for (const k in lv) lv[k] *= amount
   const grow = (l: number): Scale => ({ radial: 0.62 + 1.3 * Math.pow(l, 0.85), axial: 0.86 + 0.3 * l })
   const kinds = ['chest', 'abs', 'pelvis', 'shoulder', 'upperarm', 'forearm', 'thigh', 'calf']
   const mean = kinds.reduce((a, k) => a + lv[k], 0) / kinds.length
@@ -126,6 +130,19 @@ export function regionScales(work: Map<string, number>): Record<string, Scale> {
 }
 
 const kindOf = (region: string) => region.split('.')[0]
+
+/** 0–1 per vertex: how worked the parts under it are (regionLevels), for the muscles that light up in the video. */
+export function vertexLevels(body: BodyData, work: Map<string, number>): Float32Array {
+  const lv = regionLevels(work)
+  const byRegion = body.regions.map((r) => lv[kindOf(r.name)] ?? 0)
+  const out = new Float32Array(body.vertices)
+  for (let v = 0; v < body.vertices; v++) {
+    let g = 0
+    for (let k = 0; k < 4; k++) g += (body.regionW[v * 4 + k] / 255) * byRegion[body.regionIdx[v * 4 + k]]
+    out[v] = g
+  }
+  return out
+}
 
 // ------------------------------------------------------------------ deformation
 type Affine = { a: number[]; t: Vec3 } // 3×3 row-major + translation

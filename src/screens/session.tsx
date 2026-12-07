@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, Disc3, Ellipsis, History, Link2, Plus, Replace, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
+import { ArrowDown, ArrowUp, Check, ChevronDown, Disc3, Dumbbell, Ellipsis, History, Link2, Plus, Replace, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
 import { Fragment } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
@@ -12,7 +12,8 @@ import { back, go } from '../lib/router'
 import { RestBar, RestSheet } from '../components/rest-ui'
 import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
 import { deleteSession, editSession, sessions, settings } from '../lib/state'
-import { bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LABEL, recordsBeaten, updateBests } from '../lib/stats'
+import { asLoad, bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LABEL, recordsBeaten, updateBests } from '../lib/stats'
+import { loadFactor, PAIR_LABEL, pairFor } from '../lib/pairs'
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
 import { fmtShortDate, plural, workoutName } from '../lib/util'
@@ -224,7 +225,7 @@ function SetRow(props: {
       [
         ...(['n', 'w', 'd', 'f'] as const).map((t) => ({
           label: tr(TYPE_LABEL[t]),
-          hint: t === 'w' ? tr('Not counted in stats or records') : undefined,
+          hint: t === 'w' ? tr('Adds to volume, not to sets or records') : undefined,
           icon: set.type === t ? <Check size={18} /> : <span class="menu-icon-pad" />,
           run: () => edit((x) => (x.type = t)),
         })),
@@ -267,10 +268,11 @@ function SetRow(props: {
     // records: compare with history plus earlier sets in this workout
     if (doneSet.type !== 'w') {
       // the first time an exercise is ever done there is nothing to beat yet
+      // as loads: a two-dumbbell exercise logged per dumbbell counts both (pairs.ts)
       const { bests, count } = bestsFor(ex.id, sessions.value, s.id)
       for (const en of s.entries)
-        if (en.ex === ex.id) for (const x of en.sets) if (x.id !== set.id && isWorking(x)) updateBests(bests, x)
-      const beaten = recordsBeaten(ex.t, doneSet, bests, count > 0)
+        if (en.ex === ex.id) for (const x of en.sets) if (x.id !== set.id && isWorking(x)) updateBests(bests, asLoad(x, loadFactor(en)))
+      const beaten = recordsBeaten(ex.t, asLoad(doneSet, loadFactor(e)), bests, count > 0)
       if (beaten.length) {
         const k = beaten[0]
         const val =
@@ -403,11 +405,15 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const [noteFor, setNoteFor] = useState<string | null>(null)
   const last = useMemo(() => lastPerformance(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length])
   const prevNote = useMemo(() => lastNote(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length])
+  // two dumbbells: weights per dumbbell or for both; last time's sets shown the way this entry logs them
+  const pair = pairFor(e.ex)
+  const factor = loadFactor(e)
+  const lastSets = useMemo(() => last?.sets.map((x) => asLoad(x, last.k / factor)), [last, factor])
 
   // placeholders: last time's set at the same position, else the row above
   const phs: Vals[] = []
   e.sets.forEach((set, i) => {
-    const prev = last?.sets[i]
+    const prev = lastSets?.[i]
     phs.push(prev ? pickVals(prev) : i > 0 ? merge(phs[i - 1], pickVals(e.sets[i - 1])) : {})
     void set
   })
@@ -494,6 +500,34 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
       exName(ex, lang),
     )
 
+  /** Two dumbbells: is the weight logged per dumbbell or for both? */
+  const pairMenu = () => {
+    if (!pair) return
+    const db = pair === 'dumbbell'
+    const pad = <span class="menu-icon-pad" />
+    openMenu(
+      [
+        {
+          label: tr(PAIR_LABEL[pair].one),
+          hint: db ? tr('What one dumbbell weighs. Volume counts both.') : tr('What one kettlebell weighs. Volume counts both.'),
+          icon: e.both ? pad : <Check size={18} />,
+          run: () =>
+            editEntry((x) => {
+              delete x.both
+            }),
+        },
+        {
+          label: tr(PAIR_LABEL[pair].both),
+          hint: db ? tr('The two dumbbells added together') : tr('The two kettlebells added together'),
+          icon: e.both ? <Check size={18} /> : pad,
+          run: () => editEntry((x) => (x.both = true)),
+        },
+      ],
+      db ? tr('Dumbbell weight') : tr('Kettlebell weight'),
+    )
+  }
+  const pairText = pair ? tr(e.both ? PAIR_LABEL[pair].both : PAIR_LABEL[pair].one) : ''
+
   const rpeSet = e.sets.find((x) => x.id === rpeFor)
   const noteSet = noteFor && noteFor !== 'entry' ? e.sets.find((x) => x.id === noteFor) : undefined
   return (
@@ -520,11 +554,18 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
       </div>
       <div class="entry-meta">
         <StravaBadge ex={ex} />
+        {pair && (
+          <button class="badge badge-pair" onClick={pairMenu} aria-label={tr('Weight: {mode}. Change', { mode: pairText })}>
+            <Dumbbell size={13} aria-hidden="true" />
+            {pairText}
+            <ChevronDown size={13} aria-hidden="true" />
+          </button>
+        )}
         {e.target && <span class="badge">{/^[\d\s–-]+$/.test(e.target) ? tr('Target {target} reps', { target: e.target }) : tr('Target {target}', { target: e.target })}</span>}
         {last && (
           <span class="muted">
             {tr('Last {date}:', { date: fmtShortDate(last.date) })}{' '}
-            {last.sets
+            {lastSets!
               .filter((x) => x.type !== 'w')
               .slice(0, 4)
               .map((x) => fmtSetShort(x, ex, u))
@@ -565,7 +606,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
             workNo={work}
             ex={ex}
             ph={phs[k]}
-            prev={last?.sets[k]}
+            prev={lastSets?.[k]}
             current={props.cur === set.id}
             onRpe={() => setRpeFor(set.id)}
             onNote={() => setNoteFor(set.id)}
@@ -855,6 +896,9 @@ export function SessionScreen({ id }: { id: string }) {
               if (x) {
                 x.ex = ids[0]
                 x.sets = x.sets.map((st) => ({ ...emptySet(st.type) }))
+                // per dumbbell or both: as the new exercise was logged last time
+                if (lastPerformance(ids[0], sessions.value, s.id)?.both) x.both = true
+                else delete x.both
               }
             })
           setPicker(null)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { type BodyData, bounds, deform, loadBody, regionScales, type Sex, vertexNormals } from '../lib/body3d'
+import { type BodyData, bounds, deform, loadBody, regionScales, type Scale, type Sex, vertexLevels, vertexNormals } from '../lib/body3d'
 import { tr } from '../lib/i18n'
 
 /*
@@ -13,6 +13,7 @@ attribute vec3 aNormal;
 attribute vec3 aColor;
 attribute float aRest;
 attribute vec2 aCloth;
+attribute float aGlow;
 uniform mat4 uProj;
 uniform mat4 uView;
 varying vec3 vN;
@@ -20,8 +21,10 @@ varying vec3 vColor;
 varying vec3 vWorld;
 varying float vRest;
 varying vec2 vCloth;
+varying float vGlow;
 void main() {
   vN = aNormal;
+  vGlow = aGlow;
   vColor = aColor;
   vWorld = aPos;
   vRest = aRest;
@@ -36,7 +39,10 @@ varying vec3 vColor;
 varying vec3 vWorld;
 varying float vRest;
 varying vec2 vCloth;
+varying float vGlow;
 uniform vec3 uEye;
+uniform float uGlow;
+uniform vec3 uGlowColor;
 uniform vec2 uShorts;
 uniform vec2 uTop;
 uniform vec3 uClothColor;
@@ -64,6 +70,11 @@ void main() {
   vec3 h = normalize(key + v);
   c += vec3(0.1 * (1.0 - cloth * 0.6)) * pow(max(dot(n, h), 0.0), 28.0);
   c += vec3(0.8, 0.72, 1.0) * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.22;
+  // the share video: worked muscles flush warm and glow gold, strongest at the edges (skin only, not clothes)
+  float g = vGlow * uGlow * (1.0 - cloth);
+  c *= mix(vec3(1.0), vec3(1.25, 0.9, 0.7), g);
+  float rim = pow(1.0 - max(dot(n, v), 0.0), 2.5);
+  c += uGlowColor * g * (0.1 + 2.2 * rim);
   gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
 }`
 
@@ -73,6 +84,8 @@ const COLORS: Record<number, [number, number, number]> = {
   4: hex('#3b2a22'), // iris
 }
 const CLOTH = hex('#3d1fb0')
+/** linear RGB of the glow on worked muscles in the share video: warm gold */
+const GLOW: [number, number, number] = [1.0, 0.5, 0.08]
 
 function hex(h: string): [number, number, number] {
   const n = parseInt(h.slice(1), 16)
@@ -107,8 +120,12 @@ interface GLState {
   col: WebGLBuffer
   rest: WebGLBuffer
   cloth: WebGLBuffer
+  /** per vertex: how worked its muscles are (lights up in the share video) */
+  levels: WebGLBuffer
   idx: WebGLBuffer
   count: number
+  /** 0 = no glow (the app), up to 1 in the share video */
+  glow: number
   height: number
   width: number
   sex: Sex
@@ -150,8 +167,10 @@ function setup(canvas: HTMLCanvasElement, body: BodyData, keep = false): GLState
     col: gl.createBuffer()!,
     rest: gl.createBuffer()!,
     cloth,
+    levels: gl.createBuffer()!,
     idx,
     count: body.tris.length,
+    glow: 0,
     height: 1.7,
     width: 0.6,
     sex: 'm',
@@ -159,10 +178,9 @@ function setup(canvas: HTMLCanvasElement, body: BodyData, keep = false): GLState
   }
 }
 
-function upload(st: GLState, body: BodyData, sex: Sex, work: Map<string, number>) {
+/** What doesn't change while the body grows: colours, rest heights (for the clothes) and how worked each part is. */
+function uploadStatic(st: GLState, body: BodyData, sex: Sex, work: Map<string, number>) {
   const { gl } = st
-  const pos = deform(body, sex, regionScales(work))
-  const nrm = vertexNormals(pos, body.tris)
   const col = new Float32Array(body.vertices * 3)
   const rest = new Float32Array(body.vertices)
   const src = body.pos[sex]
@@ -172,10 +190,22 @@ function upload(st: GLState, body: BodyData, sex: Sex, work: Map<string, number>
   }
   st.sex = sex
   for (const [buf, data] of [
-    [st.pos, pos],
-    [st.nrm, nrm],
     [st.col, col],
     [st.rest, rest],
+    [st.levels, vertexLevels(body, work)],
+  ] as const) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+  }
+}
+
+/** The body's shape for these scales; `out` is reused between frames of the video. */
+function uploadShape(st: GLState, body: BodyData, sex: Sex, scales: Record<string, Scale>, out?: Float32Array<ArrayBuffer>) {
+  const { gl } = st
+  const pos = deform(body, sex, scales, out)
+  for (const [buf, data] of [
+    [st.pos, pos],
+    [st.nrm, vertexNormals(pos, body.tris)],
   ] as const) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW)
@@ -183,6 +213,11 @@ function upload(st: GLState, body: BodyData, sex: Sex, work: Map<string, number>
   const b = bounds(pos)
   st.height = b.max[1]
   st.width = Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2])
+}
+
+function upload(st: GLState, body: BodyData, sex: Sex, work: Map<string, number>) {
+  uploadStatic(st, body, sex, work)
+  uploadShape(st, body, sex, regionScales(work))
 }
 
 function draw(st: GLState, angle: number, fixed = false) {
@@ -219,12 +254,15 @@ function draw(st: GLState, angle: number, fixed = false) {
   gl.uniform2fv(gl.getUniformLocation(prog, 'uShorts'), cl.shorts)
   gl.uniform2fv(gl.getUniformLocation(prog, 'uTop'), st.sex === 'f' ? cl.top : [9, -9])
   gl.uniform3fv(gl.getUniformLocation(prog, 'uClothColor'), CLOTH)
+  gl.uniform1f(gl.getUniformLocation(prog, 'uGlow'), st.glow)
+  gl.uniform3fv(gl.getUniformLocation(prog, 'uGlowColor'), GLOW)
   for (const [name, buf, size] of [
     ['aPos', st.pos, 3],
     ['aNormal', st.nrm, 3],
     ['aColor', st.col, 3],
     ['aRest', st.rest, 1],
     ['aCloth', st.cloth, 2],
+    ['aGlow', st.levels, 1],
   ] as const) {
     const loc = gl.getAttribLocation(prog, name)
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
@@ -246,6 +284,41 @@ export async function renderBodySnapshot(work: Map<string, number>, sex: Sex, w:
   upload(st, body, sex, work)
   draw(st, angle, true)
   return canvas
+}
+
+/**
+ * The body frame by frame, for the share video: `frame(amount, angle, glow)` grows it from untrained (0) to
+ * the whole workout (1), turns it and lights up the worked muscles (glow 0–1). The camera stays framed for the
+ * finished body, so it visibly grows. Call `dispose()` at the end to free the WebGL context.
+ */
+export async function bodyAnimator(work: Map<string, number>, sex: Sex, w: number, h: number) {
+  const body = await loadBody()
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const st = setup(canvas, body, true)
+  if (!st) return null
+  uploadStatic(st, body, sex, work)
+  const buf = new Float32Array(body.vertices * 3)
+  uploadShape(st, body, sex, regionScales(work), buf)
+  const fit = { height: st.height, width: st.width }
+  let shape = 1
+  return {
+    frame(amount: number, angle: number, glow: number): HTMLCanvasElement {
+      if (amount !== shape) {
+        uploadShape(st, body, sex, regionScales(work, amount), buf)
+        shape = amount
+      }
+      st.height = fit.height
+      st.width = fit.width
+      st.glow = glow
+      draw(st, angle, true)
+      return canvas
+    },
+    dispose() {
+      st.gl.getExtension('WEBGL_lose_context')?.loseContext()
+    },
+  }
 }
 
 /** A still picture of the body as a PNG data URL, for small thumbnails. The WebGL context is freed right away. */
