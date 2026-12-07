@@ -42,6 +42,15 @@ async function logSet(sec, i, w, r) {
   await row.getByRole('button', { name: 'Mark set done' }).click()
 }
 
+// a dialog focuses its default answer a frame after it opens
+async function hasFocus(loc) {
+  for (let i = 0; i < 20; i++) {
+    if (await loc.evaluate((el) => el === document.activeElement)) return true
+    await loc.page().waitForTimeout(50)
+  }
+  return false
+}
+
 async function confirmDialog(page, ok) {
   const dlg = page.locator('.sheet .confirm')
   await dlg.waitFor()
@@ -52,6 +61,13 @@ async function confirmDialog(page, ok) {
   const browser = await chromium.launch()
   const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR, colorScheme: process.env.SCHEME || 'light', acceptDownloads: true })
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin })
+  // tests can make the exercise list arrive late (sessionStorage flag), as on a slow connection
+  await ctx.addInitScript(() => {
+    if (!sessionStorage.getItem('e2e-slow-list')) return
+    const fetch0 = window.fetch
+    window.fetch = (input, init) =>
+      String(input).includes('data/exercises.json') ? new Promise((r) => setTimeout(r, 1500)).then(() => fetch0(input, init)) : fetch0(input, init)
+  })
   let page = await ctx.newPage()
   const errors = []
   const watch = (pg) => {
@@ -306,7 +322,7 @@ async function confirmDialog(page, ok) {
   await dialog.getByText('¿Seguro que quieres cambiar a español?').waitFor()
   assert((await dialog.innerText()).includes('nivel C2'), 'switching to Spanish asks first, in Spanish, mentioning C2')
   await shot(page, 'language-confirm-es')
-  assert((await dialog.getByRole('button', { name: 'Seguir en inglés' }).evaluate((b) => b === document.activeElement)), 'staying in English is the default answer')
+  assert(await hasFocus(dialog.getByRole('button', { name: 'Seguir en inglés' })), 'staying in English is the default answer')
   await dialog.getByRole('button', { name: 'Seguir en inglés' }).click()
   await dialog.waitFor({ state: 'detached' })
   const title = () => page.locator('.large-title h1').first().innerText()
@@ -493,9 +509,31 @@ async function confirmDialog(page, ok) {
   await dbPress.waitFor()
   assert(await dbPress.getByRole('button', { name: 'Weight: Per dumbbell. Change' }).isVisible(), 'two-dumbbell exercise: the weight is per dumbbell unless changed')
   assert((await entry(page, 'Goblet Squat').locator('.badge-pair').count()) === 0, 'one-dumbbell exercise (goblet squat): no choice to make')
+  await logSet(dbPress, 0, 25, 10)
+  await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await confirmDialog(page, 'Finish')
+  await page.getByText('Workout complete', { exact: true }).waitFor()
+  const pairDesc = await page.locator('section.card', { has: page.getByRole('heading', { name: 'Description for Strava' }) }).locator('pre.strava-desc').innerText()
+  assert(/ · 1 set · 500 kg lifted$/.test(pairDesc.split('\n')[0]), `25 kg per dumbbell × 10 counts both dumbbells: 500 kg lifted (${pairDesc.split('\n')[0]})`)
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByRole('button', { name: 'Start empty workout' }).click()
+  await page.getByRole('button', { name: 'Add exercises' }).first().click()
+  await pick(page, 'incline dumbbell bench press', 'Incline Dumbbell Bench Press')
+  await page.getByRole('button', { name: 'Add 1 exercise' }).click()
+  await dbPress.waitFor()
+  const lastLine = () => dbPress.locator('span.muted', { hasText: /^Last / }).innerText()
+  assert(/: 25 × 10$/.test(await lastLine()), `last time's weight per dumbbell (${await lastLine()})`)
+  // reopen the app with the exercise list arriving late: last time must not be worked out before it's there
+  await page.waitForTimeout(600) // the workout is saved a moment after each change
+  await page.evaluate(() => sessionStorage.setItem('e2e-slow-list', '1'))
+  await page.reload()
+  await dbPress.waitFor()
+  await page.evaluate(() => sessionStorage.removeItem('e2e-slow-list'))
+  assert(/: 25 × 10$/.test(await lastLine()), `exercise list loaded late: still 25 kg per dumbbell last time (${await lastLine()})`)
   await dbPress.getByRole('button', { name: 'Weight: Per dumbbell. Change' }).click()
   await page.locator('.sheet .menu-item', { hasText: 'Both dumbbells' }).click()
   assert(await dbPress.getByRole('button', { name: 'Weight: Both dumbbells. Change' }).isVisible(), 'switched to the weight of both dumbbells together')
+  assert(/: 50 × 10$/.test(await lastLine()), `last time shown for both dumbbells (${await lastLine()})`)
   await shot(page, 'pair-chip')
   await page.getByRole('button', { name: 'Workout options' }).click()
   await page.locator('.sheet .menu-item', { hasText: 'Discard workout' }).click()
@@ -506,7 +544,7 @@ async function confirmDialog(page, ok) {
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save backup file' }).click()])
   const file = await dl.path()
   const data = JSON.parse(fs.readFileSync(file, 'utf8'))
-  assert(data.app === 'amethyst' && data.sessions.length === 2 && data.routines.length === 1, 'backup contains 2 workouts and 1 routine')
+  assert(data.app === 'amethyst' && data.sessions.length === 3 && data.routines.length === 1, 'backup contains 3 workouts and 1 routine')
   const barsAre = (want) =>
     page
       .waitForFunction((w) => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content).join() === w, want, { timeout: 3000 })

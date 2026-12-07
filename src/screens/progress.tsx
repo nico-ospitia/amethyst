@@ -14,7 +14,7 @@ import { go } from '../lib/router'
 import { bodySorted, deleteBody, history, saveBody, settings } from '../lib/state'
 import { fmtSets, muscleWork } from '../lib/muscles'
 import { asLoad, e1rm, isWorking, RECORD_LABEL, recordSets, sessionTotals, weeklyStats } from '../lib/stats'
-import { loadFactor } from '../lib/pairs'
+import { loadFactor, pairs } from '../lib/pairs'
 import type { BodyEntry } from '../lib/types'
 import { cmTo, compact, fmtWeight, kgTo, lengthUnit, parseNum, toCm, toKg, weightUnit } from '../lib/units'
 import { DAY, dateFormat, fmtDate, fmtLength, fmtShortDate, plural, startOfDay, startOfWeek, uid } from '../lib/util'
@@ -511,7 +511,7 @@ export function ProgressScreen() {
     [work, lang],
   )
 
-  const records = useMemo(() => recordSets(hist, exById.value), [hist])
+  const records = useMemo(() => recordSets(hist, exById.value), [hist, exById.value])
   const recentRecords = inRange
     .flatMap((s) => s.entries.flatMap((e) => e.sets.filter((x) => records.has(x.id)).map((x) => ({ s, e, x, k: records.get(x.id)! }))))
     .slice(0, 12)
@@ -534,7 +534,7 @@ export function ProgressScreen() {
         m.set(e.ex, cur)
       }
     return [...m].sort((a, b) => b[1].sets - a[1].sets).slice(0, 8)
-  }, [inRange])
+  }, [inRange, pairs.value])
 
   const wu = weightUnit(u)
   const lastWorkouts = { n: bars.workouts[bars.workouts.length - 1]?.value ?? 0, best: Math.max(0, ...bars.workouts.map((b) => b.value)) }

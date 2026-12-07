@@ -34,7 +34,8 @@ export function pairOf(ex: Exercise): Pair | null {
   return kind
 }
 
-const pairs = computed(() => {
+/** Which exercises are pairs. Memos that compute loads depend on it: it changes when the exercise list loads or a custom exercise changes. */
+export const pairs = computed(() => {
   const m = new Map<string, Pair>()
   for (const ex of allExercises.value) {
     const p = pairOf(ex)

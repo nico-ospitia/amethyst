@@ -12,7 +12,7 @@ import { type Equivalent, workoutEquivalents } from '../lib/equivalents'
 import { exById, exName, getEx } from '../lib/exercises'
 import { tr } from '../lib/i18n'
 import { muscleWork } from '../lib/muscles'
-import { PAIR_LABEL, pairFor } from '../lib/pairs'
+import { PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
 import { appAddress, type CardData } from '../lib/share-card'
 import { go } from '../lib/router'
 import { activeSession, deleteSession, editSession, history, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
@@ -102,7 +102,7 @@ function StravaDescriptionCard({ s, records, equiv }: { s: Session; records: Map
         equivalent: equiv ? `${tr("That's the weight of")} ${equiv.text}` : undefined,
         appUrl: appAddress(),
       }),
-    [s, st.units, st.lang, records, equiv],
+    [s, st.units, st.lang, records, equiv, pairs.value],
   )
   const [copied, setCopied] = useState(false)
   return (
@@ -138,7 +138,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
   const work = useMemo(() => (s ? muscleWork([s], exById.value) : new Map<string, number>()), [s, exById.value])
   // a different comparison every workout: picked over the whole history so recent ones don't repeat
-  const equiv = useMemo(() => workoutEquivalents(history.value).get(id), [history.value, id])
+  const equiv = useMemo(() => workoutEquivalents(history.value).get(id), [history.value, id, pairs.value])
   if (!s)
     return (
       <>

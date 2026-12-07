@@ -6,6 +6,7 @@ import { exById, exName, getEx } from '../lib/exercises'
 import { tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { history, settings } from '../lib/state'
+import { pairs } from '../lib/pairs'
 import { recordSets, sessionTotals } from '../lib/stats'
 import { allTags, hasTag, historyFilter, matchesTags, tagKey, type TagMode } from '../lib/tags'
 import { compact, kgTo, weightUnit } from '../lib/units'
@@ -78,7 +79,7 @@ export function HistoryScreen() {
         },
         { sets: 0, vol: 0, dur: 0 },
       ),
-    [list],
+    [list, pairs.value],
   )
   const filtering = f.tags.length > 0
   return (

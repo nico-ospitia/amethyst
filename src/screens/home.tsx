@@ -11,6 +11,7 @@ import { listAnd, tr } from '../lib/i18n'
 import { muscleWork } from '../lib/muscles'
 import { go } from '../lib/router'
 import { activeSession, deleteRoutine, history, ready, routines, saveRoutine, settings, updateSettings } from '../lib/state'
+import { pairs } from '../lib/pairs'
 import { sessionTotals, weekStreak } from '../lib/stats'
 import type { Routine, Session } from '../lib/types'
 import { compact, fmtDuration, kgTo, weightUnit } from '../lib/units'
@@ -173,7 +174,7 @@ function LastWorkout({ s }: { s: Session }) {
       alive = false
     }
   }, [key])
-  const equiv = useMemo(() => workoutEquivalents(history.value).get(s.id), [history.value, s.id])
+  const equiv = useMemo(() => workoutEquivalents(history.value).get(s.id), [history.value, s.id, pairs.value])
   const t = sessionTotals(s)
   return (
     <button class="card last-card" onClick={() => go('summary', s.id)}>

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { PreviewLayer } from './components/photos'
 import { Dialogs, Toasts } from './components/ui'
-import { libraryError } from './lib/exercises'
+import { library, libraryError } from './lib/exercises'
 import { msg, tr, trIn } from './lib/i18n'
 import { go, route, type Tab } from './lib/router'
 import { restLeft, rest, stopRest } from './lib/rest'
@@ -140,15 +140,18 @@ export function App() {
     if (!activeId) stopRest()
   }, [activeId])
 
+  // Screens wait for the workouts and the exercise list: loads (two dumbbells or one) need both.
+  const loaded = ready.value && (library.value.length > 0 || !!libraryError.value)
+
   // Opening the app (or reopening it after it was closed) goes straight back to a workout in progress.
   useEffect(() => {
-    if (!ready.value || resumed) return
+    if (!loaded || resumed) return
     resumed = true
     const s = activeSession.value
     if (s && route.value.name === 'workout') go('session', s.id)
-  }, [ready.value])
+  }, [loaded])
 
-  if (!ready.value)
+  if (!loaded)
     return (
       <div class="splash" aria-busy="true">
         <span class="splash-gem" />

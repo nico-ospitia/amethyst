@@ -13,7 +13,7 @@ import { RestBar, RestSheet } from '../components/rest-ui'
 import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
 import { deleteSession, editSession, sessions, settings } from '../lib/state'
 import { asLoad, bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LABEL, recordsBeaten, updateBests } from '../lib/stats'
-import { loadFactor, PAIR_LABEL, pairFor } from '../lib/pairs'
+import { loadFactor, PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
 import { fmtShortDate, plural, workoutName } from '../lib/util'
@@ -403,7 +403,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const [rpeFor, setRpeFor] = useState<string | null>(null)
   /** 'entry' = exercise note, otherwise the id of the set being annotated */
   const [noteFor, setNoteFor] = useState<string | null>(null)
-  const last = useMemo(() => lastPerformance(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length])
+  const last = useMemo(() => lastPerformance(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length, pairs.value])
   const prevNote = useMemo(() => lastNote(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length])
   // two dumbbells: weights per dumbbell or for both; last time's sets shown the way this entry logs them
   const pair = pairFor(e.ex)

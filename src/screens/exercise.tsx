@@ -25,7 +25,7 @@ import { msg, tr } from '../lib/i18n'
 import { back, go } from '../lib/router'
 import { activeSession, deleteCustomExercise, history, saveCustomExercise, sessions, settings } from '../lib/state'
 import { asLoad, exerciseHistory, recordKinds, RECORD_LABEL, recordSets } from '../lib/stats'
-import { loadFactor, pairFor } from '../lib/pairs'
+import { loadFactor, pairFor, pairs } from '../lib/pairs'
 import type { Entry, Exercise, SetEntry, Tracking } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, weightUnit } from '../lib/units'
 import { fmtDate, fmtShortDate, plural, uid } from '../lib/util'
@@ -201,7 +201,7 @@ export function ExerciseScreen({ id }: { id: string }) {
   const u = settings.value.units
   const [editing, setEditing] = useState(false)
   const [steps, setSteps] = useState<string[] | null>(null)
-  const hist = useMemo(() => exerciseHistory(id, history.value), [id, history.value])
+  const hist = useMemo(() => exerciseHistory(id, history.value), [id, history.value, pairs.value])
   // two dumbbells: history holds loads (both dumbbells); show weights the way the latest workout logs them
   const pair = pairFor(id)
   const div = useMemo(() => {
