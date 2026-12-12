@@ -1,23 +1,18 @@
 import { ChevronRight, CloudDownload, Copy, Download, Ellipsis, Pencil, Play, Plus, Smartphone, Trash2, UserRound, X } from 'lucide-preact'
-import { useEffect, useMemo, useState } from 'preact/hooks'
-import { bodyThumbnail } from '../components/body3d'
+import { useEffect, useState } from 'preact/hooks'
 import { BodyCard, bodyOn } from '../components/body-state-ui'
 import { cloudRestoreRequested } from '../components/cloud'
 import { Thumb } from '../components/exercise-ui'
 import { confirm, openMenu, toast } from '../components/ui'
-import { lookKey, lookOf } from '../lib/avatar'
 import { cloud } from '../lib/cloud'
-import { workoutEquivalents } from '../lib/equivalents'
-import { exById, getEx } from '../lib/exercises'
+import { getEx } from '../lib/exercises'
 import { listAnd, tr } from '../lib/i18n'
-import { muscleWork } from '../lib/muscles'
 import { go } from '../lib/router'
 import { activeSession, deleteRoutine, history, ready, routines, saveRoutine, settings, updateSettings } from '../lib/state'
-import { pairs } from '../lib/pairs'
 import { sessionTotals, weekStreak } from '../lib/stats'
-import type { Routine, Session } from '../lib/types'
-import { compact, fmtDuration, kgTo, weightUnit } from '../lib/units'
-import { dateFormat, fmtLength, fmtLongDay, plural, relativeDay, startOfWeek, uid, weekdayLetter, workoutName } from '../lib/util'
+import type { Routine } from '../lib/types'
+import { fmtDuration } from '../lib/units'
+import { dateFormat, fmtLongDay, plural, relativeDay, startOfWeek, uid, weekdayLetter, workoutName } from '../lib/util'
 import { startWorkout } from '../lib/workout'
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -150,60 +145,6 @@ function WeekCard() {
   )
 }
 
-// thumbnails of the 3D body, kept while the app is open
-const thumbs = new Map<string, string>()
-
-/** The last workout: the body it built, its name and what the volume weighs. */
-function LastWorkout({ s }: { s: Session }) {
-  const look = lookOf(settings.value)
-  const u = settings.value.units
-  const work = useMemo(() => muscleWork([s], exById.value), [s, exById.value])
-  const key = `${s.id}:${lookKey(look)}:${[...work].map(([m, v]) => `${m}${v}`).join()}`
-  const [src, setSrc] = useState(() => thumbs.get(key) ?? null)
-  useEffect(() => {
-    const have = thumbs.get(key)
-    if (have) return setSrc(have)
-    if (!work.size) return setSrc(null)
-    let alive = true
-    bodyThumbnail(work, look, 168, 208)
-      .then((url) => {
-        if (!url) return
-        thumbs.set(key, url)
-        if (alive) setSrc(url)
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [key])
-  const equiv = useMemo(() => workoutEquivalents(history.value).get(s.id), [history.value, s.id, pairs.value])
-  const t = sessionTotals(s)
-  return (
-    <button class="card last-card" onClick={() => go('summary', s.id)}>
-      <span class="last-body" aria-hidden="true">
-        {src && <img src={src} alt="" />}
-      </span>
-      <span class="grow last-text">
-        <span class="last-when">{tr('Last workout · {when}', { when: relativeDay(s.start) })}</span>
-        <strong>{workoutName(s.name)}</strong>
-        <span class="muted small-text">
-          {t.volume > 0 ? (
-            <>
-              <b class="last-vol">
-                {compact(kgTo(t.volume, u))} {weightUnit(u)}
-              </b>
-              {equiv ? tr(', the weight of {thing}', { thing: equiv.text }) : ''}
-            </>
-          ) : (
-            `${plural(t.sets, 'set')} · ${fmtLength(t.duration)}`
-          )}
-        </span>
-      </span>
-      <ChevronRight size={18} class="chev" aria-hidden="true" />
-    </button>
-  )
-}
-
 function RoutineCard({ r }: { r: Routine }) {
   const first = r.items[0] && getEx(r.items[0].ex)
   const sets = r.items.reduce((n, it) => n + (it.sets || 0), 0)
@@ -270,7 +211,6 @@ export function HomeScreen() {
   const now = Date.now()
   const first = st.name?.trim().split(/\s+/)[0]
   const list = [...routines.value].sort((a, b) => (b.lastUsed ?? b.updated) - (a.lastUsed ?? a.updated))
-  const last = history.value[0]
   const needsBackup = !cloud.value.key && history.value.length >= 5 && (!st.lastBackup || now - st.lastBackup > 30 * 86_400_000)
   const brandNew = ready.value && !cloud.value.key && !history.value.length && !routines.value.length && !activeSession.value
   return (
@@ -303,7 +243,6 @@ export function HomeScreen() {
           </button>
         )}
         {bodyOn.value && <BodyCard />}
-        {last && <LastWorkout s={last} />}
         <InstallCard />
         {needsBackup && (
           <button class="card notice" onClick={() => go('settings')}>

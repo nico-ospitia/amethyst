@@ -63,7 +63,7 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --tone-warn: light-dark(#d07a0b, #f4a63a);
   --tone-bad: light-dark(#c62f43, #ff7d8c);
   /* body status: muscles still recovering (as on the 3D body) */
-  --recover: light-dark(#e23a3f, #ff5a5f);
+  --recover: light-dark(#dc2630, #ff4d55);
   /* Liquid Glass: only for controls that float over content. A thin tint over a light blur,
      so what scrolls underneath stays visible; bright rims and an inner glow give it thickness. */
   --glass: light-dark(rgb(255 255 255 / 30%), rgb(30 27 40 / 42%));
@@ -1020,41 +1020,23 @@ a {
   align-items: center;
   gap: 12px;
 }
-.last-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px 10px 8px;
-}
-.last-body {
+.body-thumb {
   flex: none;
   width: 72px;
   height: 88px;
   border-radius: 16px;
   background: radial-gradient(closest-side at 50% 92%, var(--brand-soft), transparent);
 }
-.last-body img {
+.body-thumb img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
 }
-.last-text {
-  display: grid;
-  gap: 1px;
-}
-.last-when {
+.body-card-kicker {
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-2);
-}
-.last-text strong {
-  font: 600 18px/1.25 var(--display);
-  letter-spacing: -0.02em;
-}
-.last-vol {
-  color: var(--ink);
-  font-weight: 600;
 }
 .chev {
   flex: none;

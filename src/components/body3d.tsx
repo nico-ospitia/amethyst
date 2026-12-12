@@ -73,7 +73,7 @@ void main() {
   vec3 albedo = mix(vColor, uClothColor, cloth);
   // how the muscles are doing: the ones still recovering turn red (fainter through clothes)
   float red = vGlow * uRed * (1.0 - 0.4 * cloth);
-  albedo = mix(albedo, uRedColor, red * 0.82);
+  albedo = mix(albedo, uRedColor, red * 0.94);
   vec3 n = normalize(vN);
   vec3 v = normalize(uEye - vWorld);
   if (dot(n, v) < 0.0) n = -n;
@@ -122,7 +122,7 @@ const COLORS: Record<number, [number, number, number]> = {
 /** linear RGB of the glow on worked muscles in the share video: warm gold */
 const GLOW: [number, number, number] = [1.0, 0.5, 0.08]
 /** muscles still recovering */
-const RED = hex('#e23a3f')
+const RED = hex('#dc2630')
 
 function hex(h: string): [number, number, number] {
   const n = parseInt(h.slice(1), 16)

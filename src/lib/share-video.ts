@@ -39,8 +39,8 @@ function timeline(t: number): { amount: number; angle: number; glow: number; car
     // a little overshoot, like a pump, then it settles
     amount: grow >= 1 ? 1 : easeOutBack(grow),
     angle: 0.5 + 2 * Math.PI * easeInOutSine(t / VIDEO_SECONDS),
-    // rises with the pump, beats like a heart, then fades
-    glow: smooth(0.35, 1.2, t) * (1 - smooth(2.4, 3.8, t)) * (0.8 + 0.2 * Math.cos(2 * Math.PI * 1.6 * (t - 1.2))),
+    // rises with the pump, beats like a heart through most of the turn, then fades before the end
+    glow: smooth(0.35, 1.2, t) * (1 - smooth(5.6, 7.2, t)) * (0.8 + 0.2 * Math.cos(2 * Math.PI * 1.6 * (t - 1.2))),
     card: {
       tiles: [0, 1, 2, 3].map((i) => span(t, 0.15 + i * 0.1, 0.65 + i * 0.1)),
       count: easeOutCubic(grow),

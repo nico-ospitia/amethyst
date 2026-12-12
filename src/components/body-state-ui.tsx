@@ -118,11 +118,11 @@ export function BodyCard() {
     .reverse()
   return (
     <button class="card body-card" onClick={() => go('body')}>
-      <span class="last-body" aria-hidden="true">
+      <span class="body-thumb" aria-hidden="true">
         {src && <img src={src} alt="" />}
       </span>
       <span class="grow body-card-text">
-        <span class="last-when">{tr('Your body today')}</span>
+        <span class="body-card-kicker">{tr('Your body today')}</span>
         <strong>{ready.length ? tr('Ready to train: {groups}', { groups: someNames(ready.map((g) => g.key)) }) : tr('Everything is still recovering')}</strong>
         {recovering.length > 0 && (
           <span class="muted small-text">

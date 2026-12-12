@@ -311,7 +311,7 @@ async function confirmDialog(page, ok) {
   const weekStats = (await week.locator('.week-stats > div').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim())
   assert(/^2 workouts$/i.test(weekStats[0]), `home: 2 workouts this week (${weekStats.join(', ')})`)
   assert((await week.locator('.week-days span.done.today').count()) === 1, 'home: today is marked as trained')
-  assert((await page.locator('.last-card').innerText()).includes('Last workout'), 'home: the last workout is shown')
+  assert((await page.getByText(/^Last workout/).count()) === 0, 'home: no "Last workout" card (it is in History)')
 
   console.log('6b. Body status: what is recovering, what to train, and exercises for it')
   const homeBody = page.locator('.body-card')

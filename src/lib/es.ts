@@ -368,7 +368,6 @@ export const ES: Record<string, string> = {
   'Week streak': 'Racha semanal',
   'Trained on {days}': 'Días entrenados: {days}',
   'No workouts yet this week': 'Todavía no entrenas esta semana',
-  'Last workout · {when}': 'Último entrenamiento · {when}',
   'Finish or discard the current workout first': 'Primero termina o descarta el entrenamiento actual',
   'Edit routine': 'Editar rutina',
   'Duplicate': 'Duplicar',
