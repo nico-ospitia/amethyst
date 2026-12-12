@@ -3,6 +3,7 @@ import { isLight, type Look } from './avatar'
 import type { Equivalent } from './equivalents'
 import { label, MUSCLE_LABEL } from './exercises'
 import { tr } from './i18n'
+import { drawCrystal } from './share-bg'
 import type { Settings } from './types'
 import { compact, kgTo, weightUnit } from './units'
 import { fmtDate, fmtLength, plural } from './util'
@@ -193,9 +194,18 @@ export async function cardFonts(): Promise<void> {
 /** Everything behind the body: background, header, the workout's name and the floor shadow. */
 export function drawCardBase(ctx: CanvasRenderingContext2D, d: CardData): CardLayout {
   const th = cardTheme(d.bg)
-  // background: one flat colour (violet unless chosen in the share sheet)
-  ctx.fillStyle = th.bg
-  ctx.fillRect(0, 0, W, H)
+  // the workout's name takes one or two lines; the body goes under it
+  ctx.font = `500 92px ${DISPLAY}`
+  track(ctx, -3)
+  const title = wrap(ctx, d.name, W - 144, 2)
+  track(ctx, 0)
+  const top = 268 + (title.length - 1) * 92
+  const bodyTop = top + 40
+  const bodyH = 1180 - bodyTop + 200
+
+  // background: crystal facets in shades of the colour picked in the share sheet (violet unless chosen),
+  // catching the light behind the body's chest
+  drawCrystal(ctx, th.bg, W, H, W / 2, bodyTop + bodyH * 0.4)
 
   // header
   gem(ctx, 72, 82, 52, th.gem)
@@ -216,14 +226,10 @@ export function drawCardBase(ctx: CanvasRenderingContext2D, d: CardData): CardLa
   track(ctx, -3)
   ctx.fillStyle = th.ink
   ctx.textBaseline = 'alphabetic'
-  const title = wrap(ctx, d.name, W - 144, 2)
   title.forEach((line, i) => ctx.fillText(line, 72, 268 + i * 92))
   track(ctx, 0)
-  const top = 268 + (title.length - 1) * 92
 
   // the 3D body stands on a soft floor shadow
-  const bodyTop = top + 40
-  const bodyH = 1180 - bodyTop + 200
   // the renderer leaves ~6% margin under the feet
   const floor = bodyTop + bodyH * 0.92
   const shadow = ctx.createRadialGradient(W / 2, floor, 10, W / 2, floor, 260)

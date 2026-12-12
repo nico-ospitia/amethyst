@@ -243,7 +243,8 @@ async function confirmDialog(page, ok) {
   const [img] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save image' }).click()])
   const png = fs.readFileSync(await img.path())
   assert(png.readUInt32BE(16) === 1080 && png.readUInt32BE(20) === 1920 && png.length > 100_000, `share image: 1080×1920 PNG, ${Math.round(png.length / 1024)} KB`)
-  // the background: violet by default, any other color makes the picture again (and is remembered)
+  // the background: violet by default, any other color makes the picture again (and is remembered).
+  // It's crystal facets in shades of that colour, so a corner is a shade of it: closer to it than to any other choice.
   const corner = (sel) =>
     page.locator(sel).evaluate((el) => {
       const c = document.createElement('canvas')
@@ -252,8 +253,11 @@ async function confirmDialog(page, ok) {
       x.drawImage(el, 0, 0, el.videoWidth || el.naturalWidth, el.videoHeight || el.naturalHeight)
       return [...x.getImageData(1, 1, 1, 1).data].slice(0, 3)
     })
-  const near = (got, want) => got.every((v, i) => Math.abs(v - want[i]) <= 10)
-  assert(near(await corner('img.share-preview'), [0x5b, 0x34, 0xe0]), 'share image on the violet background')
+  const swatches = ['5b34e0', '1b1442', '0c0b10', '34343c', 'f3f0f8', 'ecdfc8', 'f2a7c3', 'ff6a52', '1667d9', '146b4b'].map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)))
+  const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]))
+  const near = (got, want) => swatches.every((s) => dist(got, want) <= dist(got, s))
+  const violet = await corner('img.share-preview')
+  assert(near(violet, [0x5b, 0x34, 0xe0]), `share image on the violet background (${violet})`)
   const firstSrc = await page.locator('img.share-preview').getAttribute('src')
   await page.getByRole('radiogroup', { name: 'Background' }).getByRole('radio', { name: 'Pearl' }).click()
   await page.waitForFunction((src) => document.querySelector('img.share-preview')?.getAttribute('src') !== src && !document.querySelector('img.share-preview.dim'), firstSrc)
