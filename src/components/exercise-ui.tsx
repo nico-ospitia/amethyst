@@ -62,6 +62,10 @@ export function ExerciseRow(props: {
   onPreview?: () => void
   selected?: boolean
   right?: preact.ComponentChildren
+  /** instead of its muscles and equipment */
+  meta?: preact.ComponentChildren
+  /** a button after the row's main one (e.g. swap) */
+  after?: preact.ComponentChildren
 }) {
   const { ex, lang } = props
   const muscles = ex.pm
@@ -84,13 +88,18 @@ export function ExerciseRow(props: {
           <span class="ex-row-name">{exName(ex, lang)}</span>
           <span class="ex-row-alt">{exAltName(ex, lang)}</span>
           <span class="ex-row-meta">
-            {muscles}
-            {eq ? ` · ${label(EQUIPMENT_LABEL, eq, lang)}` : ''}
-            {ex.custom ? ` · ${tr('Custom')}` : ''}
+            {props.meta ?? (
+              <>
+                {muscles}
+                {eq ? ` · ${label(EQUIPMENT_LABEL, eq, lang)}` : ''}
+                {ex.custom ? ` · ${tr('Custom')}` : ''}
+              </>
+            )}
           </span>
         </span>
         {props.right ?? (props.selected ? <span class="check-dot"><Check size={16} /></span> : ex.sx ? <span class="badge badge-strava">Strava</span> : null)}
       </button>
+      {props.after}
     </div>
   )
 }
@@ -168,6 +177,8 @@ export function ExerciseBrowser(props: {
   autoFocus?: boolean
   limitStep?: number
   header?: preact.ComponentChildren
+  /** shown above the results while nothing is searched or filtered */
+  idle?: preact.ComponentChildren
 }) {
   const query = useSignal('')
   const filters = useSignal<Filters>({ ...EMPTY_FILTERS })
@@ -220,6 +231,7 @@ export function ExerciseBrowser(props: {
         ))}
       </div>
       {props.header}
+      {!query.value.trim() && !nf && props.idle}
       <p class="result-count muted" aria-live="polite">
         {plural(list.length, 'exercise')}
         {nf ? ` · ${plural(nf, 'filter')}` : ''}
@@ -270,6 +282,8 @@ export function ExercisePicker(props: {
   onDone: (ids: string[], asSuperset?: boolean) => void
   multi?: boolean
   title?: string
+  /** above the list: exercises suggested for this workout (body-state-ui.tsx) */
+  suggest?: (pick: (ex: Exercise) => void, selected: string[]) => preact.ComponentChildren
 }) {
   const [sel, setSel] = useState<string[]>([])
   useEffect(() => {
@@ -307,7 +321,7 @@ export function ExercisePicker(props: {
       {props.open && (
         <>
           {props.multi && <p class="muted small-text picker-hint">{tr('Tap to select several. Tap a photo, or press and hold a row, to see it bigger.')}</p>}
-          <ExerciseBrowser onPick={pick} pickInPreview selected={sel} />
+          <ExerciseBrowser onPick={pick} pickInPreview selected={sel} idle={props.suggest?.(pick, sel)} />
         </>
       )}
     </Sheet>

@@ -155,6 +155,12 @@ export interface Settings {
   avatar?: Partial<Avatar>
   /** #rrggbb background of the share image and video */
   shareBg?: string
+  /** how each muscle is doing (Home, its own screen) and exercises to train next: on unless false */
+  bodyState?: boolean
+  /** the avatar thins muscles left untrained for a week or more: on unless false */
+  bodyThin?: boolean
+  /** equipment at hand, for the suggested exercises (unset = a full gym; bodyweight is always there) */
+  equipment?: string[]
 }
 
 export const DEFAULT_SETTINGS: Settings = {

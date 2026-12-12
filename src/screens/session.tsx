@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Check, ChevronDown, Disc3, Dumbbell, Ellipsis, History, Link2, Plus, Replace, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
 import { Fragment } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
+import { PickerSuggestions } from '../components/body-state-ui'
 import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
 import { TagRow } from '../components/tags'
@@ -887,6 +888,7 @@ export function SessionScreen({ id }: { id: string }) {
         open={picker !== null}
         multi={picker === 'add'}
         title={picker === 'add' ? tr('Add exercises') : tr('Replace exercise')}
+        suggest={picker === 'add' && active ? (pick, selected) => <PickerSuggestions sessionId={s.id} pick={pick} selected={selected} /> : undefined}
         onClose={() => setPicker(null)}
         onDone={(ids, asSuperset) => {
           if (picker === 'add') addExercises(s.id, ids, asSuperset)

@@ -1,6 +1,7 @@
 import { Download, FileSpreadsheet, ImageDown, Ruler, Scale, Tag, Trash2, Upload } from 'lucide-preact'
 import { useRef, useState } from 'preact/hooks'
 import { AvatarRow } from '../components/avatar-editor'
+import { EquipmentRow } from '../components/body-state-ui'
 import { CloudCard } from '../components/cloud'
 import { Gem } from '../components/gem'
 import { fmtHeight, ProfileSheet } from '../components/health'
@@ -89,6 +90,30 @@ export function SettingsScreen() {
               <Scale size={16} /> {lw != null ? `${fmtWeight(lw, st.units)} ${weightUnit(st.units)}` : tr('Add')}
             </button>
           </div>
+        </section>
+
+        <section class="card">
+          <h2>{tr('Body status')}</h2>
+          <Toggle
+            label={tr('Show how your muscles are doing')}
+            hint={tr('Which ones are recovering and which you can train, with exercises to do next. On Home and when adding exercises.')}
+            checked={st.bodyState !== false}
+            onChange={(v) => updateSettings({ bodyState: v })}
+          />
+          {st.bodyState !== false && (
+            <>
+              <Toggle
+                label={tr('Thin out muscles you skip')}
+                hint={tr('After 7 days without training a muscle, the avatar shows it thinner (a bit too thin, on purpose).')}
+                checked={st.bodyThin !== false}
+                onChange={(v) => updateSettings({ bodyThin: v })}
+              />
+              <EquipmentRow />
+              <button class="btn btn-ghost btn-sm" onClick={() => go('body')}>
+                {tr('See body status')}
+              </button>
+            </>
+          )}
         </section>
 
         <section class="card">

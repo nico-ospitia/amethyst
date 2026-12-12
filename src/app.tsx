@@ -11,6 +11,7 @@ import { activeSession, body, memoryOnly, ready, sessions, settings } from './li
 import { Onboarding } from './screens/onboarding'
 import { fmtDuration } from './lib/units'
 import { workoutName } from './lib/util'
+import { BodyScreen } from './screens/body'
 import { ExerciseScreen, LibraryScreen } from './screens/exercise'
 import { HistoryScreen } from './screens/history'
 import { HomeScreen } from './screens/home'
@@ -199,6 +200,9 @@ export function App() {
       break
     case 'settings':
       screen = <SettingsScreen />
+      break
+    case 'body':
+      screen = <BodyScreen />
       break
   }
   return (

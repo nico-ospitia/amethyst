@@ -1,6 +1,7 @@
 import { ChevronRight, CloudDownload, Copy, Download, Ellipsis, Pencil, Play, Plus, Smartphone, Trash2, UserRound, X } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { bodyThumbnail } from '../components/body3d'
+import { BodyCard, bodyOn } from '../components/body-state-ui'
 import { cloudRestoreRequested } from '../components/cloud'
 import { Thumb } from '../components/exercise-ui'
 import { confirm, openMenu, toast } from '../components/ui'
@@ -301,6 +302,7 @@ export function HomeScreen() {
             <Plus size={22} /> {tr('Start empty workout')}
           </button>
         )}
+        {bodyOn.value && <BodyCard />}
         {last && <LastWorkout s={last} />}
         <InstallCard />
         {needsBackup && (

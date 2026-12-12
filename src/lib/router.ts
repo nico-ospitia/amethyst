@@ -5,10 +5,11 @@ import { signal } from '@preact/signals'
  *   #/            workout (tab)       #/history   #/exercises   #/plates   #/progress
  *   #/session/ID  edit a session      #/summary/ID  after finishing
  *   #/exercise/ID exercise detail     #/routine/ID  routine editor   #/settings
+ *   #/body        how the body is doing now
  */
 export type Tab = 'workout' | 'history' | 'exercises' | 'plates' | 'progress'
 export interface Route {
-  name: Tab | 'session' | 'summary' | 'exercise' | 'routine' | 'settings'
+  name: Tab | 'session' | 'summary' | 'exercise' | 'routine' | 'settings' | 'body'
   id?: string
 }
 
@@ -21,6 +22,7 @@ function parse(hash: string): Route {
     case 'plates':
     case 'progress':
     case 'settings':
+    case 'body':
       return { name }
     case 'session':
     case 'summary':

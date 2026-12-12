@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { type Look, lookKey } from '../lib/avatar'
-import { type BodyData, bounds, deform, loadBody, regionScales, type Scale, vertexLevels, vertexNormals, withHair } from '../lib/body3d'
+import { type BodyData, bounds, deform, loadBody, type MuscleLooks, pumpLevels, regionScales, type Scale, stateScales, vertexLevels, vertexNormals, withHair } from '../lib/body3d'
 import { HAIR, type HairStyle, loadHair, TIE } from '../lib/hair'
 import { tr } from '../lib/i18n'
 import { outfitField } from '../lib/outfit'
@@ -49,6 +49,8 @@ uniform float uJoin;
 uniform float uGlow;
 uniform vec3 uGlowColor;
 uniform vec3 uClothColor;
+uniform float uRed;
+uniform vec3 uRedColor;
 float strand(vec3 t, vec3 h, float e) {
   float d = dot(t, h);
   return pow(max(0.0, 1.0 - d * d), e * 0.5);
@@ -69,6 +71,9 @@ void main() {
   // hair's own shadow, softened so where it meets the skin it doesn't draw a dark outline
   float ao = mix(1.0, 0.4 + 0.6 * clamp(vHair.w - 1.0, 0.0, 1.0), hair);
   vec3 albedo = mix(vColor, uClothColor, cloth);
+  // how the muscles are doing: the ones still recovering turn red (fainter through clothes)
+  float red = vGlow * uRed * (1.0 - 0.4 * cloth);
+  albedo = mix(albedo, uRedColor, red * 0.82);
   vec3 n = normalize(vN);
   vec3 v = normalize(uEye - vWorld);
   if (dot(n, v) < 0.0) n = -n;
@@ -104,6 +109,7 @@ void main() {
   c *= mix(vec3(1.0), vec3(1.25, 0.9, 0.7), g);
   float rim = pow(1.0 - max(dot(n, v), 0.0), 2.5);
   c += uGlowColor * g * (0.1 + 2.2 * rim);
+  c += pow(uRedColor, vec3(2.2)) * red * (0.02 + 0.45 * rim);
   gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
 }`
 
@@ -115,6 +121,8 @@ const COLORS: Record<number, [number, number, number]> = {
 }
 /** linear RGB of the glow on worked muscles in the share video: warm gold */
 const GLOW: [number, number, number] = [1.0, 0.5, 0.08]
+/** muscles still recovering */
+const RED = hex('#e23a3f')
 
 function hex(h: string): [number, number, number] {
   const n = parseInt(h.slice(1), 16)
@@ -202,6 +210,8 @@ interface GLState {
   mesh: Mesh | null
   /** 0 = no glow (the app), up to 1 in the share video */
   glow: number
+  /** 1 when the levels are how pumped each part is (recovering muscles in red) */
+  red: number
   height: number
   width: number
   /** box around the head (without its hair), and the top of the hair */
@@ -239,16 +249,16 @@ function setup(canvas: HTMLCanvasElement, keep = false): GLState | null {
     count: 0,
     mesh: null,
     glow: 0,
+    red: 0,
     height: 1.7,
     width: 0.6,
     head: { min: [-0.1, 1.5, -0.1], max: [0.1, 1.75, 0.1], top: 1.75 },
   }
 }
 
-/** The look's mesh, its colours and outfit, and how worked each part is. */
-function uploadStatic(st: GLState, mesh: Mesh, work: Map<string, number>) {
+/** The look's mesh, its colours and outfit, and per vertex how worked (or how pumped) its muscles are. */
+function uploadStatic(st: GLState, mesh: Mesh, levels: Float32Array) {
   const { gl } = st
-  const levels = vertexLevels(mesh.body, work)
   for (let v = mesh.body.core ?? mesh.body.vertices; v < mesh.body.vertices; v++) levels[v] = 0
   st.mesh = mesh
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, st.idx)
@@ -294,9 +304,11 @@ function uploadShape(st: GLState, scales: Record<string, Scale>, out?: Float32Ar
   st.head = { min, max, top }
 }
 
-function upload(st: GLState, mesh: Mesh, work: Map<string, number>, amount = 1) {
-  uploadStatic(st, mesh, work)
-  uploadShape(st, regionScales(work, amount))
+/** A workout's muscles (bigger the more sets, `amount` as in regionScales), or with `looks` how each muscle is doing now. */
+function upload(st: GLState, mesh: Mesh, work: Map<string, number>, amount = 1, looks?: MuscleLooks) {
+  st.red = looks ? 1 : 0
+  uploadStatic(st, mesh, looks ? pumpLevels(mesh.body, mesh.look.sex, looks.pump) : vertexLevels(mesh.body, work))
+  uploadShape(st, looks ? stateScales(looks) : regionScales(work, amount))
 }
 
 type Framing = 'body' | 'head'
@@ -348,6 +360,8 @@ function draw(st: GLState, angle: number, fixed = false, framing: Framing = 'bod
   gl.uniform1f(gl.getUniformLocation(prog, 'uJoin'), st.mesh.join)
   gl.uniform1f(gl.getUniformLocation(prog, 'uGlow'), st.glow)
   gl.uniform3fv(gl.getUniformLocation(prog, 'uGlowColor'), GLOW)
+  gl.uniform1f(gl.getUniformLocation(prog, 'uRed'), st.red)
+  gl.uniform3fv(gl.getUniformLocation(prog, 'uRedColor'), RED)
   for (const [name, buf, size] of [
     ['aPos', st.pos, 3],
     ['aNormal', st.nrm, 3],
@@ -368,15 +382,26 @@ function draw(st: GLState, angle: number, fixed = false, framing: Framing = 'bod
 
 const free = (gl: WebGLRenderingContext) => gl.getExtension('WEBGL_lose_context')?.loseContext()
 
-/** The body drawn once into an offscreen canvas of `w` × `h` pixels (for the share image). `amount` as in regionScales. */
-export async function renderBodySnapshot(work: Map<string, number>, look: Look, w: number, h: number, angle = 0.5, amount = 1): Promise<HTMLCanvasElement | null> {
+/**
+ * The body drawn once into an offscreen canvas of `w` × `h` pixels (for the share image). `amount` as in regionScales;
+ * with `looks`, the body as its muscles are now instead of the workout.
+ */
+export async function renderBodySnapshot(
+  work: Map<string, number>,
+  look: Look,
+  w: number,
+  h: number,
+  angle = 0.5,
+  amount = 1,
+  looks?: MuscleLooks,
+): Promise<HTMLCanvasElement | null> {
   const mesh = await buildMesh(look)
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
   const st = setup(canvas, true)
   if (!st) return null
-  upload(st, mesh, work, amount)
+  upload(st, mesh, work, amount, looks)
   draw(st, angle, true)
   return canvas
 }
@@ -393,7 +418,7 @@ export async function bodyAnimator(work: Map<string, number>, look: Look, w: num
   canvas.height = h
   const st = setup(canvas, true)
   if (!st) return null
-  uploadStatic(st, mesh, work)
+  uploadStatic(st, mesh, vertexLevels(mesh.body, work))
   const buf = new Float32Array(mesh.body.vertices * 3)
   uploadShape(st, regionScales(work), buf)
   const fit = { height: st.height, width: st.width }
@@ -417,8 +442,8 @@ export async function bodyAnimator(work: Map<string, number>, look: Look, w: num
 }
 
 /** A still picture of the body as a PNG data URL, for small thumbnails. The WebGL context is freed right away. */
-export async function bodyThumbnail(work: Map<string, number>, look: Look, w: number, h: number, angle = 0.5): Promise<string | null> {
-  const canvas = await renderBodySnapshot(work, look, w, h, angle)
+export async function bodyThumbnail(work: Map<string, number>, look: Look, w: number, h: number, angle = 0.5, looks?: MuscleLooks): Promise<string | null> {
+  const canvas = await renderBodySnapshot(work, look, w, h, angle, 1, looks)
   if (!canvas) return null
   try {
     return canvas.toDataURL('image/png')
@@ -464,18 +489,22 @@ export async function hairThumbnails(look: Look, styles: readonly HairStyle[], o
   }
 }
 
+/** A short key that changes when the looks do. */
+export const looksKey = (l?: MuscleLooks) =>
+  l ? [...l.pump, ...[...l.thin].map(([m, v]) => [`~${m}`, v] as const)].map(([m, v]) => `${m}:${v.toFixed(2)}`).join() : ''
+
 /**
  * The body, bulked up where `work` (sets per muscle) says, wearing `look`. Drag to turn it.
- * `amount` (0–1) grows it only part of the way, like regionScales.
+ * `amount` (0–1) grows it only part of the way, like regionScales. With `looks`, the body as its muscles are now.
  */
-export function Body3D(props: { work: Map<string, number>; look: Look; label: string; amount?: number }) {
+export function Body3D(props: { work: Map<string, number>; look: Look; label: string; amount?: number; looks?: MuscleLooks }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const st = useRef<GLState | null>(null)
   const angle = useRef(0.35)
   const [failed, setFailed] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [shown, setShown] = useState(false)
-  const workKey = [...props.work].map(([k, v]) => `${k}:${v}`).join()
+  const workKey = [...props.work].map(([k, v]) => `${k}:${v}`).join() + looksKey(props.looks)
   const key = lookKey(props.look)
 
   // start WebGL once
@@ -506,7 +535,7 @@ export function Body3D(props: { work: Map<string, number>; look: Look; label: st
     buildMesh(props.look)
       .then((mesh) => {
         if (!alive || !st.current) return
-        upload(st.current, mesh, props.work, props.amount ?? 1)
+        upload(st.current, mesh, props.work, props.amount ?? 1, props.looks)
         draw(st.current, angle.current)
         setShown(true)
       })

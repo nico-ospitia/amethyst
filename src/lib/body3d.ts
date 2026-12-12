@@ -6,6 +6,7 @@
  */
 
 import type { HairData } from './hair'
+import { MUSCLE_ORDER } from './muscles'
 
 export type Vec3 = [number, number, number]
 export type Sex = 'm' | 'f'
@@ -154,10 +155,11 @@ export function regionLevels(work: Map<string, number>): Record<string, number> 
  * Untrained parts shrink, the most trained parts get huge, and the head gets smaller as the body grows.
  * `amount` (0–1) grows it part of the way, from untrained (0) to the full workout (1), for the share video.
  */
+const grow = (l: number): Scale => ({ radial: 0.62 + 1.3 * Math.pow(l, 0.85), axial: 0.86 + 0.3 * l })
+
 export function regionScales(work: Map<string, number>, amount = 1): Record<string, Scale> {
   const lv = regionLevels(work)
   if (amount !== 1) for (const k in lv) lv[k] *= amount
-  const grow = (l: number): Scale => ({ radial: 0.62 + 1.3 * Math.pow(l, 0.85), axial: 0.86 + 0.3 * l })
   const kinds = ['chest', 'abs', 'pelvis', 'shoulder', 'upperarm', 'forearm', 'thigh', 'calf']
   const mean = kinds.reduce((a, k) => a + lv[k], 0) / kinds.length
   const head = 1.06 - 0.36 * mean
@@ -185,6 +187,229 @@ export function vertexLevels(body: BodyData, work: Map<string, number>): Float32
     let g = 0
     for (let k = 0; k < 4; k++) g += (body.regionW[v * 4 + k] / 255) * byRegion[body.regionIdx[v * 4 + k]]
     out[v] = g
+  }
+  return out
+}
+
+// ------------------------------------------------------------------ how each muscle is doing now (body-state.ts)
+/** The avatar's usual build: an evenly trained body at this regionScales `amount`, as in its previews. */
+export const NORMAL_BUILD = 0.3
+
+/** How the muscles look now: pumped 0–1 while they recover (red and swollen), thin 0–1 after long without training. */
+export interface MuscleLooks {
+  pump: Map<string, number>
+  /** only the muscles that thin (a missing one doesn't count toward its body part) */
+  thin: Map<string, number>
+}
+
+/** How much thicker a fully pumped part gets, and how much thinner a fully neglected one. */
+const PUMP = 0.42
+const THIN = 0.45
+
+/**
+ * The body as its muscles are now: the usual build, swollen where muscles recover and thin (on purpose, too thin)
+ * where they went untrained for long. Only the thickness changes: limbs keep their length.
+ */
+export function stateScales(looks: MuscleLooks): Record<string, Scale> {
+  const out = regionScales(evenWork(), NORMAL_BUILD)
+  for (const [kind, feeds] of Object.entries(FEEDS)) {
+    let pump = 0
+    let thin = 0
+    let n = 0
+    for (const [m, f] of Object.entries(feeds)) {
+      pump = Math.max(pump, (looks.pump.get(m) ?? 0) * f)
+      const t = looks.thin.get(m)
+      if (t == null || f < 0.5) continue
+      thin += t * f
+      n += f
+    }
+    if (n) thin /= n
+    out[kind] = { radial: out[kind].radial * (1 + PUMP * pump) * (1 - THIN * thin * (1 - pump)), axial: out[kind].axial }
+  }
+  return out
+}
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
+/** The muscles painted on the body, in this order in muscleMasks. */
+export const MASK_MUSCLES: readonly string[] = MUSCLE_ORDER
+
+/**
+ * Where each muscle is on a body part, from a point's place on it: `t` along the part (0 at its top joint, 1 at the
+ * next one), `f` facing front (1) or back (−1), `o` facing outward (1, away from the body) or inward (−1), `u` facing
+ * up, and `x` its distance from the body's midline in part radii (torso). Weights of one point add up to 1 or less.
+ */
+function musclesAt(kind: string, t: number, f: number, o: number, u: number, x: number, put: (m: string, w: number) => void) {
+  const delts = (w: number) => {
+    const front = smooth(0.25, 0.75, f)
+    const rear = smooth(-0.25, -0.75, f)
+    put('front delts', w * front)
+    put('rear delts', w * rear)
+    put('side delts', w * Math.max(0, 1 - front - rear))
+  }
+  switch (kind) {
+    case 'chest': {
+      const front = smooth(-0.2, 0.35, f)
+      const back = smooth(-0.05, -0.45, f)
+      const side = Math.max(0, 1 - front - back)
+      const high = smooth(0.28, 0.42, t)
+      put('chest', front * high * (1 - smooth(0.86, 0.97, t)))
+      put('abdominals', front * (1 - high))
+      const top = smooth(0.66, 0.84, t)
+      put('traps', (back + side * 0.6) * top)
+      const centre = (1 - smooth(0.3, 0.55, x)) * smooth(0.3, 0.5, t)
+      put('middle back', back * (1 - top) * centre)
+      put('lats', (back * (1 - centre) + side) * (1 - top))
+      break
+    }
+    case 'abs': {
+      const front = smooth(-0.2, 0.35, f)
+      const back = smooth(-0.05, -0.45, f)
+      const centre = 1 - smooth(0.3, 0.55, x)
+      put('abdominals', front * centre)
+      put('obliques', Math.max(0, 1 - back - front * centre))
+      put('lower back', back)
+      break
+    }
+    case 'pelvis': {
+      const front = smooth(-0.1, 0.4, f)
+      const back = smooth(0.1, -0.35, f)
+      const side = Math.max(0, 1 - front - back)
+      const groin = 1 - smooth(-1.4, -0.6, t)
+      put('glutes', back + side * 0.4)
+      put('abductors', side * 0.6)
+      put('hip flexors', front * (1 - groin))
+      put('adductors', front * groin)
+      break
+    }
+    case 'neck': {
+      const back = smooth(0.1, -0.4, f)
+      put('traps', back)
+      put('neck', 1 - back)
+      break
+    }
+    case 'shoulder': {
+      // from the base of the neck (traps, the top of the chest) out to the shoulder cap (delts)
+      const cap = smooth(0.45, 0.75, t)
+      const top = smooth(-0.2, 0.35, u - 0.6 * f)
+      put('traps', (1 - cap) * top)
+      put('chest', (1 - cap) * (1 - top))
+      delts(cap)
+      break
+    }
+    case 'upperarm': {
+      const delt = 1 - smooth(0.2, 0.4, t)
+      delts(delt)
+      const bi = smooth(-0.3, 0.3, f)
+      put('biceps', (1 - delt) * bi)
+      put('triceps', (1 - delt) * (1 - bi))
+      break
+    }
+    case 'forearm':
+      put('forearms', 1 - smooth(0.85, 1.05, t))
+      break
+    case 'thigh': {
+      const front = smooth(-0.25, 0.25, f)
+      const butt = (1 - front) * (1 - smooth(0.1, 0.26, t))
+      const inner = smooth(-0.35, -0.75, o) * (1 - smooth(0.55, 0.85, t)) * (1 - butt)
+      const outer = smooth(0.45, 0.85, o) * (1 - smooth(0.1, 0.3, t)) * (1 - butt) * 0.8
+      const rest = Math.max(0, 1 - butt - inner - outer)
+      put('glutes', butt)
+      put('adductors', inner)
+      put('abductors', outer)
+      put('quadriceps', rest * front * (1 - smooth(0.9, 1.05, t)))
+      put('hamstrings', rest * (1 - front) * (1 - smooth(0.85, 1.0, t)))
+      break
+    }
+    case 'calf': {
+      const front = smooth(-0.05, 0.4, f)
+      put('shins', front * (1 - smooth(0.8, 0.95, t)))
+      put('calves', (1 - front) * (1 - smooth(0.75, 0.92, t)))
+      break
+    }
+  }
+}
+
+const maskCache = new WeakMap<Region[], Partial<Record<Sex, Float32Array>>>()
+
+/**
+ * Per vertex of the body (not its hair): how much of it is each of MASK_MUSCLES, from where it sits on its body
+ * parts in the rest pose. Computed once per body and sex.
+ */
+export function muscleMasks(body: BodyData, sex: Sex): Float32Array {
+  const cached = maskCache.get(body.regions)?.[sex]
+  if (cached) return cached
+  const M = MASK_MUSCLES.length
+  const index = new Map(MASK_MUSCLES.map((m, i) => [m, i]))
+  const core = body.core ?? body.vertices
+  const out = new Float32Array(core * M)
+  const pos = body.pos[sex]
+  const frames = body.regions.map((r) => {
+    const g = r[sex]
+    const d = sub(g.tail, g.head)
+    const len = Math.hypot(...d) || 1
+    const a: Vec3 = [d[0] / len, d[1] / len, d[2] / len]
+    // a world direction made perpendicular to the part's axis (null when it runs along it)
+    const across = (w: Vec3): Vec3 | null => {
+      const k = w[0] * a[0] + w[1] * a[1] + w[2] * a[2]
+      const p: Vec3 = [w[0] - k * a[0], w[1] - k * a[1], w[2] - k * a[2]]
+      const l = Math.hypot(...p)
+      return l < 0.3 ? null : [p[0] / l, p[1] / l, p[2] / l]
+    }
+    const side = Math.abs(g.centroid[0]) > 0.02 ? Math.sign(g.centroid[0]) : 0
+    return { kind: kindOf(r.name), g, a, len, front: across([0, 0, 1]), out: side ? across([side, 0, 0]) : null, up: across([0, 1, 0]) }
+  })
+  let at = 0
+  let share = 0
+  const put = (m: string, w: number) => {
+    if (w > 0) out[at + index.get(m)!] += w * share
+  }
+  for (let v = 0; v < core; v++) {
+    const px = pos[v * 3]
+    const py = pos[v * 3 + 1]
+    const pz = pos[v * 3 + 2]
+    at = v * M
+    for (let k = 0; k < 4; k++) {
+      // each part's muscles weighed by how much the vertex belongs to it
+      share = body.regionW[v * 4 + k] / 255
+      if (!share) continue
+      const fr = frames[body.regionIdx[v * 4 + k]]
+      const { g, a } = fr
+      const t = ((px - g.head[0]) * a[0] + (py - g.head[1]) * a[1] + (pz - g.head[2]) * a[2]) / fr.len
+      // the point seen from the part's axis
+      let dx = px - g.centroid[0]
+      let dy = py - g.centroid[1]
+      let dz = pz - g.centroid[2]
+      const along = dx * a[0] + dy * a[1] + dz * a[2]
+      dx -= along * a[0]
+      dy -= along * a[1]
+      dz -= along * a[2]
+      const r = Math.hypot(dx, dy, dz) || 1
+      const dir = (d: Vec3 | null) => (d ? (dx * d[0] + dy * d[1] + dz * d[2]) / r : 0)
+      const o = fr.out ? dir(fr.out) : Math.abs(dx) / r
+      musclesAt(fr.kind, t, dir(fr.front), o, dir(fr.up), Math.abs(px - g.centroid[0]) / g.radius, put)
+    }
+  }
+  const entry = maskCache.get(body.regions) ?? {}
+  entry[sex] = out
+  maskCache.set(body.regions, entry)
+  return out
+}
+
+/** 0–1 per vertex: how red it shows, from how pumped its muscles are (hair stays 0). */
+export function pumpLevels(body: BodyData, sex: Sex, pump: Map<string, number>): Float32Array {
+  const masks = muscleMasks(body, sex)
+  const M = MASK_MUSCLES.length
+  const p = MASK_MUSCLES.map((m) => pump.get(m) ?? 0)
+  const out = new Float32Array(body.vertices)
+  const core = body.core ?? body.vertices
+  for (let v = 0; v < core; v++) {
+    let g = 0
+    for (let i = 0; i < M; i++) g += masks[v * M + i] * p[i]
+    out[v] = Math.min(1, g)
   }
   return out
 }
