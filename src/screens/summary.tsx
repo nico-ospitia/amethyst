@@ -6,6 +6,7 @@ import { EquivalentNote } from '../components/equivalent'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, Sheet, toast, Toggle, TopBar } from '../components/ui'
+import { lookOf, shareBgOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
 import { type Equivalent, workoutEquivalents } from '../lib/equivalents'
@@ -160,7 +161,8 @@ export function SummaryScreen({ id }: { id: string }) {
     records: recs.map(({ e, x }) => `${exName(getEx(e.ex), lang)} ${fmtSetShort(x, getEx(e.ex), u)}`),
     work,
     equivalent: equiv,
-    sex: settings.value.sex === 'female' ? 'f' : 'm',
+    look: lookOf(settings.value),
+    bg: shareBgOf(settings.value),
     units: u,
     lang,
     appUrl: appAddress(),

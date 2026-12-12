@@ -1,6 +1,6 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { bodyAnimator } from '../components/body3d'
-import { type CardAnim, CARD_H, CARD_W, type CardData, cardFonts, drawCardBase, drawCardInfo, easeOutCubic, span } from './share-card'
+import { type CardAnim, CARD_H, CARD_W, type CardData, cardFonts, cardTheme, drawCardBase, drawCardInfo, easeOutCubic, span } from './share-card'
 
 /*
  * The share video: the workout card (share-card.ts) as an 8-second phone story. The body starts untrained
@@ -16,7 +16,6 @@ export const VIDEO_SECONDS = 8
 const FPS = 30
 const FRAMES = VIDEO_SECONDS * FPS
 const BITRATE = 6_000_000
-const GOLD = '#ffcf5a'
 
 export interface WorkoutVideo {
   blob: Blob
@@ -63,9 +62,8 @@ function mulberry32(seed: number) {
 }
 
 /** Confetti bursting out of the Records tile, as a function of time (no state, so any frame can be drawn). */
-function confetti(x0: number, y0: number) {
+function confetti(x0: number, y0: number, colors: string[]) {
   const rnd = mulberry32(20)
-  const colors = [GOLD, '#ffffff', '#c9b8ff', '#ffe7a3', GOLD]
   const g = 2300
   const bits = Array.from({ length: 110 }, () => {
     const dir = -Math.PI / 2 - 0.35 + (rnd() - 0.5) * 1.6
@@ -120,9 +118,9 @@ export async function makeWorkoutVideo(d: CardData, onProgress: (p: number) => v
   canvas.width = CARD_W
   canvas.height = CARD_H
   const ctx = canvas.getContext('2d', { alpha: false })!
-  const body = await bodyAnimator(d.work, d.sex, at.bodyW, at.bodyH).catch(() => null)
+  const body = await bodyAnimator(d.work, d.look, at.bodyW, at.bodyH).catch(() => null)
   const tw = (CARD_W - 144 - 3 * 20) / 4
-  const burst = d.records.length ? confetti(72 + 3 * (tw + 20) + tw / 2, 1430) : null
+  const burst = d.records.length ? confetti(72 + 3 * (tw + 20) + tw / 2, 1430, cardTheme(d.bg).confetti) : null
   const paint = (t: number) => {
     const s = timeline(t)
     ctx.drawImage(base, 0, 0)

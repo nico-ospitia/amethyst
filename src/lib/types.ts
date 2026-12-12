@@ -1,3 +1,4 @@
+import type { Avatar } from './avatar'
 import type { PlateSetup } from './plates'
 
 /** How an exercise is measured. */
@@ -150,6 +151,10 @@ export interface Settings {
   restSecs?: number
   /** a chime when the rest is over */
   restSound?: boolean
+  /** how the 3D body looks: outfit and its colour, hairstyle and hair colour (unset parts follow the body) */
+  avatar?: Partial<Avatar>
+  /** #rrggbb background of the share image and video */
+  shareBg?: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {

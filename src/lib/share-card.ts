@@ -1,8 +1,8 @@
 import { renderBodySnapshot } from '../components/body3d'
+import { isLight, type Look } from './avatar'
 import type { Equivalent } from './equivalents'
 import { label, MUSCLE_LABEL } from './exercises'
 import { tr } from './i18n'
-import type { Sex } from './body3d'
 import type { Settings } from './types'
 import { compact, kgTo, weightUnit } from './units'
 import { fmtDate, fmtLength, plural } from './util'
@@ -23,7 +23,10 @@ export interface CardData {
   records: string[]
   work: Map<string, number>
   equivalent?: Equivalent
-  sex: Sex
+  /** the body and how it's dressed */
+  look: Look
+  /** #rrggbb background */
+  bg: string
   units: Settings['units']
   lang: Settings['lang']
   appUrl: string
@@ -33,9 +36,51 @@ const W = 1080
 const H = 1920
 const DISPLAY = "'Geist Variable', system-ui, sans-serif"
 const TEXT = DISPLAY
-/** flat violet, no glow (like the app's week card, without its gradient) */
-const BG = '#5b34e0'
-const GOLD = '#ffcf5a'
+
+/** The card's colours for its background: white type on dark colours, ink on light ones. */
+export interface CardTheme {
+  bg: string
+  ink: string
+  /** secondary text */
+  ink2: string
+  tile: string
+  tileLine: string
+  /** under the body's feet */
+  shadow: string
+  /** records */
+  gold: string
+  gem: [string, string]
+  confetti: string[]
+}
+
+export function cardTheme(bg: string): CardTheme {
+  if (isLight(bg))
+    return {
+      bg,
+      ink: '#16112b',
+      ink2: 'rgba(22, 17, 43, 0.72)',
+      tile: 'rgba(22, 17, 43, 0.06)',
+      tileLine: 'rgba(22, 17, 43, 0.13)',
+      shadow: 'rgba(22, 17, 43, 0.3)',
+      gold: '#7a4d00',
+      gem: ['#9a7bff', '#4a25c9'],
+      confetti: ['#ffb400', '#7c5cff', '#4a25c9', '#ff5fa2', '#ffb400'],
+    }
+  // the floor shadow: the background, much darker
+  const n = parseInt(bg.slice(1), 16)
+  const dark = (c: number) => Math.round(c * 0.25)
+  return {
+    bg,
+    ink: '#ffffff',
+    ink2: 'rgba(255, 255, 255, 0.75)',
+    tile: 'rgba(255, 255, 255, 0.12)',
+    tileLine: 'rgba(255, 255, 255, 0.2)',
+    shadow: `rgba(${dark((n >> 16) & 255)}, ${dark((n >> 8) & 255)}, ${dark(n & 255)}, 0.5)`,
+    gold: '#ffcf5a',
+    gem: ['#ffffff', '#c9b8ff'],
+    confetti: ['#ffcf5a', '#ffffff', '#c9b8ff', '#ffe7a3', '#ffcf5a'],
+  }
+}
 
 /** The app's address without the protocol, e.g. "nico-ospitia.github.io/amethyst". */
 export function appAddress(href = location.href): string {
@@ -76,10 +121,10 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath()
 }
 
-function gem(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+function gem(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, colors: [string, string]) {
   const g = ctx.createLinearGradient(x, y, x + size, y + size)
-  g.addColorStop(0, '#ffffff')
-  g.addColorStop(1, '#c9b8ff')
+  g.addColorStop(0, colors[0])
+  g.addColorStop(1, colors[1])
   ctx.fillStyle = g
   ctx.beginPath()
   ctx.moveTo(x + size * 0.2, y + size * 0.12)
@@ -147,20 +192,21 @@ export async function cardFonts(): Promise<void> {
 
 /** Everything behind the body: background, header, the workout's name and the floor shadow. */
 export function drawCardBase(ctx: CanvasRenderingContext2D, d: CardData): CardLayout {
-  // background: one flat violet
-  ctx.fillStyle = BG
+  const th = cardTheme(d.bg)
+  // background: one flat colour (violet unless chosen in the share sheet)
+  ctx.fillStyle = th.bg
   ctx.fillRect(0, 0, W, H)
 
   // header
-  gem(ctx, 72, 82, 52)
-  ctx.fillStyle = '#ffffff'
+  gem(ctx, 72, 82, 52, th.gem)
+  ctx.fillStyle = th.ink
   ctx.font = `600 40px ${DISPLAY}`
   track(ctx, -0.5)
   ctx.textBaseline = 'middle'
   ctx.fillText('Amethyst', 140, 112)
   track(ctx, 0)
   ctx.font = `500 32px ${TEXT}`
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
+  ctx.fillStyle = th.ink2
   ctx.textAlign = 'right'
   ctx.fillText(fmtDate(d.start), W - 72, 112)
   ctx.textAlign = 'left'
@@ -168,7 +214,7 @@ export function drawCardBase(ctx: CanvasRenderingContext2D, d: CardData): CardLa
   // workout name
   ctx.font = `500 92px ${DISPLAY}`
   track(ctx, -3)
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = th.ink
   ctx.textBaseline = 'alphabetic'
   const title = wrap(ctx, d.name, W - 144, 2)
   title.forEach((line, i) => ctx.fillText(line, 72, 268 + i * 92))
@@ -181,7 +227,7 @@ export function drawCardBase(ctx: CanvasRenderingContext2D, d: CardData): CardLa
   // the renderer leaves ~6% margin under the feet
   const floor = bodyTop + bodyH * 0.92
   const shadow = ctx.createRadialGradient(W / 2, floor, 10, W / 2, floor, 260)
-  shadow.addColorStop(0, 'rgba(20, 8, 70, 0.45)')
+  shadow.addColorStop(0, th.shadow)
   shadow.addColorStop(1, 'rgba(0, 0, 0, 0)')
   ctx.save()
   ctx.translate(W / 2, floor)
@@ -195,6 +241,7 @@ export function drawCardBase(ctx: CanvasRenderingContext2D, d: CardData): CardLa
 
 /** Everything in front of the body: the stats, what the volume weighs, records and where to get the app. */
 export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: CardAnim = STILL) {
+  const th = cardTheme(d.bg)
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
   const wu = weightUnit(d.units)
@@ -209,9 +256,9 @@ export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: Card
     const x = 72 + i * (tw + 20)
     reveal(ctx, a.tiles[i] ?? 1, () => {
       roundRect(ctx, x, ty, tw, 150, 32)
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)'
+      ctx.fillStyle = th.tile
       ctx.fill()
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'
+      ctx.strokeStyle = th.tileLine
       ctx.lineWidth = 2
       ctx.stroke()
       if (i === 3 && records && a.sweep > 0 && a.sweep < 1) {
@@ -228,7 +275,7 @@ export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: Card
         ctx.fillRect(x, ty, tw, 150)
         ctx.restore()
       }
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
+      ctx.fillStyle = th.ink2
       ctx.font = `500 28px ${TEXT}`
       ctx.fillText(k, x + 24, ty + 52, tw - 40)
       // the size that fits the final number, so it doesn't jump while counting up
@@ -236,7 +283,7 @@ export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: Card
       ctx.font = `400 ${size}px ${DISPLAY}`
       track(ctx, -1.5)
       while (ctx.measureText(final[i]).width > tw - 40 && size > 30) ctx.font = `400 ${(size -= 2)}px ${DISPLAY}`
-      ctx.fillStyle = i === 3 && records && a.records > 0 ? GOLD : '#ffffff'
+      ctx.fillStyle = i === 3 && records && a.records > 0 ? th.gold : th.ink
       // the records number lands with a little bounce
       const pop = i === 3 && records && a.records > 0 && a.records < 1 ? 1 + 0.45 * Math.pow(1 - easeOutCubic(a.records), 2) : 1
       if (pop === 1) ctx.fillText(now[i], x + 24, ty + 118, tw - 40)
@@ -256,7 +303,7 @@ export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: Card
   if (d.equivalent) {
     const eq = d.equivalent
     reveal(ctx, span(a.equiv, 0, 0.6), () => {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
+      ctx.fillStyle = th.ink2
       ctx.font = `500 34px ${TEXT}`
       ctx.fillText(tr("That's the weight of"), 72, y)
     })
@@ -265,7 +312,7 @@ export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: Card
     const lines = wrap(ctx, eq.text, W - 144, 2)
     track(ctx, 0)
     reveal(ctx, span(a.equiv, 0.2, 0.8), () => {
-      ctx.fillStyle = '#ffffff'
+      ctx.fillStyle = th.ink
       ctx.font = `600 56px ${DISPLAY}`
       track(ctx, -1.5)
       lines.forEach((line, i) => ctx.fillText(line, 72, y + 68 + i * 62))
@@ -273,7 +320,7 @@ export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: Card
     })
     const about = y + 68 + (lines.length - 1) * 62 + 48
     reveal(ctx, span(a.equiv, 0.4, 1), () => {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'
+      ctx.fillStyle = th.ink2
       ctx.font = `400 28px ${TEXT}`
       wrap(ctx, eq.about, W - 144, 1).forEach((line) => ctx.fillText(line, 72, about))
     })
@@ -281,7 +328,7 @@ export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: Card
     const top3 = [...d.work].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([m]) => label(MUSCLE_LABEL, m, d.lang))
     if (top3.length)
       reveal(ctx, a.equiv, () => {
-        ctx.fillStyle = '#ffffff'
+        ctx.fillStyle = th.ink
         ctx.font = `600 44px ${DISPLAY}`
         ctx.fillText(tr('Most worked: {muscles}', { muscles: top3.join(', ') }), 72, y + 40, W - 144)
       })
@@ -290,12 +337,12 @@ export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: Card
   // records and where to get the app
   if (records)
     reveal(ctx, a.records, () => {
-      ctx.fillStyle = GOLD
+      ctx.fillStyle = th.gold
       ctx.font = `600 30px ${TEXT}`
       const rec = records > 1 ? `${plural(records, 'new record')}: ${d.records[0]}` : tr('New record: {record}', { record: d.records[0] })
       wrap(ctx, rec, W - 144, 1).forEach((line) => ctx.fillText(line, 72, 1800))
     })
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)'
+  ctx.fillStyle = th.ink2
   ctx.font = `500 28px ${TEXT}`
   ctx.fillText(tr('Logged with Amethyst · {url}', { url: d.appUrl }), 72, 1860)
 }
@@ -307,8 +354,12 @@ export async function drawWorkoutCard(d: CardData): Promise<HTMLCanvasElement> {
   canvas.height = H
   const ctx = canvas.getContext('2d')!
   const at = drawCardBase(ctx, d)
-  const body = await renderBodySnapshot(d.work, d.sex, at.bodyW, at.bodyH).catch(() => null)
-  if (body) ctx.drawImage(body, at.bodyX, at.bodyTop)
+  const body = await renderBodySnapshot(d.work, d.look, at.bodyW, at.bodyH).catch(() => null)
+  if (body) {
+    ctx.drawImage(body, at.bodyX, at.bodyTop)
+    // free the WebGL context now: phones only allow a few at a time
+    body.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext()
+  }
   drawCardInfo(ctx, d)
   return canvas
 }

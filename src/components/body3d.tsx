@@ -1,34 +1,38 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { type BodyData, bounds, deform, loadBody, regionScales, type Scale, type Sex, vertexLevels, vertexNormals } from '../lib/body3d'
+import { type Look, lookKey } from '../lib/avatar'
+import { type BodyData, bounds, deform, loadBody, regionScales, type Scale, vertexLevels, vertexNormals, withHair } from '../lib/body3d'
+import { HAIR, type HairStyle, loadHair, TIE } from '../lib/hair'
 import { tr } from '../lib/i18n'
+import { outfitField } from '../lib/outfit'
 
 /*
- * A small WebGL viewer for the 3D body: one mesh, soft studio lighting, drag to turn it, slow
- * turntable when idle (unless the phone asks for reduced motion). No 3D library needed.
+ * A small WebGL viewer for the 3D body: one mesh (body + hairstyle), soft studio lighting, drag to turn it,
+ * slow turntable when idle (unless the phone asks for reduced motion). No 3D library needed. The outfit is
+ * painted on the skin (outfit.ts) and the hair gets a strand-like sheen (Kajiya–Kay).
  */
 
 const VS = `
 attribute vec3 aPos;
 attribute vec3 aNormal;
 attribute vec3 aColor;
-attribute float aRest;
-attribute vec2 aCloth;
+attribute vec4 aWear;
 attribute float aGlow;
+attribute vec4 aHair;
 uniform mat4 uProj;
 uniform mat4 uView;
 varying vec3 vN;
 varying vec3 vColor;
 varying vec3 vWorld;
-varying float vRest;
-varying vec2 vCloth;
+varying vec4 vWear;
 varying float vGlow;
+varying vec4 vHair;
 void main() {
   vN = aNormal;
-  vGlow = aGlow;
   vColor = aColor;
   vWorld = aPos;
-  vRest = aRest;
-  vCloth = aCloth;
+  vWear = aWear;
+  vGlow = aGlow;
+  vHair = aHair;
   gl_Position = uProj * uView * vec4(aPos, 1.0);
 }`
 
@@ -37,21 +41,33 @@ precision mediump float;
 varying vec3 vN;
 varying vec3 vColor;
 varying vec3 vWorld;
-varying float vRest;
-varying vec2 vCloth;
+varying vec4 vWear;
 varying float vGlow;
+varying vec4 vHair;
 uniform vec3 uEye;
+uniform float uJoin;
 uniform float uGlow;
 uniform vec3 uGlowColor;
-uniform vec2 uShorts;
-uniform vec2 uTop;
 uniform vec3 uClothColor;
-float band(float y, vec2 r) {
-  return smoothstep(r.x - 0.002, r.x + 0.002, y) * (1.0 - smoothstep(r.y - 0.002, r.y + 0.002, y));
+float strand(vec3 t, vec3 h, float e) {
+  float d = dot(t, h);
+  return pow(max(0.0, 1.0 - d * d), e * 0.5);
 }
 void main() {
-  // clothes follow the rest height, so their edges stay straight lines on the body
-  float cloth = max(band(vRest, uShorts) * step(0.5, vCloth.x), band(vRest, uTop) * step(0.5, vCloth.y));
+  // the outfit (outfit.ts): two pieces each between two limits, or one piece inside all four
+  float a = min(vWear.x, vWear.y);
+  float b = min(vWear.z, vWear.w);
+  float wear = mix(max(a, b), min(a, b), uJoin);
+#ifdef AA
+  // its edge where that crosses 0, about a pixel wide
+  float aa = max(fwidth(wear) * 0.75, 0.00015);
+#else
+  float aa = 0.0012;
+#endif
+  float cloth = smoothstep(-aa, aa, wear);
+  float hair = step(0.5, vHair.w);
+  // hair's own shadow, softened so where it meets the skin it doesn't draw a dark outline
+  float ao = mix(1.0, 0.4 + 0.6 * clamp(vHair.w - 1.0, 0.0, 1.0), hair);
   vec3 albedo = mix(vColor, uClothColor, cloth);
   vec3 n = normalize(vN);
   vec3 v = normalize(uEye - vWorld);
@@ -66,10 +82,23 @@ void main() {
   float hemi = 0.5 + 0.5 * n.y;
   vec3 base = pow(albedo, vec3(2.2));
   vec3 amb = mix(vec3(0.16, 0.13, 0.18), vec3(0.36, 0.34, 0.42), hemi);
-  vec3 c = base * (amb + vec3(1.0, 0.94, 0.86) * dk + vec3(0.5, 0.55, 0.75) * df * 0.4 + vec3(0.7, 0.6, 1.0) * db * 0.35);
+  vec3 light = amb * ao * ao + (vec3(1.0, 0.94, 0.86) * dk + vec3(0.5, 0.55, 0.75) * df * 0.4) * ao + vec3(0.7, 0.6, 1.0) * db * 0.35 * ao;
+  vec3 c = base * light;
   vec3 h = normalize(key + v);
-  c += vec3(0.1 * (1.0 - cloth * 0.6)) * pow(max(dot(n, h), 0.0), 28.0);
-  c += vec3(0.8, 0.72, 1.0) * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.22;
+  if (hair > 0.5) {
+    float tl = length(vHair.xyz);
+    if (tl > 0.1) {
+      // strands: a white highlight, and a wider one in the hair's colour shifted toward the roots
+      vec3 t = vHair.xyz / tl;
+      c += (vec3(0.13) * strand(normalize(t + n * 0.12), h, 110.0) + base * 1.4 * strand(normalize(t - n * 0.18), h, 26.0)) * ao * dk;
+    } else {
+      // curls: only a soft, broken sheen
+      c += (vec3(0.03) + base * 0.5) * pow(max(dot(n, h), 0.0), 8.0) * ao * dk;
+    }
+  } else {
+    c += vec3(0.1 * (1.0 - cloth * 0.6)) * pow(max(dot(n, h), 0.0), 28.0);
+  }
+  c += vec3(0.8, 0.72, 1.0) * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.22 * mix(1.0, 0.45 * ao, hair);
   // the share video: worked muscles flush warm and glow gold, strongest at the edges (skin only, not clothes)
   float g = vGlow * uGlow * (1.0 - cloth);
   c *= mix(vec3(1.0), vec3(1.25, 0.9, 0.7), g);
@@ -78,12 +107,12 @@ void main() {
   gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
 }`
 
+const SKIN = hex('#c8977a')
 const COLORS: Record<number, [number, number, number]> = {
-  0: hex('#c8977a'), // skin
+  0: SKIN,
   3: hex('#efebe4'), // eye
   4: hex('#3b2a22'), // iris
 }
-const CLOTH = hex('#3d1fb0')
 /** linear RGB of the glow on worked muscles in the share video: warm gold */
 const GLOW: [number, number, number] = [1.0, 0.5, 0.08]
 
@@ -112,24 +141,71 @@ const norm = (a: number[]) => {
   return [a[0] / l, a[1] / l, a[2] / l]
 }
 
+// ------------------------------------------------------------------ the mesh of a look
+/** What doesn't change while the body grows: the mesh with its hair, colours, outfit and strand directions. */
+interface Mesh {
+  look: Look
+  body: BodyData
+  color: Float32Array
+  /** four limits per vertex (outfit.ts) and how to join them */
+  wear: Float32Array
+  join: 0 | 1
+  /** per vertex: strand direction (x, y, z) and 1 + ambient occlusion for hair, all 0 elsewhere */
+  hair: Float32Array
+  /** the head (skin and hair), for the close-ups of the hairstyles */
+  headOf: Uint8Array
+}
+
+/** The body with the look's hair and outfit. Without the hair file (offline, not downloaded yet) it's drawn bald. */
+async function buildMesh(look: Look): Promise<Mesh> {
+  const base = await loadBody()
+  const hair = await loadHair(look.hair, look.sex).catch(() => null)
+  const body = withHair(base, look.sex, hair)
+  const n = body.vertices
+  const nb = base.vertices
+  const hairColor = hex(look.hairColor)
+  const color = new Float32Array(n * 3)
+  for (let v = 0; v < n; v++) color.set(body.material[v] >= HAIR ? hairColor : (COLORS[body.material[v]] ?? SKIN), v * 3)
+  const outfit = outfitField(base, look.sex, look.outfit)
+  const wear = new Float32Array(n * 4)
+  wear.set(outfit.limits)
+  const strands = new Float32Array(n * 4)
+  const head = base.regions.findIndex((r) => r.name === 'head')
+  const headOf = new Uint8Array(n)
+  for (let v = 0; v < nb; v++) if (base.regionIdx[v * 4] === head && base.regionW[v * 4] > 127) headOf[v] = 1
+  if (hair)
+    for (let v = 0; v < hair.vertices; v++) {
+      const i = nb + v
+      headOf[i] = 1
+      // the hair tie wears the outfit's colour
+      wear.fill(hair.material[v] === TIE ? 1 : -1, i * 4, i * 4 + 4)
+      if (hair.material[v] === TIE) continue
+      if (hair.flow) strands.set(hair.flow.subarray(v * 3, v * 3 + 3), i * 4)
+      strands[i * 4 + 3] = 1 + hair.ao[v]
+    }
+  return { look, body, color, wear, join: outfit.join, hair: strands, headOf }
+}
+
+// ------------------------------------------------------------------ WebGL
 interface GLState {
   gl: WebGLRenderingContext
   prog: WebGLProgram
   pos: WebGLBuffer
   nrm: WebGLBuffer
   col: WebGLBuffer
-  rest: WebGLBuffer
-  cloth: WebGLBuffer
+  wear: WebGLBuffer
+  hair: WebGLBuffer
   /** per vertex: how worked its muscles are (lights up in the share video) */
   levels: WebGLBuffer
   idx: WebGLBuffer
   count: number
+  mesh: Mesh | null
   /** 0 = no glow (the app), up to 1 in the share video */
   glow: number
   height: number
   width: number
-  sex: Sex
-  clothes: BodyData['clothes']
+  /** box around the head (without its hair), and the top of the hair */
+  head: { min: number[]; max: number[]; top: number }
 }
 
 function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLShader {
@@ -140,59 +216,49 @@ function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLSha
   return s
 }
 
-function setup(canvas: HTMLCanvasElement, body: BodyData, keep = false): GLState | null {
+function setup(canvas: HTMLCanvasElement, keep = false): GLState | null {
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: keep })
   if (!gl) return null
+  // pixel-wide outfit edges where the GPU can tell how fast the field changes
+  const aa = !!gl.getExtension('OES_standard_derivatives')
   const prog = gl.createProgram()!
   gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS))
-  gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS))
+  gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, aa ? `#extension GL_OES_standard_derivatives : enable\n#define AA 1\n${FS}` : FS))
   gl.linkProgram(prog)
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link')
-  const idx = gl.createBuffer()!
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx)
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, body.tris, gl.STATIC_DRAW)
-  const cloth = gl.createBuffer()!
-  const bits = new Float32Array(body.vertices * 2)
-  for (let v = 0; v < body.vertices; v++) {
-    bits[v * 2] = body.cloth[v] & 1 ? 1 : 0
-    bits[v * 2 + 1] = body.cloth[v] & 2 ? 1 : 0
-  }
-  gl.bindBuffer(gl.ARRAY_BUFFER, cloth)
-  gl.bufferData(gl.ARRAY_BUFFER, bits, gl.STATIC_DRAW)
   return {
     gl,
     prog,
     pos: gl.createBuffer()!,
     nrm: gl.createBuffer()!,
     col: gl.createBuffer()!,
-    rest: gl.createBuffer()!,
-    cloth,
+    wear: gl.createBuffer()!,
+    hair: gl.createBuffer()!,
     levels: gl.createBuffer()!,
-    idx,
-    count: body.tris.length,
+    idx: gl.createBuffer()!,
+    count: 0,
+    mesh: null,
     glow: 0,
     height: 1.7,
     width: 0.6,
-    sex: 'm',
-    clothes: body.clothes,
+    head: { min: [-0.1, 1.5, -0.1], max: [0.1, 1.75, 0.1], top: 1.75 },
   }
 }
 
-/** What doesn't change while the body grows: colours, rest heights (for the clothes) and how worked each part is. */
-function uploadStatic(st: GLState, body: BodyData, sex: Sex, work: Map<string, number>) {
+/** The look's mesh, its colours and outfit, and how worked each part is. */
+function uploadStatic(st: GLState, mesh: Mesh, work: Map<string, number>) {
   const { gl } = st
-  const col = new Float32Array(body.vertices * 3)
-  const rest = new Float32Array(body.vertices)
-  const src = body.pos[sex]
-  for (let v = 0; v < body.vertices; v++) {
-    col.set(COLORS[body.material[v]] ?? COLORS[0], v * 3)
-    rest[v] = src[v * 3 + 1]
-  }
-  st.sex = sex
+  const levels = vertexLevels(mesh.body, work)
+  for (let v = mesh.body.core ?? mesh.body.vertices; v < mesh.body.vertices; v++) levels[v] = 0
+  st.mesh = mesh
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, st.idx)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.body.tris, gl.STATIC_DRAW)
+  st.count = mesh.body.tris.length
   for (const [buf, data] of [
-    [st.col, col],
-    [st.rest, rest],
-    [st.levels, vertexLevels(body, work)],
+    [st.col, mesh.color],
+    [st.wear, mesh.wear],
+    [st.hair, mesh.hair],
+    [st.levels, levels],
   ] as const) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
@@ -200,12 +266,13 @@ function uploadStatic(st: GLState, body: BodyData, sex: Sex, work: Map<string, n
 }
 
 /** The body's shape for these scales; `out` is reused between frames of the video. */
-function uploadShape(st: GLState, body: BodyData, sex: Sex, scales: Record<string, Scale>, out?: Float32Array<ArrayBuffer>) {
+function uploadShape(st: GLState, scales: Record<string, Scale>, out?: Float32Array<ArrayBuffer>) {
   const { gl } = st
-  const pos = deform(body, sex, scales, out)
+  const mesh = st.mesh!
+  const pos = deform(mesh.body, mesh.look.sex, scales, out)
   for (const [buf, data] of [
     [st.pos, pos],
-    [st.nrm, vertexNormals(pos, body.tris)],
+    [st.nrm, vertexNormals(pos, mesh.body.tris)],
   ] as const) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW)
@@ -213,14 +280,28 @@ function uploadShape(st: GLState, body: BodyData, sex: Sex, scales: Record<strin
   const b = bounds(pos)
   st.height = b.max[1]
   st.width = Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2])
+  const min = [Infinity, Infinity, Infinity]
+  const max = [-Infinity, -Infinity, -Infinity]
+  const core = mesh.body.core ?? mesh.body.vertices
+  for (let v = 0; v < core; v++)
+    if (mesh.headOf[v])
+      for (let k = 0; k < 3; k++) {
+        min[k] = Math.min(min[k], pos[v * 3 + k])
+        max[k] = Math.max(max[k], pos[v * 3 + k])
+      }
+  let top = max[1]
+  for (let v = core; v < mesh.body.vertices; v++) top = Math.max(top, pos[v * 3 + 1])
+  st.head = { min, max, top }
 }
 
-function upload(st: GLState, body: BodyData, sex: Sex, work: Map<string, number>) {
-  uploadStatic(st, body, sex, work)
-  uploadShape(st, body, sex, regionScales(work))
+function upload(st: GLState, mesh: Mesh, work: Map<string, number>, amount = 1) {
+  uploadStatic(st, mesh, work)
+  uploadShape(st, regionScales(work, amount))
 }
 
-function draw(st: GLState, angle: number, fixed = false) {
+type Framing = 'body' | 'head'
+
+function draw(st: GLState, angle: number, fixed = false, framing: Framing = 'body') {
   const { gl, prog } = st
   const canvas = gl.canvas as HTMLCanvasElement
   let w = canvas.width
@@ -237,34 +318,46 @@ function draw(st: GLState, angle: number, fixed = false) {
   gl.viewport(0, 0, w, h)
   gl.clearColor(0, 0, 0, 0)
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+  if (!st.mesh) return
   gl.enable(gl.DEPTH_TEST)
   gl.useProgram(prog)
   const aspect = w / Math.max(h, 1)
   const fov = (28 * Math.PI) / 180
-  const cy = st.height * 0.5
-  // fit the whole body (height, and width for very wide bodies) with a margin
-  const fitH = (st.height * 0.62) / Math.tan(fov / 2)
-  const fitW = (st.width * 0.62) / (Math.tan(fov / 2) * aspect)
-  const dist = Math.max(fitH, fitW)
-  const eye = [Math.sin(angle) * dist, cy + dist * 0.12, Math.cos(angle) * dist]
+  let target: number[]
+  let dist: number
+  let lift: number
+  if (framing === 'head') {
+    // a close-up of the head from just under the chin to the top of the hair (long hair runs out of the picture)
+    const { min, max, top } = st.head
+    const bottom = min[1] - 0.03
+    const tall = top - bottom
+    target = [(min[0] + max[0]) / 2, bottom + tall * 0.5, (min[2] + max[2]) / 2]
+    dist = Math.max((tall * 0.6) / Math.tan(fov / 2), ((max[2] - min[2]) * 0.75) / (Math.tan(fov / 2) * aspect))
+    lift = 0.06
+  } else {
+    // fit the whole body (height, and width for very wide bodies) with a margin
+    target = [0, st.height * 0.5, 0]
+    dist = Math.max((st.height * 0.62) / Math.tan(fov / 2), (st.width * 0.62) / (Math.tan(fov / 2) * aspect))
+    lift = 0.12
+  }
+  const eye = [target[0] + Math.sin(angle) * dist, target[1] + dist * lift, target[2] + Math.cos(angle) * dist]
   gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'uProj'), false, perspective(fov, aspect, dist * 0.2, dist * 4))
-  gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'uView'), false, lookAt(eye, [0, cy, 0], [0, 1, 0]))
+  gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'uView'), false, lookAt(eye, target, [0, 1, 0]))
   gl.uniform3fv(gl.getUniformLocation(prog, 'uEye'), eye)
-  const cl = st.clothes[st.sex]
-  gl.uniform2fv(gl.getUniformLocation(prog, 'uShorts'), cl.shorts)
-  gl.uniform2fv(gl.getUniformLocation(prog, 'uTop'), st.sex === 'f' ? cl.top : [9, -9])
-  gl.uniform3fv(gl.getUniformLocation(prog, 'uClothColor'), CLOTH)
+  gl.uniform3fv(gl.getUniformLocation(prog, 'uClothColor'), hex(st.mesh.look.outfitColor))
+  gl.uniform1f(gl.getUniformLocation(prog, 'uJoin'), st.mesh.join)
   gl.uniform1f(gl.getUniformLocation(prog, 'uGlow'), st.glow)
   gl.uniform3fv(gl.getUniformLocation(prog, 'uGlowColor'), GLOW)
   for (const [name, buf, size] of [
     ['aPos', st.pos, 3],
     ['aNormal', st.nrm, 3],
     ['aColor', st.col, 3],
-    ['aRest', st.rest, 1],
-    ['aCloth', st.cloth, 2],
+    ['aWear', st.wear, 4],
     ['aGlow', st.levels, 1],
+    ['aHair', st.hair, 4],
   ] as const) {
     const loc = gl.getAttribLocation(prog, name)
+    if (loc < 0) continue
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
     gl.enableVertexAttribArray(loc)
     gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0)
@@ -273,15 +366,17 @@ function draw(st: GLState, angle: number, fixed = false) {
   gl.drawElements(gl.TRIANGLES, st.count, gl.UNSIGNED_SHORT, 0)
 }
 
-/** The body drawn once into an offscreen canvas of `w` × `h` pixels (for the share image). */
-export async function renderBodySnapshot(work: Map<string, number>, sex: Sex, w: number, h: number, angle = 0.5): Promise<HTMLCanvasElement | null> {
-  const body = await loadBody()
+const free = (gl: WebGLRenderingContext) => gl.getExtension('WEBGL_lose_context')?.loseContext()
+
+/** The body drawn once into an offscreen canvas of `w` × `h` pixels (for the share image). `amount` as in regionScales. */
+export async function renderBodySnapshot(work: Map<string, number>, look: Look, w: number, h: number, angle = 0.5, amount = 1): Promise<HTMLCanvasElement | null> {
+  const mesh = await buildMesh(look)
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
-  const st = setup(canvas, body, true)
+  const st = setup(canvas, true)
   if (!st) return null
-  upload(st, body, sex, work)
+  upload(st, mesh, work, amount)
   draw(st, angle, true)
   return canvas
 }
@@ -291,22 +386,22 @@ export async function renderBodySnapshot(work: Map<string, number>, sex: Sex, w:
  * the whole workout (1), turns it and lights up the worked muscles (glow 0–1). The camera stays framed for the
  * finished body, so it visibly grows. Call `dispose()` at the end to free the WebGL context.
  */
-export async function bodyAnimator(work: Map<string, number>, sex: Sex, w: number, h: number) {
-  const body = await loadBody()
+export async function bodyAnimator(work: Map<string, number>, look: Look, w: number, h: number) {
+  const mesh = await buildMesh(look)
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
-  const st = setup(canvas, body, true)
+  const st = setup(canvas, true)
   if (!st) return null
-  uploadStatic(st, body, sex, work)
-  const buf = new Float32Array(body.vertices * 3)
-  uploadShape(st, body, sex, regionScales(work), buf)
+  uploadStatic(st, mesh, work)
+  const buf = new Float32Array(mesh.body.vertices * 3)
+  uploadShape(st, regionScales(work), buf)
   const fit = { height: st.height, width: st.width }
   let shape = 1
   return {
     frame(amount: number, angle: number, glow: number): HTMLCanvasElement {
       if (amount !== shape) {
-        uploadShape(st, body, sex, regionScales(work, amount), buf)
+        uploadShape(st, regionScales(work, amount), buf)
         shape = amount
       }
       st.height = fit.height
@@ -316,61 +411,110 @@ export async function bodyAnimator(work: Map<string, number>, sex: Sex, w: numbe
       return canvas
     },
     dispose() {
-      st.gl.getExtension('WEBGL_lose_context')?.loseContext()
+      free(st.gl)
     },
   }
 }
 
 /** A still picture of the body as a PNG data URL, for small thumbnails. The WebGL context is freed right away. */
-export async function bodyThumbnail(work: Map<string, number>, sex: Sex, w: number, h: number, angle = 0.5): Promise<string | null> {
-  const canvas = await renderBodySnapshot(work, sex, w, h, angle)
+export async function bodyThumbnail(work: Map<string, number>, look: Look, w: number, h: number, angle = 0.5): Promise<string | null> {
+  const canvas = await renderBodySnapshot(work, look, w, h, angle)
   if (!canvas) return null
   try {
     return canvas.toDataURL('image/png')
   } finally {
-    canvas.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext()
+    const gl = canvas.getContext('webgl')
+    if (gl) free(gl)
   }
 }
 
-/** The body, bulked up where `work` (sets per muscle) says. Drag to turn it. */
-export function Body3D(props: { work: Map<string, number>; sex: Sex; label: string }) {
+export interface HeadShots {
+  /** square, in pixels */
+  size: number
+  /** the body under the head, as in regionScales (the head gets smaller as the body grows) */
+  work: Map<string, number>
+  amount: number
+  /** default: nearly from the side, so a ponytail shows */
+  angle?: number
+  signal?: AbortSignal
+}
+
+/**
+ * Close-ups of the head wearing each of `styles`, one WebGL context for all of them, as PNG data URLs.
+ * `onEach` gets them as they're made; stops early when `signal` aborts.
+ */
+export async function hairThumbnails(look: Look, styles: readonly HairStyle[], o: HeadShots, onEach: (style: HairStyle, url: string) => void): Promise<void> {
+  const canvas = document.createElement('canvas')
+  canvas.width = o.size
+  canvas.height = o.size
+  const st = setup(canvas, true)
+  if (!st) return
+  try {
+    for (const style of styles) {
+      const mesh = await buildMesh({ ...look, hair: style })
+      if (o.signal?.aborted) return
+      upload(st, mesh, o.work, o.amount)
+      draw(st, o.angle ?? 0.95, true, 'head')
+      onEach(style, canvas.toDataURL('image/png'))
+      // let the page breathe between pictures
+      await new Promise((r) => setTimeout(r, 0))
+    }
+  } finally {
+    free(st.gl)
+  }
+}
+
+/**
+ * The body, bulked up where `work` (sets per muscle) says, wearing `look`. Drag to turn it.
+ * `amount` (0–1) grows it only part of the way, like regionScales.
+ */
+export function Body3D(props: { work: Map<string, number>; look: Look; label: string; amount?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const st = useRef<GLState | null>(null)
-  const body = useRef<BodyData | null>(null)
   const angle = useRef(0.35)
   const [failed, setFailed] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
+  const [shown, setShown] = useState(false)
   const workKey = [...props.work].map(([k, v]) => `${k}:${v}`).join()
+  const key = lookKey(props.look)
 
-  // load the mesh and start WebGL once
+  // start WebGL once
   useEffect(() => {
-    let alive = true
-    loadBody()
-      .then((b) => {
-        if (!alive || !canvas.current) return
-        body.current = b
-        const s = setup(canvas.current, b)
-        if (!s) {
-          setFailed(tr("This phone can't draw 3D right now."))
-          return
-        }
-        st.current = s
-        setReady(true)
-      })
-      .catch(() => alive && setFailed(tr("Couldn't load the 3D body.")))
+    if (!canvas.current) return
+    let s: GLState | null = null
+    try {
+      s = setup(canvas.current)
+    } catch {
+      s = null
+    }
+    if (!s) {
+      setFailed(tr("This phone can't draw 3D right now."))
+      return
+    }
+    st.current = s
+    setReady(true)
     return () => {
-      alive = false
-      st.current?.gl.getExtension('WEBGL_lose_context')?.loseContext()
+      if (st.current) free(st.current.gl)
       st.current = null
     }
   }, [])
 
-  // reshape when the workout or the body changes
+  // reshape when the workout, the body or its look changes (the newest wins if a hairstyle is still loading)
   useEffect(() => {
-    if (!ready || !st.current || !body.current) return
-    upload(st.current, body.current, props.sex, props.work)
-    draw(st.current, angle.current)
-  }, [ready, workKey, props.sex])
+    if (!ready) return
+    let alive = true
+    buildMesh(props.look)
+      .then((mesh) => {
+        if (!alive || !st.current) return
+        upload(st.current, mesh, props.work, props.amount ?? 1)
+        draw(st.current, angle.current)
+        setShown(true)
+      })
+      .catch(() => alive && setFailed(tr("Couldn't load the 3D body.")))
+    return () => {
+      alive = false
+    }
+  }, [ready, workKey, key, props.amount])
 
   // turntable + drag
   useEffect(() => {
@@ -422,7 +566,7 @@ export function Body3D(props: { work: Map<string, number>; sex: Sex; label: stri
   return (
     <div class="body3d">
       <canvas ref={canvas} role="img" aria-label={props.label} />
-      {!ready && !failed && <p class="body3d-msg muted small-text">{tr('Loading the 3D body…')}</p>}
+      {!shown && !failed && <p class="body3d-msg muted small-text">{tr('Loading the 3D body…')}</p>}
       {failed && <p class="body3d-msg muted small-text">{failed}</p>}
     </div>
   )

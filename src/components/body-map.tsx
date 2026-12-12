@@ -1,3 +1,4 @@
+import { lookOf } from '../lib/avatar'
 import { label, MUSCLE_LABEL } from '../lib/exercises'
 import { tr } from '../lib/i18n'
 import { fmtSets, MUSCLE_ORDER } from '../lib/muscles'
@@ -19,8 +20,8 @@ export function MuscleMap(props: {
   roles?: boolean
 }) {
   const { work, lang } = props
-  // a man unless Settings → Your body says otherwise
-  const sex = settings.value.sex === 'female' ? 'f' : 'm'
+  // a man unless Settings → Your body says otherwise, dressed as chosen there
+  const look = lookOf(settings.value)
   const rows = MUSCLE_ORDER.filter((m) => (work.get(m) ?? 0) > 0).sort((a, b) => work.get(b)! - work.get(a)!)
   const name = (m: string) => label(MUSCLE_LABEL, m, lang)
   const summary = rows.length
@@ -30,7 +31,7 @@ export function MuscleMap(props: {
     : tr('Body with no muscles worked')
   return (
     <div class="muscle-map">
-      {props.body !== false && <Body3D work={work} sex={sex} label={summary} />}
+      {props.body !== false && <Body3D work={work} look={look} label={summary} />}
       {props.list !== false && rows.length > 0 && (
         <ul class="mm-list" aria-label={tr('Sets per muscle')}>
           {rows.map((m) => (

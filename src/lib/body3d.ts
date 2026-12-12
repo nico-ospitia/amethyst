@@ -5,6 +5,8 @@
  * longer — and moved to where its parent region put its joint, like a skeleton.
  */
 
+import type { HairData } from './hair'
+
 export type Vec3 = [number, number, number]
 export type Sex = 'm' | 'f'
 
@@ -36,6 +38,12 @@ export interface BodyData {
   /** rest heights (m) where the shorts and the top start and end */
   clothes: Record<Sex, { shorts: [number, number]; top: [number, number] }>
   regions: Region[]
+  /**
+   * With a hairstyle (withHair): the first `core` vertices are the body, the hair comes after them.
+   * Only the body decides where it stands and its centre, so long hair doesn't move it off the turntable's axis.
+   */
+  core?: number
+  hair?: HairData
 }
 
 interface Meta {
@@ -73,6 +81,40 @@ export function loadBody(base = ''): Promise<BodyData> {
       throw e
     })
   return loading
+}
+
+/**
+ * The body of `sex` with a hairstyle, as one mesh: the hair is appended after the body's vertices and follows
+ * the same regions (head, neck, chest), so it grows and moves with them. Use it with `sex` only: both entries
+ * of `pos` are that body.
+ */
+export function withHair(body: BodyData, sex: Sex, hair: HairData | null): BodyData {
+  if (!hair) return body
+  const nb = body.vertices
+  const n = nb + hair.vertices
+  const pos = new Float32Array(n * 3)
+  pos.set(body.pos[sex])
+  pos.set(hair.pos, nb * 3)
+  const tris = new Uint16Array(body.tris.length + hair.tris.length)
+  tris.set(body.tris)
+  for (let i = 0; i < hair.tris.length; i++) tris[body.tris.length + i] = hair.tris[i] + nb
+  const regionIdx = new Uint8Array(n * 4)
+  const regionW = new Uint8Array(n * 4)
+  regionIdx.set(body.regionIdx)
+  regionW.set(body.regionW)
+  for (let v = 0; v < hair.vertices; v++) {
+    const o = (nb + v) * 4
+    regionIdx[o] = hair.regionA[v]
+    regionIdx[o + 1] = hair.regionB[v]
+    regionW[o] = hair.weightA[v]
+    regionW[o + 1] = 255 - hair.weightA[v]
+  }
+  const material = new Uint8Array(n)
+  material.set(body.material)
+  material.set(hair.material, nb)
+  const cloth = new Uint8Array(n)
+  cloth.set(body.cloth)
+  return { ...body, vertices: n, triangles: tris.length / 3, pos: { m: pos, f: pos }, tris, regionIdx, regionW, material, cloth, core: nb, hair }
 }
 
 // ------------------------------------------------------------------ how big each part gets
@@ -130,6 +172,9 @@ export function regionScales(work: Map<string, number>, amount = 1): Record<stri
 }
 
 const kindOf = (region: string) => region.split('.')[0]
+
+/** Every muscle worked the same: an evenly trained body (with regionScales' `amount`), for previews of the avatar. */
+export const evenWork = (): Map<string, number> => new Map(Object.values(FEEDS).flatMap((f) => Object.keys(f).map((m) => [m, 1] as [string, number])))
 
 /** 0–1 per vertex: how worked the parts under it are (regionLevels), for the muscles that light up in the video. */
 export function vertexLevels(body: BodyData, work: Map<string, number>): Float32Array {
@@ -239,6 +284,7 @@ export function deform(body: BodyData, sex: Sex, scales: Record<string, Scale>, 
   let maxX = -Infinity
   let minZ = Infinity
   let maxZ = -Infinity
+  const core = body.core ?? body.vertices
   for (let v = 0; v < body.vertices; v++) {
     const x = src[v * 3]
     const y = src[v * 3 + 1]
@@ -261,6 +307,7 @@ export function deform(body: BodyData, sex: Sex, scales: Record<string, Scale>, 
     out[v * 3] = ox
     out[v * 3 + 1] = oy
     out[v * 3 + 2] = oz
+    if (v >= core) continue
     if (oy < minY) minY = oy
     if (ox < minX) minX = ox
     if (ox > maxX) maxX = ox

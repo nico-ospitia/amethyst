@@ -4,6 +4,7 @@ import { bodyThumbnail } from '../components/body3d'
 import { cloudRestoreRequested } from '../components/cloud'
 import { Thumb } from '../components/exercise-ui'
 import { confirm, openMenu, toast } from '../components/ui'
+import { lookKey, lookOf } from '../lib/avatar'
 import { cloud } from '../lib/cloud'
 import { workoutEquivalents } from '../lib/equivalents'
 import { exById, getEx } from '../lib/exercises'
@@ -153,17 +154,17 @@ const thumbs = new Map<string, string>()
 
 /** The last workout: the body it built, its name and what the volume weighs. */
 function LastWorkout({ s }: { s: Session }) {
-  const sex = settings.value.sex === 'female' ? 'f' : 'm'
+  const look = lookOf(settings.value)
   const u = settings.value.units
   const work = useMemo(() => muscleWork([s], exById.value), [s, exById.value])
-  const key = `${s.id}:${sex}:${[...work].map(([m, v]) => `${m}${v}`).join()}`
+  const key = `${s.id}:${lookKey(look)}:${[...work].map(([m, v]) => `${m}${v}`).join()}`
   const [src, setSrc] = useState(() => thumbs.get(key) ?? null)
   useEffect(() => {
     const have = thumbs.get(key)
     if (have) return setSrc(have)
     if (!work.size) return setSrc(null)
     let alive = true
-    bodyThumbnail(work, sex, 168, 208)
+    bodyThumbnail(work, look, 168, 208)
       .then((url) => {
         if (!url) return
         thumbs.set(key, url)

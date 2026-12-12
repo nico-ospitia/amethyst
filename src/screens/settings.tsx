@@ -1,5 +1,6 @@
 import { Download, FileSpreadsheet, ImageDown, Ruler, Scale, Tag, Trash2, Upload } from 'lucide-preact'
 import { useRef, useState } from 'preact/hooks'
+import { AvatarRow } from '../components/avatar-editor'
 import { CloudCard } from '../components/cloud'
 import { Gem } from '../components/gem'
 import { fmtHeight, ProfileSheet } from '../components/health'
@@ -75,6 +76,7 @@ export function SettingsScreen() {
             <span>{tr('Body')}</span>
             <Segmented label={tr('Body')} value={st.sex ?? 'male'} options={sexOptions()} onChange={(v) => updateSettings({ sex: v })} />
           </div>
+          <AvatarRow />
           <div class="setting">
             <span>{tr('Height')}</span>
             <button class="btn btn-ghost btn-sm" onClick={() => setHeightOpen(true)}>

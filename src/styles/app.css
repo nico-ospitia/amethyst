@@ -2564,10 +2564,19 @@ tr.clickable {
 .share > .segmented {
   justify-self: center;
 }
+.share .swatches {
+  justify-content: center;
+  gap: 9px;
+  margin: 0;
+}
+.share .swatch {
+  width: 32px;
+  height: 32px;
+}
 .share-stage {
   position: relative;
   /* as big as fits with the buttons still on screen (the sheet is at most 88dvh) */
-  width: min(100%, 300px, max(170px, calc((88dvh - 200px - var(--safe-b)) * 9 / 16)));
+  width: min(100%, 300px, max(170px, calc((88dvh - 300px - var(--safe-b)) * 9 / 16)));
   margin: 0 auto;
 }
 .share-preview {
@@ -3654,4 +3663,165 @@ tr.clickable {
 /* the Strava description is for people to read: the app's font, not monospace */
 .strava-text.strava-desc {
   font: 14px/1.5 var(--font);
+}
+
+/* ------------------------------------------------------------------ avatar (Settings → Your body) */
+.avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 0;
+  text-align: left;
+  color: var(--ink);
+}
+.avatar-row .grow {
+  display: grid;
+  gap: 1px;
+}
+.avatar-row-title {
+  font-weight: 600;
+}
+.avatar-face {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, var(--hero-1), var(--hero-3));
+}
+.avatar-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* the turning body stays in view while the choices scroll under it */
+.avatar-stage {
+  position: sticky;
+  top: -4px;
+  z-index: 2;
+  margin: -4px -16px 0;
+  padding: 4px 16px 10px;
+  background: var(--sheet);
+}
+.avatar-stage .body3d {
+  height: min(270px, 34dvh);
+  margin: 0;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(70% 60% at 50% 38%, var(--brand-soft), transparent 75%),
+    var(--card);
+  box-shadow: var(--shadow);
+}
+.avatar-editor .segmented {
+  display: flex;
+}
+.avatar-editor .segmented button {
+  flex: 1;
+}
+.swatches {
+  /* a hairline so black shows on a dark sheet and white on a light one */
+  --swatch-edge: light-dark(rgb(0 0 0 / 12%), rgb(255 255 255 / 24%));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 4px;
+}
+.swatch {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+  transition: box-shadow 0.15s;
+}
+.swatch.on {
+  box-shadow:
+    inset 0 0 0 1px var(--swatch-edge),
+    0 0 0 2px var(--sheet),
+    0 0 0 4px var(--brand);
+}
+/* any color: a color wheel until one is picked */
+.swatch-any {
+  overflow: hidden;
+  background: conic-gradient(#ff4d4d, #ffd24d, #5dff4d, #4dfff0, #4d6bff, #e14dff, #ff4d4d);
+  cursor: pointer;
+}
+.swatch-any.on {
+  overflow: visible;
+  background: var(--c);
+}
+.swatch-any input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.swatch-any:has(input:focus-visible),
+.swatch:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.hair-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+.hair-tile {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  min-width: 0;
+}
+.hair-shot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(80% 70% at 50% 35%, var(--brand-soft), transparent 75%),
+    var(--card);
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.15s;
+}
+.hair-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hair-tile.on .hair-shot {
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.hair-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.hair-name {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hair-tile.on .hair-name {
+  color: var(--ink);
+}
+.avatar-reset {
+  margin-top: 22px;
 }

@@ -1,8 +1,11 @@
 import { Download, Share } from 'lucide-preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { SHARE_BACKGROUNDS } from '../lib/avatar'
 import { tr } from '../lib/i18n'
 import { type CardData, cardBlob, drawWorkoutCard } from '../lib/share-card'
+import { updateSettings } from '../lib/state'
 import { compact, kgTo, weightUnit } from '../lib/units'
+import { Swatches } from './avatar-editor'
 import { Segmented, Sheet, toast } from './ui'
 
 /** Whether this browser can make the share video: WebCodecs, or at least recording a canvas. */
@@ -26,14 +29,19 @@ interface Made {
 
 type Kind = 'image' | 'video'
 
-function ShareBody({ data }: { data: CardData }) {
+function ShareBody({ data: given }: { data: CardData }) {
   const [kind, setKind] = useState<Kind>('image')
+  // the background, chosen here and remembered for next time
+  const [bg, setBg] = useState(given.bg)
+  const data = useMemo(() => ({ ...given, bg }), [given, bg])
   const [img, setImg] = useState<Made | null>(null)
   const [imgFailed, setImgFailed] = useState(false)
+  const [drawing, setDrawing] = useState(true)
   const [video, setVideo] = useState<Made | null>(null)
   const [percent, setPercent] = useState(0)
   const [videoFailed, setVideoFailed] = useState(false)
   const making = useRef<AbortController | null>(null)
+  const picking = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const urls = useRef<string[]>([])
   const day = new Date(data.start).toISOString().slice(0, 10)
   const made = (blob: Blob, name: string): Made => {
@@ -42,19 +50,43 @@ function ShareBody({ data }: { data: CardData }) {
     return { url, file: new File([blob], name, { type: blob.type }) }
   }
 
-  // the image right away; on close, stop making the video and free what was made
+  // on close, stop making the video and free what was made
+  useEffect(
+    () => () => {
+      making.current?.abort()
+      clearTimeout(picking.current)
+      urls.current.forEach((u) => URL.revokeObjectURL(u))
+    },
+    [],
+  )
+
+  // the image right away, and again for another background (the old one stays until the new one is ready)
   useEffect(() => {
     let alive = true
+    setImgFailed(false)
+    setDrawing(true)
     drawWorkoutCard(data)
       .then(cardBlob)
       .then((blob) => alive && setImg(made(blob, `amethyst-${day}.png`)))
       .catch(() => alive && setImgFailed(true))
+      .finally(() => alive && setDrawing(false))
     return () => {
       alive = false
-      making.current?.abort()
-      urls.current.forEach((u) => URL.revokeObjectURL(u))
     }
-  }, [])
+  }, [bg])
+
+  const pickBg = (color: string) => {
+    clearTimeout(picking.current)
+    if (color === bg) return
+    // a video with the old background is thrown away; it's made again when it's asked for
+    making.current?.abort()
+    making.current = null
+    setVideo(null)
+    setPercent(0)
+    setVideoFailed(false)
+    setBg(color)
+    void updateSettings({ shareBg: color })
+  }
 
   // the video the first time it's asked for (it takes a few seconds)
   useEffect(() => {
@@ -65,7 +97,7 @@ function ShareBody({ data }: { data: CardData }) {
       .then(({ makeWorkoutVideo }) => makeWorkoutVideo(data, (p) => setPercent(Math.floor(p * 100)), stop.signal))
       .then((v) => !stop.signal.aborted && setVideo(made(v.blob, `amethyst-${day}.${v.ext}`)))
       .catch((e: Error) => !stop.signal.aborted && e.name !== 'AbortError' && setVideoFailed(true))
-  }, [kind])
+  }, [kind, bg])
 
   const cur = kind === 'video' ? video : img
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
@@ -94,7 +126,7 @@ function ShareBody({ data }: { data: CardData }) {
         {kind === 'video' && video ? (
           <video class="share-preview" src={video.url} autoplay muted loop playsInline aria-label={tr('Video of the workout {name}', { name: data.name })} />
         ) : img ? (
-          <img class={`share-preview ${waiting ? 'dim' : ''}`} src={img.url} alt={tr('Image of the workout {name}', { name: data.name })} />
+          <img class={`share-preview ${waiting || drawing ? 'dim' : ''}`} src={img.url} alt={tr('Image of the workout {name}', { name: data.name })} />
         ) : (
           <div class="share-preview share-wait muted">{imgFailed ? tr("Couldn't make the image.") : tr('Making the image…')}</div>
         )}
@@ -113,6 +145,17 @@ function ShareBody({ data }: { data: CardData }) {
           </div>
         )}
       </div>
+      <Swatches
+        label={tr('Background')}
+        value={bg}
+        options={SHARE_BACKGROUNDS}
+        onChange={pickBg}
+        // while a color is dragged, wait until it settles: each try draws the whole picture again
+        onPick={(color) => {
+          clearTimeout(picking.current)
+          picking.current = setTimeout(() => pickBg(color), 450)
+        }}
+      />
       <div class="row-gap">
         {canShare && (
           <button
