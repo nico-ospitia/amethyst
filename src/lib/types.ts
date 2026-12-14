@@ -128,12 +128,11 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark'
   rpe: boolean
   stravaWarmups: boolean
-  /** add exercise and set notes to the Strava text */
-  stravaNotes: boolean
   keepAwake: boolean
-  weekStart: 0 | 1
   lastBackup?: number
   installDismissed?: boolean
+  /** when the weekly “back up to the cloud” banner on Home was last closed or followed */
+  cloudNudge?: number
   /** tags created by the user (also kept when no workout uses them) */
   tags?: string[]
   /** plate calculator: unit of the gym's plates and the bar/plates/collars per unit */
@@ -169,9 +168,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   rpe: true,
   stravaWarmups: false,
-  stravaNotes: false,
   keepAwake: true,
-  weekStart: 1,
   restSecs: 90,
   restSound: true,
 }

@@ -97,7 +97,7 @@ export function ExerciseRow(props: {
             )}
           </span>
         </span>
-        {props.right ?? (props.selected ? <span class="check-dot"><Check size={16} /></span> : ex.sx ? <span class="badge badge-strava">Strava</span> : null)}
+        {props.right ?? (props.selected ? <span class="check-dot"><Check size={16} /></span> : null)}
       </button>
       {props.after}
     </div>

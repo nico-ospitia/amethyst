@@ -1,7 +1,7 @@
 import { ChevronRight, CloudDownload, Copy, Download, Ellipsis, Pencil, Play, Plus, Smartphone, Trash2, UserRound, X } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
 import { BodyCard, bodyOn } from '../components/body-state-ui'
-import { cloudRestoreRequested } from '../components/cloud'
+import { CloudNudge, cloudRestoreRequested } from '../components/cloud'
 import { Thumb } from '../components/exercise-ui'
 import { confirm, openMenu, toast } from '../components/ui'
 import { cloud } from '../lib/cloud'
@@ -12,7 +12,7 @@ import { activeSession, deleteRoutine, history, ready, routines, saveRoutine, se
 import { sessionTotals, weekStreak } from '../lib/stats'
 import type { Routine } from '../lib/types'
 import { fmtDuration } from '../lib/units'
-import { dateFormat, fmtLongDay, plural, relativeDay, startOfWeek, uid, weekdayLetter, workoutName } from '../lib/util'
+import { dateFormat, fmtLongDay, plural, relativeDay, startOfWeek, uid, WEEK_START, weekdayLetter, workoutName } from '../lib/util'
 import { startWorkout } from '../lib/workout'
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -94,17 +94,16 @@ const greeting = (h: number) => (h >= 5 && h < 12 ? tr('Good morning') : h >= 12
 
 /** This week on a violet card: three numbers and a dot per day (filled when you trained). */
 function WeekCard() {
-  const st = settings.value
   const now = Date.now()
-  const wk = startOfWeek(now, st.weekStart)
+  const wk = startOfWeek(now, WEEK_START)
   const thisWeek = history.value.filter((s) => s.start >= wk)
   const sets = thisWeek.reduce((n, s) => n + sessionTotals(s).sets, 0)
-  const streak = weekStreak(history.value, st.weekStart)
-  const dayIndex = (ts: number) => (new Date(ts).getDay() - st.weekStart + 7) % 7
+  const streak = weekStreak(history.value, WEEK_START)
+  const dayIndex = (ts: number) => (new Date(ts).getDay() - WEEK_START + 7) % 7
   const trained = new Set(thisWeek.map((s) => dayIndex(s.start)))
   const today = dayIndex(now)
   // the days of the week in order, 0 = Sunday
-  const days = Array.from({ length: 7 }, (_, i) => (st.weekStart + i) % 7)
+  const days = Array.from({ length: 7 }, (_, i) => (WEEK_START + i) % 7)
   const trainedNames = days.filter((_, i) => trained.has(i)).map((d) => dateFormat({ weekday: 'long' }).format(new Date(2024, 0, 7 + d)))
   return (
     <section class="week-card" aria-labelledby="week-label">
@@ -211,7 +210,6 @@ export function HomeScreen() {
   const now = Date.now()
   const first = st.name?.trim().split(/\s+/)[0]
   const list = [...routines.value].sort((a, b) => (b.lastUsed ?? b.updated) - (a.lastUsed ?? a.updated))
-  const needsBackup = !cloud.value.key && history.value.length >= 5 && (!st.lastBackup || now - st.lastBackup > 30 * 86_400_000)
   const brandNew = ready.value && !cloud.value.key && !history.value.length && !routines.value.length && !activeSession.value
   return (
     <div class="home">
@@ -244,17 +242,7 @@ export function HomeScreen() {
         )}
         {bodyOn.value && <BodyCard />}
         <InstallCard />
-        {needsBackup && (
-          <button class="card notice" onClick={() => go('settings')}>
-            <span class="tile-icon" aria-hidden="true">
-              <Download size={20} />
-            </span>
-            <span class="grow">
-              <strong>{tr('Back up your data')}</strong>
-              <span class="muted block small-text">{tr('Your workouts live only on this phone. Turn on cloud backup or save a backup file in Settings.')}</span>
-            </span>
-          </button>
-        )}
+        <CloudNudge />
         {brandNew && (
           <button
             class="card notice"

@@ -1220,10 +1220,6 @@ div.ex-row {
 .ex-row-text {
   display: grid;
 }
-/* a long name wraps; the badge keeps its size */
-.ex-row-main > .badge {
-  flex: none;
-}
 .ex-row-name {
   font-weight: 650;
   line-height: 1.25;
@@ -1897,6 +1893,46 @@ div.ex-row {
   user-select: text;
   -webkit-user-select: text;
 }
+.strava-fold summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--card-2);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.strava-fold summary::-webkit-details-marker {
+  display: none;
+}
+.strava-fold summary .muted {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.fold-chevron {
+  flex: none;
+  color: var(--ink-2);
+  transition: transform 0.2s ease;
+}
+.strava-fold[open] .fold-chevron {
+  transform: rotate(180deg);
+}
+.strava-fold[open] summary {
+  border-radius: 12px 12px 0 0;
+}
+.strava-fold pre.strava-text {
+  border-radius: 0 0 12px 12px;
+  padding-top: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-chevron {
+    transition: none;
+  }
+}
 .mapped summary {
   font-size: 13.5px;
   color: var(--ink-2);
@@ -1961,10 +1997,17 @@ div.ex-row {
   padding: 2px 0;
 }
 
-/* history */
+/* history: a month's workouts, apart like the rest of the page */
+.hist-month {
+  display: grid;
+  gap: 12px;
+}
 .month {
   font-size: 15px;
   margin: 10px 2px 8px;
+}
+.hist-month > .month {
+  margin-bottom: -4px;
 }
 .hist {
   gap: 6px;

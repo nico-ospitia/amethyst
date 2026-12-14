@@ -2,7 +2,6 @@ import { signal } from '@preact/signals'
 import { Disc3, Minus, Plus, RotateCcw, Undo2 } from 'lucide-preact'
 import { useMemo, useState } from 'preact/hooks'
 import { Chip, Segmented, TopBar } from '../components/ui'
-import { exName, getEx } from '../lib/exercises'
 import {
   BAR_OPTIONS,
   DEFAULT_SETUP,
@@ -16,12 +15,10 @@ import {
   solvePlates,
 } from '../lib/plates'
 import { tr } from '../lib/i18n'
-import { activeSession, history, sessions, settings, updateSettings } from '../lib/state'
-import { lastPerformance } from '../lib/stats'
+import { settings, updateSettings } from '../lib/state'
 import { parseNum } from '../lib/units'
 
 const KG_PER_LB = 0.45359237
-const BARBELL_EQ = ['barbell', 'smith machine', 'ez bar', 'trap bar', 'landmine']
 
 /** Weight (kg) to load when the calculator is opened from a workout. */
 export const plateTarget = signal<number | null>(null)
@@ -78,30 +75,6 @@ function Converter({ unit, onLoad }: { unit: PlateUnit; onLoad: (v: number) => v
       )}
     </section>
   )
-}
-
-/** Barbell weights from the workout in progress and recent workouts, newest first. */
-function recentBarbellWeights(): { kg: number; label: string }[] {
-  const out: { kg: number; label: string }[] = []
-  const seen = new Set<number>()
-  const add = (kg: number | undefined, exId: string) => {
-    if (!kg || kg <= 0) return
-    const k = Math.round(kg * 100) / 100
-    if (seen.has(k)) return
-    seen.add(k)
-    out.push({ kg: k, label: exName(getEx(exId), settings.value.lang) })
-  }
-  const isBar = (exId: string) => getEx(exId).eq.some((e) => BARBELL_EQ.includes(e))
-  const act = activeSession.value
-  if (act)
-    for (const e of act.entries) {
-      if (!isBar(e.ex)) continue
-      const last = lastPerformance(e.ex, sessions.value, act.id)
-      e.sets.forEach((s, i) => !s.done && add(s.w ?? last?.sets[i]?.w, e.ex))
-    }
-  for (const s of history.value.slice(0, 8))
-    for (const e of s.entries) if (isBar(e.ex)) for (const set of e.sets) if (set.type !== 'w') add(set.w, e.ex)
-  return out.slice(0, 8)
 }
 
 const plateClass = (p: number, unit: PlateUnit) => {
@@ -274,7 +247,6 @@ export function PlatesScreen() {
   const target = parseNum(text) ?? 0
   const res = useMemo(() => solvePlates(target, setup), [target, setup.bar, setup.collar, setup.plates.join()])
   const step = plateStep(setup)
-  const recent = useMemo(recentBarbellWeights, [history.value, activeSession.value])
   const bump = (d: number) => setText(fmtPlate(Math.max(0, Math.round((target + d) / step) * step)))
   const countedSorted = [...counted].sort((a, b) => b - a)
 
@@ -343,18 +315,6 @@ export function PlatesScreen() {
                 </>
               )}
             </section>
-            {recent.length > 0 && (
-              <section>
-                <h3 class="section-label">{tr('From your workouts')}</h3>
-                <div class="chips">
-                  {recent.map((r) => (
-                    <Chip key={r.kg} onClick={() => setText(String(fromKg(r.kg, unit)))}>
-                      {fmtPlate(fromKg(r.kg, unit))} {unit} <span class="chip-n">{r.label}</span>
-                    </Chip>
-                  ))}
-                </div>
-              </section>
-            )}
           </>
         ) : (
           <section class="card plates-card">

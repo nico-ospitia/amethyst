@@ -1,11 +1,11 @@
-import { Copy, Ellipsis, Pencil, Repeat, Save, Share, StickyNote, Trash2, Trophy } from 'lucide-preact'
+import { ChevronDown, Copy, Ellipsis, Pencil, Repeat, Save, Share, StickyNote, Trash2, Trophy } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { CloudStatusText } from '../components/cloud'
 import { EquivalentNote } from '../components/equivalent'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
-import { confirm, Empty, openMenu, Sheet, toast, Toggle, TopBar } from '../components/ui'
+import { confirm, Empty, openMenu, Sheet, toast, TopBar } from '../components/ui'
 import { lookOf, shareBgOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
@@ -16,32 +16,33 @@ import { muscleWork } from '../lib/muscles'
 import { PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
 import { appAddress, type CardData } from '../lib/share-card'
 import { go } from '../lib/router'
-import { activeSession, deleteSession, editSession, history, saveRoutine, sessions, settings, updateSettings } from '../lib/state'
+import { activeSession, deleteSession, editSession, history, saveRoutine, sessions, settings } from '../lib/state'
 import { RECORD_LABEL, type RecordKind, recordSets, sessionTotals } from '../lib/stats'
 import { stravaExport } from '../lib/strava'
 import { stravaDescription } from '../lib/strava-description'
 import { compact, kgTo, weightUnit } from '../lib/units'
-import { fmtDate, fmtTime, workoutName } from '../lib/util'
+import { fmtDate, fmtTime, plural, workoutName } from '../lib/util'
 import type { Session } from '../lib/types'
 import { justFinished, routineFromSession, startWorkout, supersetLetter } from '../lib/workout'
 import { fmtSetShort, typeTag } from './session'
 
+/** The workout as text for Strava's "Import → Text": folded away until asked for, with a Copy button on top. */
 export function StravaCard({ sessionId }: { sessionId: string }) {
   const s = sessions.value.find((x) => x.id === sessionId)
   const st = settings.value
-  const exp = useMemo(
-    () => (s ? stravaExport(s, getEx, { units: st.units, warmups: st.stravaWarmups, notes: st.stravaNotes }) : null),
-    [s, st.units, st.stravaWarmups, st.stravaNotes],
-  )
-  const hasNotes = !!s?.entries.some((e) => e.note || e.sets.some((x) => x.note))
+  // warm-ups only when Settings says so; notes stay out (they are in the description)
+  const exp = useMemo(() => (s ? stravaExport(s, getEx, { units: st.units, warmups: st.stravaWarmups, notes: false }) : null), [s, st.units, st.stravaWarmups])
   const [copied, setCopied] = useState(false)
+  const [open, setOpen] = useState(false)
   if (!s || !exp) return null
+  const exercises = exp.text ? exp.text.split(/\n\s*\n/).length : 0
   return (
     <section class="card strava">
       <div class="row-between">
         <h2>{tr('Text for Strava')}</h2>
         <button
           class="btn btn-primary btn-sm"
+          disabled={!exp.text}
           onClick={async () => {
             const ok = await copyText(exp.text)
             setCopied(ok)
@@ -51,24 +52,20 @@ export function StravaCard({ sessionId }: { sessionId: string }) {
           <Copy size={16} /> {copied ? tr('Copied') : tr('Copy')}
         </button>
       </div>
-      <p class="muted small-text">
-        {tr('In the Strava app, open your strength activity, add exercises with')} <strong>{tr('Import → Text')}</strong> {tr('and paste. Names match Strava\'s exercise list.')}
-      </p>
+      <p class="muted small-text">{tr("In the Strava app, open your activity and paste the following text to import your workout's exercises.")}</p>
       {exp.text ? (
-        <pre class="strava-text" tabIndex={0} aria-label={tr('Strava text')}>
-          {exp.text}
-        </pre>
+        <details class="strava-fold" onToggle={(e) => setOpen(e.currentTarget.open)}>
+          <summary>
+            <span class="grow">{open ? tr('Hide text') : tr('Show text')}</span>
+            <span class="muted">{plural(exercises, 'exercise')}</span>
+            <ChevronDown size={18} class="fold-chevron" aria-hidden="true" />
+          </summary>
+          <pre class="strava-text" tabIndex={0} aria-label={tr('Strava text')}>
+            {exp.text}
+          </pre>
+        </details>
       ) : (
         <p class="muted">{tr('No completed sets to export.')}</p>
-      )}
-      <Toggle label={tr('Include warm-up sets')} checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
-      {hasNotes && (
-        <Toggle
-          label={tr('Include notes')}
-          hint={tr('Adds your notes in brackets. Strava may keep them or ignore them.')}
-          checked={st.stravaNotes}
-          onChange={(v) => updateSettings({ stravaNotes: v })}
-        />
       )}
       {exp.mapped.length > 0 && (
         <details class="mapped">
@@ -109,7 +106,7 @@ function StravaDescriptionCard({ s, records, equiv }: { s: Session; records: Map
   return (
     <section class="card strava">
       <div class="row-between">
-        <h2>{tr('Description for Strava')}</h2>
+        <h2>{tr('Description')}</h2>
         <button
           class="btn btn-primary btn-sm"
           onClick={async () => {
@@ -122,7 +119,7 @@ function StravaDescriptionCard({ s, records, equiv }: { s: Session; records: Map
         </button>
       </div>
       <p class="muted small-text">{tr('For the description of your Strava activity: every set, warm-ups apart, with effort, records and notes.')}</p>
-      <pre class="strava-text strava-desc" tabIndex={0} aria-label={tr('Description for Strava')}>
+      <pre class="strava-text strava-desc" tabIndex={0} aria-label={tr('Description')}>
         {text}
       </pre>
     </section>

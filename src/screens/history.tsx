@@ -118,7 +118,7 @@ export function HistoryScreen() {
         )}
         {filtering && !list.length && <p class="muted">{tr('No workouts match these tags.')}</p>}
         {months.map(([month, items]) => (
-          <section key={month}>
+          <section key={month} class="hist-month">
             <h2 class="month">
               {month} <span class="muted">· {plural(items.length, 'workout')}</span>
             </h2>

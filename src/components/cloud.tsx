@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals'
-import { CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, History, KeyRound, LoaderCircle, RefreshCw, Share, Trash2 } from 'lucide-preact'
-import { useEffect, useState } from 'preact/hooks'
+import { CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, History, KeyRound, LoaderCircle, RefreshCw, Share, Trash2, X } from 'lucide-preact'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { copyText } from '../lib/clipboard'
 import {
   backUpNow,
@@ -17,11 +17,54 @@ import {
 } from '../lib/cloud'
 import { extractKey, formatKey, isValidKey } from '../lib/cloud-key'
 import { tr } from '../lib/i18n'
+import { go } from '../lib/router'
+import { history, ready, settings, updateSettings } from '../lib/state'
 import { capitalize, fmtShortDate, fmtTime, plural, relativeDay } from '../lib/util'
 import { confirm, openMenu, Sheet, toast } from './ui'
 
 /** Set before going to Settings to open the restore sheet there. */
 export const cloudRestoreRequested = signal(false)
+/** Set before going to Settings to scroll to the cloud backup card. */
+const cloudCardRequested = signal(false)
+
+const WEEK = 7 * 86_400_000
+
+/** Whether Home shows the cloud backup banner: backup off, some progress to lose, and a week since it was last closed. */
+export function cloudNudgeDue(now = Date.now()): boolean {
+  const last = settings.value.cloudNudge
+  return ready.value && !cloud.value.key && history.value.length > 0 && (!last || now - last >= WEEK)
+}
+
+/** Home: once a week, while cloud backup is off, a banner saying the progress can be backed up. */
+export function CloudNudge() {
+  if (!cloudNudgeDue()) return null
+  // closing it or following it both count: it comes back a week later if backup is still off
+  const later = () => updateSettings({ cloudNudge: Date.now() })
+  return (
+    <section class="card install cloud-nudge" aria-labelledby="cloud-nudge-title">
+      <span class="tile-icon" aria-hidden="true">
+        <CloudUpload size={20} />
+      </span>
+      <div class="grow">
+        <h2 id="cloud-nudge-title">{tr('Back up your progress')}</h2>
+        <p class="muted small-text">{tr('Your workouts are only on this phone. Turn on cloud backup and get them all back if you lose or change your phone.')}</p>
+        <button
+          class="btn btn-primary btn-sm"
+          onClick={() => {
+            later()
+            cloudCardRequested.value = true
+            go('settings')
+          }}
+        >
+          <CloudUpload size={16} /> {tr('Set up cloud backup')}
+        </button>
+      </div>
+      <button class="icon-btn small" aria-label={tr('Remind me next week')} onClick={later}>
+        <X size={18} />
+      </button>
+    </section>
+  )
+}
 
 const when = (ts: number) => tr('{day} at {time}', { day: relativeDay(ts), time: fmtTime(ts) })
 const fmtSize = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`)
@@ -64,10 +107,15 @@ export function CloudCard() {
   const [shownKey, setShownKey] = useState<string | null>(null)
   const [restore, setRestore] = useState<{ intro?: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const card = useRef<HTMLElement>(null)
   useEffect(() => {
     if (cloudRestoreRequested.value) {
       cloudRestoreRequested.value = false
       setRestore({})
+    }
+    if (cloudCardRequested.value) {
+      cloudCardRequested.value = false
+      card.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     }
   }, [])
 
@@ -115,7 +163,7 @@ export function CloudCard() {
     )
 
   return (
-    <section class="card cloud-card" aria-labelledby="cloud-title">
+    <section ref={card} class="card cloud-card" aria-labelledby="cloud-title">
       <div class="row-between">
         <h2 id="cloud-title">{tr('Cloud backup')}</h2>
         {c.key && <span class="badge badge-strava">{tr('On')}</span>}

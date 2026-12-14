@@ -17,7 +17,7 @@ import { asLoad, e1rm, isWorking, RECORD_LABEL, recordSets, sessionTotals, weekl
 import { loadFactor, pairs } from '../lib/pairs'
 import type { BodyEntry } from '../lib/types'
 import { cmTo, compact, fmtWeight, kgTo, lengthUnit, parseNum, toCm, toKg, weightUnit } from '../lib/units'
-import { DAY, dateFormat, fmtDate, fmtLength, fmtShortDate, plural, startOfDay, startOfWeek, uid } from '../lib/util'
+import { DAY, dateFormat, fmtDate, fmtLength, fmtShortDate, plural, startOfDay, startOfWeek, uid, WEEK_START } from '../lib/util'
 import { fmtSetShort } from './session'
 
 type Range = '4w' | '12w' | '6m' | '1y' | 'all'
@@ -460,7 +460,7 @@ export function ProgressScreen() {
   const hist = history.value
   const days = RANGES.find((r) => r.value === range)!.days
   const earliest = hist.length ? hist[hist.length - 1].start : now - 84 * DAY
-  const from = days ? startOfDay(now - (days - 1) * DAY) : startOfWeek(earliest, st.weekStart)
+  const from = days ? startOfDay(now - (days - 1) * DAY) : startOfWeek(earliest, WEEK_START)
   const span = now - from
   const inRange = hist.filter((s) => s.start >= from)
   const prevRange = days ? hist.filter((s) => s.start >= from - span && s.start < from) : []
@@ -478,7 +478,7 @@ export function ProgressScreen() {
   const prev = sum(prevRange)
   const period = range === 'all' ? '' : tr(PREVIOUS[range])
 
-  const weeks = weeklyStats(hist, st.weekStart, from, now)
+  const weeks = weeklyStats(hist, WEEK_START, from, now)
   const monthly = weeks.length > 26
   const bars: { workouts: Bar[]; volume: Bar[] } = useMemo(() => {
     if (!monthly)
@@ -586,7 +586,7 @@ export function ProgressScreen() {
             </section>
             <section class="card cal">
               <h2>{tr('Training calendar')}</h2>
-              <TrainingCalendar sessions={hist} weekStart={st.weekStart} units={u} />
+              <TrainingCalendar sessions={hist} weekStart={WEEK_START} units={u} />
             </section>
             <section class="card">
               <h2>

@@ -17,6 +17,9 @@ export function startOfDay(ts: number): number {
   return d.getTime()
 }
 
+/** Weeks start on Monday (1; 0 would be Sunday). */
+export const WEEK_START = 1 as const
+
 /** Start of the week containing ts (weekStart: 0 = Sunday, 1 = Monday). */
 export function startOfWeek(ts: number, weekStart: 0 | 1): number {
   const d = new Date(startOfDay(ts))

@@ -182,7 +182,7 @@ export async function deleteCustomExercise(id: string): Promise<void> {
 }
 
 /** Settings that change on their own and aren't worth a cloud backup. */
-const VOLATILE_SETTINGS = new Set<keyof Settings>(['lastBackup', 'installDismissed', 'onboarded'])
+const VOLATILE_SETTINGS = new Set<keyof Settings>(['lastBackup', 'installDismissed', 'onboarded', 'cloudNudge'])
 
 export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   settings.value = { ...settings.value, ...patch }

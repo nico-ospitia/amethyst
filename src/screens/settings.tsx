@@ -134,19 +134,6 @@ export function SettingsScreen() {
             <span>{tr('Language')}</span>
             <Segmented label={tr('Language')} value={st.lang} options={LANGUAGES} onChange={changeLanguage} />
           </div>
-          <p class="muted small-text">{tr('Search finds exercises in English and Spanish. The text for Strava stays in English.')}</p>
-          <div class="setting">
-            <span>{tr('Week starts on')}</span>
-            <Segmented
-              label={tr('Week starts on')}
-              value={String(st.weekStart) as '0' | '1'}
-              options={[
-                { value: '1', label: tr('Monday') },
-                { value: '0', label: tr('Sunday') },
-              ]}
-              onChange={(v) => updateSettings({ weekStart: v === '1' ? 1 : 0 })}
-            />
-          </div>
           <div class="setting">
             <span>{tr('Theme')}</span>
             <Segmented
