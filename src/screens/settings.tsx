@@ -72,7 +72,6 @@ export function SettingsScreen() {
         </section>
         <section class="card">
           <h2>{tr('Your body')}</h2>
-          <p class="muted small-text">{tr('Shapes the 3D body after each workout and the healthy ranges in Progress.')}</p>
           <div class="setting">
             <span>{tr('Body')}</span>
             <Segmented label={tr('Body')} value={st.sex ?? 'male'} options={sexOptions()} onChange={(v) => updateSettings({ sex: v })} />

@@ -1,6 +1,6 @@
 import { Body3D } from '../components/body3d'
 import { bodyOn, EquipmentRow, fmtLeft, fmtSince, groupName, readyGroups, recoveringGroups, Suggestions, useBodyNow } from '../components/body-state-ui'
-import { TopBar } from '../components/ui'
+import { InfoHeading, TopBar } from '../components/ui'
 import { lookOf } from '../lib/avatar'
 import { listAnd, tr } from '../lib/i18n'
 import { settings, updateSettings } from '../lib/state'
@@ -97,8 +97,9 @@ export function BodyScreen() {
         )}
 
         <section class="card">
-          <h2>{tr('Suggested exercises')}</h2>
-          <p class="muted small-text">{tr('For the rested muscles you trained least lately. The ones that work several of them come first.')}</p>
+          <InfoHeading title={tr('Suggested exercises')}>
+            {tr('For the rested muscles you trained least lately. The ones that work several of them come first.')}
+          </InfoHeading>
           <Suggestions groups={groups} />
           <EquipmentRow />
         </section>

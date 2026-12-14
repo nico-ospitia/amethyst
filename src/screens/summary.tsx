@@ -5,7 +5,7 @@ import { CloudStatusText } from '../components/cloud'
 import { EquivalentNote } from '../components/equivalent'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
-import { confirm, Empty, openMenu, Sheet, toast, TopBar } from '../components/ui'
+import { confirm, Empty, InfoHeading, openMenu, Sheet, toast, TopBar } from '../components/ui'
 import { lookOf, shareBgOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
@@ -21,69 +21,66 @@ import { RECORD_LABEL, type RecordKind, recordSets, sessionTotals } from '../lib
 import { stravaExport } from '../lib/strava'
 import { stravaDescription } from '../lib/strava-description'
 import { compact, kgTo, weightUnit } from '../lib/units'
-import { fmtDate, fmtTime, plural, workoutName } from '../lib/util'
+import { fmtDate, fmtTime, workoutName } from '../lib/util'
 import type { Session } from '../lib/types'
 import { justFinished, routineFromSession, startWorkout, supersetLetter } from '../lib/workout'
 import { fmtSetShort, typeTag } from './session'
 
-/** The workout as text for Strava's "Import → Text": folded away until asked for, with a Copy button on top. */
+/** The workout as text for Strava's "Import → Text": one folded row until opened, then the how-to, Copy and the text. */
 export function StravaCard({ sessionId }: { sessionId: string }) {
   const s = sessions.value.find((x) => x.id === sessionId)
   const st = settings.value
   // warm-ups only when Settings says so; notes stay out (they are in the description)
   const exp = useMemo(() => (s ? stravaExport(s, getEx, { units: st.units, warmups: st.stravaWarmups, notes: false }) : null), [s, st.units, st.stravaWarmups])
   const [copied, setCopied] = useState(false)
-  const [open, setOpen] = useState(false)
   if (!s || !exp) return null
-  const exercises = exp.text ? exp.text.split(/\n\s*\n/).length : 0
   return (
-    <section class="card strava">
-      <div class="row-between">
-        <h2>{tr('Text for Strava')}</h2>
-        <button
-          class="btn btn-primary btn-sm"
-          disabled={!exp.text}
-          onClick={async () => {
-            const ok = await copyText(exp.text)
-            setCopied(ok)
-            toast(ok ? tr('Copied — paste it in Strava') : tr('Copy failed — select the text and copy it'), ok ? 'info' : 'error')
-          }}
-        >
-          <Copy size={16} /> {copied ? tr('Copied') : tr('Copy')}
-        </button>
+    <details class="card strava strava-fold">
+      <summary>
+        <h2 class="grow">{tr('Text for Strava')}</h2>
+        <ChevronDown size={20} class="fold-chevron" aria-hidden="true" />
+      </summary>
+      <div class="fold-body">
+        {exp.text ? (
+          <>
+            <div class="strava-how">
+              <p class="muted small-text grow">{tr("In the Strava app, open your activity and paste the following text to import your workout's exercises.")}</p>
+              <button
+                class="btn btn-primary btn-sm"
+                onClick={async () => {
+                  const ok = await copyText(exp.text)
+                  setCopied(ok)
+                  toast(ok ? tr('Copied — paste it in Strava') : tr('Copy failed — select the text and copy it'), ok ? 'info' : 'error')
+                }}
+              >
+                <Copy size={16} /> {copied ? tr('Copied') : tr('Copy')}
+              </button>
+            </div>
+            <pre class="strava-text" tabIndex={0} aria-label={tr('Strava text')}>
+              {exp.text}
+            </pre>
+          </>
+        ) : (
+          <p class="muted">{tr('No completed sets to export.')}</p>
+        )}
+        {exp.mapped.length > 0 && (
+          <details class="mapped">
+            <summary>
+              {exp.mapped.length === 1
+                ? tr('1 exercise not in Strava, exported as the closest match')
+                : tr('{n} exercises not in Strava, exported as the closest match', { n: exp.mapped.length })}
+            </summary>
+            <ul>
+              {exp.mapped.map((m) => (
+                <li key={m.name}>
+                  {m.name} → <strong>{m.strava}</strong>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
-      <p class="muted small-text">{tr("In the Strava app, open your activity and paste the following text to import your workout's exercises.")}</p>
-      {exp.text ? (
-        <details class="strava-fold" onToggle={(e) => setOpen(e.currentTarget.open)}>
-          <summary>
-            <span class="grow">{open ? tr('Hide text') : tr('Show text')}</span>
-            <span class="muted">{plural(exercises, 'exercise')}</span>
-            <ChevronDown size={18} class="fold-chevron" aria-hidden="true" />
-          </summary>
-          <pre class="strava-text" tabIndex={0} aria-label={tr('Strava text')}>
-            {exp.text}
-          </pre>
-        </details>
-      ) : (
-        <p class="muted">{tr('No completed sets to export.')}</p>
-      )}
-      {exp.mapped.length > 0 && (
-        <details class="mapped">
-          <summary>
-            {exp.mapped.length === 1
-              ? tr('1 exercise not in Strava, exported as the closest match')
-              : tr('{n} exercises not in Strava, exported as the closest match', { n: exp.mapped.length })}
-          </summary>
-          <ul>
-            {exp.mapped.map((m) => (
-              <li key={m.name}>
-                {m.name} → <strong>{m.strava}</strong>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </section>
+    </details>
   )
 }
 
@@ -118,7 +115,6 @@ function StravaDescriptionCard({ s, records, equiv }: { s: Session; records: Map
           <Copy size={16} /> {copied ? tr('Copied') : tr('Copy')}
         </button>
       </div>
-      <p class="muted small-text">{tr('For the description of your Strava activity: every set, warm-ups apart, with effort, records and notes.')}</p>
       <pre class="strava-text strava-desc" tabIndex={0} aria-label={tr('Description')}>
         {text}
       </pre>
@@ -266,13 +262,14 @@ export function SummaryScreen({ id }: { id: string }) {
         )}
         {work.size > 0 && (
           <section class="card">
-            <h2>{tr('Muscles worked')}</h2>
-            <p class="muted small-text">{tr('The more sets a muscle got, the bigger it gets; what you skipped shrinks. Main muscles count 1 set, secondary ½.')}</p>
+            <InfoHeading title={tr('Muscles worked')}>
+              {tr('The more sets a muscle got, the bigger it gets; what you skipped shrinks. Main muscles count 1 set, secondary ½.')}
+            </InfoHeading>
             <MuscleMap work={work} lang={lang} body={false} />
           </section>
         )}
-        <StravaCard sessionId={s.id} />
         <StravaDescriptionCard s={s} records={records} equiv={equiv} />
+        <StravaCard sessionId={s.id} />
         <section class="card">
           <h2>{tr('Exercises')}</h2>
           {s.entries.map((e, ei) => {

@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals'
-import { ChevronLeft } from 'lucide-preact'
+import { ChevronLeft, Info } from 'lucide-preact'
 import type { ComponentChildren, JSX } from 'preact'
 import { createPortal } from 'preact/compat'
 import { useEffect, useId, useRef, useState } from 'preact/hooks'
@@ -304,6 +304,27 @@ export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void
       <input type="checkbox" role="switch" checked={props.checked} onChange={(e) => props.onChange(e.currentTarget.checked)} />
       <span class="switch" aria-hidden="true" />
     </label>
+  )
+}
+
+/**
+ * A card's heading with an ⓘ button: the explanation stays out of the way and opens under the heading when asked for.
+ */
+export function InfoHeading(props: { title: string; children: ComponentChildren }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <>
+      <div class="info-head">
+        <h2>{props.title}</h2>
+        <button class={`info-btn ${open ? 'on' : ''}`} aria-expanded={open} aria-controls={id} aria-label={tr('About “{title}”', { title: props.title })} onClick={() => setOpen(!open)}>
+          <Info size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <p id={id} class="info-note small-text" hidden={!open}>
+        {props.children}
+      </p>
+    </>
   )
 }
 

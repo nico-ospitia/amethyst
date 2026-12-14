@@ -1893,44 +1893,97 @@ div.ex-row {
   user-select: text;
   -webkit-user-select: text;
 }
-.strava-fold summary {
+.strava-fold {
+  display: block;
+}
+/* folded: one row with the title and a chevron */
+.strava-fold > summary {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
-  background: var(--card-2);
-  font-size: 15px;
-  font-weight: 600;
+  min-height: 28px;
+  margin: -8px -4px;
+  padding: 8px 4px;
   cursor: pointer;
   list-style: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.strava-fold summary::-webkit-details-marker {
+.strava-fold > summary::-webkit-details-marker {
   display: none;
-}
-.strava-fold summary .muted {
-  font-size: 13.5px;
-  font-weight: 500;
 }
 .fold-chevron {
   flex: none;
   color: var(--ink-2);
   transition: transform 0.2s ease;
 }
-.strava-fold[open] .fold-chevron {
+.strava-fold[open] > summary .fold-chevron {
   transform: rotate(180deg);
 }
-.strava-fold[open] summary {
-  border-radius: 12px 12px 0 0;
+.fold-body {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
 }
-.strava-fold pre.strava-text {
-  border-radius: 0 0 12px 12px;
-  padding-top: 4px;
+.strava-fold[open] .fold-body {
+  animation: fold-in 0.2s ease;
+}
+.strava-how {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.strava-how p {
+  margin: 0;
+}
+.strava-how .btn {
+  flex: none;
+}
+
+/* a heading with an ⓘ: the explanation opens under it */
+.info-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.info-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px 0;
+  border-radius: 50%;
+  color: var(--ink-3);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.info-btn.on {
+  color: var(--brand-text);
+  background: var(--brand-soft);
+}
+.info-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--card-2);
+  color: var(--ink-2);
+  animation: fold-in 0.2s ease;
+}
+.info-note[hidden] {
+  display: none;
+}
+@keyframes fold-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fold-chevron {
+  .fold-chevron,
+  .info-btn {
     transition: none;
+  }
+  .strava-fold[open] .fold-body,
+  .info-note {
+    animation: none;
   }
 }
 .mapped summary {

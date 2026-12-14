@@ -5,7 +5,7 @@ import { EquivalentNote } from '../components/equivalent'
 import { TrainingCalendar } from '../components/calendar'
 import { type Band, type Bar, ColumnChart, LineChart, RankBars } from '../components/charts'
 import { fmtHeight, ProfileSheet, RangeBar } from '../components/health'
-import { confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
+import { confirm, Empty, InfoHeading, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
 import { pickEquivalent } from '../lib/equivalents'
 import { exById, exName, getEx, label, MUSCLE_LABEL } from '../lib/exercises'
 import { bmi, BMI_ZONES, bodyFatZones, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, type Zone, zoneFrom, zoneOf } from '../lib/health'
@@ -573,8 +573,7 @@ export function ProgressScreen() {
               <ColumnChart bars={bars.volume} label={tr('Volume ({unit})', { unit: wu })} period={monthly ? tr('Month') : undefined} fmt={(v) => compact(v)} tickLabel={tick} />
             </section>
             <section class="card">
-              <h2>{tr('Sets per muscle')}</h2>
-              <p class="muted small-text">{tr('Bigger = more sets. Main muscles count 1 set, secondary muscles ½.')}</p>
+              <InfoHeading title={tr('Sets per muscle')}>{tr('Bigger = more sets. Main muscles count 1 set, secondary muscles ½.')}</InfoHeading>
               {muscles.length ? (
                 <>
                   <MuscleMap work={work} lang={lang} list={false} />
