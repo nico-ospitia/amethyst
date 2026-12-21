@@ -140,6 +140,43 @@ describe('cloud backup', () => {
     expect(server.state().copies).toHaveLength(2)
   })
 
+  it('restoring a copy made during a workout keeps the sets logged since then', async () => {
+    const set = { id: 's1', type: 'n' as const, w: 60, r: 8, done: true }
+    const started: Session = { ...workout('w'), entries: [{ id: 'e', ex: 'BARBELL_BENCH_PRESS', sets: [{ id: 's1', type: 'n', done: false }] }] }
+    const logged: Session = { ...started, entries: [{ ...started.entries[0], sets: [set] }] }
+    upsertSession(started, true)
+    const r = await turnOn() // the copy has the workout just started
+    const key = 'key' in r ? r.key : ''
+    const { copies } = await listCopies(key)
+
+    // still in progress on this phone
+    upsertSession(logged, true)
+    await restoreCopy(key, copies[0].id)
+    expect(sessions.value).toEqual([logged])
+
+    // finished since then
+    const finished = { ...logged, end: 1_700_000_400_000 }
+    upsertSession(finished, true)
+    await restoreCopy(key, copies[0].id)
+    expect(sessions.value).toEqual([finished])
+    expect(await db.getAll('sessions')).toEqual([finished])
+
+    // a phone without it gets the workout in progress back
+    sessions.value = []
+    await db.clearAll()
+    await restoreCopy(key, copies[0].id)
+    expect(sessions.value).toEqual([started])
+  })
+
+  it('restoring a finished workout still brings back the copy', async () => {
+    upsertSession(workout('a', 1_700_000_100_000), true)
+    const r = await turnOn()
+    const key = 'key' in r ? r.key : ''
+    upsertSession({ ...workout('a', 1_700_000_100_000), name: 'Renamed' }, true)
+    await restoreCopy(key, null)
+    expect(sessions.value.map((s) => s.name)).toEqual(['Push'])
+  })
+
   it('a wrong key stops automatic uploads', async () => {
     await turnOn()
     const { owner } = server.state()

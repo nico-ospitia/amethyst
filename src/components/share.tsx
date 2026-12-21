@@ -5,6 +5,7 @@ import { tr } from '../lib/i18n'
 import { type CardData, cardBlob, drawWorkoutCard } from '../lib/share-card'
 import { updateSettings } from '../lib/state'
 import { compact, kgTo, weightUnit } from '../lib/units'
+import { localStamp } from '../lib/util'
 import { Swatches } from './avatar-editor'
 import { Segmented, Sheet, toast } from './ui'
 
@@ -43,7 +44,7 @@ function ShareBody({ data: given }: { data: CardData }) {
   const making = useRef<AbortController | null>(null)
   const picking = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const urls = useRef<string[]>([])
-  const day = new Date(data.start).toISOString().slice(0, 10)
+  const day = localStamp(data.start).slice(0, 10)
   const made = (blob: Blob, name: string): Made => {
     const url = URL.createObjectURL(blob)
     urls.current.push(url)

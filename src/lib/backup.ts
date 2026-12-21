@@ -6,6 +6,7 @@ import { pairFor } from './pairs'
 import { body, flush, markChanged, routines, sessions, settings, updateSettings } from './state'
 import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
 import { fmtDuration } from './units'
+import { localStamp } from './util'
 
 export interface BackupFile {
   app: 'amethyst'
@@ -42,12 +43,12 @@ const csvCell = (v: unknown) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
-/** One row per set, metric units. weight_of: for two-dumbbell exercises, whether weight_kg is one dumbbell or both. */
+/** One row per set, metric units, dates in the phone's time. weight_of: for two-dumbbell exercises, whether weight_kg is one dumbbell or both. */
 export function setsCsv(): Blob {
   const rows = [['date', 'workout', 'exercise', 'strava_name', 'set', 'type', 'weight_kg', 'reps', 'time', 'distance_m', 'rpe', 'set_note', 'exercise_note', 'tags', 'weight_of']]
   const list = [...sessions.value].filter((s) => s.end).sort((a, b) => a.start - b.start)
   for (const s of list) {
-    const date = new Date(s.start).toISOString().slice(0, 16).replace('T', ' ')
+    const date = localStamp(s.start).replace('T', ' ')
     for (const e of s.entries) {
       const ex = getEx(e.ex)
       const pair = pairFor(e.ex)
@@ -103,7 +104,10 @@ export async function importBackup(file: File): Promise<ImportResult> {
   return importBackupData(data)
 }
 
-/** Merge a backup into the current data. Items with the same id are replaced by the backup's copy. */
+/**
+ * Merge a backup into the current data. Items with the same id are replaced by the backup's copy, except a workout
+ * that was still in progress when the backup was made: the one on this phone has everything logged since then.
+ */
 export async function importBackupData(raw: unknown): Promise<ImportResult> {
   const data = (raw ?? {}) as Partial<BackupFile>
   if (data.app !== 'amethyst' || !Array.isArray(data.sessions)) throw new Error(tr(NOT_A_BACKUP))
@@ -112,7 +116,11 @@ export async function importBackupData(raw: unknown): Promise<ImportResult> {
     for (const x of inc) if (x && typeof x.id === 'string') m.set(x.id, x)
     return [...m.values()]
   }
-  const s = merge(sessions.value, data.sessions)
+  const here = new Set(sessions.value.map((x) => x.id))
+  const s = merge(
+    sessions.value,
+    data.sessions.filter((x) => x?.end || !here.has(x?.id)),
+  )
   const r = merge(routines.value, data.routines)
   const b = merge(body.value, data.body)
   const x = merge(customExercises.value, data.customExercises)

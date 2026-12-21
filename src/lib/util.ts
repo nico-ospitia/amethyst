@@ -34,6 +34,13 @@ export function addDays(ts: number, n: number): number {
   return d.getTime()
 }
 
+/** The phone's date and time as "2026-12-14T20:00", for date inputs and files (toISOString() is in UTC: another day in the evening). */
+export function localStamp(ts: number): string {
+  const d = new Date(ts)
+  const p = (n: number, len = 2) => String(n).padStart(len, '0')
+  return `${p(d.getFullYear(), 4)}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
 const formats = new Map<string, Intl.DateTimeFormat>()
 /** A date format in the app's language, made once per language and options. */
 export function dateFormat(o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {

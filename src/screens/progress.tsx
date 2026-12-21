@@ -17,7 +17,7 @@ import { asLoad, e1rm, isWorking, RECORD_LABEL, recordSets, sessionTotals, weekl
 import { loadFactor, pairs } from '../lib/pairs'
 import type { BodyEntry } from '../lib/types'
 import { cmTo, compact, fmtWeight, kgTo, lengthUnit, parseNum, toCm, toKg, weightUnit } from '../lib/units'
-import { DAY, dateFormat, fmtDate, fmtLength, fmtShortDate, plural, startOfDay, startOfWeek, uid, WEEK_START } from '../lib/util'
+import { DAY, dateFormat, fmtDate, fmtLength, fmtShortDate, localStamp, plural, startOfDay, startOfWeek, uid, WEEK_START } from '../lib/util'
 import { fmtSetShort } from './session'
 
 type Range = '4w' | '12w' | '6m' | '1y' | 'all'
@@ -88,11 +88,7 @@ function BodyForm(props: { open: boolean; onClose: () => void; entry?: BodyEntry
   const u = settings.value.units
   const female = settings.value.sex === 'female'
   const e = props.entry
-  const [date, setDate] = useState(() => {
-    const d = new Date(e?.date ?? Date.now())
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
-    return d.toISOString().slice(0, 10)
-  })
+  const [date, setDate] = useState(() => localStamp(e?.date ?? Date.now()).slice(0, 10))
   const [weight, setWeight] = useState(e?.weight != null ? fmtWeight(e.weight, u) : '')
   const [fat, setFat] = useState(e?.fat != null ? String(e.fat) : '')
   const [m, setM] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(e?.m ?? {}).map(([k, v]) => [k, String(cmTo(v, u))])))

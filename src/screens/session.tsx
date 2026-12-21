@@ -17,7 +17,7 @@ import { asLoad, bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LA
 import { loadFactor, PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
-import { fmtShortDate, plural, workoutName } from '../lib/util'
+import { fmtShortDate, localStamp, plural, workoutName } from '../lib/util'
 import { addExercises, blocks, emptySet, finishCheck, finishWorkout, fixSupersets, justFinished, linkWithNext, supersetLetter, ungroup } from '../lib/workout'
 
 type Vals = Pick<SetEntry, 'w' | 'r' | 't' | 'd'>
@@ -737,12 +737,6 @@ export function SessionScreen({ id }: { id: string }) {
       },
     ])
 
-  const toLocalInput = (ts: number) => {
-    const d = new Date(ts)
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
-    return d.toISOString().slice(0, 16)
-  }
-
   return (
     <div class="session">
       <TopBar
@@ -799,7 +793,7 @@ export function SessionScreen({ id }: { id: string }) {
               <span>{tr('Started')}</span>
               <input
                 type="datetime-local"
-                value={toLocalInput(s.start)}
+                value={localStamp(s.start)}
                 onChange={(e) => {
                   const t = new Date(e.currentTarget.value).getTime()
                   if (Number.isFinite(t)) editSession(s.id, (d) => {

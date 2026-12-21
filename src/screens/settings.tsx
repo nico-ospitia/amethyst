@@ -18,7 +18,7 @@ import { go } from '../lib/router'
 import { history, latestWeight, memoryOnly, persistent, settings, updateSettings, wipeAll } from '../lib/state'
 import { allTags, historyFilter } from '../lib/tags'
 import { fmtWeight, weightUnit } from '../lib/units'
-import { fmtDate, plural } from '../lib/util'
+import { fmtDate, localStamp, plural } from '../lib/util'
 
 async function cachePhotos(onProgress: (done: number, total: number) => void): Promise<number> {
   const folders = [...new Set(library.value.map((e) => e.img).filter(Boolean))] as string[]
@@ -52,7 +52,7 @@ export function SettingsScreen() {
   const [tagsOpen, setTagsOpen] = useState(false)
   const [heightOpen, setHeightOpen] = useState(false)
   const [weightOpen, setWeightOpen] = useState(false)
-  const stamp = new Date().toISOString().slice(0, 10)
+  const stamp = localStamp(Date.now()).slice(0, 10)
   const lw = latestWeight.value
   return (
     <div>
