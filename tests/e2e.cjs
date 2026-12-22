@@ -453,6 +453,13 @@ async function confirmDialog(page, ok) {
   const weekStats = (await week.locator('.week-stats > div').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim())
   assert(/^2 workouts$/i.test(weekStats[0]), `home: 2 workouts this week (${weekStats.join(', ')})`)
   assert((await week.locator('.week-days span.done.today').count()) === 1, 'home: today is marked as trained')
+  const streak = week.locator('.streak')
+  assert(/^1 week Geode: 1 of 12$/.test((await streak.innerText()).replace(/\s+/g, ' ').trim()), `home: the streak's geode has its first point (${(await streak.innerText()).replace(/\s+/g, ' ')})`)
+  await streak.click()
+  const geodes = page.getByRole('dialog', { name: 'Your geodes' })
+  assert((await geodes.innerText()).includes('1 of 12 weeks'), 'a tap on the geode opens it')
+  await geodes.getByRole('button', { name: 'Close', exact: true }).click()
+  await geodes.waitFor({ state: 'detached' })
   assert((await page.getByText(/^Last workout/).count()) === 0, 'home: no "Last workout" card (it is in History)')
 
   console.log('6b. Body status: what is recovering, what to train, and exercises for it')

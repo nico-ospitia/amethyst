@@ -16,6 +16,8 @@ export const routines = signal<Routine[]>([])
 export const body = signal<BodyEntry[]>([])
 /** The picture of the avatar's head and what it shows (components/face.tsx). Made on this phone, so it isn't in the backups. */
 export const avatarFace = signal<{ key: string; url: string } | undefined>(undefined)
+/** Weeks of the geode already shown on Home, so only a new point is seen growing (this phone's, not in backups). */
+export const geodeSeen = signal(0)
 
 /**
  * Bumped whenever saved data changes. Typing in a workout in progress doesn't count; finishing it does.
@@ -48,13 +50,14 @@ export const usage = computed(() => {
 export async function loadAll(): Promise<void> {
   const ok = await db.initStorage()
   memoryOnly.value = !ok
-  const [s, r, b, x, st, face] = await Promise.all([
+  const [s, r, b, x, st, face, grown] = await Promise.all([
     db.getAll<Session>('sessions'),
     db.getAll<Routine>('routines'),
     db.getAll<BodyEntry>('body'),
     db.getAll<Exercise>('exercises'),
     db.getKV<Settings>('settings'),
     db.getKV<typeof avatarFace.value>('face'),
+    db.getKV<number>('geode'),
   ])
   x.forEach(reindex)
   batch(() => {
@@ -64,6 +67,7 @@ export async function loadAll(): Promise<void> {
     customExercises.value = x
     settings.value = { ...DEFAULT_SETTINGS, ...(st ?? {}) }
     avatarFace.value = face
+    geodeSeen.value = grown ?? 0
     ready.value = true
   })
   if (navigator.storage?.persist) {
@@ -199,6 +203,11 @@ export function saveFace(face: { key: string; url: string }): void {
   void db.setKV('face', face)
 }
 
+export function saveGeodeSeen(weeks: number): void {
+  geodeSeen.value = weeks
+  void db.setKV('geode', weeks)
+}
+
 export async function wipeAll(): Promise<void> {
   pending.clear()
   await db.clearAll()
@@ -208,5 +217,6 @@ export async function wipeAll(): Promise<void> {
     body.value = []
     customExercises.value = []
     settings.value = { ...DEFAULT_SETTINGS }
+    geodeSeen.value = 0
   })
 }

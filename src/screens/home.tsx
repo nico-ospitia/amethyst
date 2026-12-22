@@ -4,6 +4,7 @@ import { BodyCard, bodyOn } from '../components/body-state-ui'
 import { CloudNudge, cloudRestoreRequested } from '../components/cloud'
 import { Thumb } from '../components/exercise-ui'
 import { Face } from '../components/face'
+import { StreakGeode } from '../components/geode'
 import { Glint } from '../components/glint'
 import { Tick } from '../components/tick'
 import { confirm, openMenu, toast } from '../components/ui'
@@ -12,7 +13,7 @@ import { getEx } from '../lib/exercises'
 import { listAnd, tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { activeSession, deleteRoutine, history, ready, routines, saveRoutine, settings, updateSettings } from '../lib/state'
-import { sessionTotals, weekStreak } from '../lib/stats'
+import { sessionTotals } from '../lib/stats'
 import type { Routine } from '../lib/types'
 import { fmtDuration } from '../lib/units'
 import { dateFormat, fmtLongDay, plural, relativeDay, startOfWeek, uid, WEEK_START, weekdayLetter, workoutName } from '../lib/util'
@@ -96,13 +97,12 @@ function ActiveCard() {
 
 const greeting = (h: number) => (h >= 5 && h < 12 ? tr('Good morning') : h >= 12 && h < 18 ? tr('Good afternoon') : tr('Good evening'))
 
-/** This week on a violet card: three numbers and a dot per day (filled when you trained). */
+/** This week on a violet card: its workouts and sets, the streak as a geode, and a dot per day (filled when you trained). */
 function WeekCard() {
   const now = Date.now()
   const wk = startOfWeek(now, WEEK_START)
   const thisWeek = history.value.filter((s) => s.start >= wk)
   const sets = thisWeek.reduce((n, s) => n + sessionTotals(s).sets, 0)
-  const streak = weekStreak(history.value, WEEK_START)
   const dayIndex = (ts: number) => (new Date(ts).getDay() - WEEK_START + 7) % 7
   const trained = new Set(thisWeek.map((s) => dayIndex(s.start)))
   const today = dayIndex(now)
@@ -129,11 +129,8 @@ function WeekCard() {
           <b class="tnum">{sets}</b>
           <span>{tr('Sets')}</span>
         </div>
-        <div>
-          <b class="tnum">{streak}</b>
-          <span>{tr('Week streak')}</span>
-        </div>
       </div>
+      <StreakGeode />
       <div
         class="week-days"
         role="img"

@@ -371,7 +371,15 @@ export const ES: Record<string, string> = {
   'Good evening': 'Buenas noches',
   'This week': 'Esta semana',
   'Workouts': 'Entrenamientos',
-  'Week streak': 'Racha semanal',
+  week: 'semana',
+  'weeks in a row': 'semanas seguidas',
+  'Train this week and it grows': 'Entrena esta semana y crece',
+  'Geode: {n} of {max}': 'Geoda: {n} de {max}',
+  'Geode complete': 'Geoda completa',
+  'Your geodes': 'Tus geodas',
+  '{n} of {max} weeks': '{n} de {max} semanas',
+  'Every week you train grows a new point. If you miss one it doesn’t break, it just stops growing. With {max} points it’s complete: you keep it, and your next week starts another.':
+    'Cada semana que entrenas le sale una punta nueva. Si faltas una no se rompe, solo deja de crecer. Con {max} puntas queda completa: la guardas y tu próxima semana empieza otra.',
   'Trained on {days}': 'Días entrenados: {days}',
   'No workouts yet this week': 'Todavía no entrenas esta semana',
   'Finish or discard the current workout first': 'Primero termina o descarta el entrenamiento actual',
@@ -856,4 +864,5 @@ export const ES_NOUNS: Record<string, [string, string]> = {
   cup: ['copa', 'copas'],
   measurement: ['medida', 'medidas'],
   filter: ['filtro', 'filtros'],
+  'complete geode': ['geoda completa', 'geodas completas'],
 }

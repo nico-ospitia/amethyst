@@ -1429,9 +1429,8 @@ html[data-flight='land']::view-transition-new(photo) {
   color: #fff;
 }
 .week-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  gap: 22px;
 }
 .week-stats b {
   display: block;
@@ -1443,6 +1442,112 @@ html[data-flight='land']::view-transition-new(photo) {
   margin-top: 4px;
   font-size: 13px;
   color: rgb(255 255 255 / 78%);
+}
+/* the streak: its words on the left, and the geode standing over the days, as tall as the numbers beside it */
+.streak {
+  display: flex;
+  align-items: flex-end;
+  min-height: 52px;
+  text-align: left;
+  color: #fff;
+}
+.streak-text {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 3px 6px;
+  max-width: 58%;
+  font-size: 15px;
+}
+.streak-text b {
+  font: 500 26px/1 var(--display);
+  letter-spacing: -0.03em;
+}
+.streak-geode {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: rgb(255 255 255 / 82%);
+}
+.streak-kept {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 99px;
+  font-weight: 600;
+  color: #fff;
+  background: rgb(255 255 255 / 18%);
+}
+.streak-art {
+  position: absolute;
+  right: 0;
+  bottom: -7px;
+  width: min(146px, 41%);
+  transition: transform 0.2s var(--ease-out);
+}
+.streak:active .streak-art {
+  transform: scale(0.97);
+}
+.streak-old {
+  position: absolute;
+  inset: 0;
+}
+.geode {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.geode .crystal {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+/* its sheet: the one that's growing, then the ones you've kept */
+.geode-now {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px 16px 16px;
+  margin-bottom: 14px;
+  border-radius: 24px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--hero-1), var(--hero-2) 55%, var(--hero-3));
+}
+.geode-now .geode {
+  width: 200px;
+}
+.geode-now p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  text-align: center;
+}
+.geode-now strong {
+  font: 600 20px/1.2 var(--display);
+  letter-spacing: -0.02em;
+}
+.geode-now span {
+  font-size: 13px;
+  color: rgb(255 255 255 / 82%);
+}
+.geode-kept {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 10px;
+  margin: 20px 0 0;
+  padding: 0;
+}
+.geode-kept li {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ink-2);
 }
 .week-days {
   display: flex;
