@@ -1,14 +1,18 @@
+import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { type Look, lookKey } from '../lib/avatar'
-import { type BodyData, bounds, deform, loadBody, type MuscleLooks, pumpLevels, regionScales, type Scale, stateScales, vertexLevels, vertexNormals, withHair } from '../lib/body3d'
-import { HAIR, type HairStyle, loadHair, TIE } from '../lib/hair'
+import { type BodyData, bounds, deform, loadBody, type MuscleLooks, pumpLevels, regionScales, type Scale, stateScales, type Vec3, vertexLevels, vertexNormals, withHair } from '../lib/body3d'
+import { type Camera, type Hit, hitPoint, muscleLevels, pickMuscle, project } from '../lib/body-pick'
 import { bodyAt, type Finale } from '../lib/finale'
+import { HAIR, type HairStyle, loadHair, TIE } from '../lib/hair'
 import { tr } from '../lib/i18n'
+import { clamp, reducedMotion } from '../lib/motion'
 import { outfitField } from '../lib/outfit'
 
 /*
- * A small WebGL viewer for the 3D body: one mesh (body + hairstyle), soft studio lighting, drag to turn it,
- * slow turntable when idle (unless the phone asks for reduced motion). No 3D library needed. The outfit is
+ * A small WebGL viewer for the 3D body: one mesh (body + hairstyle), soft studio lighting, drag to turn it, tap a
+ * muscle to light it up and read about it, slow turntable when idle (unless the phone asks for reduced motion).
+ * No 3D library needed. The outfit is
  * painted on the skin (outfit.ts) and the hair gets a strand-like sheen (Kajiya–Kay).
  */
 
@@ -18,6 +22,7 @@ attribute vec3 aNormal;
 attribute vec3 aColor;
 attribute vec4 aWear;
 attribute float aGlow;
+attribute float aLit;
 attribute vec4 aHair;
 uniform mat4 uProj;
 uniform mat4 uView;
@@ -25,14 +30,14 @@ varying vec3 vN;
 varying vec3 vColor;
 varying vec3 vWorld;
 varying vec4 vWear;
-varying float vGlow;
+varying vec2 vGlow;
 varying vec4 vHair;
 void main() {
   vN = aNormal;
   vColor = aColor;
   vWorld = aPos;
   vWear = aWear;
-  vGlow = aGlow;
+  vGlow = vec2(aGlow, aLit);
   vHair = aHair;
   gl_Position = uProj * uView * vec4(aPos, 1.0);
 }`
@@ -43,7 +48,7 @@ varying vec3 vN;
 varying vec3 vColor;
 varying vec3 vWorld;
 varying vec4 vWear;
-varying float vGlow;
+varying vec2 vGlow;
 varying vec4 vHair;
 uniform vec3 uEye;
 uniform float uJoin;
@@ -52,6 +57,7 @@ uniform vec3 uGlowColor;
 uniform vec3 uClothColor;
 uniform float uRed;
 uniform vec3 uRedColor;
+uniform float uLit;
 float strand(vec3 t, vec3 h, float e) {
   float d = dot(t, h);
   return pow(max(0.0, 1.0 - d * d), e * 0.5);
@@ -73,7 +79,7 @@ void main() {
   float ao = mix(1.0, 0.4 + 0.6 * clamp(vHair.w - 1.0, 0.0, 1.0), hair);
   vec3 albedo = mix(vColor, uClothColor, cloth);
   // how the muscles are doing: the ones still recovering turn red (fainter through clothes)
-  float red = vGlow * uRed * (1.0 - 0.4 * cloth);
+  float red = vGlow.x * uRed * (1.0 - 0.4 * cloth);
   albedo = mix(albedo, uRedColor, red * 0.94);
   vec3 n = normalize(vN);
   vec3 v = normalize(uEye - vWorld);
@@ -106,11 +112,15 @@ void main() {
   }
   c += vec3(0.8, 0.72, 1.0) * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.22 * mix(1.0, 0.45 * ao, hair);
   // the share video: worked muscles flush warm and glow gold, strongest at the edges (skin only, not clothes)
-  float g = vGlow * uGlow * (1.0 - cloth);
+  float g = vGlow.x * uGlow * (1.0 - cloth);
   c *= mix(vec3(1.0), vec3(1.25, 0.9, 0.7), g);
   float rim = pow(1.0 - max(dot(n, v), 0.0), 2.5);
   c += uGlowColor * g * (0.1 + 2.2 * rim);
   c += pow(uRedColor, vec3(2.2)) * red * (0.02 + 0.45 * rim);
+  // the muscle under the finger: violet light, also through the clothes
+  float lit = smoothstep(0.15, 0.75, vGlow.y) * uLit;
+  c = mix(c, vec3(0.32, 0.17, 1.0) * (0.35 + 0.8 * dk) + vec3(0.12, 0.09, 0.2), 0.62 * lit);
+  c += vec3(0.5, 0.36, 1.0) * lit * (0.06 + 0.9 * rim);
   gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
 }`
 
@@ -206,13 +216,20 @@ interface GLState {
   hair: WebGLBuffer
   /** per vertex: how worked its muscles are (lights up in the share video) */
   levels: WebGLBuffer
+  /** per vertex: how much of it is the muscle under the finger */
+  lit: WebGLBuffer
   idx: WebGLBuffer
   count: number
   mesh: Mesh | null
+  /** the vertices as they're drawn now, and their normals */
+  shape: Float32Array<ArrayBuffer>
+  normals: Float32Array<ArrayBuffer>
   /** 0 = no glow (the app), up to 1 in the share video */
   glow: number
   /** 1 when the levels are how pumped each part is (recovering muscles in red) */
   red: number
+  /** 0–1: the light on the muscle under the finger */
+  light: number
   height: number
   width: number
   /** box around the head (without its hair), and the top of the hair */
@@ -246,21 +263,28 @@ function setup(canvas: HTMLCanvasElement, keep = false): GLState | null {
     wear: gl.createBuffer()!,
     hair: gl.createBuffer()!,
     levels: gl.createBuffer()!,
+    lit: gl.createBuffer()!,
     idx: gl.createBuffer()!,
     count: 0,
     mesh: null,
+    shape: new Float32Array(0),
+    normals: new Float32Array(0),
     glow: 0,
     red: 0,
+    light: 0,
     height: 1.7,
     width: 0.6,
     head: { min: [-0.1, 1.5, -0.1], max: [0.1, 1.75, 0.1], top: 1.75 },
   }
 }
 
-/** The look's mesh, its colours and outfit, and per vertex how worked (or how pumped) its muscles are. */
+/** The look's mesh, its colours and outfit (once), and per vertex how worked (or how pumped) its muscles are. */
 function uploadStatic(st: GLState, mesh: Mesh, levels: Float32Array) {
   const { gl } = st
   for (let v = mesh.body.core ?? mesh.body.vertices; v < mesh.body.vertices; v++) levels[v] = 0
+  gl.bindBuffer(gl.ARRAY_BUFFER, st.levels)
+  gl.bufferData(gl.ARRAY_BUFFER, levels, gl.DYNAMIC_DRAW)
+  if (st.mesh === mesh) return
   st.mesh = mesh
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, st.idx)
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.body.tris, gl.STATIC_DRAW)
@@ -269,21 +293,25 @@ function uploadStatic(st: GLState, mesh: Mesh, levels: Float32Array) {
     [st.col, mesh.color],
     [st.wear, mesh.wear],
     [st.hair, mesh.hair],
-    [st.levels, levels],
   ] as const) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
   }
 }
 
-/** The body's shape for these scales; `out` is reused between frames of the video. */
-function uploadShape(st: GLState, scales: Record<string, Scale>, out?: Float32Array<ArrayBuffer>) {
+/** The body's shape for these scales, in the same memory as the last one. */
+function uploadShape(st: GLState, scales: Record<string, Scale>) {
   const { gl } = st
   const mesh = st.mesh!
-  const pos = deform(mesh.body, mesh.look.sex, scales, out)
+  const n = mesh.body.vertices * 3
+  if (st.shape.length !== n) {
+    st.shape = new Float32Array(n)
+    st.normals = new Float32Array(n)
+  }
+  const pos = deform(mesh.body, mesh.look.sex, scales, st.shape)
   for (const [buf, data] of [
     [st.pos, pos],
-    [st.nrm, vertexNormals(pos, mesh.body.tris)],
+    [st.nrm, vertexNormals(pos, mesh.body.tris, st.normals)],
   ] as const) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW)
@@ -312,7 +340,32 @@ function upload(st: GLState, mesh: Mesh, work: Map<string, number>, amount = 1, 
   uploadShape(st, looks ? stateScales(looks) : regionScales(work, amount))
 }
 
-type Framing = 'body' | 'head'
+/** The whole body with some air around it, closer (small, on a card) or only its head. */
+type Framing = 'body' | 'card' | 'head'
+const FOV = (28 * Math.PI) / 180
+
+function cameraOf(st: GLState, angle: number, aspect: number, framing: Framing): Camera & { dist: number } {
+  let target: Vec3
+  let dist: number
+  let lift: number
+  if (framing === 'head') {
+    // a close-up of the head from just under the chin to the top of the hair (long hair runs out of the picture)
+    const { min, max, top } = st.head
+    const bottom = min[1] - 0.03
+    const tall = top - bottom
+    target = [(min[0] + max[0]) / 2, bottom + tall * 0.5, (min[2] + max[2]) / 2]
+    dist = Math.max((tall * 0.6) / Math.tan(FOV / 2), ((max[2] - min[2]) * 0.75) / (Math.tan(FOV / 2) * aspect))
+    lift = 0.06
+  } else {
+    // fit the whole body (height, and width for very wide bodies) with a margin
+    const air = framing === 'card' ? 0.55 : 0.62
+    target = [0, st.height * 0.5, 0]
+    dist = Math.max((st.height * air) / Math.tan(FOV / 2), (st.width * air) / (Math.tan(FOV / 2) * aspect))
+    lift = 0.12
+  }
+  const eye: Vec3 = [target[0] + Math.sin(angle) * dist, target[1] + dist * lift, target[2] + Math.cos(angle) * dist]
+  return { eye, target, fov: FOV, aspect, dist }
+}
 
 function draw(st: GLState, angle: number, fixed = false, framing: Framing = 'body') {
   const { gl, prog } = st
@@ -334,26 +387,7 @@ function draw(st: GLState, angle: number, fixed = false, framing: Framing = 'bod
   if (!st.mesh) return
   gl.enable(gl.DEPTH_TEST)
   gl.useProgram(prog)
-  const aspect = w / Math.max(h, 1)
-  const fov = (28 * Math.PI) / 180
-  let target: number[]
-  let dist: number
-  let lift: number
-  if (framing === 'head') {
-    // a close-up of the head from just under the chin to the top of the hair (long hair runs out of the picture)
-    const { min, max, top } = st.head
-    const bottom = min[1] - 0.03
-    const tall = top - bottom
-    target = [(min[0] + max[0]) / 2, bottom + tall * 0.5, (min[2] + max[2]) / 2]
-    dist = Math.max((tall * 0.6) / Math.tan(fov / 2), ((max[2] - min[2]) * 0.75) / (Math.tan(fov / 2) * aspect))
-    lift = 0.06
-  } else {
-    // fit the whole body (height, and width for very wide bodies) with a margin
-    target = [0, st.height * 0.5, 0]
-    dist = Math.max((st.height * 0.62) / Math.tan(fov / 2), (st.width * 0.62) / (Math.tan(fov / 2) * aspect))
-    lift = 0.12
-  }
-  const eye = [target[0] + Math.sin(angle) * dist, target[1] + dist * lift, target[2] + Math.cos(angle) * dist]
+  const { eye, target, dist, fov, aspect } = cameraOf(st, angle, w / Math.max(h, 1), framing)
   gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'uProj'), false, perspective(fov, aspect, dist * 0.2, dist * 4))
   gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'uView'), false, lookAt(eye, target, [0, 1, 0]))
   gl.uniform3fv(gl.getUniformLocation(prog, 'uEye'), eye)
@@ -363,16 +397,22 @@ function draw(st: GLState, angle: number, fixed = false, framing: Framing = 'bod
   gl.uniform3fv(gl.getUniformLocation(prog, 'uGlowColor'), GLOW)
   gl.uniform1f(gl.getUniformLocation(prog, 'uRed'), st.red)
   gl.uniform3fv(gl.getUniformLocation(prog, 'uRedColor'), RED)
+  gl.uniform1f(gl.getUniformLocation(prog, 'uLit'), st.light)
   for (const [name, buf, size] of [
     ['aPos', st.pos, 3],
     ['aNormal', st.nrm, 3],
     ['aColor', st.col, 3],
     ['aWear', st.wear, 4],
     ['aGlow', st.levels, 1],
+    ['aLit', st.lit, 1],
     ['aHair', st.hair, 4],
   ] as const) {
     const loc = gl.getAttribLocation(prog, name)
     if (loc < 0) continue
+    if (buf === st.lit && !st.light) {
+      gl.disableVertexAttribArray(loc)
+      continue
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
     gl.enableVertexAttribArray(loc)
     gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0)
@@ -395,6 +435,7 @@ export async function renderBodySnapshot(
   angle = 0.5,
   amount = 1,
   looks?: MuscleLooks,
+  framing: Framing = 'body',
 ): Promise<HTMLCanvasElement | null> {
   const mesh = await buildMesh(look)
   const canvas = document.createElement('canvas')
@@ -403,7 +444,7 @@ export async function renderBodySnapshot(
   const st = setup(canvas, true)
   if (!st) return null
   upload(st, mesh, work, amount, looks)
-  draw(st, angle, true)
+  draw(st, angle, true, framing)
   return canvas
 }
 
@@ -420,14 +461,13 @@ export async function bodyAnimator(work: Map<string, number>, look: Look, w: num
   const st = setup(canvas, true)
   if (!st) return null
   uploadStatic(st, mesh, vertexLevels(mesh.body, work))
-  const buf = new Float32Array(mesh.body.vertices * 3)
-  uploadShape(st, regionScales(work), buf)
+  uploadShape(st, regionScales(work))
   const fit = { height: st.height, width: st.width }
   let shape = 1
   return {
     frame(amount: number, angle: number, glow: number): HTMLCanvasElement {
       if (amount !== shape) {
-        uploadShape(st, regionScales(work, amount), buf)
+        uploadShape(st, regionScales(work, amount))
         shape = amount
       }
       st.height = fit.height
@@ -442,9 +482,12 @@ export async function bodyAnimator(work: Map<string, number>, look: Look, w: num
   }
 }
 
-/** A still picture of the body as a PNG data URL, for small thumbnails. The WebGL context is freed right away. */
-export async function bodyThumbnail(work: Map<string, number>, look: Look, w: number, h: number, angle = 0.5, looks?: MuscleLooks): Promise<string | null> {
-  const canvas = await renderBodySnapshot(work, look, w, h, angle, 1, looks)
+/** Where the body on a card faces: its still picture, and the live one that takes its place when it's touched. */
+const CARD_ANGLE = 0.5
+
+/** A still picture of the body for a card (Body3D's `poster`), as a PNG data URL. The WebGL context is freed right away. */
+export async function bodyPoster(work: Map<string, number>, look: Look, w: number, h: number, looks?: MuscleLooks): Promise<string | null> {
+  const canvas = await renderBodySnapshot(work, look, w, h, CARD_ANGLE, 1, looks, 'card')
   if (!canvas) return null
   try {
     return canvas.toDataURL('image/png')
@@ -494,17 +537,51 @@ export async function hairThumbnails(look: Look, styles: readonly HairStyle[], o
 export const looksKey = (l?: MuscleLooks) =>
   l ? [...l.pump, ...[...l.thin].map(([m, v]) => [`~${m}`, v] as const)].map(([m, v]) => `${m}:${v.toFixed(2)}`).join() : ''
 
+/** How long a touch can last and still be a tap (ms), and how far it can go (px). */
+const TAP = 500
+const SLOP = 7
+
 /**
  * The body, bulked up where `work` (sets per muscle) says, wearing `look`. Drag to turn it.
  * `amount` (0–1) grows it only part of the way, like regionScales. With `looks`, the body as its muscles are now.
  * With `finale`, it grows into the workout as you watch, once.
+ * With `tip`, tapping a muscle lights it up and shows what `tip` says about it in a bubble, which follows it as it turns.
+ * With `poster`, that picture (bodyPoster) stands in for it until it's touched, and it doesn't turn by itself;
+ * `onMiss` is a tap next to the muscles.
  */
-export function Body3D(props: { work: Map<string, number>; look: Look; label: string; amount?: number; looks?: MuscleLooks; finale?: Finale | null }) {
+export function Body3D(props: {
+  work: Map<string, number>
+  look: Look
+  label: string
+  amount?: number
+  looks?: MuscleLooks
+  finale?: Finale | null
+  tip?: (muscle: string) => ComponentChildren
+  poster?: string | null
+  onMiss?: () => void
+}) {
+  const latest = useRef(props)
+  latest.current = props
+  const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const bubble = useRef<HTMLDivElement>(null)
   const st = useRef<GLState | null>(null)
-  const angle = useRef(0.35)
-  /** how the finale is going: the size of the finished body, which the camera keeps, and the shape drawn now */
-  const growing = useRef<{ height: number; width: number; amount: number; buf: Float32Array<ArrayBuffer> } | null>(null)
+  const card = props.poster !== undefined
+  const framing: Framing = card ? 'card' : 'body'
+  const angle = useRef(card ? CARD_ANGLE : 0.35)
+  /** the finale is on: the size of the finished body, which the camera keeps, and how much of it is drawn now */
+  const growing = useRef<{ height: number; width: number; amount: number } | null>(null)
+  /** the muscle under the finger, where it was touched and how lit it is */
+  const pick = useRef<{ hit: Hit | null; light: number; at: number }>({ hit: null, light: 0, at: 0 })
+  const [muscle, setMuscle] = useState<string | null>(null)
+  /** a tap that came before the body was ready */
+  const early = useRef<[number, number] | null>(null)
+  /** something changed since the last frame */
+  const dirty = useRef(true)
+  /** when it may go on turning by itself */
+  const idleUntil = useRef(0)
+  const dragging = useRef(false)
+  const [live, setLive] = useState(!card)
   const [failed, setFailed] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [shown, setShown] = useState(false)
@@ -513,7 +590,7 @@ export function Body3D(props: { work: Map<string, number>; look: Look; label: st
 
   // start WebGL once
   useEffect(() => {
-    if (!canvas.current) return
+    if (!live || !canvas.current) return
     let s: GLState | null = null
     try {
       s = setup(canvas.current)
@@ -530,93 +607,207 @@ export function Body3D(props: { work: Map<string, number>; look: Look; label: st
       if (st.current) free(st.current.gl)
       st.current = null
     }
-  }, [])
+  }, [live])
+
+  const tap = (x: number, y: number) => {
+    const s = st.current
+    const el = box.current
+    const p = latest.current
+    if (!el || !p.tip) return
+    if (!s?.mesh) {
+      early.current = [x, y]
+      return
+    }
+    const { clientWidth: w, clientHeight: h } = el
+    const { body, look } = s.mesh
+    const got = pickMuscle(body, look.sex, s.shape, cameraOf(s, angle.current, w / Math.max(1, h), framing), x, y, w, h)
+    if (!got || got.muscle === muscleNow.current) {
+      if (!got && !muscleNow.current) p.onMiss?.()
+      setMuscle(null)
+      return
+    }
+    s.gl.bindBuffer(s.gl.ARRAY_BUFFER, s.lit)
+    s.gl.bufferData(s.gl.ARRAY_BUFFER, muscleLevels(body, look.sex, got.muscle), s.gl.DYNAMIC_DRAW)
+    pick.current = { hit: got.hit, light: Math.min(pick.current.light, 0.35), at: performance.now() }
+    setMuscle(got.muscle)
+  }
+  const muscleNow = useRef(muscle)
+  muscleNow.current = muscle
+  dirty.current = true
+
+  // a tap anywhere else puts the bubble away
+  useEffect(() => {
+    if (!muscle) return
+    const away = (e: Event) => box.current?.contains(e.target as Node) || setMuscle(null)
+    document.addEventListener('pointerdown', away, true)
+    return () => document.removeEventListener('pointerdown', away, true)
+  }, [muscle])
 
   // reshape when the workout, the body or its look changes (the newest wins if a hairstyle is still loading)
   useEffect(() => {
     if (!ready) return
     let alive = true
-    buildMesh(props.look)
-      .then((mesh) => {
-        if (!alive || !st.current) return
-        const s = st.current
-        upload(s, mesh, props.work, props.amount ?? 1, props.looks)
-        if (props.finale && !props.finale.over) {
-          growing.current = { height: s.height, width: s.width, amount: 1, buf: new Float32Array(mesh.body.vertices * 3) }
-          props.finale.start()
-        } else draw(s, angle.current)
-        setShown(true)
-      })
-      .catch(() => alive && setFailed(tr("Couldn't load the 3D body.")))
+    const reshape = (mesh: Mesh) => {
+      const s = st.current
+      if (!alive || !s) return
+      upload(s, mesh, props.work, props.amount ?? 1, props.looks)
+      if (props.finale && !props.finale.over) {
+        growing.current = { height: s.height, width: s.width, amount: 1 }
+        props.finale.start()
+      } else draw(s, angle.current, false, framing)
+      dirty.current = true
+      setShown(true)
+      if (early.current) tap(...early.current)
+      early.current = null
+    }
+    const have = st.current?.mesh
+    if (have && lookKey(have.look) === key) reshape(have)
+    else
+      buildMesh(props.look)
+        .then(reshape)
+        .catch(() => alive && setFailed(tr("Couldn't load the 3D body.")))
     return () => {
       alive = false
     }
   }, [ready, workKey, key, props.amount])
 
-  // turntable + drag
+  // drag it to turn it, tap a muscle
+  useEffect(() => {
+    const el = box.current!
+    let down: { x: number; y: number; t: number; id: number } | null = null
+    let lastX = 0
+    const start = (e: PointerEvent) => {
+      if (!e.isPrimary) return
+      dragging.current = false
+      // its picture gives way to the real one as soon as a finger lands on it
+      setLive(true)
+      down = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }
+      lastX = e.clientX
+      el.setPointerCapture(e.pointerId)
+      idleUntil.current = Infinity
+    }
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== down?.id) return
+      if (!dragging.current) {
+        if (Math.abs(e.clientX - down.x) < SLOP) return
+        dragging.current = true
+        lastX = e.clientX
+      }
+      angle.current += (e.clientX - lastX) * 0.012
+      lastX = e.clientX
+      dirty.current = true
+    }
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== down?.id) return
+      const still = !dragging.current && Math.hypot(e.clientX - down.x, e.clientY - down.y) < SLOP && e.timeStamp - down.t < TAP
+      down = null
+      dragging.current = false
+      idleUntil.current = performance.now() + 2500
+      if (e.type === 'pointerup' && still && !growing.current) {
+        const r = el.getBoundingClientRect()
+        tap(e.clientX - r.left, e.clientY - r.top)
+      }
+    }
+    el.addEventListener('pointerdown', start)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', end)
+    el.addEventListener('pointercancel', end)
+    return () => {
+      el.removeEventListener('pointerdown', start)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', end)
+      el.removeEventListener('pointercancel', end)
+    }
+  }, [])
+
+  // turntable, and the bubble that follows its muscle
   useEffect(() => {
     if (!ready) return
-    const el = canvas.current!
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const el = box.current!
+    const still = reducedMotion()
     let raf = 0
     let visible = true
     let last = performance.now()
-    let dragX: number | null = null
-    let idleUntil = 0
-    const frame = (now: number) => {
-      const dt = Math.min(now - last, 64)
-      last = now
-      const free = dragX == null && now > idleUntil
+    let size = 0
+    const frame = (t: number) => {
+      raf = requestAnimationFrame(frame)
+      const dt = Math.min(t - last, 64)
+      last = t
+      const s = st.current
+      if (!s?.mesh || !visible) return
+      const p = pick.current
+      const on = muscleNow.current != null
+      const idle = t > idleUntil.current && !on
       const g = growing.current
-      if (g && st.current && props.finale) {
-        const at = bodyAt(props.finale.t)
+      if (g && latest.current.finale) {
+        const at = bodyAt(latest.current.finale.t)
         if (at.amount !== g.amount) {
-          uploadShape(st.current, regionScales(props.work, at.amount), g.buf)
-          Object.assign(st.current, { height: g.height, width: g.width })
+          uploadShape(s, regionScales(latest.current.work, at.amount))
+          Object.assign(s, { height: g.height, width: g.width })
           g.amount = at.amount
         }
-        st.current.glow = at.glow
-        if (free) angle.current = at.angle
-        if (props.finale.over) growing.current = null
-      } else if (!still && free) angle.current += dt * 0.00045
-      if (st.current && visible) draw(st.current, angle.current)
-      raf = requestAnimationFrame(frame)
+        s.glow = at.glow
+        if (idle) angle.current = at.angle
+        if (latest.current.finale.over) growing.current = null
+        dirty.current = true
+      } else if (!still && !card && idle) {
+        angle.current += dt * 0.00045
+        dirty.current = true
+      }
+      // the light comes on fast, breathes while the bubble is open and goes out
+      if (on || p.light) {
+        p.light += ((on ? 1 : 0) - p.light) * (1 - Math.exp(-dt / 55))
+        if (!on && p.light < 0.02) p.light = 0
+        s.light = p.light * (still ? 1 : 0.88 + 0.12 * Math.cos((t - p.at) / 420))
+        dirty.current = true
+      }
+      const fits = el.clientWidth * 10_000 + el.clientHeight
+      if (fits !== size) dirty.current = true
+      size = fits
+      if (!dirty.current) return
+      dirty.current = false
+      draw(s, angle.current, false, framing)
+      if (!on || !p.hit || !bubble.current) return
+      const cam = cameraOf(s, angle.current, el.clientWidth / Math.max(1, el.clientHeight), framing)
+      follow(bubble.current, el, project(cam, hitPoint(s.shape, s.mesh.body.tris, p.hit)))
     }
     raf = requestAnimationFrame(frame)
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting
+      dirty.current = true
+    })
     io.observe(el)
-    const down = (e: PointerEvent) => {
-      dragX = e.clientX
-      el.setPointerCapture(e.pointerId)
-    }
-    const move = (e: PointerEvent) => {
-      if (dragX == null) return
-      angle.current += (e.clientX - dragX) * 0.012
-      dragX = e.clientX
-    }
-    const up = () => {
-      dragX = null
-      idleUntil = performance.now() + 2500
-    }
-    el.addEventListener('pointerdown', down)
-    el.addEventListener('pointermove', move)
-    el.addEventListener('pointerup', up)
-    el.addEventListener('pointercancel', up)
     return () => {
       cancelAnimationFrame(raf)
       io.disconnect()
-      el.removeEventListener('pointerdown', down)
-      el.removeEventListener('pointermove', move)
-      el.removeEventListener('pointerup', up)
-      el.removeEventListener('pointercancel', up)
     }
   }, [ready])
 
   return (
-    <div class="body3d">
-      <canvas ref={canvas} role="img" aria-label={props.label} />
-      {!shown && !failed && <p class="body3d-msg muted small-text">{tr('Loading the 3D body…')}</p>}
-      {failed && <p class="body3d-msg muted small-text">{failed}</p>}
+    <div ref={box} class={`body3d ${card ? 'on-card' : ''}`}>
+      {card && !shown && props.poster && <img src={props.poster} alt="" draggable={false} />}
+      {live && <canvas ref={canvas} role="img" aria-label={props.label} />}
+      {!shown && !failed && !card && <p class="body3d-msg muted small-text">{tr('Loading the 3D body…')}</p>}
+      {failed && !card && <p class="body3d-msg muted small-text">{failed}</p>}
+      {muscle && props.tip && (
+        <div ref={bubble} class="muscle-tip" key={muscle}>
+          <div role="status">{props.tip(muscle)}</div>
+        </div>
+      )}
     </div>
   )
+}
+
+/** Puts the bubble's pin at `at` (0–1 of the picture), with the bubble over it, or under it when there's no room above. */
+function follow(tip: HTMLElement, el: HTMLElement, at: [number, number]) {
+  const [w, h] = [el.clientWidth, el.clientHeight]
+  const [x, y] = [clamp(at[0]) * w, clamp(at[1]) * h]
+  const said = tip.firstElementChild as HTMLElement
+  const r = el.getBoundingClientRect()
+  const wide = said.offsetWidth
+  // inside the screen, and the pin never past its corners
+  const left = clamp(r.left + x - wide / 2, 12, innerWidth - 12 - wide) - r.left - x
+  tip.classList.toggle('below', r.top + y - said.offsetHeight - 24 < 60)
+  tip.style.transform = `translate(${x}px, ${y}px)`
+  tip.style.setProperty('--tl', `${clamp(left, 22 - wide, -22)}px`)
 }

@@ -72,6 +72,8 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   /* Liquid Glass: only for controls that float over content. A thin tint over a light blur,
      so what scrolls underneath stays visible; bright rims and an inner glow give it thickness. */
   --glass: light-dark(rgb(255 255 255 / 30%), rgb(30 27 40 / 42%));
+  /* …with more tint where it carries small text over a picture */
+  --tip: light-dark(rgb(255 255 255 / 78%), rgb(34 30 46 / 78%));
   --glass-line: light-dark(rgb(255 255 255 / 62%), rgb(255 255 255 / 13%));
   --glass-hi: light-dark(rgb(255 255 255 / 100%), rgb(255 255 255 / 26%));
   --glass-lo: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 7%));
@@ -1474,16 +1476,7 @@ html[data-flight='land']::view-transition-new(photo) {
 }
 .body-thumb {
   flex: none;
-  width: 72px;
-  height: 88px;
-  border-radius: 16px;
-  background: radial-gradient(closest-side at 50% 92%, var(--brand-soft), transparent);
-}
-.body-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
+  align-self: center;
 }
 .body-card-kicker {
   font-size: 12px;
@@ -4221,16 +4214,113 @@ tr.clickable {
   height: 22px;
   background: radial-gradient(closest-side, var(--floor), transparent);
 }
-.body3d canvas {
+.body3d {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.body3d:active {
+  cursor: grabbing;
+}
+.body3d :is(canvas, img) {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: pan-y;
-  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
-.body3d canvas:active {
-  cursor: grabbing;
+/* small, next to some text */
+.body3d.on-card {
+  height: 100%;
+  margin: 0;
+}
+.body3d.on-card::before {
+  bottom: -2px;
+  height: 16px;
+}
+/* its picture stays under the real one until that one is drawn */
+.on-card canvas:not(:only-child) {
+  position: absolute;
+  inset: 0;
+}
+/* what a tapped muscle is: a pin on it and a bubble that follows it as the body turns */
+.muscle-tip {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  width: 0;
+  pointer-events: none;
+  animation: vt-in 0.16s;
+}
+.muscle-tip::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 3px rgb(110 76 246 / 60%),
+    0 1px 8px rgb(0 0 0 / 40%);
+}
+.muscle-tip::after {
+  content: '';
+  position: absolute;
+  left: -0.75px;
+  bottom: 8px;
+  width: 1.5px;
+  height: 14px;
+  background: var(--brand);
+}
+.muscle-tip > div {
+  position: absolute;
+  left: var(--tl, 0);
+  bottom: 22px;
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: 250px;
+  padding: 10px 15px 11px;
+  border-radius: 18px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  background: var(--tip);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line);
+  box-shadow:
+    var(--glass-rims),
+    0 8px 26px var(--glass-shade);
+  transform-origin: calc(0px - var(--tl, 0px)) calc(100% + 22px);
+  animation: tip-in 0.26s var(--ease-back);
+}
+.muscle-tip.below::after {
+  bottom: -22px;
+}
+.muscle-tip.below > div {
+  bottom: auto;
+  top: 22px;
+  transform-origin: calc(0px - var(--tl, 0px)) -22px;
+}
+.muscle-tip strong {
+  font: 600 16px/1.25 var(--display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+@keyframes tip-in {
+  from {
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .muscle-tip > div {
+    animation: none;
+  }
 }
 .body3d-msg {
   position: absolute;
@@ -5210,9 +5300,18 @@ tr.clickable {
 /* ------------------------------------------------------------------ body status */
 .body-card {
   display: flex;
+  padding: 0;
+}
+/* the rest of the card opens the screen */
+.body-card-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px 10px 8px;
+  padding: 12px 14px 12px 4px;
+  color: inherit;
+  text-align: left;
 }
 .body-card-text {
   display: grid;

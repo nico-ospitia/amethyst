@@ -5,6 +5,7 @@ import { tr } from '../lib/i18n'
 import { fmtSets, MUSCLE_ORDER } from '../lib/muscles'
 import { settings } from '../lib/state'
 import type { Settings } from '../lib/types'
+import { muscleTip } from './body-state-ui'
 import { Body3D } from './body3d'
 
 /**
@@ -34,7 +35,7 @@ export function MuscleMap(props: {
     : tr('Body with no muscles worked')
   return (
     <div class="muscle-map">
-      {props.body !== false && <Body3D work={work} look={look} label={summary} finale={props.finale} />}
+      {props.body !== false && <Body3D work={work} look={look} label={summary} finale={props.finale} tip={muscleTip} />}
       {props.list !== false && rows.length > 0 && (
         <ul class="mm-list" aria-label={tr('Sets per muscle')}>
           {rows.map((m) => (

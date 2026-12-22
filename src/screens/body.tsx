@@ -1,5 +1,5 @@
 import { Body3D } from '../components/body3d'
-import { bodyOn, EquipmentRow, fmtLeft, fmtSince, groupName, readyGroups, recoveringGroups, Suggestions, useBodyNow } from '../components/body-state-ui'
+import { bodyOn, EquipmentRow, fmtLeft, fmtSince, groupName, muscleTip, readyGroups, recoveringGroups, Suggestions, useBodyNow } from '../components/body-state-ui'
 import { InfoHeading, TopBar } from '../components/ui'
 import { lookOf } from '../lib/avatar'
 import { listAnd, tr } from '../lib/i18n'
@@ -44,7 +44,7 @@ export function BodyScreen() {
       <TopBar large back title={tr('Body status')} />
       <div class="page">
         <section class="card body-hero">
-          <Body3D work={NO_WORK} look={lookOf(st)} looks={looks} label={label} />
+          <Body3D work={NO_WORK} look={lookOf(st)} looks={looks} label={label} tip={muscleTip} />
           <ul class="body-legend" aria-label={tr('Legend')}>
             <li>
               <i class="dot dot-red" aria-hidden="true" /> {tr('Red and swollen: recovering')}

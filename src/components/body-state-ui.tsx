@@ -13,12 +13,14 @@ import {
   recommend,
   trainsFor,
 } from '../lib/body-state'
-import { allExercises, EQUIPMENT_LABEL, exById, exName, label, MUSCLE_CHIPS } from '../lib/exercises'
+import { allExercises, EQUIPMENT_LABEL, exById, exName, label, MUSCLE_CHIPS, MUSCLE_LABEL } from '../lib/exercises'
 import { listAnd, msg, tr } from '../lib/i18n'
+import { fmtSets, muscleWork } from '../lib/muscles'
 import { go } from '../lib/router'
 import { sessions, settings, updateSettings, usage } from '../lib/state'
 import type { Exercise } from '../lib/types'
-import { bodyThumbnail, looksKey } from './body3d'
+import { startOfWeek, WEEK_START } from '../lib/util'
+import { Body3D, bodyPoster, looksKey } from './body3d'
 import { ExerciseRow } from './exercise-ui'
 import { openPreview } from './photos'
 import { Chip, Sheet, toast } from './ui'
@@ -55,6 +57,30 @@ export function useBodyNow() {
   return bodyNow.value
 }
 
+/** Sets per muscle this week, as in Progress (finished workouts). */
+const weekWork = computed(() => muscleWork(sessions.value, exById.value, startOfWeek(clock.value, WEEK_START)))
+
+/** What the bubble on the 3D body says about a muscle: its name, its sets this week and when it will have recovered. */
+export function MuscleTip({ muscle }: { muscle: string }) {
+  const { state } = useBodyNow()
+  const sets = weekWork.value.get(muscle) ?? 0
+  const left = state.muscles.get(muscle)?.hoursLeft ?? 0
+  return (
+    <>
+      <strong>{label(MUSCLE_LABEL, muscle, settings.value.lang)}</strong>
+      <span>{!sets ? tr('No sets this week') : sets <= 1 ? tr('{n} set this week', { n: fmtSets(sets) }) : tr('{n} sets this week', { n: fmtSets(sets) })}</span>
+      {bodyOn.value && (
+        <span>
+          <i class={`dot ${left ? 'dot-red' : 'dot-ready'}`} aria-hidden="true" />
+          {left ? tr('Recovered in {time}', { time: fmtLeft(left) }) : tr('Recovered')}
+        </span>
+      )}
+    </>
+  )
+}
+/** The same for Body3D's `tip`. */
+export const muscleTip = (muscle: string) => <MuscleTip muscle={muscle} />
+
 const CHIPS = new Map(MUSCLE_CHIPS.map((c) => [c.key, c]))
 /** A muscle group's name, as in the exercise filters. */
 export const groupName = (key: string) => {
@@ -83,10 +109,13 @@ const someNames = (keys: string[], n = 3) =>
   listAnd(keys.length > n + 1 ? [...keys.slice(0, n).map(groupName), tr('{n} more', { n: keys.length - n })] : keys.map(groupName))
 
 // ------------------------------------------------------------------ the card on Home
+/** How big the body is on the card: enough to find a muscle with a finger. */
+const CARD_W = 118
+const CARD_H = 158
 const thumbs = new Map<string, string>()
 const NO_WORK = new Map<string, number>()
 
-/** The body now and what to train, on Home; opens the body screen. Hidden until there's a workout with sets. */
+/** The body now (tap a muscle, drag to turn it) and what to train, on Home; opens the body screen. Hidden until there's a workout with sets. */
 export function BodyCard() {
   const { state, groups, looks } = useBodyNow()
   const look = lookOf(settings.value)
@@ -99,7 +128,7 @@ export function BodyCard() {
     const have = thumbs.get(key)
     if (have) return setSrc(have)
     let alive = true
-    bodyThumbnail(NO_WORK, look, 168, 208, 0.5, shown)
+    bodyPoster(NO_WORK, look, CARD_W * 2, CARD_H * 2, shown)
       .then((url) => {
         if (!url) return
         thumbs.set(key, url)
@@ -117,28 +146,30 @@ export function BodyCard() {
     .filter((g) => !g.minor)
     .reverse()
   return (
-    <button class="card body-card" onClick={() => go('body')}>
-      <span class="body-thumb" aria-hidden="true">
-        {src && <img src={src} alt="" />}
-      </span>
-      <span class="grow body-card-text">
-        <span class="body-card-kicker">{tr('Your body today')}</span>
-        <strong>{ready.length ? tr('Ready to train: {groups}', { groups: someNames(ready.map((g) => g.key)) }) : tr('Everything is still recovering')}</strong>
-        {recovering.length > 0 && (
-          <span class="muted small-text">
-            <i class="dot dot-red" aria-hidden="true" />
-            {tr('Recovering: {list}', { list: someNames(recovering.map((g) => g.key)) })}
-          </span>
-        )}
-        {due.length > 0 && (
-          <span class="small-text body-due">
-            <i class="dot dot-thin" aria-hidden="true" />
-            {tr('7+ days without training: {groups}', { groups: someNames(due.map((g) => g.key), 2) })}
-          </span>
-        )}
-      </span>
-      <ChevronRight size={18} class="chev" aria-hidden="true" />
-    </button>
+    <section class="card body-card">
+      <div class="body-thumb" style={{ width: CARD_W, height: CARD_H }} aria-hidden="true">
+        <Body3D work={NO_WORK} look={look} looks={looks} label="" poster={src} tip={muscleTip} onMiss={() => go('body')} />
+      </div>
+      <button class="body-card-open" onClick={() => go('body')}>
+        <span class="grow body-card-text">
+          <span class="body-card-kicker">{tr('Your body today')}</span>
+          <strong>{ready.length ? tr('Ready to train: {groups}', { groups: someNames(ready.map((g) => g.key), 2) }) : tr('Everything is still recovering')}</strong>
+          {recovering.length > 0 && (
+            <span class="muted small-text">
+              <i class="dot dot-red" aria-hidden="true" />
+              {tr('Recovering: {list}', { list: someNames(recovering.map((g) => g.key), 2) })}
+            </span>
+          )}
+          {due.length > 0 && (
+            <span class="small-text body-due">
+              <i class="dot dot-thin" aria-hidden="true" />
+              {tr('7+ days without training: {groups}', { groups: someNames(due.map((g) => g.key), 2) })}
+            </span>
+          )}
+        </span>
+        <ChevronRight size={18} class="chev" aria-hidden="true" />
+      </button>
+    </section>
   )
 }
 
