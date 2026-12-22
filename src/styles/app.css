@@ -1850,6 +1850,10 @@ div.ex-row {
   justify-content: center;
   padding: 30px 16px calc(10px + var(--safe-b) * 0.6);
   pointer-events: none;
+  /* it waits a moment to come back after typing, so it doesn't get between a tap and its button */
+  transition:
+    opacity 0.18s 0.12s,
+    visibility 0s 0.12s;
 }
 .float-bar > * {
   pointer-events: auto;
@@ -1859,6 +1863,7 @@ div.ex-row {
 .session:has(input:focus, textarea:focus) .float-bar {
   opacity: 0;
   visibility: hidden;
+  transition: none;
 }
 /* the bar of a workout: "Add exercises", which splits in two while you rest (WorkoutDock). The glass, what's written on
    it and the + are apart, so each one can move without stretching the others */
