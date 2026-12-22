@@ -1,17 +1,19 @@
 import { ArrowDown, ArrowUp, Check, ChevronDown, Disc3, Dumbbell, Ellipsis, History, Link2, Plus, Replace, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
 import { Fragment } from 'preact'
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { PickerSuggestions } from '../components/body-state-ui'
 import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
 import { SwipeRow, useLeaving } from '../components/swipe'
 import { TagRow } from '../components/tags'
+import { Tick } from '../components/tick'
 import { msg, tr } from '../lib/i18n'
+import { EASE, move, reducedMotion } from '../lib/motion'
 import { plateTarget } from './plates'
 import { confirm, Empty, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { back, go } from '../lib/router'
-import { RestBar, RestSheet } from '../components/rest-ui'
+import { RestSheet, WorkoutDock } from '../components/rest-ui'
 import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
 import { deleteSession, editSession, sessions, settings } from '../lib/state'
 import { asLoad, bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LABEL, recordsBeaten, updateBests } from '../lib/stats'
@@ -190,10 +192,27 @@ function currentSetId(s: Session): string | null {
   return null
 }
 
+/** The violet frame of the set you are on slides from the last one to the new one. */
+function useSlidingFrame(cur: string | null) {
+  const was = useRef(cur)
+  useLayoutEffect(() => {
+    const from = was.current && document.getElementById(`set-${was.current}`)
+    const to = was.current !== cur && cur && document.getElementById(`set-${cur}`)
+    was.current = cur
+    if (!to) return
+    const dy = from ? from.getBoundingClientRect().top - to.getBoundingClientRect().top : 0
+    for (const f of to.querySelectorAll('.set-frame')) {
+      if (!dy || reducedMotion() || Math.abs(dy) > innerHeight) move(f, [{ opacity: 0 }, { opacity: 1 }], 200)
+      // the bounce is for the next row; far away it would overshoot too much
+      else move(f, [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], 320, Math.abs(dy) < 90 ? EASE.back : EASE.out)
+    }
+  }, [cur])
+}
+
 function goToSet(id: string) {
   const el = document.getElementById(`set-${id}`)
   if (!el) return
-  el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' })
   el.querySelector('input')?.focus({ preventScroll: true })
 }
 
@@ -390,6 +409,7 @@ function SetRow(props: {
   return (
     <>
     <div id={`set-${set.id}`} class={`set-row ${set.done ? 'done' : ''} ${props.current ? 'cur' : ''} ${settings.value.rpe ? 'with-rpe' : ''} ${set.note ? 'has-note' : ''}`}>
+      <span class="set-fill" aria-hidden="true" />
       <button class={`set-tag t-${set.type}`} onClick={typeMenu} aria-label={tr('Set {n}: {type}. Change type or delete', { n: props.index + 1, type: tr(TYPE_LABEL[set.type]) })}>
         {tag}
       </button>
@@ -399,6 +419,7 @@ function SetRow(props: {
       {cols.map((c) => (
         <span key={c.key} class="set-field">
           {fieldFor(c.key, c.label)}
+          {props.current && <i class="set-frame" aria-hidden="true" />}
         </span>
       ))}
       {settings.value.rpe && (
@@ -408,6 +429,8 @@ function SetRow(props: {
       )}
       <button class="set-done" aria-pressed={set.done} aria-label={set.done ? tr('Mark set not done') : tr('Mark set done')} onClick={toggleDone}>
         <Check size={20} strokeWidth={3} />
+        <Check class="set-check" size={20} strokeWidth={3} />
+        <Tick />
       </button>
     </div>
     {set.note && (
@@ -730,6 +753,9 @@ export function SessionScreen({ id }: { id: string }) {
   const s = sessions.value.find((x) => x.id === id)
   const [picker, setPicker] = useState<'add' | Entry | null>(null)
   const [restOpen, setRestOpen] = useState(false)
+  const active = !!s && !s.end
+  const cur = active ? currentSetId(s) : null
+  useSlidingFrame(cur)
   if (!s)
     return (
       <>
@@ -737,10 +763,8 @@ export function SessionScreen({ id }: { id: string }) {
         <Empty title={tr('Workout not found')}>{tr('It may have been deleted.')}</Empty>
       </>
     )
-  const active = !s.end
   const done = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.done && x.type !== 'w').length, 0)
   const total = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.type !== 'w').length, 0)
-  const cur = active ? currentSetId(s) : null
 
   const finish = async () => {
     const c = finishCheck(s)
@@ -754,7 +778,7 @@ export function SessionScreen({ id }: { id: string }) {
     const notes: string[] = []
     if (c.unchecked) notes.push(c.unchecked === 1 ? tr('1 set with values will be marked done.') : tr('{n} sets with values will be marked done.', { n: c.unchecked }))
     if (c.empty) notes.push(c.empty === 1 ? tr('1 empty set will be removed.') : tr('{n} empty sets will be removed.', { n: c.empty }))
-    if (!(await confirm(tr('Finish workout?'), { body: notes.join(' ') || tr('Great work.'), ok: tr('Finish') }))) return
+    if (!(await confirm(tr('Finish workout?'), { body: notes.join(' ') || tr('Great work.'), ok: tr('Finish'), tick: true }))) return
     stopRest()
     finishWorkout(s.id)
     justFinished.value = s.id
@@ -908,13 +932,7 @@ export function SessionScreen({ id }: { id: string }) {
         />
       </div>
       <div class="float-bar">
-        {active && rest.value ? (
-          <RestBar next={describeSet(s, cur)} onAdd={() => setPicker('add')} onOpen={() => setRestOpen(true)} />
-        ) : (
-          <button class="glass-btn" onClick={() => setPicker('add')}>
-            <Plus size={20} /> {tr('Add exercises')}
-          </button>
-        )}
+        <WorkoutDock resting={active} next={describeSet(s, cur)} onAdd={() => setPicker('add')} onOpen={() => setRestOpen(true)} />
       </div>
       <RestSheet open={restOpen} onClose={() => setRestOpen(false)} />
       <ExercisePicker

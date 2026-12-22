@@ -5,6 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hook
 import { tr } from '../lib/i18n'
 import { back, type Route } from '../lib/router'
 import { Sheet } from './sheet'
+import { Tick } from './tick'
 
 export { Sheet }
 
@@ -56,14 +57,16 @@ interface ConfirmState {
   danger?: boolean
   /** the cancel button is the main one (for "are you sure?" nudges) */
   preferCancel?: boolean
+  /** the OK is a moment to feel (tick.tsx) */
+  tick?: boolean
   resolve: (v: boolean) => void
 }
 const confirmState = signal<ConfirmState | null>(null)
 
 /** Ask before doing something: true for OK, false for Cancel or closing the sheet. */
-export function confirm(title: string, opts: { body?: string; ok?: string; cancel?: string; danger?: boolean; preferCancel?: boolean } = {}): Promise<boolean> {
+export function confirm(title: string, opts: { body?: string; ok?: string; cancel?: string; danger?: boolean; preferCancel?: boolean; tick?: boolean } = {}): Promise<boolean> {
   return new Promise((resolve) => {
-    confirmState.value = { title, body: opts.body, ok: opts.ok ?? tr('OK'), cancel: opts.cancel ?? tr('Cancel'), danger: opts.danger, preferCancel: opts.preferCancel, resolve }
+    confirmState.value = { ...opts, title, ok: opts.ok ?? tr('OK'), cancel: opts.cancel ?? tr('Cancel'), resolve }
   })
 }
 
@@ -110,6 +113,7 @@ export function Dialogs() {
                 autofocus={!c.preferCancel}
               >
                 {c.ok}
+                {c.tick && <Tick leaves />}
               </button>
             </div>
           </div>

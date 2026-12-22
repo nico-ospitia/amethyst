@@ -2,6 +2,7 @@ import { ChartColumn, Disc3, Dumbbell, History, ListChecks } from 'lucide-preact
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { PreviewLayer } from './components/photos'
+import { TickSwitch } from './components/tick'
 import { Dialogs, Toasts } from './components/ui'
 import { library, libraryError } from './lib/exercises'
 import { msg, tr, trIn } from './lib/i18n'
@@ -216,6 +217,7 @@ export function App() {
       <Toasts />
       <Dialogs />
       <PreviewLayer />
+      <TickSwitch />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { BodyCard, bodyOn } from '../components/body-state-ui'
 import { CloudNudge, cloudRestoreRequested } from '../components/cloud'
 import { Thumb } from '../components/exercise-ui'
+import { Tick } from '../components/tick'
 import { confirm, openMenu, toast } from '../components/ui'
 import { cloud } from '../lib/cloud'
 import { getEx } from '../lib/exercises'
@@ -193,6 +194,7 @@ function RoutineCard({ r }: { r: Routine }) {
           <span class="muted small-text">{r.items.length ? `${plural(r.items.length, 'exercise')} · ${plural(sets, 'set')}` : tr('No exercises yet')}</span>
           {r.lastUsed && <span class="muted small-text">{tr('Last done {when}', { when: relativeDay(r.lastUsed) })}</span>}
         </span>
+        <Tick leaves />
       </button>
       <div class="routine-actions">
         <button class="icon-btn" aria-label={tr('Options for {name}', { name: r.name })} onClick={menu}>
@@ -200,6 +202,7 @@ function RoutineCard({ r }: { r: Routine }) {
         </button>
         <button class="icon-btn play" aria-label={tr('Start {name}', { name: r.name })} onClick={start}>
           <Play size={18} fill="currentColor" />
+          <Tick leaves />
         </button>
       </div>
     </div>
@@ -239,6 +242,7 @@ export function HomeScreen() {
             }}
           >
             <Plus size={22} /> {tr('Start empty workout')}
+            <Tick leaves />
           </button>
         )}
         {bodyOn.value && <BodyCard />}

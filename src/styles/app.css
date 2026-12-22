@@ -1627,19 +1627,38 @@ div.ex-row {
   transform: scale(1.35) rotate(-8deg);
 }
 .set-row {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) 76px 64px 44px;
   gap: 6px;
   align-items: center;
   padding: 3px 2px;
   border-radius: 12px;
-  transition: background 0.2s;
 }
 .set-row.with-rpe {
   grid-template-columns: 40px minmax(0, 1fr) 72px 60px 46px 44px;
 }
-.set-row.done {
+/* done: the green comes in from its ✓ */
+.set-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.set-fill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: var(--done-soft);
+  transform: translateX(101%);
+  transition: transform 0.14s var(--ease-leave);
+}
+.set-row.done > .set-fill::before {
+  transform: none;
+  transition: transform 0.32s var(--ease-std);
 }
 .set-head {
   font-size: 11px;
@@ -1715,10 +1734,25 @@ div.ex-row {
   border-color: var(--brand);
   box-shadow: 0 0 0 3px var(--brand-soft);
 }
-/* the set you are on: its boxes ringed in violet */
+/* the set you are on: its boxes framed in violet; the frame slides to the next set (useSlidingFrame) */
+.set-field {
+  position: relative;
+}
 .set-row.cur .num-in:not(:focus) {
   background: var(--field);
+}
+.set-frame {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
   box-shadow: inset 0 0 0 2px var(--brand);
+  pointer-events: none;
+}
+.num-in:focus + .set-frame {
+  visibility: hidden;
+}
+.swipe:has(.set-frame) {
+  z-index: 1;
 }
 .set-row.done .num-in:not(:focus) {
   background: transparent;
@@ -1737,23 +1771,69 @@ div.ex-row {
   font-size: 15px;
 }
 .set-done {
+  position: relative;
   width: 44px;
   height: 40px;
   border-radius: 12px;
+  overflow: hidden;
   display: grid;
   place-items: center;
   background: var(--card-2);
   color: var(--ink-3);
-  transition:
-    background 0.15s,
-    transform 0.1s;
+  transition: transform 0.1s;
 }
 .set-done:active {
   transform: scale(0.94);
 }
-.set-done[aria-pressed='true'] {
+.set-done > svg {
+  grid-area: 1 / 1;
+}
+.set-done::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
   background: var(--done);
+  transform: scale(0);
+  transition: transform 0.12s var(--ease-leave);
+}
+/* the ✓ is written over the grey one, from its short stroke */
+.set-check {
+  position: relative;
   color: var(--done-ink);
+  opacity: 0;
+  stroke-dasharray: 23;
+  stroke-dashoffset: -23;
+}
+.set-done[aria-pressed='true']::before {
+  transform: none;
+  transition: transform 0.24s var(--ease-std);
+}
+.set-done[aria-pressed='true'] > .set-check {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.22s var(--ease-std) 0.06s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-fill::before,
+  .set-row.done > .set-fill::before,
+  .set-done::before,
+  .set-done[aria-pressed='true']::before {
+    transform: none;
+    transition: opacity 0.2s;
+  }
+  .set-fill::before,
+  .set-done::before {
+    opacity: 0;
+  }
+  .set-row.done > .set-fill::before,
+  .set-done[aria-pressed='true']::before {
+    opacity: 1;
+  }
+  .set-check {
+    stroke-dashoffset: 0;
+    transition: opacity 0.2s;
+  }
 }
 .add-set {
   margin-top: 4px;
@@ -1780,48 +1860,68 @@ div.ex-row {
   opacity: 0;
   visibility: hidden;
 }
-.glass-btn {
+/* the bar of a workout: "Add exercises", which splits in two while you rest (WorkoutDock). The glass, what's written on
+   it and the + are apart, so each one can move without stretching the others */
+.dock {
+  position: relative;
+  height: 56px;
+}
+.dock-cap,
+.dock-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+}
+.dock-cap {
+  transform-origin: left center;
+}
+.dock-idle {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 56px;
   border-radius: 999px;
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--brand-text);
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line);
-  box-shadow:
-    var(--glass-rims),
-    0 12px 32px var(--glass-shade);
 }
-.glass-btn:active {
+.dock-idle:active > .dock-cap,
+.dock-add:active > .dock-disc {
   transform: scale(0.98);
 }
-.glass-btn.round {
-  flex: none;
+.dock-plus {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.dock-face {
+  position: relative;
+}
+.dock-add {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
   width: 56px;
-  padding: 0;
+  height: 56px;
+  border-radius: 50%;
+  color: var(--brand-text);
 }
-
-/* rest timer: a glass pill in the floating bar that counts down; nothing waits for it */
-.rest-row {
-  display: flex;
-  gap: 8px;
-}
+/* rest timer: a glass pill that counts down; nothing waits for it */
 .rest-pill {
-  flex: 1;
-  min-width: 0;
+  position: absolute;
+  inset: 0 64px 0 0;
+}
+.rest-pill > .dock-face {
   display: flex;
   align-items: center;
   gap: 4px;
   height: 56px;
   padding: 0 8px 0 4px;
-  border-radius: 999px;
 }
 .rest-main {
   flex: 1;
@@ -1873,6 +1973,7 @@ div.ex-row {
   color: var(--good);
 }
 .rest-skip {
+  position: relative;
   flex: none;
   height: 38px;
   padding: 0 15px;
@@ -1900,6 +2001,23 @@ div.ex-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+/* a tap you can feel on an iPhone (tick.tsx): the switch out of sight, and its label over a button */
+.tick-switch {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  opacity: 0;
+  appearance: auto;
+  pointer-events: none;
+}
+.tick {
+  position: absolute;
+  inset: 0;
+}
+:where(:has(> .tick)) {
+  position: relative;
 }
 .sr-only {
   position: absolute;

@@ -1,9 +1,11 @@
 import { Plus } from 'lucide-preact'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { tr } from '../lib/i18n'
+import { EASE, move } from '../lib/motion'
 import { addRest, DEFAULT_REST, primeRestSound, rest, REST_CHOICES, restLabel, restLeft, restShare, setRestLength, stopRest } from '../lib/rest'
 import { settings, updateSettings } from '../lib/state'
 import { fmtDuration } from '../lib/units'
+import { Tick } from './tick'
 import { Segmented, Sheet, Toggle } from './ui'
 
 /** Re-renders a few times a second while `on`. */
@@ -16,15 +18,71 @@ export function useTicker(on: boolean, ms = 250) {
   }, [on, ms])
 }
 
-/** The rest countdown, in the floating bar in place of "Add exercises" (which becomes a round button). */
-export function RestBar(props: { next: string | null; onAdd: () => void; onOpen: () => void }) {
+/** Where something is inside `root`, whatever is moving it. */
+const leftIn = (el: HTMLElement, root: HTMLElement) => {
+  let x = el.offsetLeft
+  for (let p = el.offsetParent as HTMLElement | null; p && p !== root; p = p.offsetParent as HTMLElement | null) x += p.offsetLeft
+  return x
+}
+
+/**
+ * The bar at the bottom of a workout: "Add exercises", and while you rest the countdown. Ticking a set splits it in
+ * two: the capsule gives way and its + becomes a button of its own; when the rest is over they join again.
+ */
+export function WorkoutDock(props: { resting: boolean; next: string | null; onAdd: () => void; onOpen: () => void }) {
+  const r = props.resting ? rest.value : null
+  const ref = useRef<HTMLDivElement>(null)
+  const was = useRef<{ split: boolean; w: number; h: number; plus: number } | null>(null)
+  useLayoutEffect(() => {
+    const dock = ref.current!
+    const [cap, plus] = ['.dock-cap', '.dock-plus'].map((q) => dock.querySelector<HTMLElement>(q)!)
+    const now = { split: !!r, w: cap.offsetWidth, h: cap.offsetHeight, plus: leftIn(plus, dock) }
+    const from = was.current
+    was.current = now
+    if (!from || from.split === now.split) return
+    move(cap, [{ transform: `scale(${from.w / now.w}, ${from.h / now.h})` }, { transform: 'none' }], 340)
+    move(plus, [{ transform: `translateX(${from.plus - now.plus}px)` }, { transform: 'none' }], 340)
+    const [disc, face] = ['.dock-disc', '.dock-face'].map((q) => dock.querySelector(q))
+    move(disc, [{ transform: `translateX(${from.plus - now.plus}px) scale(0.3)`, opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: 'none', opacity: 1 }], 340)
+    move(face, [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220, EASE.out, now.split ? 80 : 160)
+  })
+  return (
+    <div class="dock" ref={ref}>
+      {r ? (
+        <>
+          <RestPill next={props.next} onOpen={props.onOpen} />
+          <button class="dock-add" aria-label={tr('Add exercises')} onClick={props.onAdd}>
+            <span class="glass dock-disc" />
+            <span class="dock-plus">
+              <Plus size={22} />
+            </span>
+          </button>
+        </>
+      ) : (
+        <button class="dock-idle" onClick={props.onAdd}>
+          <span class="glass dock-cap" />
+          <span class="dock-plus">
+            <Plus size={20} />
+          </span>
+          <span class="dock-face">{tr('Add exercises')}</span>
+        </button>
+      )}
+      <span class="sr-only" role="status">
+        {r?.over ? tr('Rest over') : ''}
+      </span>
+    </div>
+  )
+}
+
+function RestPill(props: { next: string | null; onOpen: () => void }) {
   const r = rest.value!
   useTicker(!r.over)
   const left = restLeft(r)
   const share = r.over ? 1 : restShare(r)
   return (
-    <div class="rest-row">
-      <div class={`rest-pill glass ${r.over ? 'over' : ''}`}>
+    <div class={`rest-pill ${r.over ? 'over' : ''}`}>
+      <span class="glass dock-cap" />
+      <div class="dock-face">
         <button class="rest-main" onClick={props.onOpen} aria-label={`${r.over ? tr('Rest over') : tr('Rest, {time} left', { time: fmtDuration(left) })}. ${tr('Rest timer options')}`}>
           <svg class="rest-ring" viewBox="0 0 36 36" aria-hidden="true">
             <circle cx="18" cy="18" r="15" pathLength={100} />
@@ -37,14 +95,9 @@ export function RestBar(props: { next: string | null; onAdd: () => void; onOpen:
         </button>
         <button class="rest-skip" onClick={stopRest}>
           {r.over ? tr('OK') : tr('Skip')}
+          <Tick leaves />
         </button>
       </div>
-      <button class="glass-btn round" aria-label={tr('Add exercises')} onClick={props.onAdd}>
-        <Plus size={22} />
-      </button>
-      <span class="sr-only" role="status">
-        {r.over ? tr('Rest over') : ''}
-      </span>
     </div>
   )
 }
