@@ -2144,7 +2144,7 @@ div.ex-row {
   gap: 4px;
 }
 .rec-count {
-  color: var(--good);
+  color: var(--gold);
   font-weight: 650;
 }
 .hist-ex {
