@@ -74,10 +74,9 @@ describe('switching language', () => {
   })
 
   it('fills in placeholders in both languages', () => {
-    expect(tr('set {n} of {name}', { n: 2, name: 'Squat' })).toBe('set 2 of Squat')
+    expect(tr('Superset · next: {name}, set {n}', { name: 'Row', n: 3 })).toBe('Superset · next: Row, set 3')
     expect(tr('Rest {time}', { time: '1:30' })).toBe('Rest 1:30')
     uiLang.value = 'es'
-    expect(tr('set {n} of {name}', { n: 2, name: 'Sentadilla' })).toBe('serie 2 de Sentadilla')
     expect(tr('Rest {time}', { time: '1:30' })).toBe('Descanso 1:30')
     expect(tr('Superset · next: {name}, set {n}', { name: 'Remo', n: 3 })).toBe('Superserie · sigue: Remo, serie 3')
   })

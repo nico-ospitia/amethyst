@@ -13,7 +13,7 @@ import { plateTarget } from './plates'
 import { confirm, Empty, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { back, go } from '../lib/router'
-import { RestSheet, WorkoutDock } from '../components/rest-ui'
+import { type UpNext, WorkoutDock } from '../components/rest-ui'
 import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
 import { deleteSession, editSession, sessions, settings } from '../lib/state'
 import { asLoad, bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LABEL, recordsBeaten, updateBests } from '../lib/stats'
@@ -115,8 +115,9 @@ function columns(ex: Exercise, u: 'metric' | 'imperial'): { key: keyof Vals; lab
 const required = (ex: Exercise): (keyof Vals)[] =>
   ex.t === 'wr' || ex.t === 'reps' || ex.t === 'assist' ? ['r'] : ex.t === 'time' ? ['t'] : ['d']
 
-export function fmtSetShort(s: Vals, ex: Exercise, u: 'metric' | 'imperial'): string {
-  const w = s.w != null ? fmtWeight(s.w, u) : ''
+/** "80 × 8", "12 reps", "1:30"…; `unit`: "80 kg × 8". */
+export function fmtSetShort(s: Vals, ex: Exercise, u: 'metric' | 'imperial', unit = false): string {
+  const w = s.w != null ? fmtWeight(s.w, u) + (unit && ex.t !== 'wdist' ? ` ${weightUnit(u)}` : '') : ''
   switch (ex.t) {
     case 'wr':
       return s.r != null ? (w ? `${w} × ${s.r}` : tr('{n} reps', { n: s.r })) : w
@@ -443,6 +444,16 @@ function SetRow(props: {
   )
 }
 
+/** What goes in each empty box: last time's set at the same position, else the row above. */
+function placeholders(e: Entry, last?: SetEntry[]): Vals[] {
+  const out: Vals[] = []
+  e.sets.forEach((_, i) => out.push(last?.[i] ? pickVals(last[i]) : i > 0 ? merge(out[i - 1], pickVals(e.sets[i - 1])) : {}))
+  return out
+}
+
+/** The last time this exercise was done, with its weights the way this entry logs them (per dumbbell or for both). */
+const lastSetsFor = (e: Entry, last: ReturnType<typeof lastPerformance>) => last?.sets.map((x) => asLoad(x, last.k / loadFactor(e)))
+
 function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; pos?: number; cur?: string | null; onReplace: (e: Entry) => void }) {
   const { s, e } = props
   const ex = getEx(e.ex)
@@ -456,15 +467,9 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   // two dumbbells: weights per dumbbell or for both; last time's sets shown the way this entry logs them
   const pair = pairFor(e.ex)
   const factor = loadFactor(e)
-  const lastSets = useMemo(() => last?.sets.map((x) => asLoad(x, last.k / factor)), [last, factor])
+  const lastSets = useMemo(() => lastSetsFor(e, last), [last, factor])
 
-  // placeholders: last time's set at the same position, else the row above
-  const phs: Vals[] = []
-  e.sets.forEach((set, i) => {
-    const prev = lastSets?.[i]
-    phs.push(prev ? pickVals(prev) : i > 0 ? merge(phs[i - 1], pickVals(e.sets[i - 1])) : {})
-    void set
-  })
+  const phs = placeholders(e, lastSets)
   let work = 0
   const rows = useLeaving(e.sets)
   const cols = columns(ex, u)
@@ -734,27 +739,25 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   )
 }
 
-/** "set 3 of Barbell Bench Press" for the set with this id */
-function describeSet(s: Session, id: string | null): string | null {
-  if (!id) return null
-  for (const e of s.entries) {
-    let work = 0
-    for (const x of e.sets) {
-      if (x.type !== 'w') work++
-      if (x.id !== id) continue
-      const name = exName(getEx(e.ex), settings.value.lang)
-      return x.type === 'w' ? tr('warm-up, {name}', { name }) : tr('set {n} of {name}', { n: work, name })
-    }
-  }
-  return null
+/** The set to do after the rest, with the weight and reps it has or will be filled with. */
+function upNext(s: Session, id: string | null): UpNext | null {
+  const e = s.entries.find((x) => x.sets.some((y) => y.id === id))
+  if (!e) return null
+  const { units, lang } = settings.value
+  const ex = getEx(e.ex)
+  const k = e.sets.findIndex((x) => x.id === id)
+  const no = e.sets.slice(0, k + 1).filter((x) => x.type !== 'w').length
+  const vals = merge(placeholders(e, lastSetsFor(e, lastPerformance(e.ex, sessions.value, s.id)))[k], pickVals(e.sets[k]))
+  return { name: exName(ex, lang), set: e.sets[k].type === 'w' ? tr('Warm-up') : tr('Set {n}', { n: no }), load: fmtSetShort(vals, ex, units, true) }
 }
 
 export function SessionScreen({ id }: { id: string }) {
   const s = sessions.value.find((x) => x.id === id)
   const [picker, setPicker] = useState<'add' | Entry | null>(null)
-  const [restOpen, setRestOpen] = useState(false)
   const active = !!s && !s.end
   const cur = active ? currentSetId(s) : null
+  const resting = active && !!rest.value
+  const next = useMemo(() => (resting ? upNext(s, cur) : null), [resting, s, cur, settings.value.units, settings.value.lang, pairs.value])
   useSlidingFrame(cur)
   if (!s)
     return (
@@ -932,9 +935,8 @@ export function SessionScreen({ id }: { id: string }) {
         />
       </div>
       <div class="float-bar">
-        <WorkoutDock resting={active} next={describeSet(s, cur)} onAdd={() => setPicker('add')} onOpen={() => setRestOpen(true)} />
+        <WorkoutDock resting={resting} next={next} onAdd={() => setPicker('add')} />
       </div>
-      <RestSheet open={restOpen} onClose={() => setRestOpen(false)} />
       <ExercisePicker
         open={picker !== null}
         multi={picker === 'add'}

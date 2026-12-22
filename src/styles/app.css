@@ -1911,97 +1911,187 @@ div.ex-row {
   border-radius: 50%;
   color: var(--brand-text);
 }
-/* rest timer: a glass pill that counts down; nothing waits for it */
+/* rest timer: a glass pill that drains like liquid (rest-ui.tsx). What's written on it is there twice, dry and under
+   the liquid, which is only a clip-path. Nothing waits for it */
 .rest-pill {
   position: absolute;
-  inset: 0 64px 0 0;
+  inset: -4px 64px -4px 0;
 }
-.rest-pill > .dock-face {
+.rest-pill > .dock-cap {
+  overflow: hidden;
+  background: light-dark(rgb(255 255 255 / 74%), rgb(30 27 40 / 78%));
+}
+.rest-wet {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  background: linear-gradient(160deg, var(--hero-1), var(--hero-2) 60%, var(--hero-3));
+}
+.over .rest-wet {
+  color: light-dark(#ffffff, #062611);
+  background: var(--good);
+}
+.rest-face {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 56px;
-  padding: 0 8px 0 4px;
+  gap: 11px;
+  padding: 0 58px 0 17px;
 }
-.rest-main {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 6px;
-  border-radius: 999px;
-  text-align: left;
-  color: var(--ink);
+.rest-time {
+  font-family: var(--display);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
 }
-.rest-ring {
+.rest-face > .rest-time {
   flex: none;
-  width: 36px;
-  height: 36px;
-  transform: rotate(-90deg);
+  min-width: 56px;
+  font-size: 27px;
 }
-.rest-ring circle {
-  fill: none;
-  stroke-width: 4;
-  stroke: var(--brand-soft);
-}
-.rest-ring .arc {
-  stroke: var(--brand);
-  stroke-linecap: round;
-  transition: stroke-dasharray 0.3s linear;
-}
-.rest-text {
-  min-width: 0;
+.rest-next {
   display: grid;
-}
-.rest-text b {
-  font: 600 16px/1.2 var(--font);
-  letter-spacing: -0.01em;
-}
-.rest-text span {
+  gap: 2px;
   font-size: 12.5px;
-  color: var(--ink-2);
-  white-space: nowrap;
+  line-height: 1.2;
+}
+/* the name takes two lines at most, and the weight always keeps its own */
+.rest-next > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+.rest-next > strong.tight {
+  font-size: 12px;
+  letter-spacing: -0.025em;
+}
+.rest-next > span {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.rest-pill.over .rest-ring .arc {
-  stroke: var(--done);
-}
-.rest-pill.over .rest-text b {
-  color: var(--good);
+.rest-main {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
 }
 .rest-skip {
-  position: relative;
-  flex: none;
-  height: 38px;
-  padding: 0 15px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--brand-text);
-  background: var(--glass-pick);
-  box-shadow: inset 0 1px 1px var(--glass-hi);
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: light-dark(rgb(255 255 255 / 92%), rgb(58 53 74 / 94%));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 14%);
 }
 .rest-skip:active {
-  transform: scale(0.96);
+  transform: scale(0.94);
 }
-.rest-sheet {
-  display: grid;
-  gap: 12px;
+@media (max-width: 380px) {
+  .rest-face {
+    gap: 8px;
+    padding: 0 56px 0 13px;
+  }
+  .rest-face > .rest-time {
+    min-width: 48px;
+    font-size: 23px;
+  }
+  .rest-next {
+    letter-spacing: -0.02em;
+  }
+}
+/* …and on the whole screen, to read it from the bench */
+.rest-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: var(--sheet);
+  color: var(--ink);
+  outline: none;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.rest-screen.leaving {
+  pointer-events: none;
 }
 .rest-big {
-  font: 200 64px/1 var(--display);
-  letter-spacing: -0.04em;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: calc(24px + var(--safe-t)) 24px calc(170px + var(--safe-b));
   text-align: center;
-  padding: 4px 0;
 }
-.rest-adjust {
+.rest-label {
+  font-size: 17px;
+  font-weight: 600;
+}
+.rest-big > .rest-time {
+  font-size: min(47vw, 34vh, 260px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  /* the letter-spacing after the last digit would push the number off centre */
+  text-indent: -0.06em;
+}
+.rest-big > .rest-time.long {
+  font-size: min(37vw, 34vh, 220px);
+}
+.rest-big > strong {
+  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.rest-set {
+  margin-top: 4px;
+  font-size: 17px;
+}
+.rest-big > em {
+  font: 600 44px/1.15 var(--display);
+  letter-spacing: -0.035em;
+}
+.rest-big > .rest-time + .rest-label {
+  margin-top: 18px;
+}
+.rest-acts {
+  position: absolute;
+  inset: auto 16px calc(18px + var(--safe-b));
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  max-width: 560px;
+  margin: 0 auto;
 }
+.rest-acts > button {
+  min-height: 54px;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  background: light-dark(rgb(255 255 255 / 82%), rgb(48 43 62 / 82%));
+}
+.rest-acts > button:active {
+  transform: scale(0.97);
+}
+.rest-close {
+  grid-column: 1 / -1;
+}
+
 /* a tap you can feel on an iPhone (tick.tsx): the switch out of sight, and its label over a button */
 .tick-switch {
   position: fixed;
