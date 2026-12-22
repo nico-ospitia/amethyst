@@ -915,6 +915,9 @@ html[data-flight='land']::view-transition-new(photo) {
 .btn:active:not(:disabled) {
   transform: scale(0.98);
 }
+.btn > svg {
+  flex: none;
+}
 .btn-sm {
   min-height: 34px;
   padding: 0 14px;
@@ -998,6 +1001,14 @@ html[data-flight='land']::view-transition-new(photo) {
   color: var(--ink);
   font-weight: 600;
   text-align: left;
+}
+button.link-like {
+  position: relative;
+}
+button.link-like::after {
+  content: '';
+  position: absolute;
+  inset: -11px 0;
 }
 .badge {
   display: inline-flex;
@@ -1148,6 +1159,17 @@ html[data-flight='land']::view-transition-new(photo) {
   content: '';
   position: absolute;
   inset: -7px 0;
+}
+/* an iPhone mini with the display zoomed: long labels go on two lines, and nothing is wider than the screen */
+@media (max-width: 340px) {
+  .btn {
+    padding: 4px 12px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .seg-small button {
+    padding: 0 8px;
+  }
 }
 .filter-row {
   display: flex;
