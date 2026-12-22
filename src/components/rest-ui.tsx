@@ -8,6 +8,7 @@ import { clamp, EASE, lerp, move, reducedMotion } from '../lib/motion'
 import { addRest, DEFAULT_REST, primeRestSound, type Rest, rest, REST_CHOICES, restLabel, restLeft, restShare, setRestLength, stopRest } from '../lib/rest'
 import { settings, updateSettings } from '../lib/state'
 import { fmtDuration } from '../lib/units'
+import { Glint } from './glint'
 import { Tick } from './tick'
 import { Segmented, Toggle } from './ui'
 
@@ -124,7 +125,9 @@ export function WorkoutDock(props: { resting: boolean; next: UpNext | null; onAd
         </>
       ) : (
         <button class="dock-idle" onClick={props.onAdd}>
-          <span class="glass dock-cap" />
+          <span class="glass dock-cap">
+            <Glint />
+          </span>
           <span class="dock-plus">
             <Plus size={20} />
           </span>

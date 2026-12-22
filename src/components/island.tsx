@@ -8,6 +8,7 @@ import { go } from '../lib/router'
 import { activeSession } from '../lib/state'
 import { fmtDuration } from '../lib/units'
 import { workoutName } from '../lib/util'
+import { Glint } from './glint'
 import { useTicker } from './rest-ui'
 import { tabsSmall } from './tabbar'
 
@@ -65,7 +66,9 @@ export function WorkoutIsland() {
     <>
       <button ref={ref} class={`isle ${phase} ${inline}`} onClick={() => go('session', s.id)}>
         <span class="isle-halo" />
-        <span class="glass isle-glass" />
+        <span class="glass isle-glass">
+          <Glint />
+        </span>
         <span class="isle-mark" data-k="mark" aria-hidden="true">
           <span class="pulse" />
           <svg viewBox="0 0 32 32">

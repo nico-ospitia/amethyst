@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { BodyCard, bodyOn } from '../components/body-state-ui'
 import { CloudNudge, cloudRestoreRequested } from '../components/cloud'
 import { Thumb } from '../components/exercise-ui'
+import { Glint } from '../components/glint'
 import { Tick } from '../components/tick'
 import { confirm, openMenu, toast } from '../components/ui'
 import { cloud } from '../lib/cloud'
@@ -109,6 +110,7 @@ function WeekCard() {
   const trainedNames = days.filter((_, i) => trained.has(i)).map((d) => dateFormat({ weekday: 'long' }).format(new Date(2024, 0, 7 + d)))
   return (
     <section class="week-card" aria-labelledby="week-label">
+      <Glint />
       <div class="row-between">
         <h2 id="week-label" class="week-label">
           {tr('This week')}

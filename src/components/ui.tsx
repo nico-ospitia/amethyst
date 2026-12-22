@@ -4,6 +4,7 @@ import type { ComponentChildren, JSX } from 'preact'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { tr } from '../lib/i18n'
 import { back, type Route } from '../lib/router'
+import { Glint } from './glint'
 import { Sheet } from './sheet'
 import { Tick } from './tick'
 
@@ -188,6 +189,7 @@ export function TopBar(props: {
   const backBtn = props.back && (
     <button class="icon-btn" aria-label={tr('Back')} onClick={() => back(props.back === true ? 'workout' : props.back)}>
       <ChevronLeft size={24} />
+      <Glint />
     </button>
   )
   if (props.large)

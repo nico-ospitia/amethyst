@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { msg, tr, trIn } from '../lib/i18n'
 import { clamp, EASE, lerp, move } from '../lib/motion'
 import { go, type Tab } from '../lib/router'
+import { Glint } from './glint'
 
 const TABS: { tab: Tab; label: string; icon: typeof Dumbbell }[] = [
   { tab: 'workout', label: msg('Workout'), icon: Dumbbell },
@@ -72,7 +73,9 @@ export function TabBar({ current }: { current: string }) {
   }, [i])
   return (
     <nav ref={nav} class={`tabbar ${small ? 'small' : ''}`} aria-label={tr('Main')} style={{ '--i': i }}>
-      <span class="glass tabs-glass" />
+      <span class="glass tabs-glass">
+        <Glint />
+      </span>
       <span class="tab-lens" />
       {TABS.map(({ tab, label, icon: Icon }, n) => {
         const on = n === i
