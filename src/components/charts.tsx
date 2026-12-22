@@ -1,10 +1,12 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Tone } from '../lib/health'
 import { tr } from '../lib/i18n'
+import { useSeen } from './ui'
 
 /*
  * Small SVG charts drawn at real pixel size. Specs: 2px lines, ≥8px markers with a 2px surface ring,
  * columns ≤24px with a 4px rounded data end, hairline solid grid, one tooltip layer, a table twin.
+ * They draw themselves when you get to them (app.css), and the point that holds the record is gold.
  */
 
 function useWidth<T extends HTMLElement>() {
@@ -84,6 +86,12 @@ export interface Pt {
   y: number
 }
 
+/** The point that set the record that still stands: the first one to reach the highest value. -1 with nothing to compare. */
+export function recordIndex(values: number[]): number {
+  if (values.filter((v) => v > 0).length < 2) return -1
+  return values.indexOf(Math.max(...values))
+}
+
 /** Coloured background range on a line chart (e.g. the healthy weight for your height). */
 export interface Band {
   from: number
@@ -104,13 +112,19 @@ export function LineChart(props: {
   zero?: boolean
   /** background ranges; the y axis stretches to show the nearest range edge on each side */
   bands?: Band[]
+  /** higher is better: mark the point that holds the record */
+  record?: boolean
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
+  const seen = useSeen(ref)
   const [tip, setTip] = useState<Tip | null>(null)
   const H = props.height ?? 180
   const pts = [...props.points].sort((a, b) => a.x - b.x)
-  const pad = { l: 8, r: 40, t: 14, b: 24 }
+  const best = props.record ? recordIndex(pts.map((p) => p.y)) : -1
+  // the record's value goes over its point, which is the highest one
+  const pad = { l: 8, r: 40, t: best < 0 ? 14 : 26, b: 24 }
   const bands = props.bands ?? []
+  const shape = pts.map((p) => `${p.x}:${p.y}`).join()
   const geo = useMemo(() => {
     if (!pts.length || !width) return null
     const ys = pts.map((p) => p.y)
@@ -134,7 +148,7 @@ export function LineChart(props: {
     const sx = (x: number) => pad.l + (x1 === x0 ? iw / 2 : ((x - x0) / (x1 - x0)) * iw)
     const sy = (y: number) => pad.t + ih - ((y - y0) / (y1 - y0 || 1)) * ih
     return { ticks, sx, sy, iw, ih }
-  }, [pts.map((p) => `${p.x}:${p.y}`).join(), bands.map((b) => `${b.from}:${b.to}`).join(), width, H])
+  }, [shape, bands.map((b) => `${b.from}:${b.to}`).join(), width, H])
 
   const onMove = (e: PointerEvent) => {
     if (!geo) return
@@ -147,8 +161,11 @@ export function LineChart(props: {
 
   const showDots = pts.length <= 40
   const last = pts[pts.length - 1]
+  const mark = pts[best]
+  /** how far along the line a point is, so it shows up as the line gets there */
+  const along = (p: Pt) => (last.x === pts[0].x ? 0 : (p.x - pts[0].x) / (last.x - pts[0].x))
   return (
-    <div class="chart">
+    <div class={`chart ${seen ? 'draw' : 'wait'}`}>
       <div class="fig" ref={ref} style={{ height: `${H}px` }}>
         {geo && (
           <svg
@@ -194,18 +211,33 @@ export function LineChart(props: {
                 {props.fmtX(last.x)}
               </text>
             )}
-            {pts.length > 1 && (
-              <>
-                <path
-                  class={bands.length ? 'area none' : 'area'}
-                  d={`M${geo.sx(pts[0].x)},${geo.sy(geo.ticks[0])} ${pts.map((p) => `L${geo.sx(p.x)},${geo.sy(p.y)}`).join(' ')} L${geo.sx(last.x)},${geo.sy(geo.ticks[0])} Z`}
-                />
-                <path class="line" d={pts.map((p, i) => `${i ? 'L' : 'M'}${geo.sx(p.x)},${geo.sy(p.y)}`).join(' ')} />
-              </>
-            )}
-            {(showDots ? pts : [last]).map((p) => (
-              <circle key={p.x} class="dot" cx={geo.sx(p.x)} cy={geo.sy(p.y)} r={4} />
-            ))}
+            <g key={shape}>
+              {pts.length > 1 && (
+                <>
+                  <path
+                    class={bands.length ? 'area none' : 'area'}
+                    d={`M${geo.sx(pts[0].x)},${geo.sy(geo.ticks[0])} ${pts.map((p) => `L${geo.sx(p.x)},${geo.sy(p.y)}`).join(' ')} L${geo.sx(last.x)},${geo.sy(geo.ticks[0])} Z`}
+                  />
+                  <path class="line" pathLength={1} d={pts.map((p, i) => `${i ? 'L' : 'M'}${geo.sx(p.x)},${geo.sy(p.y)}`).join(' ')} />
+                </>
+              )}
+              {(showDots ? pts : [last]).map((p) => (
+                <circle key={p.x} class="dot" cx={geo.sx(p.x)} cy={geo.sy(p.y)} r={4} style={{ '--at': along(p).toFixed(3) }} />
+              ))}
+              {mark && (
+                <g class="chart-best">
+                  <circle cx={geo.sx(mark.x)} cy={geo.sy(mark.y)} r={6.5} />
+                  <text
+                    x={Math.min(Math.max(geo.sx(mark.x), pad.l), width - 8)}
+                    y={geo.sy(mark.y) - 13}
+                    text-anchor={along(mark) < 0.2 ? 'start' : along(mark) > 0.8 ? 'end' : 'middle'}
+                    dx={along(mark) < 0.2 ? -7 : along(mark) > 0.8 ? 7 : 0}
+                  >
+                    {props.fmtY(mark.y)}
+                  </text>
+                </g>
+              )}
+            </g>
             {tip && <line class="crosshair" x1={tip.x} x2={tip.x} y1={pad.t} y2={H - pad.b} />}
             {tip && <circle class="dot dot-hot" cx={tip.x} cy={tip.y} r={5} />}
           </svg>
@@ -238,8 +270,11 @@ export function ColumnChart(props: {
   tickLabel: (b: Bar) => string
   /** what one column is, for the data table: "Week" (default) or "Month" */
   period?: string
+  /** mark the best column */
+  record?: boolean
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
+  const seen = useSeen(ref)
   const [hot, setHot] = useState<number | null>(null)
   const H = props.height ?? 160
   const pad = { l: 4, r: 36, t: 18, b: 22 }
@@ -253,9 +288,17 @@ export function ColumnChart(props: {
   const bw = Math.max(2, Math.min(24, slot - 2))
   const sy = (v: number) => pad.t + ih - (v / top) * ih
   const lastIdx = n - 1
+  const best = props.record ? recordIndex(props.bars.map((b) => b.value)) : -1
   const hotBar = hot != null ? props.bars[hot] : null
+  /** The latest column says its value, and so does the best one unless they'd touch. */
+  const labelled = [lastIdx, best].filter((i, k, a) => {
+    if (i < 0 || !(props.bars[i].value > 0) || a.indexOf(i) !== k) return false
+    const text = props.fmt(props.bars[i].value)
+    if (!capFits(text, slot, i > 0 ? props.bars[i - 1].value : 0, props.bars[i].value)) return false
+    return i === lastIdx || !(props.bars[lastIdx].value > 0) || (lastIdx - i) * slot > text.length * 7 + 14
+  })
   return (
-    <div class="chart">
+    <div class={`chart ${seen ? 'draw' : 'wait'}`}>
       <div class="fig" ref={ref} style={{ height: `${H}px` }}>
         {width > 0 && (
           <svg width={width} height={H} role="img" aria-label={tr('{chart}, {n} columns', { chart: props.label, n })} onPointerLeave={() => setHot(null)}>
@@ -276,7 +319,8 @@ export function ColumnChart(props: {
                 <g key={b.key}>
                   {b.value > 0 && (
                     <path
-                      class={`bar ${hot === i ? 'bar-hot' : ''}`}
+                      class={`bar ${hot === i ? 'bar-hot' : ''} ${best === i ? 'bar-best' : ''}`}
+                      style={{ '--at': (n > 1 ? i / lastIdx : 0).toFixed(3) }}
                       d={`M${x},${pad.t + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${pad.t + ih} Z`}
                     />
                   )}
@@ -296,11 +340,11 @@ export function ColumnChart(props: {
                 </g>
               )
             })}
-            {n > 0 && props.bars[lastIdx].value > 0 && capFits(props.fmt(props.bars[lastIdx].value), slot, lastIdx > 0 ? props.bars[lastIdx - 1].value : 0, props.bars[lastIdx].value) && (
-              <text class="value-label" x={pad.l + lastIdx * slot + slot / 2} y={sy(props.bars[lastIdx].value) - 5} text-anchor="middle">
-                {props.fmt(props.bars[lastIdx].value)}
+            {labelled.map((i) => (
+              <text key={i} class={`value-label ${best === i ? 'best' : ''}`} x={pad.l + i * slot + slot / 2} y={sy(props.bars[i].value) - 5} text-anchor="middle">
+                {props.fmt(props.bars[i].value)}
               </text>
-            )}
+            ))}
             {n > 0 &&
               [0, Math.floor(lastIdx / 2), lastIdx]
                 .filter((v, i, a) => a.indexOf(v) === i)
@@ -323,11 +367,13 @@ export function ColumnChart(props: {
 /** Horizontal bars as HTML rows (ranked, single series). */
 export function RankBars(props: { rows: { key: string; label: string; value: number }[]; fmt: (v: number) => string; label: string }) {
   const max = Math.max(...props.rows.map((r) => r.value), 1)
+  const ref = useRef<HTMLUListElement>(null)
+  const seen = useSeen(ref, 0.15)
   return (
-    <div class="chart">
-      <ul class="rank" aria-label={props.label}>
-        {props.rows.map((r) => (
-          <li key={r.key}>
+    <div class={`chart ${seen ? 'draw' : 'wait'}`}>
+      <ul class="rank" ref={ref} aria-label={props.label}>
+        {props.rows.map((r, i) => (
+          <li key={r.key} style={{ '--n': Math.min(i, 12) }}>
             <span class="rank-label">{r.label}</span>
             <span class="rank-track">
               <span class="rank-bar" style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} />

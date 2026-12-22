@@ -39,6 +39,8 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --gold: light-dark(#9a6b00, #ffcf5a);
   --gold-bg: light-dark(#ffe9a8, rgb(255 207 90 / 18%));
   --gold-ink: light-dark(#3d2b00, #ffd66e);
+  /* gold as a thing you see, not as text: the record in a chart, a set's trophy */
+  --gold-mark: light-dark(#f0b429, #ffcf5a);
   --good: light-dark(#1d7f36, #30d158);
   --bad: light-dark(#c4283a, #ff6b6b);
   --danger: light-dark(#d92d3a, #ff6b6b);
@@ -2453,6 +2455,98 @@ div.ex-row {
   font-size: 12px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+/* the record: the best column, or the point that holds it */
+.bar-best {
+  fill: var(--gold-mark);
+}
+.value-label.best,
+.chart-best text {
+  fill: var(--gold);
+}
+.chart-best {
+  pointer-events: none;
+}
+.chart-best circle {
+  fill: var(--gold-mark);
+  stroke: var(--card);
+  stroke-width: 2.5;
+}
+.chart-best text {
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* charts draw themselves when you get to them: the line first, each point as it passes, the record last */
+.chart.wait :is(.line, .area, .dot, .bar, .chart-best, .value-label),
+.chart.wait .rank-bar {
+  opacity: 0;
+}
+.chart.draw .line {
+  stroke-dasharray: 1;
+  animation: trace 0.7s var(--ease-std);
+}
+.chart.draw .area {
+  animation: fade 0.35s 0.4s backwards;
+}
+.chart.draw :is(.dot, .chart-best, .bar) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.chart.draw .dot {
+  animation: pop-in 0.26s var(--ease-back) backwards;
+  animation-delay: calc(var(--at, 0) * 0.45s);
+}
+.chart.draw .dot-hot {
+  animation: none;
+}
+.chart.draw .bar {
+  transform-origin: bottom;
+  animation: grow-up 0.34s var(--ease-out) backwards;
+  animation-delay: calc(var(--at) * 0.24s);
+}
+.chart.draw .value-label {
+  animation: fade 0.2s 0.46s backwards;
+}
+.chart.draw .chart-best circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop-in 0.36s var(--ease-back) 0.55s backwards;
+}
+.chart.draw .chart-best text {
+  animation: fade 0.25s 0.65s backwards;
+}
+.chart.draw .rank-bar {
+  transform-origin: left;
+  animation: grow-out 0.36s var(--ease-out) backwards;
+  animation-delay: calc(var(--n) * 28ms);
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-out {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart.draw :is(.line, .dot, .bar, .chart-best circle, .rank-bar) {
+    animation: fade 0.3s;
+  }
 }
 .tip {
   position: absolute;

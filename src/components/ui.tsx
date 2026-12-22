@@ -201,6 +201,18 @@ export function Dialogs() {
 
 // ------------------------------------------------------------------ layout bits
 /** true once the page has scrolled past `y` pixels */
+/** False until the element first shows up on screen (at least `share` of it): charts wait for you to get to them. */
+export function useSeen(ref: { current: Element | null }, share = 0.35): boolean {
+  const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    if (seen || !ref.current) return
+    const io = new IntersectionObserver((list) => list.some((e) => e.isIntersecting) && setSeen(true), { threshold: share })
+    io.observe(ref.current)
+    return () => io.disconnect()
+  }, [seen])
+  return seen
+}
+
 export function useScrolled(y = 24) {
   const [on, setOn] = useState(() => typeof window !== 'undefined' && window.scrollY > y)
   useEffect(() => {

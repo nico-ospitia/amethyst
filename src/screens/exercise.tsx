@@ -365,7 +365,7 @@ export function ExerciseScreen({ id }: { id: string }) {
                 )}
               </div>
               {points.length > 0 ? (
-                <LineChart points={points} label={tr(METRIC_LABEL[metric])} fmtY={(v) => fmtMetric(metric, v)} fmtTick={(v) => fmtMetric(metric, v).replace(/ (kg|lb|km|mi|m|yd)$/, '')} fmtX={fmtShortDate} />
+                <LineChart points={points} label={tr(METRIC_LABEL[metric])} fmtY={(v) => fmtMetric(metric, v)} fmtTick={(v) => fmtMetric(metric, v).replace(/ (kg|lb|km|mi|m|yd)$/, '')} fmtX={fmtShortDate} record />
               ) : (
                 <p class="muted">{tr('No data for this metric yet.')}</p>
               )}
