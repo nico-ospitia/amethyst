@@ -9,6 +9,7 @@ import { activeSession } from '../lib/state'
 import { fmtDuration } from '../lib/units'
 import { workoutName } from '../lib/util'
 import { useTicker } from './rest-ui'
+import { tabsSmall } from './tabbar'
 
 /** Plays the change from one shape to the next: the glass stretches, and what stays on it slides to its new place. */
 function useMorph(ref: RefObject<HTMLElement | null>, key: string) {
@@ -41,7 +42,7 @@ function useMorph(ref: RefObject<HTMLElement | null>, key: string) {
 /**
  * The workout in progress, floating over the other tabs. It's as small as what it says; when a rest starts it widens to
  * show how much is left, as a ring and a countdown, and when that runs out it pulses in green and goes back to the
- * workout's time. A tap goes back to the workout.
+ * workout's time. When the tabs draw in, it comes down beside them. A tap goes back to the workout.
  */
 export function WorkoutIsland() {
   const s = activeSession.value
@@ -49,7 +50,8 @@ export function WorkoutIsland() {
   const phase = !r ? 'live' : r.over ? 'over' : 'rest'
   const ref = useRef<HTMLButtonElement>(null)
   useTicker(!!s)
-  useMorph(ref, phase)
+  const inline = tabsSmall.value ? 'inline' : ''
+  useMorph(ref, phase + inline)
   const before = useRef(phase)
   useEffect(() => {
     const ended = phase === 'over' && before.current === 'rest'
@@ -61,7 +63,7 @@ export function WorkoutIsland() {
   if (!s) return null
   return (
     <>
-      <button ref={ref} class={`isle ${phase}`} onClick={() => go('session', s.id)}>
+      <button ref={ref} class={`isle ${phase} ${inline}`} onClick={() => go('session', s.id)}>
         <span class="isle-halo" />
         <span class="glass isle-glass" />
         <span class="isle-mark" data-k="mark" aria-hidden="true">

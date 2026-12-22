@@ -1,13 +1,13 @@
-import { ChartColumn, Disc3, Dumbbell, History, ListChecks } from 'lucide-preact'
 import { useEffect, useLayoutEffect } from 'preact/hooks'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { WorkoutIsland } from './components/island'
 import { PreviewLayer } from './components/photos'
+import { TabBar } from './components/tabbar'
 import { TickSwitch } from './components/tick'
 import { Dialogs, Toasts } from './components/ui'
 import { library, libraryError } from './lib/exercises'
-import { msg, tr, trIn } from './lib/i18n'
-import { go, route, type Tab } from './lib/router'
+import { tr } from './lib/i18n'
+import { go, route } from './lib/router'
 import { stopRest } from './lib/rest'
 import { endSplash } from './lib/splash'
 import { activeSession, body, memoryOnly, ready, sessions, settings } from './lib/state'
@@ -24,27 +24,6 @@ import { SettingsScreen } from './screens/settings'
 import { SummaryScreen } from './screens/summary'
 
 let resumed = false
-
-const TABS: { tab: Tab; label: string; icon: typeof Dumbbell }[] = [
-  { tab: 'workout', label: msg('Workout'), icon: Dumbbell },
-  { tab: 'history', label: msg('History'), icon: History },
-  { tab: 'exercises', label: msg('Exercises'), icon: ListChecks },
-  { tab: 'plates', label: msg('Plates'), icon: Disc3 },
-  { tab: 'progress', label: msg('Progress'), icon: ChartColumn },
-]
-
-function TabBar({ current }: { current: string }) {
-  return (
-    <nav class="tabbar" aria-label={tr('Main')}>
-      {TABS.map(({ tab, label, icon: Icon }) => (
-        <button key={tab} class={current === tab ? 'on' : ''} aria-current={current === tab ? 'page' : undefined} onClick={() => go(tab, undefined, true)}>
-          <Icon size={22} />
-          <span>{trIn('tab', label)}</span>
-        </button>
-      ))}
-    </nav>
-  )
-}
 
 function UpdateBanner() {
   const {

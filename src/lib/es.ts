@@ -13,6 +13,7 @@ export const ES: Record<string, string> = {
   'Progress': 'Progreso',
   'Main': 'Principal',
   'Rest {time}': 'Descanso {time}',
+  'Show the tabs': 'Mostrar las pestañas',
   'Resume': 'Continuar',
   'A new version of Amethyst is ready.': 'Hay una versión nueva de Amethyst.',
   'Update': 'Actualizar',

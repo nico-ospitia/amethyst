@@ -76,7 +76,10 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --glass-hi: light-dark(rgb(255 255 255 / 100%), rgb(255 255 255 / 26%));
   --glass-lo: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 7%));
   --glass-glow: light-dark(rgb(255 255 255 / 42%), rgb(255 255 255 / 5%));
-  --glass-pick: light-dark(rgb(255 255 255 / 72%), rgb(255 255 255 / 13%));
+  /* the lens over the chosen tab */
+  --lens: light-dark(rgb(110 80 220 / 9%), rgb(255 255 255 / 9%));
+  --lens-hi: light-dark(rgb(255 255 255 / 70%), rgb(255 255 255 / 12%));
+  --lens-lo: light-dark(rgb(60 30 140 / 16%), rgb(0 0 0 / 35%));
   --glass-shade: light-dark(rgb(40 20 90 / 16%), rgb(0 0 0 / 45%));
   --glass-blur: blur(11px) saturate(200%) brightness(1.03);
   --glass-rims: inset 0 1px 1px var(--glass-hi), inset 0 -1px 1px var(--glass-lo), inset 0 0 16px var(--glass-glow);
@@ -91,6 +94,8 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   --tab-bottom: calc(8px + var(--safe-b) * 0.6);
+  /* the space at each side of the bars at the bottom */
+  --bar-x: max(14px, 50vw - 280px);
   /* movement (motion.ts has the same curves): most things take 150 to 350 ms */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-std: cubic-bezier(0.2, 0, 0, 1);
@@ -247,6 +252,9 @@ a {
 }
 .app.has-tabs .screen {
   padding-bottom: calc(108px + var(--safe-b));
+}
+.app.has-tabs:has(.isle) .screen {
+  padding-bottom: calc(166px + var(--safe-b));
 }
 .page {
   padding: 8px 16px 24px;
@@ -466,29 +474,50 @@ a {
   margin: 0;
 }
 
-/* tab bar: a floating glass capsule */
+/* tab bar: a floating glass capsule (tabbar.tsx). Going down a page draws it in to a disc with the tab you're on */
 .tabbar {
   position: fixed;
-  left: 14px;
-  right: 14px;
+  left: var(--bar-x);
+  right: var(--bar-x);
   bottom: var(--tab-bottom);
   z-index: 30;
-  max-width: 560px;
-  margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   height: 64px;
   padding: 5px;
+}
+.tabs-glass {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 999px;
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line);
+  transition:
+    width 0.34s var(--ease-out),
+    height 0.34s var(--ease-out);
+}
+.tab-lens {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / 5);
+  border-radius: 999px;
+  background: linear-gradient(170deg, var(--lens-hi), transparent 55%), var(--lens);
   box-shadow:
-    var(--glass-rims),
-    0 12px 32px var(--glass-shade);
+    inset 0 1px 1px var(--glass-hi),
+    inset 0 -1px 2px var(--lens-lo),
+    inset 2px 0 3px -1px rgb(255 110 210 / 20%),
+    inset -2px 0 3px -1px rgb(70 150 255 / 24%),
+    0 1px 5px var(--lens-lo);
+  transform: translateX(calc(var(--i) * 100%));
+  transition:
+    transform 0.34s var(--ease-out),
+    opacity 0.2s;
 }
 .tabbar button {
+  position: relative;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -498,25 +527,78 @@ a {
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0;
-  transition: background 0.2s;
+  /* on the way back, each one shows as the glass gets to it */
+  transition:
+    transform 0.34s var(--ease-out),
+    opacity 0.18s calc(30ms + var(--n) * 30ms),
+    color 0.2s;
 }
 .tabbar button.on {
   color: var(--brand-text);
-  background: var(--glass-pick);
-  box-shadow: inset 0 1px 1px var(--glass-hi);
+}
+.tab-icon,
+.tab-name {
+  display: block;
+  transition:
+    transform 0.34s var(--ease-out),
+    opacity 0.16s;
+}
+.tab-icon svg {
+  display: block;
+}
+.tabbar.small {
+  pointer-events: none;
+}
+.tabbar.small > .tabs-glass {
+  width: 52px;
+  height: 52px;
+}
+.tabbar.small > .tab-lens {
+  opacity: 0;
+  transform: translate(calc(21px - 50%), 6px) scale(0.6);
+}
+.tabbar.small .tab-name {
+  opacity: 0;
+}
+.tabbar.small button {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 0.34s var(--ease-out),
+    opacity 0.12s,
+    visibility 0s 0.12s;
+}
+.tabbar.small button.on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(calc(21px - (var(--i) + 0.5) * 100%), 6px);
+}
+.tabbar.small .on > .tab-icon {
+  transform: translateY(8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs-glass,
+  .tab-lens,
+  .tabbar button,
+  .tab-icon,
+  .tab-name,
+  .tabbar.small button {
+    transition: opacity 0.15s;
+  }
 }
 /* the workout in progress, over the tabs (island.tsx): an island of glass as wide as what it says */
 .isle {
   position: fixed;
-  left: 14px;
-  right: 14px;
+  left: var(--bar-x);
+  right: var(--bar-x);
   bottom: calc(var(--tab-bottom) + 74px);
   z-index: 29;
   display: flex;
   align-items: center;
   gap: 9px;
   width: fit-content;
-  max-width: min(100vw - 28px, 560px);
+  max-width: calc(100vw - 2 * var(--bar-x));
   height: 50px;
   margin: 0 auto;
   padding: 0 19px 0 9px;
@@ -526,7 +608,16 @@ a {
   font-weight: 550;
 }
 .isle:is(.rest, .over) {
-  width: min(100vw - 28px, 560px);
+  width: calc(100vw - 2 * var(--bar-x));
+}
+/* beside the tabs while they're drawn in */
+.isle.inline {
+  left: calc(var(--bar-x) + 60px);
+  bottom: var(--tab-bottom);
+  width: auto;
+  max-width: none;
+  height: 52px;
+  margin: 0;
 }
 .isle-glass,
 .isle-halo {
