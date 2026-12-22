@@ -95,6 +95,12 @@ async function confirmDialog(page, ok) {
     pg.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   }
   watch(page)
+  // going down a page draws the tabs in to one: from the top they're all there
+  const tab = async (name) => {
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.locator('nav.tabbar:not(.small)').waitFor()
+    await page.locator('nav.tabbar').getByRole('button', { name }).click()
+  }
 
   console.log('1. Home')
   await page.goto(BASE, { waitUntil: 'networkidle' })
@@ -199,7 +205,7 @@ async function confirmDialog(page, ok) {
   assert(await pill.isVisible(), 'Close takes it back to the bar')
   // on the other tabs, the workout goes with you
   await page.getByRole('button', { name: 'Back' }).first().click()
-  await page.locator('nav.tabbar').getByRole('button', { name: 'Plates' }).click()
+  await tab('Plates')
   const island = page.locator('.isle')
   await island.waitFor()
   await page.waitForTimeout(500)
@@ -387,8 +393,8 @@ async function confirmDialog(page, ok) {
       const real = (window.__realNow ??= Date.now)
       Date.now = () => real() + d * 86_400_000
     }, days)
-    await page.locator('nav.tabbar').getByRole('button', { name: 'History' }).click()
-    await page.locator('nav.tabbar').getByRole('button', { name: 'Workout' }).click()
+    await tab('History')
+    await tab('Workout')
   }
   await later(6)
   assert((await nudge.count()) === 0, 'closed: not back after 6 days')

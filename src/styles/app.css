@@ -3682,18 +3682,48 @@ tr.clickable {
   font-size: 12.5px;
   color: var(--ink-2);
 }
-.cal-month {
+.cal-title > * {
+  animation: vt-in 0.2s linear;
+}
+.cal-week,
+.cal-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  row-gap: 2px;
-  touch-action: pan-y;
 }
-.cal-dow {
+.cal-week {
   text-align: center;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-3);
-  padding-bottom: 4px;
+  margin-bottom: -6px;
+}
+/* a window onto the strip of months, as tall as the weeks of the one in view (calendar.tsx); from edge to edge of the card */
+.cal-view {
+  --weeks: 5;
+  height: calc(var(--weeks) * 46px - 2px);
+  margin-inline: -16px;
+  overflow: hidden;
+}
+.cal-strip {
+  display: flex;
+  height: 274px;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.cal-strip::-webkit-scrollbar {
+  display: none;
+}
+.cal-month {
+  flex: none;
+  width: 100%;
+  padding-inline: 16px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.cal-days {
+  row-gap: 2px;
 }
 .cal-day {
   display: grid;
@@ -3703,6 +3733,8 @@ tr.clickable {
   color: var(--ink);
 }
 .cal-day > span {
+  position: relative;
+  isolation: isolate;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -3712,10 +3744,43 @@ tr.clickable {
   font-variant-numeric: tabular-nums;
   transition: transform 0.12s ease;
 }
+/* the shade of a day you trained: it fills when the month comes into view, a moment after the days before it */
 .cal-day.on > span {
-  background: var(--lv);
-  color: var(--lv-ink);
   font-weight: 600;
+}
+.cal-day.on > span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--lv);
+  opacity: 0;
+  transform: scale(0.3);
+}
+.cal-days.in .cal-day.on {
+  --wait: calc(var(--n) * 18ms);
+}
+.cal-days.in .cal-day.on > span {
+  color: var(--lv-ink);
+  transition:
+    transform 0.12s ease,
+    color 0.12s var(--wait);
+}
+.cal-days.in .cal-day.on > span::before {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.12s var(--wait),
+    transform 0.3s var(--wait) var(--ease-back);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-day.on > span::before {
+    transform: none;
+  }
+  .cal-days.in .cal-day.on {
+    --wait: 0s;
+  }
 }
 .cal-day.today > span {
   box-shadow:
