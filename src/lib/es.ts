@@ -125,6 +125,7 @@ export const ES: Record<string, string> = {
   'Backup failed.': 'El respaldo falló.',
   'That copy is no longer in the cloud.': 'Esa copia ya no está en la nube.',
   // Exercise picker and photos
+  'Here, each one stands for {n}.': 'Aquí cada uno vale por {n}.',
   "That's the weight of": 'Eso pesa como',
   'Same name in Strava': 'Mismo nombre en Strava',
   'Exported to Strava as {name}': 'Se exporta a Strava como {name}',

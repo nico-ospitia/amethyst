@@ -114,6 +114,11 @@ export function describe(t: Thing, kg: number): Equivalent {
   }
 }
 
+/** Its text while the number counts up to it: `k` goes from 0 to 1. */
+export function textAt(e: Equivalent, k: number): string {
+  return k >= 1 ? e.text : text(e.thing, e.count < 1 ? e.count * k : Math.max(1, e.count * k))
+}
+
 /** FNV-1a: a stable "random" number from a session id. */
 function hash(s: string): number {
   let h = 0x811c9dc5

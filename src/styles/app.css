@@ -4167,11 +4167,12 @@ tr.clickable {
 }
 .equiv-icon {
   flex: none;
-  box-sizing: content-box;
-  padding: 9px;
-  border-radius: 12px;
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  padding: 6px;
+  border-radius: 14px;
   background: var(--brand-soft);
-  color: var(--brand-text);
 }
 .equiv-lead {
   display: block;
@@ -4189,6 +4190,50 @@ tr.clickable {
   font-size: 12.5px;
   line-height: 1.4;
   color: var(--ink-2);
+}
+
+/* on the scale, at the end of a workout */
+.equiv-scale {
+  display: block;
+  text-align: center;
+}
+.equiv-scale p {
+  margin: 0;
+}
+.balance {
+  --metal-1: light-dark(#d6d0ee, #a79dd2);
+  --metal-2: light-dark(#a79ece, #756ba6);
+  --metal-3: light-dark(#776da5, #4d4479);
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 2px auto 8px;
+  /* what falls comes out of thin air, not from behind an edge */
+  mask-image: linear-gradient(transparent, #000 9%);
+}
+.bal-a {
+  fill: var(--metal-1);
+}
+.bal-b {
+  fill: var(--metal-2);
+}
+.bal-c {
+  fill: var(--metal-3);
+}
+.bal-cord {
+  fill: none;
+  stroke: var(--metal-2);
+  stroke-width: 1.4;
+}
+.bal-floor {
+  fill: light-dark(rgb(60 40 130 / 12%), rgb(140 110 255 / 16%));
+}
+.bal-kg {
+  fill: #fff;
+  font-family: var(--font);
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 /* ------------------------------------------------------------------ healthy ranges */

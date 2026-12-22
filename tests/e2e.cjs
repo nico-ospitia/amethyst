@@ -337,7 +337,17 @@ async function confirmDialog(page, ok) {
   const png1 = await hero.locator('.body3d canvas').screenshot()
   assert(png1.length > 8000, `3D body drawn at the top of the summary (${png1.length} bytes of PNG)`)
   assert((await page.locator('.mm-tools, .sum-hero .segmented, section.card .body3d').count()) === 0 && !(await hero.innerText()).includes('Drag'), 'one body, no body switch or hint: the body comes from Settings')
-  const equiv1 = await page.locator('.equiv .equiv-text').innerText()
+  // the comparison waits on its scale until it's seen; then the things fall and the number counts up to it
+  const weighed = async () => {
+    const scale = page.locator('.equiv-scale')
+    await scale.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await page.waitForFunction(() => {
+      const el = document.querySelector('.equiv-scale')
+      return el.getAttribute('aria-label').endsWith(el.querySelector('.equiv-text').textContent) && el.querySelector('.bal-beam').getAttribute('transform').startsWith('rotate(0 ')
+    })
+    return scale.locator('.equiv-text').innerText()
+  }
+  const equiv1 = await weighed()
   assert(/^[\d.,]+( million| billion)? \S|^\d+(\.\d)?% of /.test(equiv1), `volume compared with something: "That's the weight of ${equiv1}"`)
   await shot(page, 'summary', true)
   await page.getByRole('button', { name: 'Share workout' }).click()
@@ -446,7 +456,7 @@ async function confirmDialog(page, ok) {
   await page.getByRole('button', { name: 'Finish', exact: true }).click()
   await confirmDialog(page, 'Finish')
   await page.getByText('Workout complete', { exact: true }).waitFor()
-  const equiv2 = await page.locator('.equiv .equiv-text').innerText()
+  const equiv2 = await weighed()
   assert(equiv2.replace(/^[\d.,%]+( million| billion)?( of)? /, '') !== equiv1.replace(/^[\d.,%]+( million| billion)?( of)? /, ''), `next workout compares with something else (${equiv2})`)
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   const week = page.locator('.week-card')

@@ -1,9 +1,9 @@
 import { ChevronDown, Copy, Ellipsis, Pencil, Repeat, Save, Share, StickyNote, Trash2, Trophy } from 'lucide-preact'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { EquivalentScale } from '../components/balance'
 import { MuscleMap } from '../components/body-map'
 import { CloudStatusText } from '../components/cloud'
-import { EquivalentNote } from '../components/equivalent'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, InfoHeading, openMenu, Sheet, toast, TopBar } from '../components/ui'
@@ -342,7 +342,9 @@ export function SummaryScreen({ id }: { id: string }) {
             </ul>
           </section>
         )}
-        {equiv && <EquivalentNote e={equiv} />}
+        {equiv && (
+          <EquivalentScale key={s.id} id={s.id} e={equiv} volume={`${compact(kgTo(t.volume, u))} ${weightUnit(u)}`} finale={finale} from={(recs.length ? recordAt(recs.length - 1, recs.length) : 1.5) + 0.5} />
+        )}
         <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t), true)} hint={tr('Add tags: trainer, partner, place…')} />
         {fresh && cloud.value.key && (
           <p class="cloud-summary">
