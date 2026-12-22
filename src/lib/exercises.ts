@@ -182,7 +182,7 @@ const PHRASES: [RegExp, string][] = [
 ]
 
 /** Bilingual synonym groups (single tokens, already normalised). */
-const SYNONYMS: string[][] = [
+export const SYNONYMS: string[][] = [
   ['dumbbell', 'dumbbells', 'db', 'mancuerna', 'mancuernas', 'pesa', 'pesas'],
   ['barbell', 'bb', 'barra'],
   ['kettlebell', 'kettlebells', 'kb'],
@@ -273,7 +273,8 @@ function buildIndex(list: Exercise[]) {
 const getIndex = (e: Exercise) => INDEX.get(e.id) ?? indexOne(e)
 export const reindex = (e: Exercise) => indexOne(e)
 
-function queryTokens(q: string): string[][] {
+/** The words of a search, each with the other ways to say it. */
+export function queryTokens(q: string): string[][] {
   let s = norm(q)
   for (const [re, rep] of PHRASES) s = s.replace(re, rep)
   return s
@@ -283,6 +284,12 @@ function queryTokens(q: string): string[][] {
 }
 
 const tokenHit = (alts: string[], toks: string[]) => toks.some((tk) => alts.some((a) => tk.startsWith(a)))
+
+/** Whether every word of a search (queryTokens) is in the exercise's names or aliases, in either language. */
+export function matches(e: Exercise, words: string[][]): boolean {
+  const ix = getIndex(e)
+  return words.every((alts) => tokenHit(alts, ix.en) || tokenHit(alts, ix.es) || tokenHit(alts, ix.al))
+}
 
 export interface Filters {
   muscles: string[] // MUSCLE_CHIPS keys

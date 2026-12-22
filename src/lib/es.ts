@@ -143,6 +143,8 @@ export const ES: Record<string, string> = {
   'Quick filters': 'Filtros rápidos',
   'Show more ({n})': 'Ver más ({n})',
   'No exercises match.': 'Ningún ejercicio coincide.',
+  'Did you mean: {a}?': '¿Quisiste decir {a}?',
+  'Did you mean: {a} or {b}?': '¿Quisiste decir {a} o {b}?',
   'Try the other language, fewer words, or clear filters. You can also create a custom exercise.': 'Prueba en el otro idioma, con menos palabras o sin filtros. También puedes crear un ejercicio personalizado.',
   'Add exercises': 'Agregar ejercicios',
   'Add {exercises}': 'Agregar {exercises}',

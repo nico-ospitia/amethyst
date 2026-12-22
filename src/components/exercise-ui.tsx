@@ -17,9 +17,11 @@ import {
   label,
   MUSCLE_CHIPS,
   MUSCLE_LABEL,
+  norm,
   search,
 } from '../lib/exercises'
-import { tr } from '../lib/i18n'
+import { didYouMean } from '../lib/did-you-mean'
+import { tr, uiLang } from '../lib/i18n'
 import { settings, usage } from '../lib/state'
 import type { Exercise, Settings } from '../lib/types'
 import { plural } from '../lib/util'
@@ -168,6 +170,28 @@ function FilterSheet(props: { open: boolean; onClose: () => void; filters: Filte
   )
 }
 
+/** "Did you mean: squat or split?", each one a button that searches it. */
+function DidYouMean(props: { options: string[]; onPick: (query: string) => void }) {
+  const [a, b] = props.options
+  if (!a) return null
+  let text = b ? tr('Did you mean: {a} or {b}?') : tr('Did you mean: {a}?')
+  // "remo u overhead"
+  if (b && uiLang.value === 'es' && /^h?o/.test(norm(b))) text = text.replace(' o {b}', ' u {b}')
+  return (
+    <p class="did-you-mean">
+      {text.split(/(\{[ab]\})/).map((part) =>
+        part === '{a}' || part === '{b}' ? (
+          <button key={part} onClick={() => props.onPick(part === '{a}' ? a : b)}>
+            {part === '{a}' ? a : b}
+          </button>
+        ) : (
+          part
+        ),
+      )}
+    </p>
+  )
+}
+
 /** Search box + filter chips + results, used by the library tab and the picker sheet. */
 export function ExerciseBrowser(props: {
   onPick: (ex: Exercise) => void
@@ -186,6 +210,7 @@ export function ExerciseBrowser(props: {
   const [limit, setLimit] = useState(props.limitStep ?? 60)
   const lang = settings.value.lang
   const results = useComputed(() => search(allExercises.value, query.value, filters.value, settings.value.lang, usage.value))
+  const options = useComputed(() => (results.value.length ? [] : didYouMean(allExercises.value, query.value, filters.value, settings.value.lang)))
   useEffect(() => setLimit(props.limitStep ?? 60), [query.value, filters.value])
   const f = filters.value
   const nf = activeFilterCount(f)
@@ -266,6 +291,7 @@ export function ExerciseBrowser(props: {
         {!list.length && (
           <div class="empty small">
             <p>{tr('No exercises match.')}</p>
+            <DidYouMean options={options.value} onPick={(q) => (query.value = q)} />
             <p class="muted">{tr('Try the other language, fewer words, or clear filters. You can also create a custom exercise.')}</p>
           </div>
         )}

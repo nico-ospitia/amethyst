@@ -1240,6 +1240,20 @@ a {
 .empty.small {
   padding: 20px 8px;
 }
+.did-you-mean {
+  margin: 0;
+  line-height: 50px;
+}
+.did-you-mean button {
+  height: 44px;
+  margin: 0 2px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  font-weight: 600;
+  line-height: 1;
+}
 
 /* ------------------------------------------------------------------ exercise list */
 .browser {
