@@ -1,0 +1,342 @@
+import { type Look, lookOf } from './avatar'
+import { loadFactor, pairOf } from './pairs'
+import { asLoad, isWorking, type RecordKind, sessionTotals, topSet, weekStreak } from './stats'
+import type { Entry, Exercise, Session, SetEntry, SetType, Settings, Tracking } from './types'
+import { addDays, localStamp, startOfWeek, WEEK_START } from './util'
+
+/*
+ * What Friends shares, and reading what others share. What goes out is a closed list of fields, copied one by one:
+ * never notes, tags or effort, and nothing about the body but the avatar. What comes in was written by another phone,
+ * so it's checked and cut to size before anything shows it.
+ */
+
+// ------------------------------------------------------------------ what a friend sees
+
+/** A done set, as logged: kg, reps, seconds, metres. */
+export interface SharedSet {
+  w?: number
+  r?: number
+  t?: number
+  d?: number
+  /** its type, when it isn't a normal set */
+  y?: Exclude<SetType, 'n'>
+  /** the records it was */
+  rec?: RecordKind[]
+}
+
+/** An exercise they made up: what it takes to show it. */
+export type OwnExercise = Pick<Exercise, 'en' | 'es' | 'g' | 'eq' | 'pm' | 'sm' | 't'>
+
+interface SharedExercise {
+  ex: string
+  own?: OwnExercise
+  /** two dumbbells: the weight is for both */
+  both?: true
+}
+export interface SharedEntry extends SharedExercise {
+  /** superset: the same number, together */
+  ss?: string
+  sets: SharedSet[]
+}
+export interface SharedWorkout {
+  v: 1
+  name: string
+  start: number
+  end: number
+  sets: number
+  volume: number
+  entries: SharedEntry[]
+}
+
+/** The best set ever of an exercise. */
+export interface Mark extends SharedExercise {
+  set: SharedSet
+  /** when (ms) */
+  at: number
+}
+
+/** The summary next to the workouts: this week, the streak and the best marks. */
+export interface Board {
+  v: 1
+  /** the Monday it's about, in their time: 2026-01-05 */
+  week: string
+  /** workouts and sets that week */
+  workouts: number
+  sets: number
+  /** weeks in a row, counting that one or the one before */
+  streak: number
+  /** workouts of all time */
+  total: number
+  marks: Mark[]
+}
+
+export const SHARED_WORKOUTS = 100
+export const SHARED_MARKS = 40
+export const NAME_MAX = 30
+
+const weekOf = (ts: number) => localStamp(startOfWeek(ts, WEEK_START)).slice(0, 10)
+
+const own = (ex: Exercise | undefined): OwnExercise | undefined => ex?.custom ? { en: ex.en, es: ex.es, g: ex.g, eq: ex.eq, pm: ex.pm, sm: ex.sm, t: ex.t } : undefined
+
+function sharedSet(s: SetEntry, rec?: RecordKind[]): SharedSet {
+  const out: SharedSet = {}
+  if (s.w != null) out.w = s.w
+  if (s.r != null) out.r = s.r
+  if (s.t != null) out.t = s.t
+  if (s.d != null) out.d = s.d
+  if (s.type !== 'n') out.y = s.type
+  if (rec?.length) out.rec = rec
+  return out
+}
+
+const sharedExercise = (e: Pick<Entry, 'ex' | 'both'>, ex: Exercise | undefined): SharedExercise => ({
+  ex: e.ex,
+  ...(ex?.custom ? { own: own(ex) } : {}),
+  ...(e.both ? { both: true as const } : {}),
+})
+
+export function shareWorkout(s: Session, records: Map<string, RecordKind[]>, exercises: Map<string, Exercise>): SharedWorkout {
+  const t = sessionTotals(s)
+  const groups = new Map<string, string>()
+  return {
+    v: 1,
+    name: s.name,
+    start: s.start,
+    end: s.end ?? s.start,
+    sets: t.sets,
+    volume: Math.round(t.volume * 100) / 100,
+    entries: s.entries
+      .map((e) => {
+        if (e.ss && !groups.has(e.ss)) groups.set(e.ss, String(groups.size + 1))
+        return {
+          ...sharedExercise(e, exercises.get(e.ex)),
+          ...(e.ss ? { ss: groups.get(e.ss) } : {}),
+          sets: e.sets.filter((x) => x.done).map((x) => sharedSet(x, records.get(x.id))),
+        }
+      })
+      .filter((e) => e.sets.length),
+  }
+}
+
+export interface BestSet {
+  e: Pick<Entry, 'ex' | 'both'>
+  set: SetEntry
+  /** times the logged weight goes into the load */
+  k: 1 | 2
+  at: number
+}
+
+/** The best set ever of each exercise: the one worth most for its records, the first time it was done. */
+export function bestSets(list: Session[], exercises: Map<string, Exercise>): Map<string, BestSet> {
+  const out = new Map<string, BestSet>()
+  for (const s of [...list].filter((x) => x.end).sort((a, b) => a.start - b.start))
+    for (const e of s.entries) {
+      const t = exercises.get(e.ex)?.t ?? 'wr'
+      const k = loadFactor(e)
+      for (const set of e.sets) {
+        if (!isWorking(set)) continue
+        const best = out.get(e.ex)
+        const load = asLoad(set, k)
+        if (!best || topSet(t, [asLoad(best.set, best.k), load]) === load) out.set(e.ex, { e: { ex: e.ex, both: e.both }, set, k, at: s.start })
+      }
+    }
+  return out
+}
+
+export function makeBoard(list: Session[], exercises: Map<string, Exercise>, now = Date.now()): Board {
+  const done = list.filter((s) => s.end)
+  const from = startOfWeek(now, WEEK_START)
+  const week = done.filter((s) => s.start >= from)
+  return {
+    v: 1,
+    week: weekOf(now),
+    workouts: week.length,
+    sets: week.reduce((n, s) => n + sessionTotals(s).sets, 0),
+    streak: weekStreak(done, WEEK_START, now),
+    total: done.length,
+    marks: [...bestSets(done, exercises).values()]
+      .sort((a, b) => b.at - a.at)
+      .slice(0, SHARED_MARKS)
+      .map((b) => ({ ...sharedExercise(b.e, exercises.get(b.e.ex)), set: sharedSet(b.set), at: b.at })),
+  }
+}
+
+/** Their week as it is today: what a board from another week says is no longer about this one. */
+export function thisWeek(b: Board | null, now = Date.now()): { workouts: number; sets: number; streak: number } {
+  if (!b) return { workouts: 0, sets: 0, streak: 0 }
+  if (b.week >= weekOf(now)) return b
+  const last = b.week === weekOf(addDays(startOfWeek(now, WEEK_START), -7))
+  return { workouts: 0, sets: 0, streak: last && b.workouts ? b.streak : 0 }
+}
+
+/** The avatar, as it's sent. */
+export const sharedLook = (st: Pick<Settings, 'sex' | 'avatar'>) => {
+  const { sex, ...avatar } = lookOf(st)
+  return { sex: sex === 'f' ? 'female' : 'male', avatar }
+}
+
+// ------------------------------------------------------------------ reading what others share
+
+type Raw = Record<string, unknown>
+const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {})
+const arr = (v: unknown, max: number): unknown[] => (Array.isArray(v) ? v.slice(0, max) : [])
+/** One line, without marks that are invisible or turn the text around. */
+const str = (v: unknown, max: number): string =>
+  typeof v === 'string'
+    ? v
+        .replace(/[\u061C\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '')
+        .replace(/[\s\p{Cc}]+/gu, ' ')
+        .trim()
+        .slice(0, max)
+    : ''
+const num = (v: unknown, max: number): number | undefined => (typeof v === 'number' && v >= 0 && v <= max ? v : undefined)
+const int = (v: unknown, max: number): number => Math.round(num(v, max) ?? 0)
+const time = (v: unknown): number => {
+  const ms = typeof v === 'string' ? Date.parse(v) : v
+  return num(ms, 4e12) ?? 0
+}
+
+export const cleanName = (v: unknown): string => [...str(v, 200)].slice(0, NAME_MAX).join('').trim()
+
+const TRACKING: Tracking[] = ['wr', 'reps', 'time', 'dist', 'wdist', 'assist']
+const KINDS: RecordKind[] = ['e1rm', 'weight', 'reps', 'volume', 'time', 'dist', 'assist']
+
+function readSet(v: unknown): SharedSet {
+  const s = obj(v)
+  const out: SharedSet = { w: num(s.w, 5000), r: num(s.r, 100_000), t: num(s.t, 1e6), d: num(s.d, 1e7) }
+  if (s.y === 'w' || s.y === 'd' || s.y === 'f') out.y = s.y
+  const rec = arr(s.rec, 7).filter((k): k is RecordKind => KINDS.includes(k as RecordKind))
+  if (rec.length) out.rec = rec
+  return out
+}
+
+function readExercise(v: unknown): SharedExercise | null {
+  const e = obj(v)
+  const id = str(e.ex, 80)
+  if (!id) return null
+  const out: SharedExercise = { ex: id }
+  if (e.both === true) out.both = true
+  if (e.own) {
+    const o = obj(e.own)
+    const words = (x: unknown) => arr(x, 20).map((w) => str(w, 40)).filter(Boolean)
+    const en = str(o.en, 80) || str(o.es, 80)
+    if (en) out.own = { en, es: str(o.es, 80) || en, g: str(o.g, 40), eq: words(o.eq), pm: words(o.pm), sm: words(o.sm), t: TRACKING.includes(o.t as Tracking) ? (o.t as Tracking) : 'wr' }
+  }
+  return out
+}
+
+/** Somebody's workout, or null when there's nothing in it to show. */
+export function readWorkout(v: unknown): SharedWorkout | null {
+  const w = obj(v)
+  const start = time(w.start)
+  if (!start) return null
+  const entries: SharedEntry[] = []
+  for (const raw of arr(w.entries, 60)) {
+    const e = readExercise(raw)
+    const sets = arr(obj(raw).sets, 60).map(readSet)
+    if (!e || !sets.length) continue
+    const ss = str(obj(raw).ss, 8)
+    entries.push({ ...e, ...(ss ? { ss } : {}), sets })
+  }
+  if (!entries.length) return null
+  return { v: 1, name: str(w.name, 80), start, end: Math.min(Math.max(start, time(w.end)), start + 86_400_000), sets: int(w.sets, 1000), volume: num(w.volume, 1e7) ?? 0, entries }
+}
+
+export function readBoard(v: unknown): Board | null {
+  if (!v) return null
+  const b = obj(v)
+  const marks: Mark[] = []
+  for (const raw of arr(b.marks, SHARED_MARKS)) {
+    const e = readExercise(raw)
+    if (e) marks.push({ ...e, set: readSet(obj(raw).set), at: time(obj(raw).at) })
+  }
+  const week = str(b.week, 10)
+  return { v: 1, week: /^\d{4}-\d\d-\d\d$/.test(week) ? week : '', workouts: int(b.workouts, 1000), sets: int(b.sets, 10_000), streak: int(b.streak, 5000), total: int(b.total, 100_000), marks }
+}
+
+export interface Person {
+  id: number
+  name: string
+  look: Look
+}
+export interface Friend extends Person {
+  since: number
+  sharing: boolean
+  board: Board | null
+}
+export interface FriendWorkout {
+  person: number
+  id: string
+  w: SharedWorkout
+}
+
+function readPerson(v: unknown): Person | null {
+  const p = obj(v)
+  if (typeof p.id !== 'number') return null
+  return { id: p.id, name: cleanName(p.name) || '?', look: lookOf(obj(p.look)) }
+}
+const people = <T extends Person>(v: unknown, more: (p: Person, raw: Raw) => T): T[] =>
+  arr(v, 300).flatMap((raw) => {
+    const p = readPerson(raw)
+    return p ? [more(p, obj(raw))] : []
+  })
+
+/** The answer of amethyst_friends_state. */
+export function readState(v: unknown) {
+  const s = obj(v)
+  const me = obj(s.me)
+  return {
+    me: { code: str(me.code, 8), name: cleanName(me.name), sharing: me.sharing === true },
+    /** workouts of mine that are there */
+    shared: int(me.shared, 1e6),
+    friends: people<Friend>(s.friends, (p, raw) => ({ ...p, since: time(raw.since), sharing: raw.sharing === true, board: readBoard(raw.board) })),
+    askedMe: people(s.asked_me, (p) => p),
+    iAsked: people(s.i_asked, (p) => p),
+  }
+}
+
+export const readFeed = (v: unknown): FriendWorkout[] =>
+  arr(v, 200).flatMap((raw) => {
+    const f = obj(raw)
+    const w = readWorkout(f.data)
+    const id = str(f.id, 64)
+    return w && id && typeof f.person === 'number' ? [{ person: f.person, id, w }] : []
+  })
+
+// ------------------------------------------------------------------ showing it
+
+/** The exercise of an entry: one of the app's, or theirs. */
+export function sharedEx(e: SharedExercise, exercises: Map<string, Exercise>): Exercise {
+  const known = e.own ? undefined : exercises.get(e.ex)
+  if (known) return known
+  // theirs, or one this version of the app doesn't know yet: BARBELL_BENCH_PRESS says enough
+  const name = e.own?.en ?? e.ex.replace(/_+/g, ' ').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase())
+  const o = e.own ?? { en: name, es: name, g: '', eq: [], pm: [], sm: [], t: 'wr' as const }
+  return { ...o, id: e.ex, c: 'strength', st: '', sx: 0, custom: true }
+}
+
+/** Whether the weight is for one of two dumbbells, and of what. */
+export const sharedPair = (e: SharedExercise, exercises: Map<string, Exercise>) => pairOf(sharedEx(e, exercises))
+
+/** The workout in the app's own shape, for the screens and sums that work on one, with its records and exercises. */
+export function asSession(w: SharedWorkout, id: string, exercises: Map<string, Exercise>): { s: Session; records: Map<string, RecordKind[]>; exercises: Map<string, Exercise> } {
+  const records = new Map<string, RecordKind[]>()
+  const all = new Map<string, Exercise>()
+  const entries = w.entries.map((e, i): Entry => {
+    // theirs can't be mistaken for one of mine with the same id
+    const ex = e.own ? `friend:${i}` : e.ex
+    all.set(ex, sharedEx(e, exercises))
+    return {
+      id: `${id}:${i}`,
+      ex,
+      ...(e.ss ? { ss: e.ss } : {}),
+      ...(e.both ? { both: true as const } : {}),
+      sets: e.sets.map((x, j) => {
+        const sid = `${id}:${i}:${j}`
+        if (x.rec) records.set(sid, x.rec)
+        return { id: sid, type: x.y ?? 'n', w: x.w, r: x.r, t: x.t, d: x.d, done: true }
+      }),
+    }
+  })
+  return { s: { id, name: w.name, start: w.start, end: w.end, entries }, records, exercises: all }
+}

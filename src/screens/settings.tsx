@@ -3,6 +3,7 @@ import { useRef, useState } from 'preact/hooks'
 import { AvatarRow } from '../components/avatar-editor'
 import { EquipmentRow } from '../components/body-state-ui'
 import { CloudCard } from '../components/cloud'
+import { offerFriends } from '../components/friends-ui'
 import { Gem } from '../components/gem'
 import { fmtHeight, ProfileSheet } from '../components/health'
 import { sexOptions, WeightSheet } from '../components/profile'
@@ -13,6 +14,7 @@ import { confirm, Segmented, toast, Toggle, TopBar } from '../components/ui'
 import { backupJson, importBackup, saveFile, setsCsv } from '../lib/backup'
 import { cloud, resetCloud } from '../lib/cloud'
 import { library } from '../lib/exercises'
+import { forgetFriends, friends, friendsOn, leaveFriends } from '../lib/friends'
 import { LANGUAGES, tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { history, latestWeight, memoryOnly, persistent, settings, updateSettings, wipeAll } from '../lib/state'
@@ -183,6 +185,7 @@ export function SettingsScreen() {
                   ? tr('Everything is stored on this device, with a copy in your cloud backup.')
                   : tr('Everything is stored on this device.'),
               memoryOnly.value && cloud.value.key ? tr('Your cloud backup keeps a copy.') : '',
+              friends.value.me?.sharing ? tr('What you share with your friends is online too.') : '',
               persistent.value === false && !memoryOnly.value ? tr('The browser may clear it if the phone runs low on space: install the app and keep regular backups.') : '',
               history.value.length === 1 ? tr('1 workout saved.') : tr('{n} workouts saved.', { n: history.value.length }),
               st.lastBackup ? tr('Last backup {date}.', { date: fmtDate(st.lastBackup) }) : tr('No backup yet.'),
@@ -234,6 +237,7 @@ export function SettingsScreen() {
               try {
                 const r = await importBackup(f)
                 toast(tr('Restored {workouts} and {routines}', { workouts: plural(r.sessions, 'workout'), routines: plural(r.routines, 'routine') }))
+                void offerFriends(r.friends)
               } catch (err) {
                 toast((err as Error).message || tr('Could not read that file'), 'error')
               }
@@ -249,7 +253,16 @@ export function SettingsScreen() {
               const body = cloud.value.key
                 ? tr('Workouts, routines, body stats and custom exercises will be erased from this device, and cloud backup is turned off here. Your cloud copies stay: delete them from Cloud backup → Turn off.')
                 : tr('Workouts, routines, body stats and custom exercises will be erased from this device. Save a backup first.')
-              if (!(await confirm(tr('Delete all data?'), { body, ok: tr('Delete everything'), danger: true }))) return
+              const also = friendsOn.value ? ` ${tr('You also leave Friends, and what you shared is deleted.')}` : ''
+              if (!(await confirm(tr('Delete all data?'), { body: body + also, ok: tr('Delete everything'), danger: true }))) return
+              if (friendsOn.value)
+                try {
+                  await leaveFriends()
+                } catch {
+                  const stays = tr("There's no connection. If you go on, your friends will still see it and it can't be deleted later.")
+                  if (!(await confirm(tr("What you shared can't be deleted now"), { body: stays, ok: tr('Delete anyway'), danger: true, preferCancel: true }))) return
+                  await forgetFriends()
+                }
               await wipeAll()
               resetCloud()
               toast(tr('All data deleted'))

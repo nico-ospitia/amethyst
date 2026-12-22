@@ -1,6 +1,9 @@
 import { batch } from '@preact/signals'
+import { isValidKey } from './cloud-key'
 import * as db from './db'
 import { customExercises, getEx, reindex } from './exercises'
+import { cleanName } from './friend-data'
+import { friends } from './friends'
 import { msg, tr } from './i18n'
 import { pairFor } from './pairs'
 import { body, flush, markChanged, routines, sessions, settings, updateSettings } from './state'
@@ -17,11 +20,18 @@ export interface BackupFile {
   routines: Routine[]
   body: BodyEntry[]
   customExercises: Exercise[]
+  /** who this phone is in Friends, to go on being them after restoring */
+  friends?: FriendsKey
+}
+export interface FriendsKey {
+  secret: string
+  name: string
 }
 
 /** Everything the user created, as saved in backup files and cloud copies. */
 export async function backupData(): Promise<BackupFile> {
   await flush()
+  const { secret, me } = friends.value
   return {
     app: 'amethyst',
     version: 1,
@@ -31,6 +41,7 @@ export async function backupData(): Promise<BackupFile> {
     routines: routines.value,
     body: body.value,
     customExercises: customExercises.value,
+    ...(secret && me ? { friends: { secret, name: me.name } } : {}),
   }
 }
 
@@ -90,6 +101,8 @@ export interface ImportResult {
   routines: number
   body: number
   exercises: number
+  /** the copy says who the phone was in Friends, and this one isn't anybody there yet */
+  friends?: FriendsKey
 }
 
 const NOT_A_BACKUP = msg('This is not an Amethyst backup file.')
@@ -134,7 +147,9 @@ export async function importBackupData(raw: unknown): Promise<ImportResult> {
   })
   if (data.settings) await updateSettings({ ...data.settings, lastBackup: settings.value.lastBackup })
   markChanged()
+  const was = data.friends
   return {
+    ...(typeof was?.secret === 'string' && isValidKey(was.secret) && !friends.value.secret ? { friends: { secret: was.secret, name: cleanName(was.name) || '?' } } : {}),
     sessions: data.sessions.length,
     routines: data.routines?.length ?? 0,
     body: data.body?.length ?? 0,

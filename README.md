@@ -31,7 +31,8 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 - **Light and dark**: the app follows the phone's appearance, or pick one in *Settings → Theme*. Home shows this week at a glance (workouts, sets, week streak and the days you trained; weeks start on Monday), how your body is doing, and your routines; the tab bar, the top bar and the buttons over a workout are see-through glass that lets the page show through, and going down a page moves a light over them and over the violet card. The type is [Geist](https://github.com/vercel/geist-font) (SIL Open Font License), bundled so it works offline.
 - **What you lifted, compared**: every finished workout compares its volume with something of a known weight, a different one each time (Oscar statuettes, sacks of Colombian coffee, Harambes, Liberty Bells, 2 billion mosquitoes, 16 billion pubic hairs…). The Summary puts it on a scale: the things fall on one side until it levels with what you lifted, while the number counts up; when there are many, each one drawn stands for a round number of them. Progress does the same for the selected range. The weights come from makers, museums, NASA and sports rules; animals and fruit use averages.
 - **Cloud backup** (optional): after every workout, and whenever you change something, a copy of all your data is saved to a Supabase project. There's no account: turning it on creates a backup key that you save (Notes, Passwords). On a new phone, enter the key to list the cloud copies and restore one. Uploads that fail without signal are retried when the phone is back online. While it's off, Home reminds you once a week. The newest 30 copies are kept, plus one per month.
-- **Private**: no account. Data lives in the browser's storage (IndexedDB) on your phone; with cloud backup on, copies also go to your own Supabase project, readable only with your backup key. You can also save and restore a JSON backup file from Settings, and export sets as CSV.
+- **Friends** (optional): see your friends' workouts and records, and they see yours. There's no account: turning it on takes a name and gives you a friend code to hand out; whoever enters it asks to be your friend, and nobody sees anything until you accept. The Friends screen, from Home, has everybody's week at a glance and their latest workouts; a friend's page shows their avatar grown by this week's training, their streak and their best sets next to yours. Friends see your avatar, finished workouts, records and streak, and never your weight, measurements, notes or tags. *Share my workouts* stops it at any time and deletes what you shared; you can also remove a friend, change your code, or turn Friends off, which deletes everything of yours from the server. Your place in Friends travels in your backups, so a new phone goes on being you.
+- **Private**: no account. Data lives in the browser's storage (IndexedDB) on your phone; with cloud backup on, copies also go to your own Supabase project, readable only with your backup key, and what you share with friends goes there only while Friends is on. You can also save and restore a JSON backup file from Settings, and export sets as CSV.
 
 ## Install on your phone
 
@@ -51,12 +52,14 @@ Después de cada entrenamiento verás un cuerpo en 3D que crece en los músculos
 
 Activa *Settings → Cloud backup → Turn on cloud backup* y guarda la clave que aparece (en Notas o Contraseñas). Desde ahí, cada entrenamiento terminado se sube solo a la nube. En un celular nuevo, toca *New phone? Get your data back* (o *Settings → Cloud backup → I have a backup key*), escribe la clave y restaura la copia más reciente. También puedes guardar un archivo de respaldo desde *Settings → Save backup file*.
 
+Para ver cómo entrenan tus amigos, toca el botón de las dos personas en la pantalla de inicio, escribe tu nombre y toca **Turn on and share**. Envíales tu código (o escribe el suyo): cuando uno acepta la solicitud del otro, los dos ven sus entrenamientos terminados, sus récords y su racha. Nunca se comparte tu peso, tus medidas, tus notas ni tus etiquetas, y puedes dejar de compartir cuando quieras.
+
 ## Develop
 
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # unit tests (search, Strava text and description, records, dumbbell pairs, units, muscles, healthy ranges, rest timer, calendar, Spanish, cloud backup)
+npm test           # unit tests (search, Strava text and description, records, dumbbell pairs, units, muscles, healthy ranges, rest timer, calendar, Spanish, cloud backup, friends)
 npm run build      # production build in dist/ (PWA with service worker)
 ```
 
@@ -64,7 +67,8 @@ End-to-end tests on emulated phones (need Playwright and the built app served un
 
 ```bash
 BASE=http://127.0.0.1:4173/amethyst/ SHOTS=/tmp/shots node tests/e2e.cjs
-BASE=http://127.0.0.1:4173/amethyst/ node tests/e2e-cloud.cjs   # cloud backup, with a fake server
+BASE=http://127.0.0.1:4173/amethyst/ node tests/e2e-cloud.cjs     # cloud backup, with a fake server
+BASE=http://127.0.0.1:4173/amethyst/ node tests/e2e-friends.cjs   # friends, with its database inside the test
 ```
 
 `LIVE=1 node tests/e2e-cloud.cjs` runs the cloud test against the real Supabase project. Only do that while nobody uses cloud backup: it claims the backup and deletes every copy at the end.
@@ -72,6 +76,10 @@ BASE=http://127.0.0.1:4173/amethyst/ node tests/e2e-cloud.cjs   # cloud backup, 
 ### Cloud backup server
 
 `supabase/cloud-backup.sql` sets up the Supabase project (URL and publishable key in `src/lib/cloud-config.ts`). Copies live in a `private` schema that the Data API doesn't expose; the app calls four functions (`amethyst_backup_save`, `_list`, `_get`, `_delete_all`) with its backup key, and the database stores only the key's SHA-256. The first key that saves a copy owns the backup. Supabase pauses free projects after about a week without activity: the app checks in when it opens, and a paused project can be resumed from the Supabase dashboard without losing data.
+
+### Friends server
+
+`supabase/friends.sql` adds Friends to the same Supabase project, apart from the backup's tables. The phone makes a secret (stored there only as its SHA-256) and sends it with every call; nine functions (`amethyst_friends_join`, `_state`, `_edit`, `_share`, `_ask`, `_accept`, `_remove`, `_feed`, `_leave`) are the only way in, and they check who may see what. The tables are in the `private` schema. Whoever owns the Supabase project can read what people share. To protect the backup's space, it takes no more than 200 new people a day and 200 MB in all. `tests/friends-sql.test.ts` runs that file on a real Postgres inside the test ([PGlite](https://github.com/electric-sql/pglite)), and `tests/e2e-friends.cjs` has two phones talk to it.
 
 ### 3D body
 

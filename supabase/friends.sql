@@ -1,0 +1,448 @@
+-- Amethyst friends (Supabase project "amethyst"): seeing each other's finished workouts and records.
+--
+-- There are no accounts:
+-- * Turning Friends on makes a random secret on the phone (24 characters, Crockford base32, 120 bits) and every
+--   function below takes it. Only its SHA-256 is stored: whoever has the secret is that person.
+-- * Each person gets a friend code (8 characters) to hand out. With somebody's code you can only ask to be friends,
+--   and you see the name and avatar they chose; nothing else until they accept.
+-- * What is shared is what the app sends: finished workouts (no notes, no tags) and a board with records, streak and
+--   this week. It only takes them while `sharing` is on. Turning it off deletes them; leaving deletes the person.
+-- * Everything lives in the `private` schema, which the Data API does not expose. The tables of cloud-backup.sql are
+--   not used here.
+--
+-- tests/friends-sql.test.ts runs this file.
+
+create schema if not exists private;
+revoke all on schema private from public;
+
+create table private.friend_people (
+  id bigint generated always as identity primary key,
+  secret_hash text not null unique check (secret_hash ~ '^[0-9a-f]{64}$'),
+  code text not null unique check (code ~ '^[0-9A-HJKMNP-TV-Z]{8}$'),
+  name text not null check (char_length(name) between 1 and 30),
+  -- the avatar: body, outfit, hair and their colors
+  look jsonb not null default '{}' check (jsonb_typeof(look) = 'object' and octet_length(look::text) <= 1000),
+  sharing boolean not null default false,
+  -- records, streak and this week, as the app sends them
+  board jsonb check (jsonb_typeof(board) = 'object' and octet_length(board::text) <= 30000),
+  created_at timestamptz not null default now(),
+  check (sharing or board is null)
+);
+create index friend_people_created_at_idx on private.friend_people (created_at);
+
+-- One row per pair of people: a request until `since` is set, friends from then on.
+create table private.friend_links (
+  asker bigint not null references private.friend_people (id) on delete cascade,
+  asked bigint not null references private.friend_people (id) on delete cascade,
+  since timestamptz,
+  created_at timestamptz not null default now(),
+  primary key (asker, asked),
+  check (asker <> asked)
+);
+create unique index friend_links_pair_idx on private.friend_links (least(asker, asked), greatest(asker, asked));
+create index friend_links_asked_idx on private.friend_links (asked);
+
+create table private.friend_workouts (
+  person bigint not null references private.friend_people (id) on delete cascade,
+  -- the id it has on the phone that shared it
+  workout text not null check (char_length(workout) between 1 and 64),
+  start timestamptz not null,
+  data jsonb not null check (jsonb_typeof(data) = 'object' and octet_length(data::text) <= 100000),
+  primary key (person, workout)
+);
+create index friend_workouts_newest_idx on private.friend_workouts (person, start desc);
+
+-- No policies: only the functions below, which run as the tables' owner, can read or write.
+alter table private.friend_people enable row level security;
+alter table private.friend_links enable row level security;
+alter table private.friend_workouts enable row level security;
+revoke all on private.friend_people, private.friend_links, private.friend_workouts from public, anon, authenticated, service_role;
+
+-- ------------------------------------------------------------------ helpers
+
+create function private.friend_hash(p_secret text)
+returns text
+language plpgsql
+immutable
+set search_path = ''
+as $$
+begin
+  if p_secret is null or p_secret !~ '^[0-9A-HJKMNP-TV-Z]{24}$' then
+    raise exception 'bad_secret';
+  end if;
+  return encode(sha256(convert_to(p_secret, 'UTF8')), 'hex');
+end;
+$$;
+
+-- Whose secret it is.
+create function private.friend_me(p_secret text)
+returns bigint
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  v_id bigint;
+begin
+  select id into v_id from private.friend_people where secret_hash = private.friend_hash(p_secret);
+  if v_id is null then
+    raise exception 'unknown_secret';
+  end if;
+  return v_id;
+end;
+$$;
+
+create function private.friend_new_code()
+returns text
+language sql
+volatile
+set search_path = ''
+as $$
+  -- 8 characters of 5 bits, from the first 40 bits of a random UUID (all of them random)
+  select string_agg(substr('0123456789ABCDEFGHJKMNPQRSTVWXYZ', 1 + ((r.bits >> (5 * i)) & 31)::integer, 1), '')
+  from (select ('x' || substr(encode(uuid_send(gen_random_uuid()), 'hex'), 1, 10))::bit(40)::bigint as bits) r,
+    generate_series(0, 7) i
+$$;
+
+-- The project's space is shared with the backup, which must never run out of it: Friends takes no more past 200 MB.
+create function private.friend_full()
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select pg_total_relation_size('private.friend_people') + pg_total_relation_size('private.friend_workouts') > 200 * 1024 * 1024
+$$;
+
+-- A name fit to be shown to others: one line, without control characters, invisible ones or marks that turn the text around.
+create function private.friend_name(p_name text)
+returns text
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  v_name text := btrim(regexp_replace(regexp_replace(coalesce(p_name, ''), '[\u061C\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]', '', 'g'), '[[:space:][:cntrl:]]+', ' ', 'g'));
+begin
+  if char_length(v_name) not between 1 and 30 then
+    raise exception 'bad_name';
+  end if;
+  return v_name;
+end;
+$$;
+
+-- What a phone needs to know: who I am, my friends with their boards, and the requests both ways.
+create function private.friend_state(p_me bigint)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'me', jsonb_build_object(
+      'code', me.code,
+      'name', me.name,
+      'look', me.look,
+      'sharing', me.sharing,
+      'shared', (select count(*) from private.friend_workouts w where w.person = me.id)
+    ),
+    'friends', coalesce((
+      select jsonb_agg(
+        jsonb_build_object('id', p.id, 'name', p.name, 'look', p.look, 'since', l.since, 'sharing', p.sharing, 'board', p.board)
+        order by lower(p.name), p.id
+      )
+      from private.friend_links l
+      join private.friend_people p on p.id = case when l.asker = me.id then l.asked else l.asker end
+      where (l.asker = me.id or l.asked = me.id) and l.since is not null
+    ), '[]'::jsonb),
+    'asked_me', coalesce((
+      select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'look', p.look, 'at', l.created_at) order by l.created_at desc, p.id)
+      from private.friend_links l
+      join private.friend_people p on p.id = l.asker
+      where l.asked = me.id and l.since is null
+    ), '[]'::jsonb),
+    'i_asked', coalesce((
+      select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'look', p.look, 'at', l.created_at) order by l.created_at desc, p.id)
+      from private.friend_links l
+      join private.friend_people p on p.id = l.asked
+      where l.asker = me.id and l.since is null
+    ), '[]'::jsonb)
+  )
+  from private.friend_people me
+  where me.id = p_me
+$$;
+
+revoke all on function private.friend_hash(text) from public, anon, authenticated, service_role;
+revoke all on function private.friend_me(text) from public, anon, authenticated, service_role;
+revoke all on function private.friend_new_code() from public, anon, authenticated, service_role;
+revoke all on function private.friend_full() from public, anon, authenticated, service_role;
+revoke all on function private.friend_name(text) from public, anon, authenticated, service_role;
+revoke all on function private.friend_state(bigint) from public, anon, authenticated, service_role;
+
+-- ------------------------------------------------------------------ the app calls these
+-- They fail with a word as the message: bad_secret, unknown_secret, bad_name, bad_data, full, no_such_code, own_code,
+-- too_many, not_sharing.
+
+-- Turn Friends on. Sharing starts off unless the person asked for it. Called again with the same secret (the answer
+-- got lost), it's the same person.
+create function public.amethyst_friends_join(p_secret text, p_name text, p_look jsonb default '{}', p_sharing boolean default false)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_hash text := private.friend_hash(p_secret);
+  v_name text := private.friend_name(p_name);
+  v_id bigint;
+begin
+  select id into v_id from private.friend_people where secret_hash = v_hash;
+  if v_id is null and (
+    -- made-up people can't fill the database
+    (select count(*) from private.friend_people where created_at > now() - interval '1 day') >= 200
+    or (select count(*) from private.friend_people) >= 5000
+    or private.friend_full()
+  ) then
+    raise exception 'full';
+  end if;
+  while v_id is null loop
+    insert into private.friend_people (secret_hash, code, name, look, sharing)
+    values (v_hash, private.friend_new_code(), v_name, coalesce(p_look, '{}'), coalesce(p_sharing, false))
+    on conflict do nothing
+    returning id into v_id;
+    if v_id is null then
+      -- a code somebody has: another one. Or the same request twice at once: it's there now
+      select id into v_id from private.friend_people where secret_hash = v_hash;
+    end if;
+  end loop;
+  return private.friend_state(v_id);
+end;
+$$;
+
+create function public.amethyst_friends_state(p_secret text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  return private.friend_state(private.friend_me(p_secret));
+end;
+$$;
+
+-- Change my name, avatar or code, or turn sharing on or off (off deletes what was shared). Null leaves it as it is.
+create function public.amethyst_friends_edit(
+  p_secret text,
+  p_name text default null,
+  p_look jsonb default null,
+  p_sharing boolean default null,
+  p_new_code boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+begin
+  -- first, so an upload on its way (amethyst_friends_share locks this row) is over, or finds it off
+  if p_sharing is not null then
+    update private.friend_people set sharing = p_sharing, board = case when p_sharing then board end where id = v_me;
+    if not p_sharing then
+      delete from private.friend_workouts where person = v_me;
+    end if;
+  end if;
+  if p_name is not null then
+    update private.friend_people set name = private.friend_name(p_name) where id = v_me;
+  end if;
+  if p_look is not null then
+    update private.friend_people set look = p_look where id = v_me;
+  end if;
+  if p_new_code then
+    for i in 1..5 loop
+      begin
+        update private.friend_people set code = private.friend_new_code() where id = v_me;
+        exit;
+      exception when unique_violation then
+        null;
+      end;
+    end loop;
+  end if;
+  return private.friend_state(v_me);
+end;
+$$;
+
+-- What I share: the board, new and changed workouts ([{id, start, data}], start in ms) and the ids of deleted ones.
+-- p_restart: these instead of everything before. The newest 150 stay. Returns how many there are.
+create function public.amethyst_friends_share(
+  p_secret text,
+  p_board jsonb,
+  p_workouts jsonb default '[]',
+  p_gone jsonb default '[]',
+  p_restart boolean default false
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+  v_sharing boolean;
+begin
+  select sharing into v_sharing from private.friend_people where id = v_me for update;
+  if not v_sharing then
+    raise exception 'not_sharing';
+  end if;
+  if jsonb_typeof(p_board) is distinct from 'object'
+    or jsonb_typeof(p_workouts) is distinct from 'array' or jsonb_array_length(p_workouts) > 60
+    or jsonb_typeof(p_gone) is distinct from 'array' or jsonb_array_length(p_gone) > 1000 then
+    raise exception 'bad_data';
+  end if;
+  if jsonb_array_length(p_workouts) > 0 and private.friend_full() then
+    raise exception 'full';
+  end if;
+
+  update private.friend_people set board = p_board where id = v_me;
+  delete from private.friend_workouts
+  where person = v_me and (p_restart or workout in (select jsonb_array_elements_text(p_gone)));
+  insert into private.friend_workouts (person, workout, start, data)
+  select distinct on (x ->> 'id') v_me, x ->> 'id', to_timestamp((x ->> 'start')::double precision / 1000), x -> 'data'
+  from jsonb_array_elements(p_workouts) x
+  order by x ->> 'id'
+  on conflict (person, workout) do update set start = excluded.start, data = excluded.data;
+  delete from private.friend_workouts
+  where person = v_me and workout in (
+    select workout from private.friend_workouts where person = v_me order by start desc, workout offset 150
+  );
+  return (select count(*) from private.friend_workouts where person = v_me);
+end;
+$$;
+
+-- Ask the owner of a code to be friends. If they had already asked me, that makes us friends.
+create function public.amethyst_friends_ask(p_secret text, p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+  v_them bigint;
+begin
+  select id into v_them from private.friend_people where code = p_code;
+  if v_them is null then
+    raise exception 'no_such_code';
+  elsif v_them = v_me then
+    raise exception 'own_code';
+  end if;
+  if not exists (
+    select 1 from private.friend_links
+    where (asker = v_me and asked = v_them) or (asker = v_them and asked = v_me)
+  ) then
+    if (select count(*) from private.friend_links where asker = v_me or asked = v_me) >= 200
+      or (select count(*) from private.friend_links where asked = v_them and since is null) >= 50 then
+      raise exception 'too_many';
+    end if;
+    insert into private.friend_links (asker, asked) values (v_me, v_them) on conflict do nothing;
+  end if;
+  update private.friend_links set since = now() where asker = v_them and asked = v_me and since is null;
+  return private.friend_state(v_me) || jsonb_build_object('person', v_them);
+end;
+$$;
+
+-- Say yes to somebody who asked.
+create function public.amethyst_friends_accept(p_secret text, p_person bigint)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+begin
+  update private.friend_links set since = now() where asker = p_person and asked = v_me and since is null;
+  return private.friend_state(v_me);
+end;
+$$;
+
+-- No longer friends; also declines a request, or takes back mine. For both, at once.
+create function public.amethyst_friends_remove(p_secret text, p_person bigint)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+begin
+  delete from private.friend_links
+  where (asker = p_person and asked = v_me) or (asker = v_me and asked = p_person);
+  return private.friend_state(v_me);
+end;
+$$;
+
+-- Workouts of my friends, newest first, 40 at a time: everybody's or one person's, before a moment.
+create function public.amethyst_friends_feed(p_secret text, p_person bigint default null, p_before timestamptz default null)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+begin
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('person', f.person, 'id', f.workout, 'data', f.data) order by f.start desc, f.person, f.workout)
+    from (
+      select w.*
+      from private.friend_workouts w
+      where w.person in (
+          select case when l.asker = v_me then l.asked else l.asker end
+          from private.friend_links l
+          where (l.asker = v_me or l.asked = v_me) and l.since is not null
+        )
+        and (p_person is null or w.person = p_person)
+        and (p_before is null or w.start < p_before)
+      order by w.start desc, w.person, w.workout
+      limit 40
+    ) f
+  ), '[]'::jsonb);
+end;
+$$;
+
+-- Turn Friends off: the person, what they shared and their friendships are deleted.
+create function public.amethyst_friends_leave(p_secret text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from private.friend_people where id = private.friend_me(p_secret);
+end;
+$$;
+
+-- New functions in public are executable by everyone by default on this project:
+-- allow only the browser (anon) to call these.
+revoke all on function public.amethyst_friends_join(text, text, jsonb, boolean) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_state(text) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_edit(text, text, jsonb, boolean, boolean) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_share(text, jsonb, jsonb, jsonb, boolean) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_ask(text, text) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_accept(text, bigint) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_remove(text, bigint) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_feed(text, bigint, timestamptz) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_leave(text) from public, anon, authenticated, service_role;
+grant execute on function public.amethyst_friends_join(text, text, jsonb, boolean) to anon;
+grant execute on function public.amethyst_friends_state(text) to anon;
+grant execute on function public.amethyst_friends_edit(text, text, jsonb, boolean, boolean) to anon;
+grant execute on function public.amethyst_friends_share(text, jsonb, jsonb, jsonb, boolean) to anon;
+grant execute on function public.amethyst_friends_ask(text, text) to anon;
+grant execute on function public.amethyst_friends_accept(text, bigint) to anon;
+grant execute on function public.amethyst_friends_remove(text, bigint) to anon;
+grant execute on function public.amethyst_friends_feed(text, bigint, timestamptz) to anon;
+grant execute on function public.amethyst_friends_leave(text) to anon;

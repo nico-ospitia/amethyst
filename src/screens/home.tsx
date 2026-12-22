@@ -4,11 +4,13 @@ import { BodyCard, bodyOn } from '../components/body-state-ui'
 import { CloudNudge, cloudRestoreRequested } from '../components/cloud'
 import { Thumb } from '../components/exercise-ui'
 import { Face } from '../components/face'
+import { FriendsButton } from '../components/friends-ui'
 import { StreakGeode } from '../components/geode'
 import { Glint } from '../components/glint'
 import { Tick } from '../components/tick'
 import { confirm, openMenu, toast } from '../components/ui'
 import { cloud } from '../lib/cloud'
+import { isInstalled, onIPhone } from '../lib/device'
 import { getEx } from '../lib/exercises'
 import { listAnd, tr } from '../lib/i18n'
 import { go } from '../lib/router'
@@ -27,9 +29,6 @@ addEventListener('beforeinstallprompt', (e) => {
   deferredPrompt = e as BIPEvent
 })
 
-const isStandalone = () =>
-  matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
-
 function InstallCard() {
   const [, force] = useState(0)
   useEffect(() => {
@@ -37,8 +36,8 @@ function InstallCard() {
     addEventListener('beforeinstallprompt', on)
     return () => removeEventListener('beforeinstallprompt', on)
   }, [])
-  if (isStandalone() || settings.value.installDismissed) return null
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  if (isInstalled() || settings.value.installDismissed) return null
+  const ios = onIPhone()
   return (
     <section class="card install">
       <span class="tile-icon" aria-hidden="true">
@@ -225,6 +224,7 @@ export function HomeScreen() {
             {first ? `, ${first}` : ''}
           </h1>
         </div>
+        <FriendsButton />
         <button class="avatar" aria-label={tr('Settings')} onClick={() => go('settings')}>
           <Face>{first ? first[0].toUpperCase() : <UserRound size={20} />}</Face>
         </button>

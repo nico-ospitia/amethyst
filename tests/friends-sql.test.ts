@@ -1,0 +1,244 @@
+import { readFileSync } from 'node:fs'
+import { PGlite } from '@electric-sql/pglite'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+/*
+ * supabase/friends.sql on a real Postgres that runs inside the test, next to the backup's tables, called as the
+ * browser does (the `anon` role).
+ */
+
+let db: PGlite
+const secret = (n: number) => String(n).padStart(24, '0')
+
+interface State {
+  me: { code: string; name: string; look: object; sharing: boolean; shared: number }
+  friends: { id: number; name: string; sharing: boolean; board: { v: number } | null }[]
+  asked_me: { id: number; name: string }[]
+  i_asked: { id: number; name: string }[]
+  person?: number
+}
+type Item = { person: number; id: string; data: { n: number } }
+
+/** Calls a function by name, as anon. */
+async function call<T = State>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const keys = Object.keys(args)
+  const sql = `select public.amethyst_friends_${fn}(${keys.map((k, i) => `p_${k} => $${i + 1}`).join(', ')}) as r`
+  const values = keys.map((k) => (args[k] !== null && typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k]))
+  await db.exec('set role anon')
+  try {
+    return (await db.query<{ r: T }>(sql, values)).rows[0].r
+  } finally {
+    await db.exec('reset role')
+  }
+}
+const fails = (p: Promise<unknown>) => p.then(() => 'it worked', (e: Error) => e.message)
+const count = async (table: string) => Number((await db.query<{ n: number }>(`select count(*) as n from private.${table}`)).rows[0].n)
+
+const workout = (id: string, day: number, n = 1) => ({ id, start: Date.UTC(2026, 0, day), data: { n } })
+let next = 1
+/** Somebody new who shares, with these workouts. */
+async function person(name: string, workouts: object[] = [], sharing = true) {
+  const s = secret(next++)
+  const st = await call('join', { secret: s, name, look: { sex: 'f' }, sharing })
+  if (sharing && workouts.length) await call('share', { secret: s, board: { v: 1 }, workouts })
+  return { s, code: st.me.code, name }
+}
+type Person = Awaited<ReturnType<typeof person>>
+const idOf = async (me: Person, them: Person) => {
+  const st = await call('state', { secret: me.s })
+  return [...st.friends, ...st.asked_me, ...st.i_asked].find((p) => p.name === them.name)!.id
+}
+async function befriend(a: Person, b: Person) {
+  await call('ask', { secret: a.s, code: b.code })
+  await call('accept', { secret: b.s, person: await idOf(b, a) })
+}
+
+beforeAll(async () => {
+  db = new PGlite()
+  await db.exec('create role anon; create role authenticated; create role service_role;')
+  // as in the project: whatever is new in public can be used by everyone
+  await db.exec('alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;')
+  await db.exec(readFileSync('supabase/cloud-backup.sql', 'utf8'))
+  await db.exec(readFileSync('supabase/friends.sql', 'utf8'))
+}, 60_000)
+afterAll(() => db.close())
+
+describe('friends database', () => {
+  it('gives each person a code of their own, and stores no secret', async () => {
+    const st = await call('join', { secret: secret(next), name: '  Ana \n María ', look: { sex: 'f', avatar: { hair: 'ponytail' } } })
+    expect(st.me.code).toMatch(/^[0-9A-HJKMNP-TV-Z]{8}$/)
+    expect(st.me).toMatchObject({ name: 'Ana María', sharing: false, shared: 0, look: { sex: 'f', avatar: { hair: 'ponytail' } } })
+    expect([st.friends, st.asked_me, st.i_asked]).toEqual([[], [], []])
+    const rows = JSON.stringify((await db.query('select * from private.friend_people')).rows)
+    expect(rows).not.toContain(secret(next))
+    // asking again (the answer got lost) is still the same person
+    expect((await call('join', { secret: secret(next), name: 'Other' })).me.code).toBe(st.me.code)
+    expect(await count('friend_people')).toBe(1)
+    next++
+    const codes = new Set<string>()
+    for (let i = 0; i < 40; i++) codes.add((await db.query<{ c: string }>('select private.friend_new_code() as c')).rows[0].c)
+    expect(codes.size).toBe(40)
+  })
+
+  it('refuses secrets and names that are not', async () => {
+    expect(await fails(call('state', { secret: 'nope' }))).toBe('bad_secret')
+    expect(await fails(call('state', { secret: null }))).toBe('bad_secret')
+    expect(await fails(call('state', { secret: secret(9999) }))).toBe('unknown_secret')
+    expect(await fails(call('feed', { secret: secret(9999) }))).toBe('unknown_secret')
+    expect(await fails(call('join', { secret: secret(9999), name: ' \u202E\u200B ' }))).toBe('bad_name')
+    expect(await fails(call('join', { secret: secret(9999), name: 'x'.repeat(31) }))).toBe('bad_name')
+    expect((await call('join', { secret: secret(9998), name: '👩‍🔬 Zoé' })).me.name).toBe('👩‍🔬 Zoé')
+  })
+
+  it('keeps the tables out of reach: only the functions, and only for the browser', async () => {
+    for (const role of ['anon', 'authenticated', 'service_role'])
+      for (const t of ['friend_people', 'friend_links', 'friend_workouts', 'backups', 'backup_owner']) {
+        const can = await db.query<{ ok: boolean }>(`select has_schema_privilege($1, 'private', 'usage') or has_table_privilege($1, $2, 'select, insert, update, delete') as ok`, [role, `private.${t}`])
+        expect(can.rows[0].ok, `${role} on ${t}`).toBe(false)
+      }
+    const fns = await db.query<{ f: string; anon: boolean; others: boolean; definer: boolean; path: string[]; schema: string }>(
+      `select p.proname as f, n.nspname as schema, p.prosecdef as definer, p.proconfig as path, has_function_privilege('anon', p.oid, 'execute') as anon,
+         has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('service_role', p.oid, 'execute') as others
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%friend%'`,
+    )
+    expect(fns.rows.filter((r) => r.schema === 'public')).toHaveLength(9)
+    for (const r of fns.rows) {
+      expect(r.anon, r.f).toBe(r.schema === 'public')
+      expect(r.definer, r.f).toBe(r.schema === 'public')
+      expect(r.others, r.f).toBe(false)
+      expect(r.path, r.f).toEqual(['search_path=""'])
+    }
+    const rls = await db.query<{ n: number }>(`select count(*)::int as n from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'private' and c.relkind = 'r' and not c.relrowsecurity`)
+    expect(rls.rows[0].n).toBe(0)
+  })
+
+  it('shows nothing until a request is accepted, and then to both', async () => {
+    const [eva, leo] = [await person('Eva', [workout('e1', 1)]), await person('Leo', [workout('l1', 2)])]
+    expect(await fails(call('ask', { secret: eva.s, code: 'ZZZZZZZZ' }))).toBe('no_such_code')
+    expect(await fails(call('ask', { secret: eva.s, code: eva.code }))).toBe('own_code')
+    const asked = await call('ask', { secret: eva.s, code: leo.code })
+    expect(asked.i_asked).toMatchObject([{ id: asked.person, name: 'Leo' }])
+    expect(asked.i_asked[0]).not.toHaveProperty('board')
+    expect(asked.friends).toEqual([])
+    const leoSees = await call('state', { secret: leo.s })
+    expect(leoSees.asked_me).toMatchObject([{ name: 'Eva' }])
+    expect(await call('feed', { secret: eva.s })).toEqual([])
+    expect(await call('feed', { secret: eva.s, person: asked.person })).toEqual([])
+    // who asked can't say yes for the other
+    expect((await call('accept', { secret: eva.s, person: asked.person })).friends).toEqual([])
+    // asking twice changes nothing
+    expect((await call('ask', { secret: eva.s, code: leo.code })).friends).toEqual([])
+
+    const yes = await call('accept', { secret: leo.s, person: leoSees.asked_me[0].id })
+    expect(yes.friends).toMatchObject([{ name: 'Eva', sharing: true, board: { v: 1 } }])
+    expect(yes.asked_me).toEqual([])
+    expect(await call<Item[]>('feed', { secret: leo.s })).toMatchObject([{ id: 'e1', data: { n: 1 } }])
+    expect(await call<Item[]>('feed', { secret: eva.s, person: asked.person })).toMatchObject([{ id: 'l1' }])
+
+    // removing is for both, at once
+    await call('remove', { secret: leo.s, person: leoSees.asked_me[0].id })
+    expect((await call('state', { secret: eva.s })).friends).toEqual([])
+    expect(await call('feed', { secret: eva.s })).toEqual([])
+    expect(await call('feed', { secret: leo.s })).toEqual([])
+  })
+
+  it('makes friends of two people who ask each other, and lets a request be declined or taken back', async () => {
+    const [a, b] = [await person('Mia'), await person('Noa')]
+    await call('ask', { secret: a.s, code: b.code })
+    expect((await call('ask', { secret: b.s, code: a.code })).friends).toMatchObject([{ name: 'Mia' }])
+    expect((await call('state', { secret: a.s })).friends).toMatchObject([{ name: 'Noa' }])
+    expect((await db.query(`select 1 from private.friend_links l join private.friend_people p on p.id = l.asker where p.name in ('Mia', 'Noa')`)).rows).toHaveLength(1)
+    const c = await person('Teo')
+    await call('ask', { secret: c.s, code: a.code })
+    expect((await call('remove', { secret: a.s, person: await idOf(a, c) })).asked_me).toEqual([])
+    await call('ask', { secret: c.s, code: a.code })
+    expect((await call('remove', { secret: c.s, person: await idOf(c, a) })).i_asked).toEqual([])
+    expect((await call('state', { secret: a.s })).asked_me).toEqual([])
+  })
+
+  it('shares only while sharing is on, and deletes it all when it goes off', async () => {
+    const [a, b] = [await person('Ivo', [workout('i1', 1), workout('i2', 5)]), await person('Uma', [], false)]
+    await befriend(a, b)
+    expect((await call('state', { secret: b.s })).friends).toMatchObject([{ name: 'Ivo', sharing: true, board: { v: 1 } }])
+    expect(await fails(call('share', { secret: b.s, board: { v: 1 }, workouts: [workout('u1', 1)] }))).toBe('not_sharing')
+    expect((await call<Item[]>('feed', { secret: b.s })).map((x) => x.id)).toEqual(['i2', 'i1'])
+
+    const off = await call('edit', { secret: a.s, sharing: false })
+    expect(off.me).toMatchObject({ sharing: false, shared: 0, name: 'Ivo', code: a.code })
+    expect((await call('state', { secret: b.s })).friends).toMatchObject([{ name: 'Ivo', sharing: false, board: null }])
+    expect(await call('feed', { secret: b.s })).toEqual([])
+    // an upload that was on its way comes too late
+    expect(await fails(call('share', { secret: a.s, board: { v: 1 }, workouts: [workout('i3', 6)] }))).toBe('not_sharing')
+    expect((await call('edit', { secret: a.s, sharing: true })).me).toMatchObject({ sharing: true, shared: 0 })
+  })
+
+  it('takes changes to what is shared: edited, deleted, from the start, and only so many', async () => {
+    const [a, b] = [await person('Kai', [workout('k1', 1), workout('k2', 2)]), await person('Sol')]
+    await befriend(a, b)
+    const ids = async (args = {}) => (await call<Item[]>('feed', { secret: b.s, ...args })).map((x) => `${x.id}:${x.data.n}`)
+    expect(await call<number>('share', { secret: a.s, board: { v: 2 }, workouts: [workout('k2', 3, 9), workout('k3', 4)], gone: ['k1', 'zz'] })).toBe(2)
+    expect(await ids()).toEqual(['k3:1', 'k2:9'])
+    expect((await call('state', { secret: b.s })).friends[0].board).toEqual({ v: 2 })
+    expect(await call<number>('share', { secret: a.s, board: { v: 2 }, workouts: [workout('k9', 9)], restart: true })).toBe(1)
+    expect(await ids()).toEqual(['k9:1'])
+    for (let i = 0; i < 4; i++) await call('share', { secret: a.s, board: { v: 1 }, workouts: Array.from({ length: 50 }, (_, j) => workout(`m${i * 50 + j}`, 10 + i * 50 + j)) })
+    expect((await call('state', { secret: a.s })).me.shared).toBe(150)
+    // 40 at a time, newest first, and on from there
+    const first = await call<Item[]>('feed', { secret: b.s })
+    expect([first.length, first[0].id, first[39].id]).toEqual([40, 'm199', 'm160'])
+    expect((await ids({ before: new Date(Date.UTC(2026, 0, 10 + 160)).toISOString() }))[0]).toBe('m159:1')
+
+    expect(await fails(call('share', { secret: a.s, board: [], workouts: [] }))).toBe('bad_data')
+    expect(await fails(call('share', { secret: a.s, board: {}, workouts: Array.from({ length: 61 }, (_, i) => workout(`x${i}`, 1)) }))).toBe('bad_data')
+    expect(await fails(call('share', { secret: a.s, board: {}, workouts: [{ id: 'big', start: 0, data: { x: 'y'.repeat(100_001) } }] }))).toMatch(/violates check constraint/)
+    expect((await call('state', { secret: a.s })).me.shared).toBe(150)
+  })
+
+  it('changes the name, the avatar and the code; the old code stops working', async () => {
+    const [a, b] = [await person('Rui'), await person('Pau')]
+    const st = await call('edit', { secret: a.s, name: ' Rui Dos ', look: { sex: 'm' }, new_code: true })
+    expect(st.me).toMatchObject({ name: 'Rui Dos', look: { sex: 'm' }, sharing: true })
+    expect(st.me.code).not.toBe(a.code)
+    expect(await fails(call('ask', { secret: b.s, code: a.code }))).toBe('no_such_code')
+    expect((await call('ask', { secret: b.s, code: st.me.code })).i_asked).toMatchObject([{ name: 'Rui Dos' }])
+    expect(await fails(call('edit', { secret: a.s, name: ' ' }))).toBe('bad_name')
+  })
+
+  it('leaves without a trace', async () => {
+    const [a, b] = [await person('Gil', [workout('g1', 1)]), await person('Bea', [workout('b1', 1)])]
+    await befriend(a, b)
+    const before = [await count('friend_people'), await count('friend_links'), await count('friend_workouts')]
+    await call('leave', { secret: a.s })
+    expect([await count('friend_people'), await count('friend_links'), await count('friend_workouts')]).toEqual(before.map((n) => n - 1))
+    expect(await fails(call('state', { secret: a.s }))).toBe('unknown_secret')
+    expect((await call('state', { secret: b.s })).friends).toEqual([])
+  })
+
+  it('stops taking more when it has used its share of the space, so the backup never runs out', async () => {
+    const a = await person('Iris', [workout('i1', 1), workout('i2', 2)])
+    const was = (await db.query<{ d: string }>(`select pg_get_functiondef('private.friend_full()'::regprocedure) as d`)).rows[0].d
+    await db.exec(was.replace(/\$function\$[^]*\$function\$/, '$function$ select true $function$'))
+    try {
+      expect(await fails(call('join', { secret: secret(8001), name: 'Late' }))).toBe('full')
+      expect(await fails(call('share', { secret: a.s, board: { v: 2 }, workouts: [workout('i3', 3)] }))).toBe('full')
+      // making room is always possible
+      expect(await call<number>('share', { secret: a.s, board: { v: 2 }, gone: ['i1'] })).toBe(1)
+      await call('leave', { secret: a.s })
+    } finally {
+      await db.exec(was)
+    }
+    expect(await call('join', { secret: secret(8001), name: 'Late' })).toMatchObject({ me: { name: 'Late' } })
+  })
+
+  it('has limits: requests waiting for one person, and new people in a day', async () => {
+    const star = await person('Star')
+    const askers = []
+    for (let i = 0; i < 51; i++) askers.push(await person(`Fan ${i}`, [], false))
+    for (const f of askers.slice(0, 50)) await call('ask', { secret: f.s, code: star.code })
+    expect(await fails(call('ask', { secret: askers[50].s, code: star.code }))).toBe('too_many')
+    await db.query(`insert into private.friend_people (secret_hash, code, name) select encode(sha256(i::text::bytea), 'hex'), lpad(translate(i::text, '', ''), 8, 'Z'), 'x' from generate_series(1, 200) i`)
+    expect(await fails(call('join', { secret: secret(8000), name: 'Late' }))).toBe('full')
+    // somebody who was already here still gets in
+    expect((await call('join', { secret: star.s, name: 'Star' })).me.name).toBe('Star')
+  })
+})

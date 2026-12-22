@@ -1,4 +1,4 @@
-import { ChevronDown, Copy, Ellipsis, Pencil, Repeat, Save, Share, StickyNote, Trash2, Trophy } from 'lucide-preact'
+import { ChevronDown, Copy, Ellipsis, Pencil, Repeat, Save, Share, Trash2 } from 'lucide-preact'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { EquivalentScale } from '../components/balance'
@@ -7,6 +7,7 @@ import { CloudStatusText } from '../components/cloud'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, InfoHeading, openMenu, Sheet, toast, TopBar } from '../components/ui'
+import { RecordsCard, SetsByExercise } from '../components/workout-parts'
 import { lookOf, shareBgOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
@@ -16,18 +17,18 @@ import { countAt, Finale, HURRY, recordAt } from '../lib/finale'
 import { tr } from '../lib/i18n'
 import { EASE, move, reducedMotion, shards } from '../lib/motion'
 import { muscleWork } from '../lib/muscles'
-import { PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
+import { pairs } from '../lib/pairs'
 import { appAddress, type CardData } from '../lib/share-card'
 import { go } from '../lib/router'
 import { activeSession, deleteSession, editSession, history, saveRoutine, sessions, settings } from '../lib/state'
-import { RECORD_LABEL, type RecordKind, recordSets, sessionTotals } from '../lib/stats'
+import { type RecordKind, recordSets, sessionTotals } from '../lib/stats'
 import { stravaExport } from '../lib/strava'
 import { stravaDescription } from '../lib/strava-description'
 import { compact, kgTo, weightUnit } from '../lib/units'
 import { fmtDate, fmtTime, workoutName } from '../lib/util'
 import type { Session } from '../lib/types'
-import { justFinished, routineFromSession, startWorkout, supersetLetter } from '../lib/workout'
-import { fmtSetShort, typeTag } from './session'
+import { justFinished, routineFromSession, startWorkout } from '../lib/workout'
+import { fmtSetShort } from './session'
 
 /** The workout as text for Strava's "Import → Text": one folded row until opened, then the how-to, Copy and the text. */
 export function StravaCard({ sessionId }: { sessionId: string }) {
@@ -324,23 +325,7 @@ export function SummaryScreen({ id }: { id: string }) {
           </div>
         </div>
         {recs.length > 0 && (
-          <section class="card rec-card">
-            <h2 class="records-head">{tr('New records')}</h2>
-            <ul class="rec-list">
-              {recs.map(({ ex, x, kinds }) => (
-                <li key={x.id}>
-                  <i class="rec-shine" />
-                  <span class="rec-cup">
-                    <Trophy size={18} aria-hidden="true" />
-                  </span>
-                  <span class="rec-name">
-                    {exName(getEx(ex), lang)} <b class="tnum">{fmtSetShort(x, getEx(ex), u)}</b>
-                    <small>{kinds.map((k) => tr(RECORD_LABEL[k])).join(' · ')}</small>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <RecordsCard recs={recs.map(({ ex, x, kinds }) => ({ ex: getEx(ex), x, kinds }))} />
         )}
         {equiv && (
           <EquivalentScale key={s.id} id={s.id} e={equiv} volume={`${compact(kgTo(t.volume, u))} ${weightUnit(u)}`} finale={finale} from={(recs.length ? recordAt(recs.length - 1, recs.length) : 1.5) + 0.5} />
@@ -363,50 +348,7 @@ export function SummaryScreen({ id }: { id: string }) {
         <StravaCard sessionId={s.id} />
         <section class="card">
           <h2>{tr('Exercises')}</h2>
-          {s.entries.map((e, ei) => {
-            const ex = getEx(e.ex)
-            const pair = pairFor(e.ex)
-            let n = 0
-            let pos = 1
-            while (e.ss && ei - pos >= 0 && s.entries[ei - pos].ss === e.ss) pos++
-            const labels = e.sets.map((x) => (x.type === 'w' ? typeTag('w') : `${++n}${x.type === 'd' ? ` ${tr('drop')}` : x.type === 'f' ? ` ${tr('fail')}` : ''}`))
-            return (
-              <div class="sum-ex" key={e.id}>
-                <button class="link-like" onClick={() => go('exercise', e.ex)}>
-                  {e.ss && (
-                    <span class="ss-tag">
-                      {supersetLetter(s.entries, e.ss)}
-                      {pos}
-                    </span>
-                  )}
-                  {exName(ex, lang)}
-                  {pair && <span class="pair-note"> · {tr(e.both ? PAIR_LABEL[pair].both : PAIR_LABEL[pair].one)}</span>}
-                </button>
-                <div class="sum-sets">
-                  {e.sets.map((x, i) => (
-                    <span key={x.id} class={`sum-set ${x.type !== 'n' ? 't-' + x.type : ''} ${records.has(x.id) ? 'rec' : ''}`}>
-                      {x.type === 'w' ? `${labels[i]} ` : `${labels[i]}. `}
-                      {fmtSetShort(x, ex, u)}
-                      {x.rpe ? ` @${x.rpe}` : ''}
-                      {x.note ? ' *' : ''}
-                    </span>
-                  ))}
-                </div>
-                {e.note && (
-                  <p class="note-line">
-                    <StickyNote size={13} aria-hidden="true" /> {e.note}
-                  </p>
-                )}
-                {e.sets.map((x, i) =>
-                  x.note ? (
-                    <p class="note-line" key={x.id}>
-                      <StickyNote size={13} aria-hidden="true" /> {tr('Set {n}: {note}', { n: labels[i], note: x.note })}
-                    </p>
-                  ) : null,
-                )}
-              </div>
-            )
-          })}
+          <SetsByExercise s={s} records={records} exOf={getEx} onEx={(id) => go('exercise', id)} />
           {s.note && <p class="muted">{s.note}</p>}
         </section>
         {fresh && (

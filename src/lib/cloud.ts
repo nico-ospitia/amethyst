@@ -1,10 +1,10 @@
 import { effect, signal } from '@preact/signals'
 import { backupData, type BackupFile, importBackupData, type ImportResult } from './backup'
-import { CLOUD_API_KEY, CLOUD_URL } from './cloud-config'
 import { generateKey } from './cloud-key'
 import * as db from './db'
 import { tr } from './i18n'
 import { dataVersion } from './state'
+import { rpc, RpcError } from './supabase'
 
 /**
  * Cloud backup: after every change to saved data (finishing a workout, editing history, routines,
@@ -52,40 +52,21 @@ export class CloudError extends Error {
 export const cloudErrorText = (e: unknown) => (e instanceof CloudError ? e.message : tr('Something went wrong. Try again.'))
 
 // ------------------------------------------------------------------ API
-async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs = 45_000): Promise<T> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new CloudError('offline', tr("You're offline. It will back up when you're online."))
-  const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), timeoutMs)
-  let res: Response
+async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   try {
-    res = await fetch(`${CLOUD_URL}/rest/v1/rpc/${fn}`, {
-      method: 'POST',
-      headers: { apikey: CLOUD_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify(args),
-      signal: ctl.signal,
-      cache: 'no-store',
-    })
-  } catch {
-    // no connection after all, a timeout, or the server is unreachable
-    throw new CloudError('offline', tr("Can't reach the backup server right now. It will try again."))
-  } finally {
-    clearTimeout(timer)
+    return await rpc<T>(fn, args)
+  } catch (e) {
+    if (!(e instanceof RpcError)) throw e
+    if (e.kind === 'offline') throw new CloudError('offline', tr("You're offline. It will back up when you're online."))
+    if (e.kind === 'unreachable') throw new CloudError('offline', tr("Can't reach the backup server right now. It will try again."))
+    const { code, status } = e
+    if (code === 'wrong_key') throw new CloudError('wrong_key', tr("This backup key doesn't match your cloud backup."))
+    if (code === 'bad_key') throw new CloudError('bad_key', tr("That doesn't look like a backup key."))
+    if (code === 'too_big' || status === 413) throw new CloudError('too_big', tr('Your data is too big for a cloud copy. Save a backup file instead.'))
+    if (status >= 500)
+      throw new CloudError('unavailable', tr('The backup server is not answering. If Supabase paused the project, open supabase.com and resume it.'))
+    throw new CloudError('server', tr('The backup server refused the copy ({detail}).', { detail: `${status}${code ? `: ${code}` : ''}` }))
   }
-  const text = await res.text()
-  let body: unknown = null
-  try {
-    body = text ? JSON.parse(text) : null
-  } catch {
-    /* not JSON */
-  }
-  if (res.ok) return body as T
-  const code = (body as { message?: string } | null)?.message ?? ''
-  if (code === 'wrong_key') throw new CloudError('wrong_key', tr("This backup key doesn't match your cloud backup."))
-  if (code === 'bad_key') throw new CloudError('bad_key', tr("That doesn't look like a backup key."))
-  if (code === 'too_big' || res.status === 413) throw new CloudError('too_big', tr('Your data is too big for a cloud copy. Save a backup file instead.'))
-  if (res.status >= 500)
-    throw new CloudError('unavailable', tr('The backup server is not answering. If Supabase paused the project, open supabase.com and resume it.'))
-  throw new CloudError('server', tr('The backup server refused the copy ({detail}).', { detail: `${res.status}${code ? `: ${code}` : ''}` }))
 }
 
 function summary(data: BackupFile) {
@@ -101,12 +82,12 @@ function summary(data: BackupFile) {
 
 async function save(key: string, data: BackupFile) {
   const sum = summary(data)
-  await rpc('amethyst_backup_save', { p_key: key, p_data: data, p_workouts: sum.workouts, p_last_workout: sum.last })
+  await call('amethyst_backup_save', { p_key: key, p_data: data, p_workouts: sum.workouts, p_last_workout: sum.last })
   return sum
 }
 
 export async function listCopies(key: string): Promise<{ claimed: boolean; copies: CloudCopy[] }> {
-  return rpc('amethyst_backup_list', { p_key: key })
+  return call('amethyst_backup_list', { p_key: key })
 }
 
 // ------------------------------------------------------------------ local state
@@ -233,7 +214,7 @@ export async function useKey(key: string): Promise<void> {
 
 /** Add a cloud copy to this phone's data and keep backing up with that key. */
 export async function restoreCopy(key: string, id: number | null): Promise<ImportResult & { workouts: number }> {
-  const copy = await rpc<{ id: number; created_at: string; workouts: number; data: unknown } | null>('amethyst_backup_get', { p_key: key, p_id: id })
+  const copy = await call<{ id: number; created_at: string; workouts: number; data: unknown } | null>('amethyst_backup_get', { p_key: key, p_id: id })
   if (!copy) throw new CloudError('server', tr('That copy is no longer in the cloud.'))
   const result = await importBackupData(copy.data)
   connected()
@@ -245,7 +226,7 @@ export async function restoreCopy(key: string, id: number | null): Promise<Impor
 /** Stop backing up this phone; optionally delete every cloud copy first. */
 export async function turnOff(deleteCopies: boolean): Promise<void> {
   const key = cloud.peek().key
-  if (deleteCopies && key) await rpc('amethyst_backup_delete_all', { p_key: key })
+  if (deleteCopies && key) await call('amethyst_backup_delete_all', { p_key: key })
   resetCloud()
   await db.setKV('cloud', {})
 }

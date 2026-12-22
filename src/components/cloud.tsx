@@ -20,6 +20,7 @@ import { tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { history, ready, settings, updateSettings } from '../lib/state'
 import { capitalize, fmtShortDate, fmtTime, plural, relativeDay } from '../lib/util'
+import { offerFriends } from './friends-ui'
 import { confirm, openMenu, Sheet, toast } from './ui'
 
 /** Set before going to Settings to open the restore sheet there. */
@@ -372,6 +373,7 @@ function RestoreBody({ intro, onDone }: { intro?: string; onDone: () => void }) 
             const r = await restoreCopy(found.key, pick)
             toast(tr('Restored {workouts} and {routines}', { workouts: plural(r.workouts, 'workout'), routines: plural(r.routines, 'routine') }))
             onDone()
+            void offerFriends(r.friends)
           } catch (e) {
             setErr(cloudErrorText(e))
           } finally {

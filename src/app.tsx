@@ -14,6 +14,8 @@ import { activeSession, body, memoryOnly, ready, sessions, settings } from './li
 import { Onboarding } from './screens/onboarding'
 import { BodyScreen } from './screens/body'
 import { ExerciseScreen, LibraryScreen } from './screens/exercise'
+import { FriendScreen, FriendWorkoutScreen } from './screens/friend'
+import { FriendsScreen } from './screens/friends'
 import { HistoryScreen } from './screens/history'
 import { HomeScreen } from './screens/home'
 import { PlatesScreen } from './screens/plates'
@@ -163,6 +165,15 @@ export function App() {
       break
     case 'body':
       screen = <BodyScreen />
+      break
+    case 'friends':
+      screen = <FriendsScreen invite={r.id} />
+      break
+    case 'friend':
+      screen = <FriendScreen key={r.id} id={Number(r.id)} />
+      break
+    case 'friend-workout':
+      screen = <FriendWorkoutScreen key={r.id} id={r.id!} />
       break
   }
   return (

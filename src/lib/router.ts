@@ -8,10 +8,11 @@ import { fly } from './flight'
  *   #/session/ID  edit a session      #/summary/ID  after finishing
  *   #/exercise/ID exercise detail     #/routine/ID  routine editor   #/settings
  *   #/body        how the body is doing now
+ *   #/friends     friends (#/friends/CODE: an invitation)   #/friend/ID   #/friend-workout/PERSON/ID
  */
 export type Tab = 'workout' | 'history' | 'exercises' | 'plates' | 'progress'
 export interface Route {
-  name: Tab | 'session' | 'summary' | 'exercise' | 'routine' | 'settings' | 'body'
+  name: Tab | 'session' | 'summary' | 'exercise' | 'routine' | 'settings' | 'body' | 'friends' | 'friend' | 'friend-workout'
   id?: string
 }
 
@@ -26,10 +27,14 @@ function parse(hash: string): Route {
     case 'settings':
     case 'body':
       return { name }
+    case 'friends':
+      return { name, id }
     case 'session':
     case 'summary':
     case 'exercise':
     case 'routine':
+    case 'friend':
+    case 'friend-workout':
       return id ? { name, id } : { name: 'workout' }
     default:
       return { name: 'workout' }

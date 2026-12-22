@@ -5157,6 +5157,211 @@ tr.clickable {
   font-size: 15px;
 }
 
+/* ------------------------------------------------------------------ friends */
+.fr-open {
+  position: relative;
+  color: var(--ink);
+}
+.fr-news {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 99px;
+  font: 650 12px/20px var(--font);
+  text-align: center;
+  color: #fff;
+  background: var(--danger);
+  animation: vt-in 0.25s linear;
+}
+/* somebody's head: the picture of their avatar, or their initial */
+.fr-head {
+  flex: none;
+  display: block;
+  border-radius: 50%;
+}
+.fr-initial {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  font: 600 18px var(--display);
+  color: #fff;
+  background: linear-gradient(135deg, var(--hero-1), var(--hero-3));
+}
+.fr-terms {
+  list-style: none;
+  margin: 2px 0 4px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.fr-terms li {
+  display: flex;
+  gap: 12px;
+  line-height: 1.4;
+}
+.fr-terms svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--brand-text);
+}
+.fr-join form,
+.fr-add form {
+  display: grid;
+  gap: 10px;
+}
+.fr-add {
+  display: grid;
+  gap: 10px;
+}
+.fr-add .field-label {
+  margin: 0;
+}
+.fr-add .key-box {
+  margin: 0;
+}
+.fr-add form {
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.fr-add .field,
+.fr-join .field {
+  margin: 0;
+}
+.fr-add .key-input {
+  font-size: 18px;
+}
+/* everybody's week: a row of heads that scrolls sideways, edge to edge of the card */
+.fr-week {
+  overflow: hidden;
+}
+.fr-row {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 0 -16px;
+  padding: 2px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.fr-row::-webkit-scrollbar {
+  display: none;
+}
+.fr-row > li {
+  flex: none;
+}
+.fr-pal {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: 76px;
+  padding: 4px 2px;
+  color: #fff;
+  transition: transform 0.12s;
+}
+button.fr-pal:active {
+  transform: scale(0.95);
+}
+.fr-pal .fr-head {
+  padding: 2px;
+  background: rgb(255 255 255 / 26%);
+}
+.fr-pal .fr-initial {
+  background: rgb(255 255 255 / 18%);
+}
+.fr-pal b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 14px/1.25 var(--font);
+}
+.fr-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 84%);
+}
+.fr-pal.waiting > .fr-head {
+  opacity: 0.5;
+}
+.fr-pal.waiting > .fr-n {
+  font-weight: 500;
+}
+/* somebody asks */
+.fr-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.fr-ask strong {
+  font: 650 17px/1.25 var(--display);
+}
+.fr-answer {
+  flex: 1 1 100%;
+}
+.fr-answer .btn {
+  flex: 1;
+  min-height: 44px;
+}
+.fr-latest {
+  margin: 8px 2px -4px;
+}
+.fr-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fr-who > .grow {
+  min-width: 0;
+}
+.fr-who > :last-child {
+  flex: none;
+  align-self: flex-start;
+}
+.fr-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.fr-offline {
+  margin: 0 2px;
+  font-size: 14px;
+}
+.fr-stats {
+  grid-template-columns: 1.35fr 0.8fr 1fr 0.9fr;
+}
+.fr-when {
+  flex: none;
+}
+/* their best set and yours */
+.fr-vs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.fr-vs b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.fr-vs .better b {
+  color: var(--gold);
+}
+
 /* ------------------------------------------------------------------ cloud backup */
 .cloud-status,
 .cloud-summary {
