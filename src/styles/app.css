@@ -505,49 +505,161 @@ a {
   background: var(--glass-pick);
   box-shadow: inset 0 1px 1px var(--glass-hi);
 }
-.resume-bar {
+/* the workout in progress, over the tabs (island.tsx): an island of glass as wide as what it says */
+.isle {
   position: fixed;
   left: 14px;
   right: 14px;
-  max-width: 560px;
-  margin: 0 auto;
   bottom: calc(var(--tab-bottom) + 74px);
   z-index: 29;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 50px;
-  padding: 8px 18px;
+  gap: 9px;
+  width: fit-content;
+  max-width: min(100vw - 28px, 560px);
+  height: 50px;
+  margin: 0 auto;
+  padding: 0 19px 0 9px;
   border-radius: 999px;
   color: var(--ink);
   font-size: 15px;
   font-weight: 550;
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line);
-  box-shadow:
-    var(--glass-rims),
-    0 10px 28px var(--glass-shade);
 }
-.resume-bar .tnum {
+.isle:is(.rest, .over) {
+  width: min(100vw - 28px, 560px);
+}
+.isle-glass,
+.isle-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+}
+.isle-glass {
+  transform-origin: 0 0;
+}
+/* a green light under the glass, and around it when the rest runs out */
+.isle-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--good) 20%, transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.isle.over > .isle-glass::after {
+  opacity: 1;
+}
+.isle-halo {
+  box-shadow:
+    0 0 0 2px var(--good),
+    0 0 18px var(--good);
+  opacity: 0;
+  pointer-events: none;
+}
+.isle > :not(.isle-glass, .isle-halo) {
+  position: relative;
+  flex: none;
+}
+.isle > .isle-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.isle-time {
   color: var(--ink-2);
 }
-.resume-bar strong {
+.isle-left {
+  font: 600 21px/1 var(--display);
+  letter-spacing: -0.035em;
   color: var(--brand-text);
 }
+.isle > strong {
+  margin-left: 5px;
+  color: var(--brand-text);
+}
+/* the dot of a workout going on, which becomes the ring of the rest, which becomes a tick */
+.isle-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.isle-mark > * {
+  grid-area: 1 / 1;
+  transition:
+    transform 0.3s var(--ease-out),
+    opacity 0.2s;
+}
+.isle-mark > svg {
+  width: 32px;
+  height: 32px;
+}
+/* a dot takes less room than a ring */
+.isle.live > .isle-mark {
+  margin-right: -6px;
+}
+.isle-mark circle {
+  fill: none;
+  stroke-width: 3.5;
+}
+.isle-track {
+  stroke: light-dark(rgb(60 40 120 / 16%), rgb(255 255 255 / 16%));
+}
+.isle-ring {
+  stroke: var(--brand-text);
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 0.25s linear;
+}
+.isle-done {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: light-dark(#fff, #062611);
+  background: var(--good);
+}
+.isle:not(.live) .pulse,
+.isle:not(.rest) .isle-mark > svg,
+.isle:not(.over) .isle-done {
+  transform: scale(0.3);
+  opacity: 0;
+}
+.isle.over .isle-done {
+  transition-timing-function: var(--ease-back);
+}
 .pulse {
+  position: relative;
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--switch-on);
-  box-shadow: 0 0 0 0 rgb(52 199 89 / 55%);
-  animation: pulse 2s infinite;
   flex: none;
 }
+.pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: pulse 2s infinite;
+}
 @keyframes pulse {
-  70% {
-    box-shadow: 0 0 0 8px rgb(52 199 89 / 0%);
+  from {
+    transform: none;
+    opacity: 0.55;
+  }
+  70%,
+  to {
+    transform: scale(2.6);
+    opacity: 0;
   }
 }
 .update-banner,
@@ -2912,8 +3024,9 @@ body:has(> .sorter) .float-bar {
   .toast {
     animation-name: fade;
   }
-  .pulse {
+  .pulse::after {
     animation: none;
+    opacity: 0;
   }
   /* the facets only fade in */
   .splash-gem polygon {

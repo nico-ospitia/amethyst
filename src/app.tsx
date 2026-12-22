@@ -1,18 +1,17 @@
 import { ChartColumn, Disc3, Dumbbell, History, ListChecks } from 'lucide-preact'
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect } from 'preact/hooks'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
+import { WorkoutIsland } from './components/island'
 import { PreviewLayer } from './components/photos'
 import { TickSwitch } from './components/tick'
 import { Dialogs, Toasts } from './components/ui'
 import { library, libraryError } from './lib/exercises'
 import { msg, tr, trIn } from './lib/i18n'
 import { go, route, type Tab } from './lib/router'
-import { restLeft, rest, stopRest } from './lib/rest'
+import { stopRest } from './lib/rest'
 import { endSplash } from './lib/splash'
 import { activeSession, body, memoryOnly, ready, sessions, settings } from './lib/state'
 import { Onboarding } from './screens/onboarding'
-import { fmtDuration } from './lib/units'
-import { workoutName } from './lib/util'
 import { BodyScreen } from './screens/body'
 import { ExerciseScreen, LibraryScreen } from './screens/exercise'
 import { HistoryScreen } from './screens/history'
@@ -44,25 +43,6 @@ function TabBar({ current }: { current: string }) {
         </button>
       ))}
     </nav>
-  )
-}
-
-function ResumeBar() {
-  const s = activeSession.value
-  const r = rest.value
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const t = setInterval(() => tick((n) => n + 1), 1000)
-    return () => clearInterval(t)
-  }, [])
-  if (!s) return null
-  return (
-    <button class="resume-bar" onClick={() => go('session', s.id)}>
-      <span class="pulse" aria-hidden="true" />
-      <span class="grow">{workoutName(s.name)}</span>
-      <span class="tnum">{r && !r.over ? tr('Rest {time}', { time: fmtDuration(restLeft(r)) }) : fmtDuration((Date.now() - s.start) / 1000)}</span>
-      <strong>{tr('Resume')}</strong>
-    </button>
   )
 }
 
@@ -212,7 +192,7 @@ export function App() {
       {memoryOnly.value && <div class="warn-banner">{tr('This browser is blocking storage — workouts won\'t be saved after you close it.')}</div>}
       {libraryError.value && <div class="warn-banner">{tr("Couldn't load the exercise list ({error}). Check your connection and reopen the app.", { error: libraryError.value })}</div>}
       <main class="screen">{screen}</main>
-      {isTab && r.name !== 'workout' && <ResumeBar />}
+      {isTab && r.name !== 'workout' && <WorkoutIsland />}
       {isTab && <TabBar current={r.name} />}
       <Toasts />
       <Dialogs />
