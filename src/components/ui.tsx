@@ -1,10 +1,12 @@
 import { signal } from '@preact/signals'
 import { ChevronLeft, Info } from 'lucide-preact'
 import type { ComponentChildren, JSX } from 'preact'
-import { createPortal } from 'preact/compat'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { tr } from '../lib/i18n'
 import { back, type Route } from '../lib/router'
+import { Sheet } from './sheet'
+
+export { Sheet }
 
 // ------------------------------------------------------------------ toasts
 export interface Toast {
@@ -41,65 +43,6 @@ export function Toasts() {
         </div>
       ))}
     </div>
-  )
-}
-
-// ------------------------------------------------------------------ sheet (bottom drawer)
-export function Sheet(props: {
-  open: boolean
-  onClose: () => void
-  title?: string
-  children: ComponentChildren
-  full?: boolean
-  footer?: ComponentChildren
-  class?: string
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const titleId = useId()
-  useEffect(() => {
-    if (!props.open) return
-    const prev = document.activeElement as HTMLElement | null
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') props.onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    document.documentElement.classList.add('locked')
-    requestAnimationFrame(() => {
-      // Focus an explicit [autofocus] control, otherwise the dialog itself (no surprise keyboard on phones).
-      const el = ref.current?.querySelector<HTMLElement>('[autofocus]') ?? ref.current
-      el?.focus({ preventScroll: true })
-    })
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      if (!document.querySelector('.sheet')) document.documentElement.classList.remove('locked')
-      prev?.focus?.({ preventScroll: true })
-    }
-  }, [props.open])
-  if (!props.open) return null
-  return createPortal(
-    <div class="sheet-wrap" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div
-        ref={ref}
-        class={`sheet ${props.full ? 'sheet-full' : ''} ${props.class ?? ''}`}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={props.title ? titleId : undefined}
-      >
-        <div class="sheet-grip" aria-hidden="true" />
-        {props.title && (
-          <div class="sheet-head">
-            <h2 id={titleId}>{props.title}</h2>
-            <button class="btn-text" onClick={props.onClose}>
-              {tr('Close')}
-            </button>
-          </div>
-        )}
-        <div class="sheet-body">{props.children}</div>
-        {props.footer && <div class="sheet-foot">{props.footer}</div>}
-      </div>
-    </div>,
-    document.body,
   )
 }
 

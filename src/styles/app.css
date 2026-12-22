@@ -2271,18 +2271,32 @@ div.ex-row {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgb(14 10 25 / 45%);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: fade 0.15s ease-out;
+}
+.sheet-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(14 10 25 / 45%);
+  animation: fade 0.2s ease-out;
+}
+/* a closed sheet on its way out (sheet.tsx): only a picture, taps go through it */
+.sheet-leaving {
+  z-index: 49;
+  pointer-events: none;
+}
+.sheet-leaving * {
+  animation: none !important;
 }
 @keyframes fade {
   from {
     opacity: 0;
   }
 }
-.sheet {
+.sheet,
+.sheet-gone {
+  position: relative;
   /* cards sit a step above the sheet in the dark */
   --card: light-dark(#ffffff, #1e1b27);
   --field: light-dark(#ffffff, rgb(255 255 255 / 7%));
@@ -2290,16 +2304,24 @@ div.ex-row {
   max-height: 88dvh;
   background: var(--sheet);
   border-radius: 28px 28px 0 0;
-  box-shadow: 0 -10px 40px rgb(0 0 0 / 18%);
+  /* the second one is more sheet under the edge of the screen, for when it's pulled up a little */
+  box-shadow:
+    0 -10px 40px rgb(0 0 0 / 18%),
+    0 24px 0 var(--sheet);
   display: flex;
   flex-direction: column;
   padding-bottom: var(--safe-b);
-  animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: sheet-in 0.3s var(--ease-out);
   outline: none;
 }
 .sheet-full {
   height: 94dvh;
   max-height: 94dvh;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
 }
 @keyframes rise {
   from {
@@ -2308,8 +2330,12 @@ div.ex-row {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sheet,
-  .sheet-wrap,
+  .sheet {
+    animation: fade 0.15s ease-out;
+  }
+  .toast {
+    animation-name: fade;
+  }
   .pulse {
     animation: none;
   }
@@ -2326,6 +2352,10 @@ div.ex-row {
   background: var(--line);
   margin: 8px auto 2px;
   flex: none;
+}
+.sheet-grip,
+.sheet-head {
+  touch-action: none;
 }
 .sheet-head {
   display: flex;
