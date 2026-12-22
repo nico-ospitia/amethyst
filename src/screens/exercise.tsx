@@ -3,7 +3,7 @@ import { BookOpen, Pencil, Plus, StickyNote, Trash2, Trophy } from 'lucide-preac
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { LineChart, type Pt } from '../components/charts'
-import { ExerciseBrowser, StravaBadge, Thumb } from '../components/exercise-ui'
+import { type BrowserState, browserState, ExerciseBrowser, StravaBadge, Thumb } from '../components/exercise-ui'
 import { PhotoPlayer } from '../components/photos'
 import { Chip, confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
 import {
@@ -22,7 +22,7 @@ import {
   norm,
 } from '../lib/exercises'
 import { msg, tr } from '../lib/i18n'
-import { back, go } from '../lib/router'
+import { back, cameBack, go } from '../lib/router'
 import { activeSession, deleteCustomExercise, history, saveCustomExercise, sessions, settings } from '../lib/state'
 import { asLoad, exerciseHistory, recordKinds, RECORD_LABEL, recordSets } from '../lib/stats'
 import { loadFactor, pairFor, pairs } from '../lib/pairs'
@@ -168,8 +168,11 @@ function CustomExerciseForm(props: { open: boolean; onClose: () => void; editing
 }
 
 // ------------------------------------------------------------------ library tab
+/** The list as it was when an exercise was opened from it: coming back finds it the same. */
+let kept: BrowserState | undefined
 export function LibraryScreen() {
   const [creating, setCreating] = useState(false)
+  const state = useMemo(() => (kept = (cameBack && kept) || browserState()), [])
   return (
     <div>
       <TopBar
@@ -182,7 +185,7 @@ export function LibraryScreen() {
         }
       />
       <div class="page">
-        <ExerciseBrowser onPick={(ex) => go('exercise', ex.id)} />
+        <ExerciseBrowser state={state} onPick={(ex) => go('exercise', ex.id)} />
       </div>
       <CustomExerciseSheet open={creating} onClose={() => setCreating(false)} onSaved={(e) => go('exercise', e.id)} />
     </div>
@@ -287,7 +290,7 @@ export function ExerciseScreen({ id }: { id: string }) {
       <div class="page">
         {ex.img && (
           <div class="photos">
-            <PhotoPlayer ex={ex} />
+            <PhotoPlayer ex={ex} big />
           </div>
         )}
         <section class="card">

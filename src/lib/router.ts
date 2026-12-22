@@ -1,4 +1,6 @@
 import { signal } from '@preact/signals'
+import { flushSync } from 'preact/compat'
+import { fly } from './flight'
 
 /**
  * Hash routes, so the app works from any sub-path (GitHub Pages) and the phone's back button works.
@@ -41,18 +43,56 @@ const hashFor = (name: Route['name'], id?: string) =>
 const idx = () => (history.state as { idx?: number } | null)?.idx ?? 0
 
 history.replaceState({ idx: idx() }, '', location.hash || '#/')
+// going back finds each page where it was left; the browser would scroll before the page is there
+history.scrollRestoration = 'manual'
 export const route = signal<Route>(parse(location.hash))
 
-addEventListener('popstate', () => {
-  route.value = parse(location.hash)
+/** The page in view, and how far down each one before it was left. */
+let at = idx()
+const tops = new Map<number, number>()
+/** The page in view was reached by going back to it. */
+export let cameBack = false
+
+function show(next: Route, top: number) {
+  flushSync(() => (route.value = next))
+  scrollTo(0, top)
+  // a page that fills up in a moment gets there as it does
+  let tries = 12
+  const again = () => {
+    if (scrollY >= top - 1 || !tries-- || route.peek() !== next) return
+    scrollTo(0, top)
+    requestAnimationFrame(again)
+  }
+  again()
+}
+
+/** Between the page of an exercise and where its photo was tapped, the photo flies. */
+const change = (next: Route, back: boolean, top: number) => {
+  const ex = back ? route.peek() : next
+  if (ex.name === 'exercise') fly(ex.id!, back, () => show(next, top))
+  else show(next, top)
+}
+
+addEventListener('popstate', (e) => {
+  const to = idx()
+  const back = to < at
+  tops.set(at, scrollY)
+  at = to
+  cameBack = back
+  const next = parse(location.hash)
+  // the phone already slid the pages itself (a swipe from the edge)
+  if ((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition) show(next, tops.get(to) ?? 0)
+  else change(next, back, tops.get(to) ?? 0)
 })
 
 export function go(name: Route['name'], id?: string, replace = false): void {
   const hash = hashFor(name, id)
+  tops.set(at, scrollY)
   if (replace) history.replaceState({ idx: idx() }, '', hash)
   else history.pushState({ idx: idx() + 1 }, '', hash)
-  route.value = parse(hash)
-  window.scrollTo(0, 0)
+  at = idx()
+  cameBack = false
+  change(parse(hash), false, 0)
 }
 
 /** Back within the app; when there is nothing to go back to, replace with a tab. */

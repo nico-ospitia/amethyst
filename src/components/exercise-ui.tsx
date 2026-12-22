@@ -1,4 +1,4 @@
-import { useComputed, useSignal } from '@preact/signals'
+import { type Signal, signal, useComputed } from '@preact/signals'
 import { Check, Link2, Search, SlidersHorizontal, X } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import {
@@ -39,7 +39,7 @@ export function Thumb({ ex, size = 52, h }: { ex: Exercise; size?: number; h?: n
     .join('')
   return (
     <span class="thumb" style={{ width: `${size}px`, height: `${h ?? Math.round(size * 0.78)}px` }}>
-      {src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span class="thumb-ph">{initials}</span>}
+      {src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" data-photo={ex.id} onError={() => setFailed(true)} /> : <span class="thumb-ph">{initials}</span>}
     </span>
   )
 }
@@ -193,25 +193,41 @@ function DidYouMean(props: { options: string[]; onPick: (query: string) => void 
 }
 
 /** Search box + filter chips + results, used by the library tab and the picker sheet. */
+/** What the list is showing: the search, the filters and how many. */
+export interface BrowserState {
+  query: Signal<string>
+  filters: Signal<Filters>
+  limit: Signal<number>
+}
+const STEP = 60
+export const browserState = (): BrowserState => ({ query: signal(''), filters: signal({ ...EMPTY_FILTERS }), limit: signal(STEP) })
+
 export function ExerciseBrowser(props: {
   onPick: (ex: Exercise) => void
+  /** kept by the page, to find the list as it was on coming back to it */
+  state?: BrowserState
   /** in the preview: "Select" (picker) instead of a link to the exercise page (library) */
   pickInPreview?: boolean
   selected?: string[]
   autoFocus?: boolean
-  limitStep?: number
   header?: preact.ComponentChildren
   /** shown above the results while nothing is searched or filtered */
   idle?: preact.ComponentChildren
 }) {
-  const query = useSignal('')
-  const filters = useSignal<Filters>({ ...EMPTY_FILTERS })
+  const own = useMemo(browserState, [])
+  const { query, filters, limit } = props.state ?? own
   const [showFilters, setShowFilters] = useState(false)
-  const [limit, setLimit] = useState(props.limitStep ?? 60)
   const lang = settings.value.lang
   const results = useComputed(() => search(allExercises.value, query.value, filters.value, settings.value.lang, usage.value))
   const options = useComputed(() => (results.value.length ? [] : didYouMean(allExercises.value, query.value, filters.value, settings.value.lang)))
-  useEffect(() => setLimit(props.limitStep ?? 60), [query.value, filters.value])
+  const find = (q: string) => {
+    query.value = q
+    limit.value = STEP
+  }
+  const filter = (f: Filters) => {
+    filters.value = f
+    limit.value = STEP
+  }
   const f = filters.value
   const nf = activeFilterCount(f)
   const quick = useMemo(() => MUSCLE_CHIPS.slice(0, 11), [])
@@ -227,13 +243,13 @@ export function ExerciseBrowser(props: {
             placeholder={tr('Search: row, squat…')}
             aria-label={tr('Search exercises in English or Spanish')}
             value={query.value}
-            onInput={(e) => (query.value = e.currentTarget.value)}
+            onInput={(e) => find(e.currentTarget.value)}
             autofocus={props.autoFocus}
             autoComplete="off"
             enterKeyHint="search"
           />
           {query.value && (
-            <button class="icon-btn small" aria-label={tr('Clear search')} onClick={() => (query.value = '')}>
+            <button class="icon-btn small" aria-label={tr('Clear search')} onClick={() => find('')}>
               <X size={16} />
             </button>
           )}
@@ -248,7 +264,7 @@ export function ExerciseBrowser(props: {
             key={m.key}
             on={f.muscles.includes(m.key)}
             onClick={() =>
-              (filters.value = { ...f, muscles: f.muscles.includes(m.key) ? f.muscles.filter((x) => x !== m.key) : [...f.muscles, m.key] })
+              filter({ ...f, muscles: f.muscles.includes(m.key) ? f.muscles.filter((x) => x !== m.key) : [...f.muscles, m.key] })
             }
           >
             {lang === 'es' ? m.es : m.en}
@@ -261,13 +277,13 @@ export function ExerciseBrowser(props: {
         {plural(list.length, 'exercise')}
         {nf ? ` · ${plural(nf, 'filter')}` : ''}
         {nf > 0 && (
-          <button class="btn-text" onClick={() => (filters.value = { ...EMPTY_FILTERS })}>
+          <button class="btn-text" onClick={() => filter({ ...EMPTY_FILTERS })}>
             {tr('Clear')}
           </button>
         )}
       </p>
       <div class="ex-list">
-        {list.slice(0, limit).map((ex) => (
+        {list.slice(0, limit.value).map((ex) => (
           <ExerciseRow
             key={ex.id}
             ex={ex}
@@ -283,20 +299,20 @@ export function ExerciseBrowser(props: {
             selected={props.selected?.includes(ex.id)}
           />
         ))}
-        {list.length > limit && (
-          <button class="btn btn-ghost wide" onClick={() => setLimit(limit + 80)}>
-            {tr('Show more ({n})', { n: list.length - limit })}
+        {list.length > limit.value && (
+          <button class="btn btn-ghost wide" onClick={() => (limit.value += 80)}>
+            {tr('Show more ({n})', { n: list.length - limit.value })}
           </button>
         )}
         {!list.length && (
           <div class="empty small">
             <p>{tr('No exercises match.')}</p>
-            <DidYouMean options={options.value} onPick={(q) => (query.value = q)} />
+            <DidYouMean options={options.value} onPick={find} />
             <p class="muted">{tr('Try the other language, fewer words, or clear filters. You can also create a custom exercise.')}</p>
           </div>
         )}
       </div>
-      <FilterSheet open={showFilters} onClose={() => setShowFilters(false)} filters={f} onChange={(v) => (filters.value = v)} />
+      <FilterSheet open={showFilters} onClose={() => setShowFilters(false)} filters={f} onChange={filter} />
     </div>
   )
 }

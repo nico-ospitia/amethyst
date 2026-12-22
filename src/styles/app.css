@@ -100,6 +100,7 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-std: cubic-bezier(0.2, 0, 0, 1);
   --ease-back: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-photo: cubic-bezier(0.3, 0.9, 0.25, 1);
   --ease-leave: cubic-bezier(0.4, 0, 1, 1);
   --font: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --display: var(--font);
@@ -474,6 +475,74 @@ a {
   margin: 0;
 }
 
+/* the photo of an exercise grows into its page, and goes back to its place (flight.ts). Nothing waits for it */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  animation: vt-out 0.16s linear both;
+}
+::view-transition-new(root) {
+  animation: vt-in 0.26s 0.06s linear both;
+}
+html[data-flight='fly']::view-transition-new(root) {
+  animation:
+    vt-in 0.26s 0.06s linear both,
+    vt-up 0.4s var(--ease-out) both;
+}
+::view-transition-group(photo) {
+  z-index: 1;
+  animation-duration: 0.4s;
+  animation-timing-function: var(--ease-photo);
+}
+::view-transition-image-pair(photo) {
+  overflow: clip;
+  animation: vt-round 0.4s var(--ease-photo) both;
+}
+html[data-flight='land']::view-transition-image-pair(photo) {
+  animation-direction: reverse;
+  animation-timing-function: cubic-bezier(0.75, 0, 0.7, 0.1);
+}
+::view-transition-old(photo),
+::view-transition-new(photo) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+/* the one arriving fades in over the other, which stays: no gap between the two */
+::view-transition-old(photo) {
+  animation: none;
+}
+::view-transition-new(photo) {
+  animation: vt-in 0.2s linear both;
+}
+html[data-flight='land']::view-transition-new(photo) {
+  animation: vt-in 0.2s 0.1s linear both;
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-round {
+  from {
+    border-radius: 10px;
+  }
+  to {
+    border-radius: var(--radius);
+  }
+}
+@keyframes vt-up {
+  from {
+    transform: translateY(18px);
+  }
+}
 /* tab bar: a floating glass capsule (tabbar.tsx). Going down a page draws it in to a disc with the tab you're on */
 .tabbar {
   position: fixed;
@@ -4343,9 +4412,23 @@ tr.clickable {
 .player img.on {
   opacity: 1;
 }
+/* the thumbnail, out of focus, until the photo is there */
+.player .poster {
+  opacity: 1;
+  filter: blur(7px);
+  transition: opacity 0.2s 0.2s;
+}
+.player .poster.off {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .player img {
     transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-flight='fly']::view-transition-new(root) {
+    animation: vt-in 0.26s linear both;
   }
 }
 .player-steps {

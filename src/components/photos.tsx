@@ -11,9 +11,10 @@ import type { Exercise } from '../lib/types'
 
 /**
  * The start and end photos of an exercise shown one after the other (1 s each), like a tiny animation.
- * Tap to pause; with reduced motion it starts paused and taps switch the photo.
+ * Tap to pause; with reduced motion it starts paused and taps switch the photo. Until they load, the thumbnail
+ * is there, out of focus. `big`: the one its page is about, which the thumbnail in the list grows into (flight.ts).
  */
-export function PhotoPlayer({ ex, interval = 1000 }: { ex: Exercise; interval?: number }) {
+export function PhotoPlayer({ ex, big }: { ex: Exercise; big?: boolean }) {
   const urls = ex.img ? [imgUrl(ex, '0')!, imgUrl(ex, '1')!] : []
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(reducedMotion)
@@ -23,17 +24,19 @@ export function PhotoPlayer({ ex, interval = 1000 }: { ex: Exercise; interval?: 
   const ready = frames.length > 1 && frames.every((u) => loaded[u])
   useEffect(() => {
     if (paused || !ready) return
-    const t = setInterval(() => setI((x) => (x + 1) % frames.length), interval)
+    const t = setInterval(() => setI((x) => (x + 1) % frames.length), 1000)
     return () => clearInterval(t)
-  }, [paused, ready, frames.length, interval])
+  }, [paused, ready, frames.length])
   if (!urls.length) return null
   const cur = frames[i % Math.max(1, frames.length)]
   return (
     <button
       class={`player ${paused ? 'paused' : ''}`}
+      data-photo={big ? ex.id : undefined}
       onClick={() => (paused && frames.length > 1 ? (setI((x) => (x + 1) % frames.length), setPaused(reducedMotion())) : setPaused(true))}
       aria-label={`${exName(ex, settings.value.lang)}: ${frames.length > 1 ? (i % 2 ? tr('end position') : tr('start position')) : tr('photo')}. ${paused ? tr('Tap to play') : tr('Tap to pause')}`}
     >
+      <img class={`poster ${loaded[cur] ? 'off' : ''}`} src={imgUrl(ex, 't')} alt="" />
       {urls.map((u) =>
         missing[u] ? null : (
           <img
@@ -41,7 +44,7 @@ export function PhotoPlayer({ ex, interval = 1000 }: { ex: Exercise; interval?: 
             src={u}
             alt=""
             decoding="async"
-            class={u === cur ? 'on' : ''}
+            class={u === cur && loaded[u] ? 'on' : ''}
             onLoad={() => setLoaded((l) => ({ ...l, [u]: true }))}
             onError={() => setMissing((m) => ({ ...m, [u]: true }))}
           />
