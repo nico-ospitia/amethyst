@@ -12,6 +12,7 @@ import {
   groupStates,
   recommend,
   STAPLES,
+  stateIn,
 } from '../src/lib/body-state'
 import { MUSCLE_CHIPS } from '../src/lib/exercises'
 import type { Exercise, Session, SetEntry } from '../src/lib/types'
@@ -39,6 +40,43 @@ const workout = (hoursAgo: number | null, items: [string, SetEntry[]][]): Sessio
 const muscle = (sessions: Session[], m: string, now = NOW) => bodyState(sessions, exById, now).muscles.get(m)!
 const groups = (sessions: Session[], now = NOW) => groupStates(bodyState(sessions, exById, now), sessions, exById)
 const group = (sessions: Session[], key: string) => groups(sessions).find((g) => g.key === key)!
+
+describe('the body in the next days', () => {
+  const list = [
+    workout(5, [['BARBELL_BENCH_PRESS', sets(5)]]),
+    workout(30, [['BARBELL_BACK_SQUAT', sets(6, { type: 'f' })]]),
+    workout(24 * 9, [['BARBELL_DEADLIFT', sets(4)]]),
+  ]
+  it('is what the same maths gives later on, if you only rest', () => {
+    const now = bodyState(list, exById, NOW)
+    for (const h of [0, 1, 20, 47, 72]) {
+      const then = bodyState(list, exById, NOW + h * HOUR)
+      const ahead = stateIn(now, h)
+      expect(ahead.now).toBe(then.now)
+      for (const [m, s] of then.muscles) {
+        const a = ahead.muscles.get(m)!
+        for (const k of ['fatigue', 'hoursLeft', 'pump', 'days', 'thin'] as const) expect(a[k], `${m} ${k} +${h} h`).toBeCloseTo(s[k], 6)
+        expect(a.last).toBe(s.last)
+      }
+    }
+  })
+  it('takes the red off each muscle at the time it said', () => {
+    const now = bodyState(list, exById, NOW)
+    const left = now.muscles.get('chest')!.hoursLeft
+    expect(left).toBeGreaterThan(24)
+    expect(stateIn(now, left - 0.5).muscles.get('chest')!.pump).toBeGreaterThan(0)
+    expect(stateIn(now, left + 0.5).muscles.get('chest')!.pump).toBe(0)
+  })
+  it('lets the workout in progress start resting now', () => {
+    const now = bodyState([workout(null, [['BARBELL_BENCH_PRESS', sets(4)]])], exById, NOW)
+    expect(now.muscles.get('chest')!.hoursLeft).toBeGreaterThan(40)
+    expect(stateIn(now, 60).muscles.get('chest')!.hoursLeft).toBe(0)
+  })
+  it('keeps every muscle at its size when thinning is off', () => {
+    const now = bodyState(list, exById, NOW, { thin: false })
+    expect([...stateIn(now, 72, { thin: false }).muscles.values()].every((s) => s.thin === 0)).toBe(true)
+  })
+})
 
 describe('recovery', () => {
   it('counts harder sets more and easy ones less', () => {

@@ -11,6 +11,7 @@ import {
   groupStates,
   looksOf,
   recommend,
+  stateIn,
   trainsFor,
 } from '../lib/body-state'
 import { allExercises, EQUIPMENT_LABEL, exById, exName, label, MUSCLE_CHIPS, MUSCLE_LABEL } from '../lib/exercises'
@@ -55,6 +56,16 @@ export const bodyNow = computed(() => {
 export function useBodyNow() {
   useEffect(startClock, [])
   return bodyNow.value
+}
+
+/** The same `hours` from now, if it only rests. */
+export function useBodyIn(hours: number) {
+  const now = useBodyNow()
+  return useMemo(() => {
+    if (!hours) return now
+    const state = stateIn(now.state, hours, { thin: settings.value.bodyThin !== false })
+    return { state, groups: groupStates(state, sessions.value, exById.value), looks: looksOf(state) }
+  }, [now, hours])
 }
 
 /** Sets per muscle this week, as in Progress (finished workouts). */
@@ -105,7 +116,7 @@ export const readyGroups = (groups: GroupState[]) =>
 export const recoveringGroups = (groups: GroupState[]) => groups.filter((g) => g.status === 'recovering').sort((a, b) => a.hoursLeft - b.hoursLeft)
 
 /** Up to `n` names and "N more". */
-const someNames = (keys: string[], n = 3) =>
+export const someNames = (keys: string[], n = 3) =>
   listAnd(keys.length > n + 1 ? [...keys.slice(0, n).map(groupName), tr('{n} more', { n: keys.length - n })] : keys.map(groupName))
 
 // ------------------------------------------------------------------ the card on Home

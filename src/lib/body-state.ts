@@ -54,6 +54,8 @@ const PACE: Record<string, number> = {
   shins: 0.8,
 }
 
+const tauOf = (m: string) => TAU * (PACE[m] ?? 1)
+
 /** Starts thinning after this many days without training… */
 export const THIN_FROM = 7
 /** …and is at its thinnest after this many. */
@@ -106,9 +108,19 @@ export interface BodyState {
   muscles: Map<string, MuscleState>
 }
 
-
 /** Minor muscles: shown while they recover, but they don't thin and aren't asked for. */
 export const MINOR = new Set(['neck', 'shins', 'hip flexors', 'adductors', 'abductors'])
+
+/** How a muscle with this much fatigue is at `now`, last trained at `last` (`first`: the first workout logged). */
+function muscleState(m: string, fatigue: number, last: number | null, first: number | null, now: number, canThin: boolean): MuscleState {
+  const tired = fatigue > READY
+  const hoursLeft = tired ? tauOf(m) * Math.log(fatigue / READY) : 0
+  const pump = tired ? Math.min(1, Math.log(fatigue / READY) / Math.log(FULL / READY)) : 0
+  const days = Math.max(0, (now - (last ?? first ?? now)) / DAY)
+  const t = Math.min(1, Math.max(0, (days - THIN_FROM) / (THIN_FULL - THIN_FROM)))
+  const thin = !canThin || MINOR.has(m) || tired ? 0 : 1 - (1 - t) * (1 - t)
+  return { fatigue, hoursLeft, pump, last, days, thin }
+}
 
 /**
  * The state of every muscle at `now`: finished workouts count from when they ended, the one in progress as of now.
@@ -125,25 +137,22 @@ export function bodyState(sessions: Session[], exById: Map<string, Exercise>, no
     if (!dose.size) continue
     first = Math.min(first, s.start)
     for (const [m, d] of dose) {
-      const tau = TAU * (PACE[m] ?? 1)
-      fatigue.set(m, (fatigue.get(m) ?? 0) + d * Math.exp(-(now - at) / HOUR / tau))
+      fatigue.set(m, (fatigue.get(m) ?? 0) + d * Math.exp(-(now - at) / HOUR / tauOf(m)))
       if (d >= 1) last.set(m, Math.max(last.get(m) ?? 0, at))
     }
   }
-  const muscles = new Map<string, MuscleState>()
-  for (const m of MUSCLE_ORDER) {
-    const f = fatigue.get(m) ?? 0
-    const tau = TAU * (PACE[m] ?? 1)
-    const hoursLeft = f > READY ? tau * Math.log(f / READY) : 0
-    const pump = f > READY ? Math.min(1, Math.log(f / READY) / Math.log(FULL / READY)) : 0
-    const l = last.get(m) ?? null
-    const since = l ?? (first < Infinity ? first : now)
-    const days = Math.max(0, (now - since) / DAY)
-    const t = Math.min(1, Math.max(0, (days - THIN_FROM) / (THIN_FULL - THIN_FROM)))
-    const thin = opts.thin === false || MINOR.has(m) || hoursLeft > 0 ? 0 : 1 - (1 - t) * (1 - t)
-    muscles.set(m, { fatigue: f, hoursLeft, pump, last: l, days, thin })
-  }
-  return { now, first: first < Infinity ? first : null, muscles }
+  const since = first < Infinity ? first : null
+  const muscles = new Map(MUSCLE_ORDER.map((m) => [m as string, muscleState(m, fatigue.get(m) ?? 0, last.get(m) ?? null, since, now, opts.thin !== false)]))
+  return { now, first: since, muscles }
+}
+
+/** The same body `hours` later if it only rests: its fatigue goes on fading at each muscle's pace. */
+export function stateIn(state: BodyState, hours: number, opts: { thin?: boolean } = {}): BodyState {
+  const now = state.now + hours * HOUR
+  const muscles = new Map(
+    [...state.muscles].map(([m, s]) => [m, muscleState(m, s.fatigue * Math.exp(-hours / tauOf(m)), s.last, state.first, now, opts.thin !== false)]),
+  )
+  return { now, first: state.first, muscles }
 }
 
 /** How the 3D body shows it: each muscle's pump (red, swollen) and, for those that thin, how thin. */

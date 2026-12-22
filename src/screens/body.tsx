@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'preact/hooks'
+import { AheadSlider, whenAhead } from '../components/ahead'
 import { Body3D } from '../components/body3d'
-import { bodyOn, EquipmentRow, fmtLeft, fmtSince, groupName, muscleTip, readyGroups, recoveringGroups, Suggestions, useBodyNow } from '../components/body-state-ui'
+import { bodyOn, EquipmentRow, fmtLeft, fmtSince, groupName, muscleTip, readyGroups, recoveringGroups, Suggestions, useBodyIn, useBodyNow } from '../components/body-state-ui'
 import { InfoHeading, TopBar } from '../components/ui'
 import { lookOf } from '../lib/avatar'
 import { listAnd, tr } from '../lib/i18n'
@@ -9,11 +11,20 @@ const NO_WORK = new Map<string, number>()
 
 /**
  * How the body is doing now: the avatar with the muscles still recovering in red (and swollen), the ones left alone
- * for a week or more thinner; which groups are ready and when the rest will be; and exercises to do next.
+ * for a week or more thinner; which groups are ready and when the rest will be; and exercises to do next. The slider
+ * under the body moves all of it up to three days ahead.
  */
 export function BodyScreen() {
   const st = settings.value
-  const { state, groups, looks } = useBodyNow()
+  const now = useBodyNow()
+  const [ahead, setAhead] = useState(0)
+  const { state, groups, looks } = useBodyIn(ahead)
+  // the suggestions wait for the finger: they're picked from every exercise
+  const [settled, settle] = useState(groups)
+  useEffect(() => {
+    const t = setTimeout(() => settle(groups), ahead ? 200 : 0)
+    return () => clearTimeout(t)
+  }, [groups])
   if (!bodyOn.value)
     return (
       <div>
@@ -39,12 +50,14 @@ export function BodyScreen() {
   ]
     .filter(Boolean)
     .join('. ')
+  const when = ahead ? <span class="muted small-text">{whenAhead(ahead, now.state.now)}</span> : null
   return (
     <div>
       <TopBar large back title={tr('Body status')} />
       <div class="page">
         <section class="card body-hero">
           <Body3D work={NO_WORK} look={lookOf(st)} looks={looks} label={label} tip={muscleTip} />
+          {recoveringGroups(now.groups).length > 0 && <AheadSlider hours={ahead} onHours={setAhead} now={now.state.now} groups={now.groups} />}
           <ul class="body-legend" aria-label={tr('Legend')}>
             <li>
               <i class="dot dot-red" aria-hidden="true" /> {tr('Red and swollen: recovering')}
@@ -62,7 +75,10 @@ export function BodyScreen() {
         </section>
 
         <section class="card">
-          <h2>{tr('Ready to train')}</h2>
+          <div class="row-between">
+            <h2>{tr('Ready to train')}</h2>
+            {when}
+          </div>
           {ready.length ? (
             <ul class="group-list">
               {ready.map((g) => (
@@ -80,7 +96,10 @@ export function BodyScreen() {
 
         {recovering.length > 0 && (
           <section class="card">
-            <h2>{tr('Recovering')}</h2>
+            <div class="row-between">
+              <h2>{tr('Recovering')}</h2>
+              {when}
+            </div>
             <ul class="group-list">
               {recovering.map((g) => (
                 <li key={g.key} class={g.minor ? 'minor' : ''}>
@@ -100,7 +119,8 @@ export function BodyScreen() {
           <InfoHeading title={tr('Suggested exercises')}>
             {tr('For the rested muscles you trained least lately. The ones that work several of them come first.')}
           </InfoHeading>
-          <Suggestions groups={groups} />
+          {when}
+          <Suggestions groups={settled} />
           <EquipmentRow />
         </section>
 

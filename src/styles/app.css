@@ -5343,8 +5343,127 @@ tr.clickable {
 .dot-thin {
   box-shadow: inset 0 0 0 2px var(--warm);
 }
+/* with the slider under it, both fit on a small phone */
 .body-hero .body3d {
-  height: 420px;
+  height: clamp(300px, 49dvh, 420px);
+}
+/* the body in the next days (ahead.tsx) */
+.ahead {
+  --knob: 28px;
+  margin: 10px 0 2px;
+}
+.ahead-text {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+}
+.ahead-text strong {
+  font: 600 19px/1.25 var(--display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.ahead-text span {
+  font-size: 13.5px;
+  line-height: 1.35;
+  /* two lines, so nothing under it moves as the list gets shorter */
+  min-height: 2.7em;
+  color: var(--ink-2);
+}
+.ahead-track {
+  position: relative;
+  height: 44px;
+}
+.ahead-line,
+.ahead-mark {
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
+}
+.ahead-line {
+  left: 0;
+  right: 0;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 4px;
+  background: linear-gradient(var(--brand), var(--brand)) 0 0 / calc(var(--knob) / 2 + (100% - var(--knob)) * var(--p)) 100% no-repeat var(--card-2);
+}
+/* when each muscle recovers: red until the knob gets there */
+.ahead-mark {
+  left: calc(var(--knob) / 2 + (100% - var(--knob)) * var(--at));
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 50%;
+  background: var(--recover);
+  box-shadow: 0 0 0 2.5px var(--card);
+  transition:
+    background-color 0.2s,
+    transform 0.3s var(--ease-back);
+}
+.ahead-mark.done {
+  background: var(--done);
+  transform: scale(0.75);
+}
+.ahead input {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.ahead input::-webkit-slider-runnable-track {
+  height: var(--knob);
+  background: none;
+}
+.ahead input::-moz-range-track {
+  background: none;
+}
+.ahead input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--knob);
+  height: var(--knob);
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 10%),
+    0 3px 12px rgb(0 0 0 / 28%);
+  transition: transform 0.18s var(--ease-out);
+}
+.ahead input::-moz-range-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 10%),
+    0 3px 12px rgb(0 0 0 / 28%);
+}
+.ahead input:active::-webkit-slider-thumb {
+  transform: scale(1.14);
+}
+.ahead-days {
+  display: flex;
+  justify-content: space-between;
+  margin: -6px -6px 0;
+}
+.ahead-days button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink-2);
+  transition: color 0.2s;
+}
+.ahead-days button.on {
+  color: var(--brand-text);
 }
 .body-legend {
   list-style: none;
