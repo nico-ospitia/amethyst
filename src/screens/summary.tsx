@@ -1,5 +1,6 @@
 import { ChevronDown, Copy, Ellipsis, Pencil, Repeat, Save, Share, StickyNote, Trash2, Trophy } from 'lucide-preact'
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import type { ComponentChildren } from 'preact'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { CloudStatusText } from '../components/cloud'
 import { EquivalentNote } from '../components/equivalent'
@@ -11,7 +12,9 @@ import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
 import { type Equivalent, workoutEquivalents } from '../lib/equivalents'
 import { exById, exName, getEx } from '../lib/exercises'
+import { countAt, Finale, HURRY, recordAt } from '../lib/finale'
 import { tr } from '../lib/i18n'
+import { EASE, move, reducedMotion, shards } from '../lib/motion'
 import { muscleWork } from '../lib/muscles'
 import { PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
 import { appAddress, type CardData } from '../lib/share-card'
@@ -122,10 +125,83 @@ function StravaDescriptionCard({ s, records, equiv }: { s: Session; records: Map
   )
 }
 
+/** A number of the workout: with a finale, it counts up to `to` as far as `at` says. */
+function Count({ to, finale, at = countAt, children }: { to: number; finale: Finale | null; at?: (t: number) => number; children: (n: number) => ComponentChildren }) {
+  const [part, setPart] = useState(finale ? 0 : 1)
+  useEffect(() => {
+    if (!finale) return
+    let raf = requestAnimationFrame(function tick() {
+      const now = at(finale.t)
+      setPart(now)
+      if (now < 1) raf = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [finale])
+  return <>{children(part < 1 ? Math.floor(to * part) : to)}</>
+}
+
+/**
+ * The page under the body while the finale plays: the records fall into their place one by one, in gold, and the rest
+ * comes in after them. Until it begins, only the numbers are there.
+ */
+function useStage(finale: Finale | null) {
+  const page = useRef<HTMLDivElement>(null)
+  const began = finale?.began.value
+  useLayoutEffect(() => {
+    if (!finale || began == null || !page.current) return
+    const plays: (Animation | null)[] = []
+    const comeIn = (el: Element, s: number) => plays.push(move(el, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 320, EASE.out, s * 1000))
+    const rows = [...page.current.querySelectorAll<HTMLElement>('.rec-list > li')]
+    const FALL = 420
+    rows.forEach((li, i) => {
+      const lands = recordAt(i, rows.length) * 1000
+      const from = `translateY(-110px) rotate(${i % 2 ? 5 : -5}deg) scale(1.12)`
+      plays.push(
+        move(li, [{ opacity: 0, transform: from }, { opacity: 1, offset: 0.3 }, { opacity: 1, transform: 'none' }], FALL, 'cubic-bezier(0.4, 0.1, 0.4, 1.35)', lands - FALL * 0.75),
+        move(li.querySelector('.rec-shine'), [{ transform: 'translateX(-110%) skewX(-18deg)' }, { transform: 'translateX(380%) skewX(-18deg)' }], 760, EASE.std, lands),
+      )
+    })
+    let after = rows.length ? recordAt(rows.length - 1, rows.length) + 0.15 : 1.6
+    for (const el of page.current.children) {
+      if (el.matches('.sum-stats')) continue
+      if (el.matches('.rec-card')) comeIn(el, 1.5)
+      else comeIn(el, (after += 0.06))
+    }
+    // on the finale's clock, also when the first frame is late
+    for (const a of plays) if (a) a.startTime = began
+    let next = 0
+    let raf = requestAnimationFrame(function tick() {
+      if (finale.hurried) for (const a of plays) if (a) a.playbackRate = HURRY
+      while (next < rows.length && finale.t >= recordAt(next, rows.length)) {
+        const li = rows[next++]
+        const { top, bottom } = li.getBoundingClientRect()
+        if (!finale.hurried && top > 0 && bottom < innerHeight) shards(li.querySelector('svg'), 9)
+      }
+      if (!finale.over) raf = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [began])
+  return { page, waiting: !!finale && began == null }
+}
+
 export function SummaryScreen({ id }: { id: string }) {
   const s = sessions.value.find((x) => x.id === id)
   const fresh = justFinished.value === id
+  const finale = useMemo(() => (justFinished.peek() === id && !reducedMotion() ? new Finale() : null), [id])
+  // any touch plays the rest of it in a moment (and still does what it touches)
+  useEffect(() => {
+    if (!finale) return
+    const tap = () => finale.hurry()
+    addEventListener('pointerdown', tap, { capture: true, passive: true })
+    // no body to wait for: a workout without muscles, or a phone that can't draw it
+    const late = setTimeout(() => finale.start(), work.size ? 1200 : 0)
+    return () => {
+      removeEventListener('pointerdown', tap, { capture: true })
+      clearTimeout(late)
+    }
+  }, [finale])
   useEffect(() => () => void (justFinished.value === id && (justFinished.value = null)), [id])
+  const { page, waiting } = useStage(finale)
   const [saveOpen, setSaveOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [rname, setRname] = useState('')
@@ -143,7 +219,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const lang = settings.value.lang
   const u = settings.value.units
   const t = sessionTotals(s)
-  const recs = s.entries.flatMap((e) => e.sets.filter((x) => records.has(x.id)).map((x) => ({ e, x, kinds: records.get(x.id)! })))
+  const recs = s.entries.flatMap((e) => e.sets.filter((x) => records.has(x.id)).map((x) => ({ ex: e.ex, x, kinds: records.get(x.id)! })))
 
   const card: CardData = {
     name: workoutName(s.name),
@@ -151,7 +227,7 @@ export function SummaryScreen({ id }: { id: string }) {
     durationMs: t.duration,
     sets: t.sets,
     volumeKg: t.volume,
-    records: recs.map(({ e, x }) => `${exName(getEx(e.ex), lang)} ${fmtSetShort(x, getEx(e.ex), u)}`),
+    records: recs.map(({ ex, x }) => `${exName(getEx(ex), lang)} ${fmtSetShort(x, getEx(ex), u)}`),
     work,
     equivalent: equiv,
     look: lookOf(settings.value),
@@ -191,7 +267,6 @@ export function SummaryScreen({ id }: { id: string }) {
     ])
 
   const mins = Math.max(0, Math.round(t.duration / 60000))
-  const dur = mins < 60 ? { v: String(mins), u: 'min' } : { v: `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`, u: 'h' }
   return (
     <div class="summary">
       <TopBar
@@ -208,57 +283,71 @@ export function SummaryScreen({ id }: { id: string }) {
       />
       {work.size > 0 && (
         <div class="sum-hero">
-          <MuscleMap work={work} lang={lang} list={false} />
+          <MuscleMap work={work} lang={lang} list={false} finale={finale} />
         </div>
       )}
-      <div class={`page ${fresh ? 'has-float' : ''}`}>
+      <div ref={page} class={`page ${fresh ? 'has-float' : ''} ${waiting ? 'waiting' : ''}`}>
         <div class="sum-stats">
           <div class="sum-stat">
             <span>{tr('Duration')}</span>
             <b>
-              {dur.v}
-              <small>{dur.u}</small>
+              <Count to={mins} finale={finale}>
+                {(n) => (mins < 60 ? n : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`)}
+              </Count>
+              <small>{mins < 60 ? 'min' : 'h'}</small>
             </b>
           </div>
           <div class="sum-stat">
             <span>{tr('Sets')}</span>
-            <b>{t.sets}</b>
+            <b>
+              <Count to={t.sets} finale={finale}>
+                {(n) => n}
+              </Count>
+            </b>
           </div>
           <div class="sum-stat">
             <span>{tr('Volume')}</span>
             <b>
-              {compact(kgTo(t.volume, u))}
+              <Count to={kgTo(t.volume, u)} finale={finale}>
+                {compact}
+              </Count>
               <small>{weightUnit(u)}</small>
             </b>
           </div>
           <div class={`sum-stat ${recs.length ? 'rec' : ''}`}>
             <span>{tr('Records')}</span>
-            <b>{recs.length}</b>
+            <b>
+              <Count to={recs.length} finale={recs.length ? finale : null} at={(t) => recs.filter((_, i) => t >= recordAt(i, recs.length)).length / recs.length}>
+                {(n) => n}
+              </Count>
+            </b>
           </div>
         </div>
+        {recs.length > 0 && (
+          <section class="card rec-card">
+            <h2 class="records-head">{tr('New records')}</h2>
+            <ul class="rec-list">
+              {recs.map(({ ex, x, kinds }) => (
+                <li key={x.id}>
+                  <i class="rec-shine" />
+                  <span class="rec-cup">
+                    <Trophy size={18} aria-hidden="true" />
+                  </span>
+                  <span class="rec-name">
+                    {exName(getEx(ex), lang)} <b class="tnum">{fmtSetShort(x, getEx(ex), u)}</b>
+                    <small>{kinds.map((k) => tr(RECORD_LABEL[k])).join(' · ')}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {equiv && <EquivalentNote e={equiv} />}
         <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t), true)} hint={tr('Add tags: trainer, partner, place…')} />
         {fresh && cloud.value.key && (
           <p class="cloud-summary">
             <CloudStatusText />
           </p>
-        )}
-        {recs.length > 0 && (
-          <section class="card">
-            <h2 class="row-gap records-head">
-              <Trophy size={18} class="accent-ink" /> {tr('New records')}
-            </h2>
-            <ul class="plain-list rec-list">
-              {recs.map(({ e, x, kinds }) => (
-                <li key={x.id}>
-                  <span class="rec-name">
-                    {exName(getEx(e.ex), lang)} <b class="tnum">{fmtSetShort(x, getEx(e.ex), u)}</b>
-                  </span>
-                  <span class="muted small-text">{kinds.map((k) => tr(RECORD_LABEL[k])).join(' · ')}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
         )}
         {work.size > 0 && (
           <section class="card">

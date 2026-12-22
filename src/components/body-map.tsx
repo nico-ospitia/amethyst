@@ -1,5 +1,6 @@
 import { lookOf } from '../lib/avatar'
 import { label, MUSCLE_LABEL } from '../lib/exercises'
+import type { Finale } from '../lib/finale'
 import { tr } from '../lib/i18n'
 import { fmtSets, MUSCLE_ORDER } from '../lib/muscles'
 import { settings } from '../lib/state'
@@ -18,6 +19,8 @@ export function MuscleMap(props: {
   body?: boolean
   /** one exercise: `work` is its share per muscle (1 main, ½ secondary) */
   roles?: boolean
+  /** the end of a workout: the body grows into it */
+  finale?: Finale | null
 }) {
   const { work, lang } = props
   // a man unless Settings → Your body says otherwise, dressed as chosen there
@@ -31,7 +34,7 @@ export function MuscleMap(props: {
     : tr('Body with no muscles worked')
   return (
     <div class="muscle-map">
-      {props.body !== false && <Body3D work={work} look={look} label={summary} />}
+      {props.body !== false && <Body3D work={work} look={look} label={summary} finale={props.finale} />}
       {props.list !== false && rows.length > 0 && (
         <ul class="mm-list" aria-label={tr('Sets per muscle')}>
           {rows.map((m) => (

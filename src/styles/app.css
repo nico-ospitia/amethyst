@@ -2733,8 +2733,9 @@ body:has(> .sorter) .float-bar {
 .sum-hero .muscle-map {
   position: relative;
 }
+/* the numbers and the first record fit under it on a small phone too */
 .sum-hero .body3d {
-  height: 330px;
+  height: clamp(230px, 39dvh, 330px);
   margin: 0;
 }
 .sum-stats {
@@ -2779,14 +2780,56 @@ body:has(> .sorter) .float-bar {
 .records-head {
   color: var(--gold);
 }
-.rec-list > li {
+/* until the finale begins (finale.ts), only the numbers are there */
+.page.waiting > :not(.sum-stats) {
+  opacity: 0;
+}
+.rec-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  gap: 1px;
+  gap: 8px;
+}
+.rec-list > li {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--gold-row);
+}
+.rec-shine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, var(--gold-sheen), transparent);
+  transform: translateX(-120%);
+}
+.rec-cup {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: #3d2b00;
+  background: #ffcf5a;
+}
+.rec-name {
+  line-height: 1.3;
 }
 .rec-name b {
   font-weight: 600;
-  color: var(--gold);
-  margin-left: 4px;
+  color: var(--gold-ink);
+  white-space: nowrap;
+}
+.rec-name small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 .page.has-float {
   padding-bottom: 104px;

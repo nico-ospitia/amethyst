@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { type Look, lookKey } from '../lib/avatar'
 import { type BodyData, bounds, deform, loadBody, type MuscleLooks, pumpLevels, regionScales, type Scale, stateScales, vertexLevels, vertexNormals, withHair } from '../lib/body3d'
 import { HAIR, type HairStyle, loadHair, TIE } from '../lib/hair'
+import { bodyAt, type Finale } from '../lib/finale'
 import { tr } from '../lib/i18n'
 import { outfitField } from '../lib/outfit'
 
@@ -496,11 +497,14 @@ export const looksKey = (l?: MuscleLooks) =>
 /**
  * The body, bulked up where `work` (sets per muscle) says, wearing `look`. Drag to turn it.
  * `amount` (0–1) grows it only part of the way, like regionScales. With `looks`, the body as its muscles are now.
+ * With `finale`, it grows into the workout as you watch, once.
  */
-export function Body3D(props: { work: Map<string, number>; look: Look; label: string; amount?: number; looks?: MuscleLooks }) {
+export function Body3D(props: { work: Map<string, number>; look: Look; label: string; amount?: number; looks?: MuscleLooks; finale?: Finale | null }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const st = useRef<GLState | null>(null)
   const angle = useRef(0.35)
+  /** how the finale is going: the size of the finished body, which the camera keeps, and the shape drawn now */
+  const growing = useRef<{ height: number; width: number; amount: number; buf: Float32Array<ArrayBuffer> } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [shown, setShown] = useState(false)
@@ -535,8 +539,12 @@ export function Body3D(props: { work: Map<string, number>; look: Look; label: st
     buildMesh(props.look)
       .then((mesh) => {
         if (!alive || !st.current) return
-        upload(st.current, mesh, props.work, props.amount ?? 1, props.looks)
-        draw(st.current, angle.current)
+        const s = st.current
+        upload(s, mesh, props.work, props.amount ?? 1, props.looks)
+        if (props.finale && !props.finale.over) {
+          growing.current = { height: s.height, width: s.width, amount: 1, buf: new Float32Array(mesh.body.vertices * 3) }
+          props.finale.start()
+        } else draw(s, angle.current)
         setShown(true)
       })
       .catch(() => alive && setFailed(tr("Couldn't load the 3D body.")))
@@ -558,7 +566,19 @@ export function Body3D(props: { work: Map<string, number>; look: Look; label: st
     const frame = (now: number) => {
       const dt = Math.min(now - last, 64)
       last = now
-      if (!still && dragX == null && now > idleUntil) angle.current += dt * 0.00045
+      const free = dragX == null && now > idleUntil
+      const g = growing.current
+      if (g && st.current && props.finale) {
+        const at = bodyAt(props.finale.t)
+        if (at.amount !== g.amount) {
+          uploadShape(st.current, regionScales(props.work, at.amount), g.buf)
+          Object.assign(st.current, { height: g.height, width: g.width })
+          g.amount = at.amount
+        }
+        st.current.glow = at.glow
+        if (free) angle.current = at.angle
+        if (props.finale.over) growing.current = null
+      } else if (!still && free) angle.current += dt * 0.00045
       if (st.current && visible) draw(st.current, angle.current)
       raf = requestAnimationFrame(frame)
     }
