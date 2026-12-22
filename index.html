@@ -16,6 +16,17 @@
     <title>Amethyst</title>
   </head>
   <body>
+    <!-- the gem builds itself while the app loads; src/lib/splash.ts takes it away -->
+    <div id="splash" class="splash" aria-hidden="true">
+      <svg class="splash-gem" viewBox="0 0 64 64" width="84" height="84">
+        <polygon points="12,25 21,12 27,25" fill="#b9a2ff" />
+        <polygon points="21,12 43,12 37,25 27,25" fill="#e3d8ff" />
+        <polygon points="43,12 52,25 37,25" fill="#9b7af7" />
+        <polygon points="12,25 27,25 32,56" fill="#8b5cf6" />
+        <polygon points="27,25 37,25 32,56" fill="#6d28d9" />
+        <polygon points="37,25 52,25 32,56" fill="#4c1d95" />
+      </svg>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,5 +1,5 @@
 import { ChartColumn, Disc3, Dumbbell, History, ListChecks } from 'lucide-preact'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { PreviewLayer } from './components/photos'
 import { Dialogs, Toasts } from './components/ui'
@@ -7,6 +7,7 @@ import { library, libraryError } from './lib/exercises'
 import { msg, tr, trIn } from './lib/i18n'
 import { go, route, type Tab } from './lib/router'
 import { restLeft, rest, stopRest } from './lib/rest'
+import { endSplash } from './lib/splash'
 import { activeSession, body, memoryOnly, ready, sessions, settings } from './lib/state'
 import { Onboarding } from './screens/onboarding'
 import { fmtDuration } from './lib/units'
@@ -152,12 +153,11 @@ export function App() {
     if (s && route.value.name === 'workout') go('session', s.id)
   }, [loaded])
 
-  if (!loaded)
-    return (
-      <div class="splash" aria-busy="true">
-        <span class="splash-gem" />
-      </div>
-    )
+  // the gem in index.html covers the screen until there is something to show
+  useLayoutEffect(() => {
+    if (loaded) endSplash()
+  }, [loaded])
+  if (!loaded) return null
 
   // first run on this phone: ask the basics (never shown once there is any data)
   if (!st.onboarded && !st.height && !sessions.value.length && !body.value.length)

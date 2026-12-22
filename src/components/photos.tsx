@@ -4,11 +4,10 @@ import { createPortal } from 'preact/compat'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { EQUIPMENT_LABEL, exAltName, exName, imgUrl, label, MUSCLE_LABEL } from '../lib/exercises'
 import { tr } from '../lib/i18n'
+import { reducedMotion } from '../lib/motion'
 import { go } from '../lib/router'
 import { settings } from '../lib/state'
 import type { Exercise } from '../lib/types'
-
-const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * The start and end photos of an exercise shown one after the other (1 s each), like a tiny animation.

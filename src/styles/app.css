@@ -84,6 +84,11 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   --tab-bottom: calc(8px + var(--safe-b) * 0.6);
+  /* movement (motion.ts has the same curves): most things take 150 to 350 ms */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-std: cubic-bezier(0.2, 0, 0, 1);
+  --ease-back: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
   --font: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --display: var(--font);
 }
@@ -241,22 +246,80 @@ a {
   display: grid;
   gap: 12px;
 }
+/* opening the app: the gem's six facets fly in and lock together (index.html draws it before any code runs) */
 .splash {
-  min-height: 100dvh;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
   display: grid;
   place-items: center;
+}
+.splash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: var(--bg);
+  transition: opacity 0.2s;
+}
+/* the app is ready: it shows at once, under the gem */
+.splash.out {
+  pointer-events: none;
+}
+.splash.out::before {
+  opacity: 0;
 }
 .splash-gem {
-  width: 44px;
-  height: 44px;
-  background: conic-gradient(from 30deg, #b9a2ff, #6e4cf6, #e3d8ff, #3d1fb0, #b9a2ff);
-  clip-path: polygon(20% 30%, 35% 10%, 65% 10%, 80% 30%, 50% 90%);
-  animation: spin 1.6s ease-in-out infinite;
+  position: relative;
+  overflow: visible;
 }
-@keyframes spin {
+.splash-gem polygon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    facet 0.4s var(--ease-back) backwards,
+    glint 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--n) * 40ms), calc(900ms + var(--n) * 110ms);
+}
+.splash-gem polygon:nth-child(1) {
+  --n: 0;
+  --from: translate(-24px, -18px) rotate(-80deg);
+}
+.splash-gem polygon:nth-child(2) {
+  --n: 1;
+  --from: translate(0, -30px) rotate(80deg);
+}
+.splash-gem polygon:nth-child(3) {
+  --n: 2;
+  --from: translate(24px, -18px) rotate(-80deg);
+}
+.splash-gem polygon:nth-child(4) {
+  --n: 3;
+  --from: translate(-27px, 13px) rotate(80deg);
+}
+.splash-gem polygon:nth-child(5) {
+  --n: 4;
+  --from: translate(0, 30px) rotate(-80deg);
+}
+.splash-gem polygon:nth-child(6) {
+  --n: 5;
+  --from: translate(26px, 14px) rotate(80deg);
+}
+@keyframes facet {
+  from {
+    opacity: 0;
+    transform: var(--from) scale(0.4);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+/* still loading: a light goes round the facets */
+@keyframes glint {
+  25% {
+    opacity: 0.6;
+  }
   50% {
-    transform: scale(0.85) rotate(8deg);
+    opacity: 1;
   }
 }
 
@@ -2167,9 +2230,13 @@ div.ex-row {
 @media (prefers-reduced-motion: reduce) {
   .sheet,
   .sheet-wrap,
-  .pulse,
-  .splash-gem {
+  .pulse {
     animation: none;
+  }
+  /* the facets only fade in */
+  .splash-gem polygon {
+    --from: none;
+    animation-name: fade, none;
   }
 }
 .sheet-grip {
