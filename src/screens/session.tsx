@@ -8,7 +8,7 @@ import { SwipeRow, useLeaving } from '../components/swipe'
 import { TagRow } from '../components/tags'
 import { Tick } from '../components/tick'
 import { msg, tr } from '../lib/i18n'
-import { EASE, move, reducedMotion } from '../lib/motion'
+import { EASE, move, reducedMotion, shards } from '../lib/motion'
 import { plateTarget } from './plates'
 import { confirm, Empty, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
@@ -16,7 +16,7 @@ import { back, go } from '../lib/router'
 import { type UpNext, WorkoutDock } from '../components/rest-ui'
 import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
 import { deleteSession, editSession, sessions, settings } from '../lib/state'
-import { asLoad, bestsFor, e1rm, isWorking, lastNote, lastPerformance, RECORD_LABEL, recordsBeaten, updateBests } from '../lib/stats'
+import { asLoad, bestsFor, lastNote, lastPerformance, RECORD_LABEL, type RecordKind, sessionRecords, type SetRecord } from '../lib/stats'
 import { loadFactor, PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
@@ -242,6 +242,27 @@ function removeSet(sessionId: string, entryId: string, set: SetEntry, n: number)
   )
 }
 
+/** What a record is worth and how much better it is, as this exercise is logged (`k`: loadFactor, 2 when it's per dumbbell). */
+function recordText(rec: SetRecord, set: SetEntry, ex: Exercise, k: number): { what: string; gain: string } {
+  const u = settings.value.units
+  const wu = weightUnit(u)
+  const amount = (v: number): string => {
+    if (rec.kind === 'reps') return tr('{n} reps', { n: v })
+    if (rec.kind === 'time') return fmtDuration(v)
+    if (rec.kind === 'dist') return `${metersTo(v, u, ex.t)} ${distUnit(u, ex.t)}`
+    return `${fmtWeight(v / k, u)} ${wu}`
+  }
+  const value = rec.kind === 'volume' ? `${fmtWeight(set.w, u)} × ${set.r}` : amount(rec.value)
+  const gain = rec.gain ? amount(rec.gain) : ''
+  return {
+    what: tr('New record · {record} {value}', { record: tr(RECORD_LABEL[rec.kind]), value }),
+    // too little to show ("0 kg") says nothing
+    gain: /[1-9]/.test(gain) ? `${rec.kind === 'assist' ? '−' : '+'}${gain}` : '',
+  }
+}
+/** The box of the row that made the record. */
+const RECORD_KEY: Record<RecordKind, keyof Vals> = { e1rm: 'w', weight: 'w', volume: 'w', assist: 'w', reps: 'r', time: 't', dist: 'd' }
+
 /** The "next in the superset" toast on screen, replaced by the next one. */
 let supersetToast = ''
 
@@ -255,13 +276,30 @@ function SetRow(props: {
   ph: Vals
   prev?: SetEntry
   current?: boolean
+  record?: SetRecord
   onRpe: () => void
   onNote: () => void
   onDelete: () => void
 }) {
-  const { s, e, set, ex, ph } = props
+  const { s, e, set, ex, ph, record } = props
   const u = settings.value.units
   const cols = columns(ex, u)
+  const row = useRef<HTMLDivElement>(null)
+  // a set that becomes a record while you look: the gold crosses it, its number turns into a trophy, and it stays
+  const had = useRef(!!record)
+  useLayoutEffect(() => {
+    const won = !!record && !had.current
+    had.current = !!record
+    if (!won || !row.current) return
+    navigator.vibrate?.([20, 40, 20])
+    const coin = row.current.querySelector('.set-won')
+    move(row.current.querySelector('.set-sheen'), [{ transform: 'translateX(-100%) skewX(-18deg)' }, { transform: 'translateX(420%) skewX(-18deg)' }], 750, EASE.std, 300)
+    move(row.current.querySelectorAll('.num-in')[cols.findIndex((c) => c.key === RECORD_KEY[record.kind])], [{ transform: 'none' }, { transform: 'scale(1.22)' }, { transform: 'none' }], 460, EASE.std, 220)
+    move(coin?.previousElementSibling, [{ transform: 'none' }, { transform: 'perspective(220px) rotateY(90deg)' }], 130, EASE.leave, 160)
+    move(coin, [{ transform: 'perspective(220px) rotateY(-180deg)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'perspective(220px) rotateY(0)', opacity: 1 }], 460, EASE.back, 160)
+    const t = setTimeout(() => shards(coin), 300)
+    return () => clearTimeout(t)
+  }, [!!record])
   const edit = (fn: (x: SetEntry) => void) =>
     editSession(s.id, (d) => {
       const x = d.entries.find((y) => y.id === e.id)?.sets.find((y) => y.id === set.id)
@@ -310,30 +348,7 @@ function SetRow(props: {
       return
     }
     const doneSet: SetEntry = { ...set, ...filled, done: true, at: Date.now() }
-    // records: compare with history plus earlier sets in this workout
-    if (doneSet.type !== 'w') {
-      // the first time an exercise is ever done there is nothing to beat yet
-      // as loads: a two-dumbbell exercise logged per dumbbell counts both (pairs.ts)
-      const { bests, count } = bestsFor(ex.id, sessions.value, s.id)
-      for (const en of s.entries)
-        if (en.ex === ex.id) for (const x of en.sets) if (x.id !== set.id && isWorking(x)) updateBests(bests, asLoad(x, loadFactor(en)))
-      const beaten = recordsBeaten(ex.t, asLoad(doneSet, loadFactor(e)), bests, count > 0)
-      if (beaten.length) {
-        const k = beaten[0]
-        const val =
-          k === 'e1rm' || k === 'weight' || k === 'assist'
-            ? `${fmtWeight(k === 'e1rm' ? e1rm(doneSet.w, doneSet.r) : doneSet.w, u)} ${weightUnit(u)}`
-            : k === 'reps'
-              ? tr('{n} reps', { n: doneSet.r ?? 0 })
-              : k === 'time'
-                ? fmtDuration(doneSet.t)
-                : k === 'dist'
-                  ? `${metersTo(doneSet.d ?? 0, u, ex.t)} ${distUnit(u, ex.t)}`
-                  : `${fmtWeight(doneSet.w, u)} × ${doneSet.r}`
-        toast(tr('New record · {record} {value}', { record: tr(RECORD_LABEL[k]), value: val }), 'record')
-        navigator.vibrate?.([20, 40, 20])
-      } else navigator.vibrate?.(12)
-    }
+    if (doneSet.type !== 'w') navigator.vibrate?.(12)
     edit((x) => Object.assign(x, doneSet))
     const secs = settings.value.restSecs ?? DEFAULT_REST
     const more = s.entries.some((en) => en.sets.some((x) => !x.done && x.id !== set.id))
@@ -407,12 +422,21 @@ function SetRow(props: {
   }
 
   const tag = set.type === 'n' ? String(props.workNo) : typeTag(set.type)
+  const won = record && recordText(record, set, ex, loadFactor(e))
   return (
     <>
-    <div id={`set-${set.id}`} class={`set-row ${set.done ? 'done' : ''} ${props.current ? 'cur' : ''} ${settings.value.rpe ? 'with-rpe' : ''} ${set.note ? 'has-note' : ''}`}>
-      <span class="set-fill" aria-hidden="true" />
+    <div ref={row} id={`set-${set.id}`} class={`set-row ${set.done ? 'done' : ''} ${record ? 'rec' : ''} ${props.current ? 'cur' : ''} ${settings.value.rpe ? 'with-rpe' : ''} ${set.note ? 'has-note' : ''}`}>
+      <span class="set-fill" aria-hidden="true">
+        {record && <i class="set-sheen" />}
+      </span>
       <button class={`set-tag t-${set.type}`} onClick={typeMenu} aria-label={tr('Set {n}: {type}. Change type or delete', { n: props.index + 1, type: tr(TYPE_LABEL[set.type]) })}>
-        {tag}
+        <span>{tag}</span>
+        {record && (
+          <span class="set-won" aria-hidden="true">
+            <Trophy size={18} />
+            {set.type !== 'n' && <small>{tag}</small>}
+          </span>
+        )}
       </button>
       <span class="set-prev" title={tr('Last time')}>
         {props.prev ? fmtSetShort(props.prev, ex, u) || '–' : '–'}
@@ -435,11 +459,19 @@ function SetRow(props: {
       </button>
     </div>
     {set.note && (
-      <button class={`set-note ${set.done ? 'done' : ''}`} onClick={props.onNote} aria-label={tr('Set {n} note: {note}. Edit', { n: props.index + 1, note: set.note })}>
+      <button class={`set-note ${set.done ? 'done' : ''} ${record ? 'rec' : ''}`} onClick={props.onNote} aria-label={tr('Set {n} note: {note}. Edit', { n: props.index + 1, note: set.note })}>
         <StickyNote size={13} aria-hidden="true" />
         <span>{set.note}</span>
       </button>
     )}
+    <div class={`rec-line ${record ? 'on' : ''}`} aria-live="polite">
+      {won && (
+        <p>
+          <span>{won.what}</span>
+          {won.gain && <b class="tnum">{won.gain}</b>}
+        </p>
+      )}
+    </div>
     </>
   )
 }
@@ -464,6 +496,9 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const [noteFor, setNoteFor] = useState<string | null>(null)
   const last = useMemo(() => lastPerformance(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length, pairs.value])
   const prevNote = useMemo(() => lastNote(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length])
+  // what there was to beat before this workout (one from the past: only what came before it)
+  const prior = useMemo(() => bestsFor(e.ex, s.end ? sessions.value.filter((x) => x.start < s.start) : sessions.value, s.id), [e.ex, s.id, sessions.value.length, pairs.value])
+  const records = sessionRecords(s, e.ex, ex.t, prior.bests, prior.count > 0)
   // two dumbbells: weights per dumbbell or for both; last time's sets shown the way this entry logs them
   const pair = pairFor(e.ex)
   const factor = loadFactor(e)
@@ -674,6 +709,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
               ph={phs[k] ?? {}}
               prev={lastSets?.[k]}
               current={props.cur === set.id}
+              record={records.get(set.id)}
               onRpe={() => setRpeFor(set.id)}
               onNote={() => setNoteFor(set.id)}
               onDelete={remove}

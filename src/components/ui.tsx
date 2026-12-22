@@ -13,7 +13,7 @@ export { Sheet }
 export interface Toast {
   id: number
   text: string
-  kind?: 'info' | 'record' | 'error'
+  kind?: 'info' | 'error'
   action?: { label: string; run: () => void }
 }
 export const toasts = signal<Toast[]>([])

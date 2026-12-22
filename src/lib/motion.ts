@@ -34,3 +34,29 @@ export const smooth = (a: number, b: number, x: number): number => {
   const t = clamp((x - a) / (b - a))
   return t * t * (3 - 2 * t)
 }
+
+/** A burst of small gold shards from the middle of `el`: a record. Only a picture, over everything, and gone in a second. */
+export function shards(el: Element | null | undefined, n = 12) {
+  if (!el || reducedMotion()) return
+  const r = el.getBoundingClientRect()
+  for (let i = 0; i < n; i++) {
+    const bit = document.createElement('i')
+    bit.className = 'shard'
+    bit.style.left = `${r.left + r.width / 2}px`
+    bit.style.top = `${r.top + r.height / 2}px`
+    document.body.append(bit)
+    const a = -Math.PI * (0.08 + (0.84 * i) / (n - 1))
+    const far = 34 + ((i * 37) % 30)
+    const [x, y] = [Math.cos(a) * far, Math.sin(a) * far]
+    const spin = (i % 2 ? 1 : -1) * (180 + i * 24)
+    const fly = bit.animate(
+      [
+        { transform: 'scale(0.3)', opacity: 1 },
+        { transform: `translate(${x}px, ${y}px) rotate(${spin / 2}deg) scale(1)`, opacity: 1, offset: 0.45, easing: 'cubic-bezier(0.4, 0, 0.8, 1)' },
+        { transform: `translate(${x * 1.25}px, ${y + 46}px) rotate(${spin}deg) scale(0.7)`, opacity: 0 },
+      ],
+      { duration: 900, easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)' },
+    )
+    fly.onfinish = fly.oncancel = () => bit.remove()
+  }
+}

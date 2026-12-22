@@ -160,6 +160,36 @@ export function recordSets(sessions: Session[], exById: Map<string, Exercise>): 
   return out
 }
 
+/** A set that is a record: of what, how much it is, and how much more than your best before this workout (0: nothing to compare). Weights as loads. */
+export interface SetRecord {
+  kind: RecordKind
+  value: number
+  gain: number
+}
+
+/**
+ * The records among an exercise's sets in one workout, by set, against the `prior` bests: the same ones recordSets
+ * will give once it's finished, so they can stay on their sets while you train.
+ */
+export function sessionRecords(s: Session, exId: string, t: Tracking, prior: Bests, hasHistory: boolean): Map<string, SetRecord> {
+  const out = new Map<string, SetRecord>()
+  const before = { ...prior }
+  for (const e of s.entries) {
+    if (e.ex !== exId) continue
+    for (const set of e.sets) {
+      if (!isWorking(set)) continue
+      const load = asLoad(set, loadFactor(e))
+      const [kind] = recordsBeaten(t, load, before, hasHistory)
+      if (!kind) continue
+      const value = setValue(kind, load)
+      out.set(set.id, { kind, value, gain: prior[kind] > 0 && prior[kind] < Infinity ? Math.abs(value - prior[kind]) : 0 })
+      // later sets must beat this one to count too
+      updateBests(before, load)
+    }
+  }
+  return out
+}
+
 export interface ExerciseSession {
   sessionId: string
   date: number

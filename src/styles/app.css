@@ -41,6 +41,9 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --gold-ink: light-dark(#3d2b00, #ffd66e);
   /* gold as a thing you see, not as text: the record in a chart, a set's trophy */
   --gold-mark: light-dark(#f0b429, #ffcf5a);
+  /* …and as the floor of the set that made it, with the light that crosses it */
+  --gold-row: light-dark(#ffeab0, #3f3518);
+  --gold-sheen: light-dark(rgb(255 255 255 / 85%), rgb(255 236 180 / 55%));
   --good: light-dark(#1d7f36, #30d158);
   --bad: light-dark(#c4283a, #ff6b6b);
   --danger: light-dark(#d92d3a, #ff6b6b);
@@ -1660,6 +1663,88 @@ div.ex-row {
   transform: none;
   transition: transform 0.32s var(--ease-std);
 }
+/* a record: gold crosses the row over the green, its number turns into a trophy, and it stays */
+.set-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gold-row);
+  transform: translateX(-101%);
+}
+.set-row.rec > .set-fill::after {
+  transform: none;
+  transition: transform 0.5s var(--ease-std) 0.18s;
+}
+.set-row.rec > .set-fill::before {
+  opacity: 0;
+  transition:
+    transform 0.32s var(--ease-std),
+    opacity 0.2s 0.5s;
+}
+.set-sheen {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, var(--gold-sheen), transparent);
+  transform: translateX(-110%);
+}
+/* the back of the number, turned over like a coin */
+.set-won {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #3d2b00;
+  background: #ffcf5a;
+  border-radius: inherit;
+  backface-visibility: hidden;
+}
+.set-won > small {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  font-size: 9px;
+  line-height: 1;
+}
+.rec-line {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.rec-line.on {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.3s var(--ease-out) 0.35s;
+}
+.rec-line > p {
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 0 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--gold);
+}
+.rec-line span,
+.rec-line b {
+  padding: 4px 0 6px;
+}
+.rec-line b {
+  flex: none;
+  font-weight: 700;
+}
+.shard {
+  position: fixed;
+  z-index: 40;
+  width: 9px;
+  height: 12px;
+  margin: -6px 0 0 -4px;
+  background: #ffcf5a;
+  clip-path: polygon(50% 0, 100% 40%, 60% 100%, 0 55%);
+  pointer-events: none;
+}
 .set-head {
   font-size: 11px;
   font-weight: 600;
@@ -1694,6 +1779,7 @@ div.ex-row {
   }
 }
 .set-tag {
+  position: relative;
   height: 36px;
   border-radius: 10px;
   font: 600 14px var(--display);
@@ -1833,6 +1919,18 @@ div.ex-row {
   .set-check {
     stroke-dashoffset: 0;
     transition: opacity 0.2s;
+  }
+  .set-fill::after,
+  .set-row.rec > .set-fill::after {
+    opacity: 0;
+    transform: none;
+    transition: opacity 0.3s;
+  }
+  .set-row.rec > .set-fill::after {
+    opacity: 1;
+  }
+  .rec-line.on {
+    transition: none;
   }
 }
 .add-set {
@@ -2710,12 +2808,6 @@ div.ex-row {
   box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
   animation: rise 0.2s ease-out;
 }
-.toast-record {
-  background: #ffcf5a;
-  border-color: rgb(255 255 255 / 50%);
-  color: #3d2b00;
-  font-weight: 650;
-}
 .toast-error {
   background: rgb(140 29 44 / 94%);
 }
@@ -3541,6 +3633,9 @@ tr.clickable {
 }
 .set-note.done {
   background: var(--done-soft);
+}
+.set-note.rec {
+  background: var(--gold-row);
 }
 .entry-actions {
   display: flex;
