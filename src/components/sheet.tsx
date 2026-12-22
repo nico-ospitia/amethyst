@@ -118,6 +118,7 @@ function usePullDown(ref: RefObject<HTMLDivElement | null>, open: boolean, onClo
         // closed and gone from the page: back for a moment, as a picture, to slide away from where it was left
         if (wrap.isConnected) return
         wrap.inert = true
+        wrap.setAttribute('aria-hidden', 'true')
         wrap.className = 'sheet-wrap sheet-leaving'
         sheet.classList.replace('sheet', 'sheet-gone')
         document.body.append(wrap)
