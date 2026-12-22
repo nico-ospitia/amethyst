@@ -6,6 +6,9 @@ import { loadAll } from './lib/state'
 import './styles/fonts.css'
 import './styles/app.css'
 
+// Safari on iPhone only styles what's pressed (:active) on pages that listen to touches
+document.addEventListener('touchstart', () => {}, { passive: true })
+
 render(<App />, document.getElementById('app')!)
 void Promise.all([loadAll().then(startCloud), loadLibrary()])
 // photos were re-encoded at full resolution: drop the cache of the old, blurrier ones

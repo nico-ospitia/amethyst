@@ -269,14 +269,19 @@ export function Chip(props: { on?: boolean; onClick?: () => void; children: Comp
   )
 }
 
+/** Marks an element as `.held` while a finger is on it; :active comes late or not at all with a quick tap. */
+const hold = (on: boolean) => (e: PointerEvent) => void (e.currentTarget as Element).classList.toggle('held', on)
+const held = { onPointerDown: hold(true), onPointerUp: hold(false), onPointerCancel: hold(false), onPointerLeave: hold(false) }
+
+/** An iOS switch. Its box is Safari's own switch (hidden under ours), so it also gives the native tap on an iPhone. */
 export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   return (
-    <label class="toggle-row">
+    <label class="toggle-row" {...held}>
       <span class="grow">
         {props.label}
         {props.hint && <small class="muted block">{props.hint}</small>}
       </span>
-      <input type="checkbox" role="switch" checked={props.checked} onChange={(e) => props.onChange(e.currentTarget.checked)} />
+      <input type="checkbox" role="switch" {...{ switch: true }} checked={props.checked} onChange={(e) => props.onChange(e.currentTarget.checked)} />
       <span class="switch" aria-hidden="true" />
     </label>
   )

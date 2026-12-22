@@ -912,18 +912,31 @@ a {
   left: 2px;
   width: 27px;
   height: 27px;
-  border-radius: 50%;
+  border-radius: 14px;
   background: #fff;
   box-shadow:
     0 3px 8px rgb(0 0 0 / 15%),
     0 1px 1px rgb(0 0 0 / 16%);
-  transition: transform 0.2s;
+  /* let go: it slides first and then gets its shape back */
+  transition:
+    transform 0.28s var(--ease-out),
+    width 0.24s var(--ease-out) 0.09s;
 }
 .toggle-row input:checked + .switch {
   background: var(--switch-on);
 }
 .toggle-row input:checked + .switch::after {
   transform: translateX(20px);
+}
+/* under the finger the knob stretches towards the middle */
+.toggle-row.held .switch::after {
+  width: 34px;
+  transition:
+    transform 0.2s var(--ease-out),
+    width 0.2s var(--ease-out);
+}
+.toggle-row.held input:checked + .switch::after {
+  transform: translateX(13px);
 }
 .toggle-row input:focus-visible + .switch {
   outline: 2px solid var(--brand);
@@ -2330,6 +2343,14 @@ div.ex-row {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .switch::after,
+  .toggle-row.held .switch::after {
+    width: 27px;
+    transition: none;
+  }
+  .toggle-row.held input:checked + .switch::after {
+    transform: translateX(20px);
+  }
   .sheet {
     animation: fade 0.15s ease-out;
   }
