@@ -1,6 +1,7 @@
-import { type Signal, signal, useComputed } from '@preact/signals'
+import { batch, type Signal, signal, useComputed } from '@preact/signals'
 import { Check, Link2, Search, SlidersHorizontal, X } from 'lucide-preact'
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { flushSync } from 'preact/compat'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import {
   activeFilterCount,
   allExercises,
@@ -22,12 +23,17 @@ import {
 } from '../lib/exercises'
 import { didYouMean } from '../lib/did-you-mean'
 import { tr, uiLang } from '../lib/i18n'
+import { EASE, glide } from '../lib/motion'
 import { settings, usage } from '../lib/state'
 import type { Exercise, Settings } from '../lib/types'
 import { plural } from '../lib/util'
 import { openPreview, useLongPress } from './photos'
 import { Chip, Sheet, Toggle } from './ui'
 
+/** The thumbnails already seen: they come back sharp at once. */
+const sharp = new Set<string>()
+
+/** The small photo of an exercise. The first time it comes into focus as it loads. */
 export function Thumb({ ex, size = 52, h }: { ex: Exercise; size?: number; h?: number }) {
   const src = imgUrl(ex, 't')
   const [failed, setFailed] = useState(false)
@@ -39,7 +45,21 @@ export function Thumb({ ex, size = 52, h }: { ex: Exercise; size?: number; h?: n
     .join('')
   return (
     <span class="thumb" style={{ width: `${size}px`, height: `${h ?? Math.round(size * 0.78)}px` }}>
-      {src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" data-photo={ex.id} onError={() => setFailed(true)} /> : <span class="thumb-ph">{initials}</span>}
+      {src && !failed ? (
+        <img
+          src={src}
+          class={sharp.has(src) ? '' : 'soft'}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          data-photo={ex.id}
+          onLoad={(e) => {
+            sharp.add(src)
+            e.currentTarget.classList.remove('soft')
+          }}
+          onError={() => setFailed(true)}
+        />
+      ) : <span class="thumb-ph">{initials}</span>}
     </span>
   )
 }
@@ -220,14 +240,24 @@ export function ExerciseBrowser(props: {
   const lang = settings.value.lang
   const results = useComputed(() => search(allExercises.value, query.value, filters.value, settings.value.lang, usage.value))
   const options = useComputed(() => (results.value.length ? [] : didYouMean(allExercises.value, query.value, filters.value, settings.value.lang)))
-  const find = (q: string) => {
-    query.value = q
-    limit.value = STEP
-  }
-  const filter = (f: Filters) => {
-    filters.value = f
-    limit.value = STEP
-  }
+  // what stays in the list slides to its new place, and what's new fades in
+  const box = useRef<HTMLDivElement>(null)
+  const change = (fn: () => void) =>
+    glide(
+      () => box.current?.querySelectorAll<HTMLElement>('.ex-row') ?? [],
+      () =>
+        flushSync(() =>
+          batch(() => {
+            fn()
+            limit.value = STEP
+          }),
+        ),
+      260,
+      EASE.out,
+      0,
+    )
+  const find = (q: string) => change(() => (query.value = q))
+  const filter = (f: Filters) => change(() => (filters.value = f))
   const f = filters.value
   const nf = activeFilterCount(f)
   const quick = useMemo(() => MUSCLE_CHIPS.slice(0, 11), [])
@@ -282,7 +312,7 @@ export function ExerciseBrowser(props: {
           </button>
         )}
       </p>
-      <div class="ex-list">
+      <div class="ex-list" ref={box}>
         {list.slice(0, limit.value).map((ex) => (
           <ExerciseRow
             key={ex.id}

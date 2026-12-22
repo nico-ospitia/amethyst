@@ -1696,6 +1696,14 @@ div.ex-row {
   height: 100%;
   object-fit: cover;
   background: #fff;
+  transition:
+    opacity 0.3s,
+    filter 0.35s var(--ease-out);
+}
+/* not here yet: it comes into focus as it loads */
+.thumb img.soft {
+  opacity: 0;
+  filter: blur(8px);
 }
 .thumb-ph {
   font: 700 15px var(--display);

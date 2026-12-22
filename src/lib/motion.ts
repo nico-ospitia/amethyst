@@ -38,9 +38,10 @@ export const smooth = (a: number, b: number, x: number): number => {
 const gliding = new WeakMap<Element, Animation>()
 /**
  * Changes the layout at once and plays the difference: every element of `list()` glides from where it was to where the
- * change leaves it, with transforms only (what's inside another of them moves along with it). Safe to call again midway.
+ * change leaves it, with transforms only (what's inside another of them moves along with it). What wasn't there fades
+ * in, after `wait` of the way (the others have made room by then). Safe to call again midway.
  */
-export function glide(list: () => Iterable<HTMLElement>, change: () => void, ms = 320, ease: string = EASE.std) {
+export function glide(list: () => Iterable<HTMLElement>, change: () => void, ms = 320, ease: string = EASE.std, wait = 0.5) {
   const was = new Map<Element, number>()
   for (const el of list()) if (el.offsetHeight) was.set(el, el.getBoundingClientRect().top)
   for (const el of was.keys()) gliding.get(el)?.cancel()
@@ -50,8 +51,7 @@ export function glide(list: () => Iterable<HTMLElement>, change: () => void, ms 
   for (const { el, top, h } of now) {
     const from = was.get(el)
     if (from == null) {
-      // it wasn't there: it comes in once the others have made room
-      move(el, [{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], ms + 80, EASE.std)
+      if (top < innerHeight && top + h > 0) move(el, [{ opacity: 0 }, { opacity: 0, offset: wait }, { opacity: 1 }], ms + 80, EASE.std)
       continue
     }
     const dy = from - top
