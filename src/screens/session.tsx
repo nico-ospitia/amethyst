@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks'
 import { PickerSuggestions } from '../components/body-state-ui'
 import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
+import { SwipeRow, useLeaving } from '../components/swipe'
 import { TagRow } from '../components/tags'
 import { msg, tr } from '../lib/i18n'
 import { plateTarget } from './plates'
@@ -196,6 +197,31 @@ function goToSet(id: string) {
   el.querySelector('input')?.focus({ preventScroll: true })
 }
 
+/** Takes a set out, with a way back: Undo puts it where it was, with everything it had. */
+function removeSet(sessionId: string, entryId: string, set: SetEntry, n: number) {
+  const entry = (d: Session) => d.entries.find((x) => x.id === entryId)
+  const s = sessions.value.find((x) => x.id === sessionId)
+  const at = (s && entry(s)?.sets.findIndex((x) => x.id === set.id)) ?? -1
+  if (at < 0) return
+  editSession(sessionId, (d) => {
+    const e = entry(d)
+    if (e) e.sets = e.sets.filter((x) => x.id !== set.id)
+  })
+  toast(
+    set.type === 'w' ? tr('Warm-up deleted') : tr('Set {n} deleted', { n }),
+    'info',
+    {
+      label: tr('Undo'),
+      run: () =>
+        editSession(sessionId, (d) => {
+          const e = entry(d)
+          if (e && !e.sets.some((x) => x.id === set.id)) e.sets.splice(Math.min(at, e.sets.length), 0, { ...set })
+        }),
+    },
+    7000,
+  )
+}
+
 /** The "next in the superset" toast on screen, replaced by the next one. */
 let supersetToast = ''
 
@@ -211,6 +237,7 @@ function SetRow(props: {
   current?: boolean
   onRpe: () => void
   onNote: () => void
+  onDelete: () => void
 }) {
   const { s, e, set, ex, ph } = props
   const u = settings.value.units
@@ -238,13 +265,10 @@ function SetRow(props: {
         },
         {
           label: tr('Delete set'),
+          hint: tr('Or swipe it to the left'),
           danger: true,
           icon: <Trash2 size={18} />,
-          run: () =>
-            editSession(s.id, (d) => {
-              const en = d.entries.find((y) => y.id === e.id)
-              if (en) en.sets = en.sets.filter((y) => y.id !== set.id)
-            }),
+          run: props.onDelete,
         },
       ],
       tr('Set {n}', { n: props.index + 1 }),
@@ -419,6 +443,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
     void set
   })
   let work = 0
+  const rows = useLeaving(e.sets)
   const cols = columns(ex, u)
   const entries = s.entries
   const i = entries.findIndex((x) => x.id === e.id)
@@ -595,23 +620,37 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
         {settings.value.rpe && <span>RPE</span>}
         <span />
       </div>
-      {e.sets.map((set, k) => {
-        if (set.type === 'n' || set.type === 'f' || set.type === 'd') work++
+      {rows.map(({ item: set, how }) => {
+        const k = e.sets.indexOf(set)
+        if (k >= 0 && set.type !== 'w') work++
+        const no = work
+        const remove = () => removeSet(s.id, e.id, set, no)
         return (
-          <SetRow
+          <SwipeRow
             key={set.id}
-            s={s}
-            e={e}
-            set={set}
-            index={k}
-            workNo={work}
-            ex={ex}
-            ph={phs[k]}
-            prev={lastSets?.[k]}
-            current={props.cur === set.id}
-            onRpe={() => setRpeFor(set.id)}
-            onNote={() => setNoteFor(set.id)}
-          />
+            how={how}
+            onDelete={remove}
+            under={
+              <>
+                {tr('Delete')} <Trash2 size={18} />
+              </>
+            }
+          >
+            <SetRow
+              s={s}
+              e={e}
+              set={set}
+              index={k}
+              workNo={no}
+              ex={ex}
+              ph={phs[k] ?? {}}
+              prev={lastSets?.[k]}
+              current={props.cur === set.id}
+              onRpe={() => setRpeFor(set.id)}
+              onNote={() => setNoteFor(set.id)}
+              onDelete={remove}
+            />
+          </SwipeRow>
         )
       })}
       <div class="entry-actions">

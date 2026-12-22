@@ -1557,6 +1557,48 @@ div.ex-row {
 .picker-hint {
   margin: 0 0 8px;
 }
+/* a set goes away by swiping it to the left: it follows the finger over a red floor (swipe.tsx) */
+.swipe {
+  position: relative;
+  touch-action: pan-y;
+}
+.swipe.moving {
+  overflow: hidden;
+  border-radius: 12px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.swipe-top {
+  position: relative;
+  border-radius: 12px;
+}
+.swipe.moving > .swipe-top {
+  background: var(--card);
+}
+.swipe-under {
+  position: absolute;
+  inset: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-right: 18px;
+  border-radius: 12px;
+  background: var(--danger);
+  color: light-dark(#ffffff, #2a0508);
+  font-size: 14px;
+  font-weight: 600;
+  visibility: hidden;
+}
+.swipe.moving > .swipe-under {
+  visibility: visible;
+}
+.swipe-under svg {
+  transition: transform 0.2s var(--ease-back);
+}
+.swipe.far > .swipe-under svg {
+  transform: scale(1.35) rotate(-8deg);
+}
 .set-row {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) 76px 64px 44px;

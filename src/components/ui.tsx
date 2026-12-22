@@ -200,7 +200,6 @@ export function Dialogs() {
 }
 
 // ------------------------------------------------------------------ layout bits
-/** true once the page has scrolled past `y` pixels */
 /** False until the element first shows up on screen (at least `share` of it): charts wait for you to get to them. */
 export function useSeen(ref: { current: Element | null }, share = 0.35): boolean {
   const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined')
@@ -213,6 +212,7 @@ export function useSeen(ref: { current: Element | null }, share = 0.35): boolean
   return seen
 }
 
+/** true once the page has scrolled past `y` pixels */
 export function useScrolled(y = 24) {
   const [on, setOn] = useState(() => typeof window !== 'undefined' && window.scrollY > y)
   useEffect(() => {
