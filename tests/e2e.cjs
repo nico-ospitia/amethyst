@@ -158,6 +158,25 @@ async function confirmDialog(page, ok) {
   await page.getByRole('button', { name: 'Superset with next' }).click()
   assert((await page.locator('.superset').count()) === 1, 'superset linked again from the chip between exercises')
 
+  console.log('2d. Drag an exercise by its grip')
+  const order = () => page.locator('.entry').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')).join(' | '))
+  const drag = async (sec, by) => {
+    const g = await sec.locator('.grip').boundingBox()
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + by, { steps: 10 })
+    await page.locator('.sorter').waitFor()
+    await shot(page, `drag-${by < 0 ? 'up' : 'down'}`)
+    await page.mouse.up()
+    await page.locator('.sorter').waitFor({ state: 'detached' })
+  }
+  assert((await order()) === 'Barbell Bench Press | Lat Pulldown', 'the bench press comes first')
+  await drag(bench, 90)
+  assert((await order()) === 'Lat Pulldown | Barbell Bench Press', 'dragged down by its grip, it goes second')
+  assert((await page.locator('.superset').count()) === 1, 'and both are still a superset')
+  await drag(bench, -90)
+  assert((await order()) === 'Barbell Bench Press | Lat Pulldown', 'and dragged up it goes back to first')
+
   console.log('3. Log sets, warm-up, RPE, placeholder reuse')
   await logSet(bench, 0, 60, 10)
   await page.locator('.toast', { hasText: 'next: Lat Pulldown, set 1' }).first().waitFor({ timeout: 3000 })

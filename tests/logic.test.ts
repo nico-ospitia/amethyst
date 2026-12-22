@@ -8,6 +8,7 @@ import { stravaDescription } from '../src/lib/strava-description'
 import { uiLang } from '../src/lib/i18n'
 import type { Exercise, Session } from '../src/lib/types'
 import { fmtDuration, parseDuration, parseNum, toKg, fmtWeight } from '../src/lib/units'
+import { moveItem } from '../src/lib/workout'
 
 const data = JSON.parse(readFileSync(new URL('../public/data/exercises.json', import.meta.url), 'utf8')) as { ex: Exercise[] }
 const lib = data.ex
@@ -134,6 +135,37 @@ describe('records and stats', () => {
     const now = new Date(2026, 10, 26).getTime() // Thursday
     const w = (d: number): Session => ({ id: String(d), name: '', start: now - d * 86_400_000, end: 1, entries: [] })
     expect(weekStreak([w(0), w(7), w(14), w(28)], 1, now)).toBe(3)
+  })
+})
+
+describe('dragging an exercise to another place', () => {
+  /** 'a b:1 c:1' → three exercises, the last two in a superset; written the same way after moving */
+  const after = (list: string, from: number, to: number) => {
+    const items = list.split(' ').map((x) => ({ id: x.split(':')[0], ss: x.split(':')[1] as string | undefined }))
+    moveItem(items, from, to)
+    return items.map((x) => (x.ss ? `${x.id}:${x.ss}` : x.id)).join(' ')
+  }
+
+  it('puts it where it was dropped', () => {
+    expect(after('a b c d', 0, 2)).toBe('b c a d')
+    expect(after('a b c d', 3, 0)).toBe('d a b c')
+    expect(after('a b c d', 1, 1)).toBe('a b c d')
+    expect(after('a b', 0, 5)).toBe('a b')
+  })
+
+  it('joins a superset only when dropped inside it', () => {
+    expect(after('a b:1 c:1', 0, 1)).toBe('b:1 a:1 c:1')
+    expect(after('a b:1 c:1', 0, 2)).toBe('b:1 c:1 a')
+    expect(after('a:1 b:1 c', 2, 0)).toBe('c a:1 b:1')
+  })
+
+  it('changes the order inside its superset, and leaves it when taken away', () => {
+    expect(after('a:1 b:1 c:1 d', 0, 2)).toBe('b:1 c:1 a:1 d')
+    expect(after('a:1 b:1 c:1 d', 0, 3)).toBe('b:1 c:1 d a')
+    // the one left alone is no longer a superset
+    expect(after('a:1 b:1 c', 0, 2)).toBe('b c a')
+    // from one superset to another
+    expect(after('a:1 b:1 c:1 d:2 e:2', 0, 3)).toBe('b:1 c:1 d:2 a:2 e:2')
   })
 })
 

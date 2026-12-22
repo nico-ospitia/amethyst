@@ -122,6 +122,20 @@ export function fixSupersets<T extends { ss?: string }>(list: T[]): void {
   }
 }
 
+/**
+ * Move item `from` so that it ends up at `to`. Dropped between two exercises of a superset it joins them; taken away
+ * from its own superset it leaves it.
+ */
+export function moveItem<T extends { ss?: string }>(list: T[], from: number, to: number): void {
+  if (from === to || !list[from] || to < 0 || to >= list.length) return
+  const [x] = list.splice(from, 1)
+  list.splice(to, 0, x)
+  const [before, after] = [list[to - 1]?.ss, list[to + 1]?.ss]
+  if (before && before === after) x.ss = before
+  else if (!x.ss || (x.ss !== before && x.ss !== after)) delete x.ss
+  fixSupersets(list)
+}
+
 const hasValue = (s: SetEntry) => s.w != null || s.r != null || s.t != null || s.d != null
 
 export function finishCheck(s: Session): { done: number; unchecked: number; empty: number } {

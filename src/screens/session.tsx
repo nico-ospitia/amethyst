@@ -1,10 +1,11 @@
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, Disc3, Dumbbell, Ellipsis, History, Link2, Plus, Replace, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
-import { Fragment } from 'preact'
+import { type ComponentChildren, Fragment } from 'preact'
 import { flushSync } from 'preact/compat'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { PickerSuggestions } from '../components/body-state-ui'
 import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
+import { useSorter } from '../components/sorter'
 import { SwipeRow, useLeaving } from '../components/swipe'
 import { TagRow } from '../components/tags'
 import { Tick } from '../components/tick'
@@ -22,7 +23,7 @@ import { loadFactor, PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
 import { fmtShortDate, localStamp, plural, workoutName } from '../lib/util'
-import { addExercises, blocks, emptySet, finishCheck, finishWorkout, fixSupersets, justFinished, linkWithNext, supersetLetter, ungroup } from '../lib/workout'
+import { addExercises, blocks, emptySet, finishCheck, finishWorkout, fixSupersets, justFinished, linkWithNext, moveItem, supersetLetter, ungroup } from '../lib/workout'
 
 type Vals = Pick<SetEntry, 'w' | 'r' | 't' | 'd'>
 const pickVals = (s?: Partial<SetEntry>): Vals => ({ w: s?.w, r: s?.r, t: s?.t, d: s?.d })
@@ -504,7 +505,7 @@ function placeholders(e: Entry, last?: SetEntry[]): Vals[] {
 /** The last time this exercise was done, with its weights the way this entry logs them (per dumbbell or for both). */
 const lastSetsFor = (e: Entry, last: ReturnType<typeof lastPerformance>) => last?.sets.map((x) => asLoad(x, last.k / loadFactor(e)))
 
-function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; pos?: number; cur?: string | null; onReplace: (e: Entry) => void }) {
+function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; pos?: number; cur?: string | null; grip?: ComponentChildren; onReplace: (e: Entry) => void }) {
   const { s, e } = props
   const ex = getEx(e.ex)
   const lang = settings.value.lang
@@ -693,7 +694,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const rpeSet = e.sets.find((x) => x.id === rpeFor)
   const noteSet = noteFor && noteFor !== 'entry' ? e.sets.find((x) => x.id === noteFor) : undefined
   return (
-    <section ref={box} class={`entry card ${fold === 'open' ? '' : fold}`} aria-label={exName(ex, lang)}>
+    <section ref={box} id={`entry-${e.id}`} class={`entry card ${fold === 'open' ? '' : fold}`} aria-label={exName(ex, lang)}>
       <div class="entry-head">
         <button class="entry-title grow" onClick={() => (folded || again ? setOpen(folded) : go('exercise', e.ex))} aria-expanded={folded || again ? !folded : undefined}>
           <Thumb ex={ex} size={46} h={46} />
@@ -738,6 +739,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
             <Ellipsis size={22} />
           </button>
         )}
+        {props.grip}
       </div>
       {fold !== 'folded' && (
       <div class="entry-body" inert={folded}>
@@ -897,6 +899,11 @@ export function SessionScreen({ id }: { id: string }) {
   const resting = active && !!rest.value
   const next = useMemo(() => (resting ? upNext(s, cur) : null), [resting, s, cur, settings.value.units, settings.value.lang, pairs.value])
   useSlidingFrame(cur)
+  const sorter = useSorter({
+    items: (s?.entries ?? []).map((e) => ({ id: e.id, ex: e.ex, ss: e.ss, text: plural(e.sets.filter((x) => x.type !== 'w').length, 'set') })),
+    head: (x) => document.querySelector(`#entry-${x} > .entry-head`),
+    onMove: (from, to) => editSession(id, (d) => moveItem(d.entries, from, to)),
+  })
   if (!s)
     return (
       <>
@@ -1042,11 +1049,11 @@ export function SessionScreen({ id }: { id: string }) {
                     </button>
                   </div>
                   {group.map((e, k) => (
-                    <EntryCard key={e.id} s={s} e={e} idx={k} letter={supersetLetter(s.entries, e.ss!)} pos={k + 1} cur={cur} onReplace={(x) => setPicker(x)} />
+                    <EntryCard key={e.id} s={s} e={e} idx={k} letter={supersetLetter(s.entries, e.ss!)} pos={k + 1} cur={cur} grip={sorter.grip(e.id)} onReplace={(x) => setPicker(x)} />
                   ))}
                 </div>
               ) : (
-                <EntryCard s={s} e={group[0]} idx={0} cur={cur} onReplace={(x) => setPicker(x)} />
+                <EntryCard s={s} e={group[0]} idx={0} cur={cur} grip={s.entries.length > 1 && sorter.grip(group[0].id)} onReplace={(x) => setPicker(x)} />
               )}
               {gi < all.length - 1 && (
                 <button class="link-chip" onClick={() => editSession(s.id, (d) => linkWithNext(d.entries, lastIdx))}>
@@ -1072,6 +1079,7 @@ export function SessionScreen({ id }: { id: string }) {
           }}
         />
       </div>
+      {sorter.view}
       <div class="float-bar">
         <WorkoutDock resting={resting} next={next} onAdd={() => setPicker('add')} />
       </div>

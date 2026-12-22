@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Ellipsis, Link2, Minus, Play, Plus, Trash2, Unlink2
 import { Fragment } from 'preact'
 import { useState } from 'preact/hooks'
 import { ExercisePicker, Thumb } from '../components/exercise-ui'
+import { useSorter } from '../components/sorter'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
@@ -10,7 +11,7 @@ import { back, go } from '../lib/router'
 import { activeSession, deleteRoutine, routines, saveRoutine, settings } from '../lib/state'
 import type { Routine, RoutineItem } from '../lib/types'
 import { plural, uid } from '../lib/util'
-import { blocks, fixSupersets, linkWithNext, startWorkout, suggestedSets, ungroup } from '../lib/workout'
+import { blocks, fixSupersets, linkWithNext, moveItem, startWorkout, suggestedSets, ungroup } from '../lib/workout'
 
 export function RoutineScreen({ id }: { id: string }) {
   const existing = routines.value.find((r) => r.id === id)
@@ -19,6 +20,11 @@ export function RoutineScreen({ id }: { id: string }) {
   )
   const [picking, setPicking] = useState(false)
   const lang = settings.value.lang
+  const sorter = useSorter({
+    items: draft.items.map((x) => ({ id: x.id, ex: x.ex, ss: x.ss, text: [plural(x.sets, 'set'), x.reps && (/^[\d\s–-]+$/.test(x.reps) ? tr('{n} reps', { n: x.reps }) : x.reps)].filter(Boolean).join(' · ') })),
+    head: (x) => document.querySelector(`#item-${x} > .item-head`),
+    onMove: (from, to) => set((r) => moveItem(r.items, from, to)),
+  })
   if (id !== 'new' && !existing)
     return (
       <>
@@ -137,40 +143,43 @@ export function RoutineScreen({ id }: { id: string }) {
               const it = draft.items[i]
               const ex = getEx(it.ex)
               return (
-                <div class="card routine-item" key={it.id}>
-                  <Thumb ex={ex} size={44} />
-                  <div class="grow">
-                    <strong class="block">{exName(ex, lang)}</strong>
-                    <span class="muted small-text">{exAltName(ex, lang)}</span>
-                    <div class="row-gap item-controls">
-                      <div class="stepper" role="group" aria-label={tr('Sets')}>
-                        <button class="icon-btn small" aria-label={tr('Fewer sets')} onClick={() => set((r) => (r.items[i].sets = Math.max(1, r.items[i].sets - 1)))}>
-                          <Minus size={16} />
-                        </button>
-                        <span class="tnum">{plural(it.sets, 'set')}</span>
-                        <button class="icon-btn small" aria-label={tr('More sets')} onClick={() => set((r) => (r.items[i].sets = Math.min(20, r.items[i].sets + 1)))}>
-                          <Plus size={16} />
-                        </button>
-                      </div>
-                      <input
-                        class="reps-target"
-                        aria-label={tr('Target reps')}
-                        placeholder={tr('reps, e.g. 8–12')}
-                        value={it.reps ?? ''}
-                        onInput={(e) => set((r) => (r.items[i].reps = e.currentTarget.value || undefined))}
-                      />
+                <div class="card routine-item" key={it.id} id={`item-${it.id}`}>
+                  <div class="item-head">
+                    <Thumb ex={ex} size={46} h={46} />
+                    <span class="grow">
+                      <strong class="block">{exName(ex, lang)}</strong>
+                      <span class="muted small-text">{exAltName(ex, lang)}</span>
+                    </span>
+                    <button class="icon-btn" aria-label={tr('Options')} onClick={() => itemMenu(it, i)}>
+                      <Ellipsis size={20} />
+                    </button>
+                    {draft.items.length > 1 && sorter.grip(it.id)}
+                  </div>
+                  <div class="row-gap item-controls">
+                    <div class="stepper" role="group" aria-label={tr('Sets')}>
+                      <button class="icon-btn small" aria-label={tr('Fewer sets')} onClick={() => set((r) => (r.items[i].sets = Math.max(1, r.items[i].sets - 1)))}>
+                        <Minus size={16} />
+                      </button>
+                      <span class="tnum">{plural(it.sets, 'set')}</span>
+                      <button class="icon-btn small" aria-label={tr('More sets')} onClick={() => set((r) => (r.items[i].sets = Math.min(20, r.items[i].sets + 1)))}>
+                        <Plus size={16} />
+                      </button>
                     </div>
                     <input
-                      class="item-note"
-                      aria-label={tr('Note for {name}', { name: exName(ex, lang) })}
-                      placeholder={tr('Note: tempo, grip, drop sets… (copied into each workout)')}
-                      value={it.note ?? ''}
-                      onInput={(e) => set((r) => (r.items[i].note = e.currentTarget.value || undefined))}
+                      class="reps-target"
+                      aria-label={tr('Target reps')}
+                      placeholder={tr('reps, e.g. 8–12')}
+                      value={it.reps ?? ''}
+                      onInput={(e) => set((r) => (r.items[i].reps = e.currentTarget.value || undefined))}
                     />
                   </div>
-                  <button class="icon-btn" aria-label={tr('Options')} onClick={() => itemMenu(it, i)}>
-                    <Ellipsis size={20} />
-                  </button>
+                  <input
+                    class="item-note"
+                    aria-label={tr('Note for {name}', { name: exName(ex, lang) })}
+                    placeholder={tr('Note: tempo, grip, drop sets… (copied into each workout)')}
+                    value={it.note ?? ''}
+                    onInput={(e) => set((r) => (r.items[i].note = e.currentTarget.value || undefined))}
+                  />
                 </div>
               )
             })}
@@ -216,6 +225,7 @@ export function RoutineScreen({ id }: { id: string }) {
           </div>
         )}
       </div>
+      {sorter.view}
       <ExercisePicker
         open={picking}
         multi
