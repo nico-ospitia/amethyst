@@ -2,7 +2,7 @@ import { signal } from '@preact/signals'
 import { ChevronLeft, Info } from 'lucide-preact'
 import type { ComponentChildren, JSX } from 'preact'
 import { createPortal } from 'preact/compat'
-import { useEffect, useId, useRef, useState } from 'preact/hooks'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { tr } from '../lib/i18n'
 import { back, type Route } from '../lib/router'
 
@@ -278,9 +278,29 @@ export function Segmented<T extends string>(props: {
   onChange: (v: T) => void
   label: string
   small?: boolean
+  /** fills the row, every option the same width */
+  wide?: boolean
 }) {
+  // the thumb slides to the picked option, whatever its width
+  const ref = useRef<HTMLDivElement>(null)
+  const first = useRef(true)
+  useLayoutEffect(() => {
+    const box = ref.current
+    const on = box?.querySelector<HTMLElement>('[aria-checked="true"]')
+    if (!box || !on) return
+    if (!first.current) box.dataset.slides = ''
+    first.current = false
+    const place = () => {
+      box.style.setProperty('--x', `${on.offsetLeft}px`)
+      box.style.setProperty('--w', `${on.offsetWidth}px`)
+    }
+    place()
+    const ro = new ResizeObserver(place)
+    ro.observe(on)
+    return () => ro.disconnect()
+  }, [props.value, props.options.map((o) => o.label).join()])
   return (
-    <div class={`segmented ${props.small ? 'seg-small' : ''}`} role="radiogroup" aria-label={props.label}>
+    <div ref={ref} class={`segmented ${props.small ? 'seg-small' : ''} ${props.wide ? 'seg-wide' : ''}`} role="radiogroup" aria-label={props.label}>
       {props.options.map((o) => (
         <button
           key={o.value}

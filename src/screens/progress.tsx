@@ -1,5 +1,6 @@
+import { signal } from '@preact/signals'
 import { Calculator, Plus, Ruler, Scale, Trash2, Trophy } from 'lucide-preact'
-import { useMemo, useState } from 'preact/hooks'
+import { useMemo, useRef, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { EquivalentNote } from '../components/equivalent'
 import { TrainingCalendar } from '../components/calendar'
@@ -10,6 +11,7 @@ import { pickEquivalent } from '../lib/equivalents'
 import { exById, exName, getEx, label, MUSCLE_LABEL } from '../lib/exercises'
 import { bmi, BMI_ZONES, bodyFatZones, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, type Zone, zoneFrom, zoneOf } from '../lib/health'
 import { msg, tr } from '../lib/i18n'
+import { move } from '../lib/motion'
 import { go } from '../lib/router'
 import { bodySorted, deleteBody, history, saveBody, settings } from '../lib/state'
 import { fmtSets, muscleWork } from '../lib/muscles'
@@ -291,7 +293,8 @@ function HealthyRanges({ all, onProfile }: { all: BodyEntry[]; onProfile: () => 
   )
 }
 
-function BodySection({ from }: { from: number }) {
+/** The Body half: weight, body fat, measurements and the healthy ranges they fall in. */
+function BodyPart({ from }: { from: number }) {
   const st = settings.value
   const u = st.units
   const [open, setOpen] = useState(false)
@@ -326,17 +329,8 @@ function BodySection({ from }: { from: number }) {
     ? WAIST_HEIGHT_ZONES.map((z) => ({ from: cmTo(zoneFrom(WAIST_HEIGHT_ZONES, z) * h, u), to: cmTo(z.to * h, u), tone: z.tone, label: tr(z.label) }))
     : undefined
   return (
-    <section class="card">
-      <div class="row-between">
-        <h2>
-          <Scale size={18} /> {tr('Body')}
-        </h2>
-        <button class="btn btn-primary btn-sm" onClick={() => (setEdit(undefined), setOpen(true))}>
-          <Plus size={16} /> {tr('Log')}
-        </button>
-      </div>
-      {!all.length && <p class="muted">{tr('Log your body weight, body fat and measurements to see them change next to your strength.')}</p>}
-      {all.length > 0 && (
+    <>
+      {all.length > 0 ? (
         <div class="stats">
           {latestW?.weight != null && (
             <Stat
@@ -359,12 +353,21 @@ function BodySection({ from }: { from: number }) {
             />
           )}
         </div>
+      ) : (
+        <Empty title={tr('Your body lives here')} icon={<Scale size={36} />}>
+          {tr('Log your body weight, body fat and measurements to see them change next to your strength.')}
+        </Empty>
       )}
-      <h3 class="section-label">{tr('Healthy ranges')}</h3>
-      <HealthyRanges all={all} onProfile={() => setProfile(true)} />
+      <button class="btn btn-primary wide" onClick={() => (setEdit(undefined), setOpen(true))}>
+        <Plus size={18} /> {tr('Log weight and measurements')}
+      </button>
+      <section class="card">
+        <h2>{tr('Healthy ranges')}</h2>
+        <HealthyRanges all={all} onProfile={() => setProfile(true)} />
+      </section>
       {weights.length > 1 && (
-        <>
-          <h3 class="section-label">{tr('Body weight ({unit})', { unit: weightUnit(u) })}</h3>
+        <section class="card">
+          <h2>{tr('Body weight ({unit})', { unit: weightUnit(u) })}</h2>
           <LineChart
             points={weights.map((b) => ({ x: b.date, y: kgTo(b.weight!, u) }))}
             label={tr('Body weight')}
@@ -373,55 +376,58 @@ function BodySection({ from }: { from: number }) {
             height={170}
             bands={weightBands}
           />
-        </>
+        </section>
       )}
       {fats.length > 1 && (
-        <>
-          <h3 class="section-label">{tr('Body fat (%)')}</h3>
+        <section class="card">
+          <h2>{tr('Body fat (%)')}</h2>
           <LineChart points={fats.map((b) => ({ x: b.date, y: b.fat! }))} label={tr('Body fat')} fmtY={(v) => `${Math.round(v * 10) / 10}%`} fmtX={fmtShortDate} height={150} bands={fatBands} />
-        </>
+        </section>
       )}
       {waists.length > 1 && (
-        <>
-          <h3 class="section-label">{tr('Waist ({unit})', { unit: lengthUnit(u) })}</h3>
+        <section class="card">
+          <h2>{tr('Waist ({unit})', { unit: lengthUnit(u) })}</h2>
           <LineChart points={waists.map((b) => ({ x: b.date, y: cmTo(b.m.waist!, u) }))} label={tr('Waist')} fmtY={(v) => String(Math.round(v * 10) / 10)} fmtX={fmtShortDate} height={150} bands={waistBands} />
-        </>
+        </section>
       )}
       {(Object.keys(latestM).length > 0 || lastCup) && (
-        <table class="measures">
-          <thead>
-            <tr>
-              <th>{tr('Measurement')}</th>
-              <th class="num">{tr('Latest ({unit})', { unit: lengthUnit(u) })}</th>
-              <th class="num">{tr('Change')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {measuresFor(sex)
-              .filter((x) => latestM[x.key])
-              .map((x) => {
-                const r = latestM[x.key]
-                const d = r.first != null ? cmTo(r.v, u) - cmTo(r.first, u) : 0
-                return (
-                  <tr key={x.key}>
-                    <td>{tr(x.label)}</td>
-                    <td class="num">{cmTo(r.v, u)}</td>
-                    <td class="num muted">{r.first != null && d !== 0 ? `${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 10) / 10)}` : '–'}</td>
-                  </tr>
-                )
-              })}
-            {lastCup && (
+        <section class="card">
+          <h2>{tr('Measurements')}</h2>
+          <table class="measures">
+            <thead>
               <tr>
-                <td>{tr('Bust cup size')}</td>
-                <td class="num">{lastCup}</td>
-                <td class="num muted">{cupStep ? `${cupStep > 0 ? '+' : '−'}${plural(Math.abs(cupStep), 'cup')}` : '–'}</td>
+                <th>{tr('Measurement')}</th>
+                <th class="num">{tr('Latest ({unit})', { unit: lengthUnit(u) })}</th>
+                <th class="num">{tr('Change')}</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {measuresFor(sex)
+                .filter((x) => latestM[x.key])
+                .map((x) => {
+                  const r = latestM[x.key]
+                  const d = r.first != null ? cmTo(r.v, u) - cmTo(r.first, u) : 0
+                  return (
+                    <tr key={x.key}>
+                      <td>{tr(x.label)}</td>
+                      <td class="num">{cmTo(r.v, u)}</td>
+                      <td class="num muted">{r.first != null && d !== 0 ? `${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 10) / 10)}` : '–'}</td>
+                    </tr>
+                  )
+                })}
+              {lastCup && (
+                <tr>
+                  <td>{tr('Bust cup size')}</td>
+                  <td class="num">{lastCup}</td>
+                  <td class="num muted">{cupStep ? `${cupStep > 0 ? '+' : '−'}${plural(Math.abs(cupStep), 'cup')}` : '–'}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </section>
       )}
       {all.length > 0 && (
-        <details class="table-twin">
+        <details class="card table-twin">
           <summary>{tr('All entries ({n})', { n: all.length })}</summary>
           <ul class="plain-list">
             {[...all].reverse().map((b) => (
@@ -443,20 +449,66 @@ function BodySection({ from }: { from: number }) {
       )}
       <BodySheet open={open} onClose={() => setOpen(false)} entry={edit} />
       <ProfileSheet open={profile} onClose={() => setProfile(false)} />
-    </section>
+    </>
   )
 }
 
+export type ProgressPart = 'training' | 'body'
+/** Which half of Progress is open; it stays until the app is closed. */
+export const progressPart = signal<ProgressPart>('training')
+
 export function ProgressScreen() {
+  const [range, setRange] = useState<Range>('12w')
+  const part = progressPart.value
+  const box = useRef<HTMLDivElement>(null)
+  const show = (to: ProgressPart) => {
+    if (to === part) return
+    progressPart.value = to
+    // the other half comes in from its side of the control
+    requestAnimationFrame(() => move(box.current, [{ opacity: 0, transform: `translateX(${to === 'body' ? 26 : -26}px)` }, { opacity: 1, transform: 'none' }], 260))
+  }
+  return (
+    <div>
+      <TopBar large title={tr('Progress')} />
+      <div class="page">
+        <Segmented
+          wide
+          label={tr('What to show')}
+          value={part}
+          options={[
+            { value: 'training', label: tr('Training') },
+            { value: 'body', label: tr('Body') },
+          ]}
+          onChange={show}
+        />
+        <div class="filter-row">
+          <Segmented small label={tr('Time range')} value={range} options={RANGES.map((r) => ({ value: r.value, label: tr(r.label) }))} onChange={setRange} />
+        </div>
+        <div class="progress-part" ref={box}>
+          {part === 'body' ? <BodyPart from={rangeStart(range)} /> : <TrainingPart range={range} />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** First day of a range; "All" starts with the first workout. */
+function rangeStart(range: Range): number {
+  const days = RANGES.find((r) => r.value === range)!.days
+  if (days) return startOfDay(Date.now() - (days - 1) * DAY)
+  const hist = history.value
+  return startOfWeek(hist.length ? hist[hist.length - 1].start : Date.now() - 84 * DAY, WEEK_START)
+}
+
+/** The Training half: weeks, volume, sets per muscle, calendar and records. */
+function TrainingPart({ range }: { range: Range }) {
   const st = settings.value
   const u = st.units
   const lang = st.lang
-  const [range, setRange] = useState<Range>('12w')
   const now = Date.now()
   const hist = history.value
   const days = RANGES.find((r) => r.value === range)!.days
-  const earliest = hist.length ? hist[hist.length - 1].start : now - 84 * DAY
-  const from = days ? startOfDay(now - (days - 1) * DAY) : startOfWeek(earliest, WEEK_START)
+  const from = rangeStart(range)
   const span = now - from
   const inRange = hist.filter((s) => s.start >= from)
   const prevRange = days ? hist.filter((s) => s.start >= from - span && s.start < from) : []
@@ -536,111 +588,102 @@ export function ProgressScreen() {
   const lastWorkouts = { n: bars.workouts[bars.workouts.length - 1]?.value ?? 0, best: Math.max(0, ...bars.workouts.map((b) => b.value)) }
   const lastVolume = { value: `${compact(bars.volume[bars.volume.length - 1]?.value ?? 0)} ${wu}` }
   const tick = (b: Bar) => (monthly ? dateFormat({ month: 'short' }).format(b.key) : fmtShortDate(b.key))
+  if (!hist.length)
+    return (
+      <Empty title={tr('Your progress lives here')} icon={<Trophy size={36} />}>
+        {tr('Finish a workout to see weekly totals, records, muscles trained and your training calendar.')}
+      </Empty>
+    )
   return (
-    <div>
-      <TopBar large title={tr('Progress')} />
-      <div class="page">
-        <div class="filter-row">
-          <Segmented label={tr('Time range')} value={range} options={RANGES.map((r) => ({ value: r.value, label: tr(r.label) }))} onChange={setRange} />
-        </div>
-        {!hist.length ? (
-          <Empty title={tr('Your progress lives here')} icon={<Trophy size={36} />}>
-            {tr('Finish a workout to see weekly totals, records, muscles trained and your training calendar.')}
-          </Empty>
-        ) : (
-          <>
-            <div class="stats">
-              <Stat label={tr('Workouts')} value={cur.n} delta={days ? <Delta cur={cur.n} prev={prev.n} period={period} /> : undefined} />
-              <Stat label={tr('Sets')} value={compact(cur.sets)} delta={days ? <Delta cur={cur.sets} prev={prev.sets} period={period} /> : undefined} />
-              <Stat label={tr('Volume')} value={compact(kgTo(cur.vol, u))} unit={wu} delta={days ? <Delta cur={kgTo(cur.vol, u)} prev={kgTo(prev.vol, u)} period={period} /> : undefined} />
-              <Stat label={tr('Time training')} value={fmtLength(cur.dur)} />
-            </div>
-            {rangeEquiv && <EquivalentNote e={rangeEquiv} lead={equivLead} />}
-            <section class="card">
-              <h2>{monthly ? tr('Workouts per month') : tr('Workouts per week')}</h2>
-              <p class="muted small-text">{monthly ? tr('This month: {n} · best {best}', lastWorkouts) : tr('This week: {n} · best {best}', lastWorkouts)}</p>
-              <ColumnChart bars={bars.workouts} label={tr('Workouts')} period={monthly ? tr('Month') : undefined} fmt={(v) => String(Math.round(v))} tickLabel={tick} />
-            </section>
-            <section class="card">
-              <h2>{monthly ? tr('Volume per month ({unit})', { unit: wu }) : tr('Volume per week ({unit})', { unit: wu })}</h2>
-              <p class="muted small-text">
-                {tr('Weight × reps of every set, warm-ups included.')} {monthly ? tr('This month: {value}', lastVolume) : tr('This week: {value}', lastVolume)}
-              </p>
-              <ColumnChart bars={bars.volume} label={tr('Volume ({unit})', { unit: wu })} period={monthly ? tr('Month') : undefined} fmt={(v) => compact(v)} tickLabel={tick} record />
-            </section>
-            <section class="card">
-              <InfoHeading title={tr('Sets per muscle')}>{tr('Bigger = more sets. Main muscles count 1 set, secondary muscles ½.')}</InfoHeading>
-              {muscles.length ? (
-                <>
-                  <MuscleMap work={work} lang={lang} list={false} />
-                  <RankBars rows={muscles} label={tr('Sets per muscle')} fmt={fmtSets} />
-                </>
-              ) : (
-                <p class="muted">{tr('No sets in this range.')}</p>
-              )}
-            </section>
-            <section class="card cal">
-              <h2>{tr('Training calendar')}</h2>
-              <TrainingCalendar sessions={hist} weekStart={WEEK_START} units={u} />
-            </section>
-            <section class="card">
-              <h2>
-                <Trophy size={18} /> {tr('Records in this range')}
-              </h2>
-              {recentRecords.length ? (
-                <ul class="plain-list">
-                  {recentRecords.map(({ s, e, x, k }) => (
-                    <li key={x.id}>
-                      <button class="hist-row" onClick={() => go('exercise', e.ex)}>
-                        <span class="row-between">
-                          <strong>{exName(getEx(e.ex), lang)}</strong>
-                          <span class="muted small-text">{fmtShortDate(s.start)}</span>
-                        </span>
-                        <span class="muted small-text">
-                          {fmtSetShort(x, getEx(e.ex), u)} · {k.map((kk) => tr(RECORD_LABEL[kk])).join(', ')}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p class="muted">{tr('No new records in this range yet.')}</p>
-              )}
-            </section>
-            <section class="card">
-              <h2>{tr('Most trained')}</h2>
-              <table class="measures">
-                <thead>
-                  <tr>
-                    <th>{tr('Exercise')}</th>
-                    <th class="num">{tr('Sets')}</th>
-                    <th class="num">{tr('Est. 1RM')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {top.map(([id, v]) => (
-                    <tr key={id} onClick={() => go('exercise', id)} class="clickable">
-                      <td>{exName(getEx(id), lang)}</td>
-                      <td class="num">{v.sets}</td>
-                      <td class="num">
-                        {v.last ? `${fmtWeight(v.last / v.k, u)}` : '–'}
-                        {v.first && v.last && v.last !== v.first ? (
-                          <span class={v.last > v.first ? 'delta-up' : 'delta-down'}>
-                            {' '}
-                            {v.last > v.first ? '+' : '−'}
-                            {fmtWeight(Math.abs(v.last - v.first) / v.k, u)}
-                          </span>
-                        ) : null}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          </>
-        )}
-        <BodySection from={from} />
+    <>
+      <div class="stats">
+        <Stat label={tr('Workouts')} value={cur.n} delta={days ? <Delta cur={cur.n} prev={prev.n} period={period} /> : undefined} />
+        <Stat label={tr('Sets')} value={compact(cur.sets)} delta={days ? <Delta cur={cur.sets} prev={prev.sets} period={period} /> : undefined} />
+        <Stat label={tr('Volume')} value={compact(kgTo(cur.vol, u))} unit={wu} delta={days ? <Delta cur={kgTo(cur.vol, u)} prev={kgTo(prev.vol, u)} period={period} /> : undefined} />
+        <Stat label={tr('Time training')} value={fmtLength(cur.dur)} />
       </div>
-    </div>
+      {rangeEquiv && <EquivalentNote e={rangeEquiv} lead={equivLead} />}
+      <section class="card">
+        <h2>{monthly ? tr('Workouts per month') : tr('Workouts per week')}</h2>
+        <p class="muted small-text">{monthly ? tr('This month: {n} · best {best}', lastWorkouts) : tr('This week: {n} · best {best}', lastWorkouts)}</p>
+        <ColumnChart bars={bars.workouts} label={tr('Workouts')} period={monthly ? tr('Month') : undefined} fmt={(v) => String(Math.round(v))} tickLabel={tick} />
+      </section>
+      <section class="card">
+        <h2>{monthly ? tr('Volume per month ({unit})', { unit: wu }) : tr('Volume per week ({unit})', { unit: wu })}</h2>
+        <p class="muted small-text">
+          {tr('Weight × reps of every set, warm-ups included.')} {monthly ? tr('This month: {value}', lastVolume) : tr('This week: {value}', lastVolume)}
+        </p>
+        <ColumnChart bars={bars.volume} label={tr('Volume ({unit})', { unit: wu })} period={monthly ? tr('Month') : undefined} fmt={(v) => compact(v)} tickLabel={tick} record />
+      </section>
+      <section class="card">
+        <InfoHeading title={tr('Sets per muscle')}>{tr('Bigger = more sets. Main muscles count 1 set, secondary muscles ½.')}</InfoHeading>
+        {muscles.length ? (
+          <>
+            <MuscleMap work={work} lang={lang} list={false} />
+            <RankBars rows={muscles} label={tr('Sets per muscle')} fmt={fmtSets} />
+          </>
+        ) : (
+          <p class="muted">{tr('No sets in this range.')}</p>
+        )}
+      </section>
+      <section class="card cal">
+        <h2>{tr('Training calendar')}</h2>
+        <TrainingCalendar sessions={hist} weekStart={WEEK_START} units={u} />
+      </section>
+      <section class="card">
+        <h2>
+          <Trophy size={18} /> {tr('Records in this range')}
+        </h2>
+        {recentRecords.length ? (
+          <ul class="plain-list">
+            {recentRecords.map(({ s, e, x, k }) => (
+              <li key={x.id}>
+                <button class="hist-row" onClick={() => go('exercise', e.ex)}>
+                  <span class="row-between">
+                    <strong>{exName(getEx(e.ex), lang)}</strong>
+                    <span class="muted small-text">{fmtShortDate(s.start)}</span>
+                  </span>
+                  <span class="muted small-text">
+                    {fmtSetShort(x, getEx(e.ex), u)} · {k.map((kk) => tr(RECORD_LABEL[kk])).join(', ')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="muted">{tr('No new records in this range yet.')}</p>
+        )}
+      </section>
+      <section class="card">
+        <h2>{tr('Most trained')}</h2>
+        <table class="measures">
+          <thead>
+            <tr>
+              <th>{tr('Exercise')}</th>
+              <th class="num">{tr('Sets')}</th>
+              <th class="num">{tr('Est. 1RM')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {top.map(([id, v]) => (
+              <tr key={id} onClick={() => go('exercise', id)} class="clickable">
+                <td>{exName(getEx(id), lang)}</td>
+                <td class="num">{v.sets}</td>
+                <td class="num">
+                  {v.last ? `${fmtWeight(v.last / v.k, u)}` : '–'}
+                  {v.first && v.last && v.last !== v.first ? (
+                    <span class={v.last > v.first ? 'delta-up' : 'delta-down'}>
+                      {' '}
+                      {v.last > v.first ? '+' : '−'}
+                      {fmtWeight(Math.abs(v.last - v.first) / v.k, u)}
+                    </span>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </>
   )
 }

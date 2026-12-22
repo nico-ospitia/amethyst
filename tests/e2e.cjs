@@ -19,6 +19,16 @@ function assert(cond, msg) {
 async function shot(page, name, full = false) {
   if (!SHOTS) return
   fs.mkdirSync(SHOTS, { recursive: true })
+  if (full) {
+    // charts draw when you get to them, so go past all of them first
+    const h = await page.evaluate(() => document.documentElement.scrollHeight)
+    for (let y = 0; y < h; y += 500) {
+      await page.evaluate((y) => scrollTo(0, y), y)
+      await page.waitForTimeout(60)
+    }
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.waitForTimeout(900)
+  }
   await page.screenshot({ path: path.join(SHOTS, `${String(++step).padStart(2, '0')}-${name}.png`), fullPage: full })
 }
 
@@ -526,7 +536,9 @@ async function confirmDialog(page, ok) {
   assert(true, 'a workout opens from the calendar')
   await page.goBack()
   await cal.waitFor()
-  await page.getByRole('button', { name: 'Log' }).click()
+  await page.getByRole('radio', { name: 'Body', exact: true }).click()
+  assert((await page.getByText('Workouts per week').count()) === 0, 'Progress: Body is its own half, without the training charts')
+  await page.getByRole('button', { name: 'Log weight and measurements' }).click()
   await page.locator('.sheet input.num-in').first().fill('80.5')
   await page.locator('.sheet').getByLabel('Neck', { exact: true }).fill('39.5')
   await page.locator('.sheet').getByLabel('Waist', { exact: true }).fill('86.5')
@@ -553,6 +565,9 @@ async function confirmDialog(page, ok) {
   await page.locator('.sheet').getByRole('button', { name: 'Save' }).click()
   await page.locator('.range-zone', { hasText: 'Beach Ready' }).waitFor()
   assert(true, 'body fat placed in the ACE fitness range for men (Beach Ready)')
+  await shot(page, 'progress-body', true)
+  await page.getByRole('radio', { name: 'Training', exact: true }).click()
+  await page.locator('.rank li').first().waitFor()
   await shot(page, 'progress', true)
 
   console.log('10b. Plate calculator tab')
@@ -768,7 +783,8 @@ async function confirmDialog(page, ok) {
   assert(await p2.getByRole('heading', { name: 'Your body' }).isVisible(), 'the welcome screen is not shown again')
   await p2.getByRole('button', { name: 'Back', exact: true }).click()
   await p2.locator('.tabbar').getByRole('button', { name: 'Progress' }).click()
-  await p2.getByRole('button', { name: 'Log' }).click()
+  await p2.getByRole('radio', { name: 'Body', exact: true }).click()
+  await p2.getByRole('button', { name: 'Log weight and measurements' }).click()
   const her = p2.locator('.sheet')
   const fields = await her.locator('.field > span').allInnerTexts()
   assert(fields.includes('Bust cup size') && fields.includes('Derriere size') && !fields.some((f) => /Phallus|Schlong/.test(f)), 'a woman logs bust cup size and derriere size instead of the two joke measurements')

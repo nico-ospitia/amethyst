@@ -14,6 +14,7 @@ import type { Routine } from '../lib/types'
 import { fmtDuration } from '../lib/units'
 import { dateFormat, fmtLongDay, plural, relativeDay, startOfWeek, uid, WEEK_START, weekdayLetter, workoutName } from '../lib/util'
 import { startWorkout } from '../lib/workout'
+import { progressPart } from './progress'
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 let deferredPrompt: BIPEvent | null = null
@@ -111,7 +112,7 @@ function WeekCard() {
         <h2 id="week-label" class="week-label">
           {tr('This week')}
         </h2>
-        <button class="week-link" onClick={() => go('progress', undefined, true)}>
+        <button class="week-link" onClick={() => ((progressPart.value = 'training'), go('progress', undefined, true))}>
           {tr('Progress')} <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>

@@ -773,8 +773,10 @@ a {
   padding: 0 6px;
   font-size: 12px;
 }
-/* iOS-style segmented control: a capsule with a raised thumb */
+/* iOS-style segmented control: a capsule with a raised thumb that slides to the picked option */
 .segmented {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   background: var(--card-2);
   border-radius: 999px;
@@ -790,25 +792,59 @@ a {
   font-size: 14px;
   color: var(--ink-2);
   white-space: nowrap;
-  transition:
-    background 0.15s,
-    color 0.15s;
+  transition: color 0.15s;
 }
 .segmented button.on {
-  background: var(--seg-thumb);
   color: var(--ink);
+}
+.segmented::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 3px auto 3px 0;
+  width: var(--w, 0);
+  border-radius: 999px;
+  background: var(--seg-thumb);
   box-shadow:
     0 2px 6px rgb(0 0 0 / 12%),
     0 0 0 0.5px rgb(0 0 0 / 4%);
+  transform: translateX(var(--x, 0));
+}
+.segmented[data-slides]::before {
+  transition:
+    transform 0.28s var(--ease-out),
+    width 0.28s var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .segmented[data-slides]::before {
+    transition: none;
+  }
+}
+.seg-wide {
+  display: flex;
+}
+.seg-wide button {
+  flex: 1;
 }
 .seg-small button {
+  position: relative;
   min-height: 30px;
   padding: 0 11px;
   font-size: 13px;
 }
+/* small to look at, 44px to tap */
+.seg-small button::after {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
 .filter-row {
   display: flex;
   overflow-x: auto;
+}
+.progress-part {
+  display: grid;
+  gap: 12px;
 }
 .field {
   display: grid;
