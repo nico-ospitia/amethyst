@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { BodyCard, bodyOn } from '../components/body-state-ui'
 import { CloudNudge, cloudRestoreRequested } from '../components/cloud'
 import { Thumb } from '../components/exercise-ui'
+import { Face } from '../components/face'
 import { Glint } from '../components/glint'
 import { Tick } from '../components/tick'
 import { confirm, openMenu, toast } from '../components/ui'
@@ -228,7 +229,7 @@ export function HomeScreen() {
           </h1>
         </div>
         <button class="avatar" aria-label={tr('Settings')} onClick={() => go('settings')}>
-          {first ? first[0].toUpperCase() : <UserRound size={20} />}
+          <Face>{first ? first[0].toUpperCase() : <UserRound size={20} />}</Face>
         </button>
       </header>
       <div class="page">

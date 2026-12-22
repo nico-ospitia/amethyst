@@ -793,6 +793,8 @@ async function confirmDialog(page, ok) {
   await av.getByRole('radio', { name: 'Thong' }).click()
   await page.locator('.sheet').getByRole('button', { name: 'Close' }).click()
   assert((await avatarRow.innerText()).replace(/\s+/g, ' ').includes('Afro · Thong'), 'the Avatar row shows the new look')
+  await avatarRow.locator('.face img').waitFor({ timeout: 10000 })
+  assert(true, "and the avatar's head")
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save backup file' }).click()])
   const file = await dl.path()
   const data = JSON.parse(fs.readFileSync(file, 'utf8'))

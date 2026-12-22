@@ -14,6 +14,8 @@ export const settings = signal<Settings>({ ...DEFAULT_SETTINGS })
 export const sessions = signal<Session[]>([])
 export const routines = signal<Routine[]>([])
 export const body = signal<BodyEntry[]>([])
+/** The picture of the avatar's head and what it shows (components/face.tsx). Made on this phone, so it isn't in the backups. */
+export const avatarFace = signal<{ key: string; url: string } | undefined>(undefined)
 
 /**
  * Bumped whenever saved data changes. Typing in a workout in progress doesn't count; finishing it does.
@@ -46,12 +48,13 @@ export const usage = computed(() => {
 export async function loadAll(): Promise<void> {
   const ok = await db.initStorage()
   memoryOnly.value = !ok
-  const [s, r, b, x, st] = await Promise.all([
+  const [s, r, b, x, st, face] = await Promise.all([
     db.getAll<Session>('sessions'),
     db.getAll<Routine>('routines'),
     db.getAll<BodyEntry>('body'),
     db.getAll<Exercise>('exercises'),
     db.getKV<Settings>('settings'),
+    db.getKV<typeof avatarFace.value>('face'),
   ])
   x.forEach(reindex)
   batch(() => {
@@ -60,6 +63,7 @@ export async function loadAll(): Promise<void> {
     body.value = b
     customExercises.value = x
     settings.value = { ...DEFAULT_SETTINGS, ...(st ?? {}) }
+    avatarFace.value = face
     ready.value = true
   })
   if (navigator.storage?.persist) {
@@ -188,6 +192,11 @@ export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   settings.value = { ...settings.value, ...patch }
   if ((Object.keys(patch) as (keyof Settings)[]).some((k) => !VOLATILE_SETTINGS.has(k))) markChanged()
   await db.setKV('settings', settings.value)
+}
+
+export function saveFace(face: { key: string; url: string }): void {
+  avatarFace.value = face
+  void db.setKV('face', face)
 }
 
 export async function wipeAll(): Promise<void> {

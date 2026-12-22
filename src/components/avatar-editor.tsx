@@ -6,6 +6,7 @@ import { HAIR_STYLES, type HairStyle } from '../lib/hair'
 import { msg, tr } from '../lib/i18n'
 import { settings, updateSettings } from '../lib/state'
 import { Body3D, hairThumbnails } from './body3d'
+import { Face } from './face'
 import { Segmented, Sheet } from './ui'
 
 /*
@@ -111,16 +112,15 @@ export function Swatches(props: { label: string; value: string; options: Swatch[
   )
 }
 
-/** The row in Settings: the current hairstyle's close-up, what it is, and a way into the editor. */
+/** The row in Settings: the avatar's head, what it wears, and a way into the editor. */
 export function AvatarRow() {
   const [open, setOpen] = useState(false)
   const look = lookOf(settings.value)
-  const shot = useHairShots(look, [look.hair], 0).get(look.hair)
   return (
     <>
       <button class="avatar-row" onClick={() => setOpen(true)}>
         <span class="avatar-face" aria-hidden="true">
-          {shot && <img src={shot} alt="" />}
+          <Face />
         </span>
         <span class="grow">
           <span class="avatar-row-title">{tr('Avatar')}</span>

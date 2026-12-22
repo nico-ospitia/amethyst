@@ -1347,8 +1347,9 @@ html[data-flight='land']::view-transition-new(photo) {
 }
 .avatar {
   flex: none;
-  width: 42px;
-  height: 42px;
+  width: 48px;
+  height: 48px;
+  padding: 3px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -1364,6 +1365,21 @@ html[data-flight='land']::view-transition-new(photo) {
 }
 .avatar:active {
   transform: scale(0.94);
+}
+/* the avatar's head, inside a ring of glass (face.tsx) */
+.face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, var(--hero-1), var(--hero-3));
+  animation: vt-in 0.3s linear;
+}
+.face img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 /* the week, on the one violet card of the screen; tokens inside switch to their dark values */
 .week-card {
@@ -5017,14 +5033,6 @@ tr.clickable {
   flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 30%, var(--hero-1), var(--hero-3));
-}
-.avatar-face img {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 /* the turning body stays in view while the choices scroll under it */
 .avatar-stage {
