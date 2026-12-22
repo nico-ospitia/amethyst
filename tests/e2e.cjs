@@ -52,6 +52,16 @@ async function logSet(sec, i, w, r) {
   await row.getByRole('button', { name: 'Mark set done' }).click()
 }
 
+// an exercise with all its sets done folds into one line; a tap opens it again
+const folded = (sec) => sec.locator('.entry-sum')
+async function reopen(sec) {
+  await folded(sec).waitFor({ timeout: 4000 })
+  await sec.page().waitForTimeout(400)
+  await sec.locator('.entry-title').click()
+  await rows(sec).first().waitFor()
+  await sec.page().waitForTimeout(400)
+}
+
 // a dialog focuses its default answer a frame after it opens
 async function hasFocus(loc) {
   for (let i = 0; i < 20; i++) {
@@ -142,6 +152,12 @@ async function confirmDialog(page, ok) {
   await page.locator('.sheet').getByRole('button', { name: 'Done' }).click()
   assert((await page.locator('.page .tag-row .tag-chip').allInnerTexts()).join() === 'Personal trainer', 'tag created and shown on the workout')
 
+  console.log('2c. Superset: unlink and link again')
+  await page.locator('.superset-label').getByRole('button', { name: 'Unlink' }).click()
+  assert((await page.locator('.superset').count()) === 0, 'superset unlinked')
+  await page.getByRole('button', { name: 'Superset with next' }).click()
+  assert((await page.locator('.superset').count()) === 1, 'superset linked again from the chip between exercises')
+
   console.log('3. Log sets, warm-up, RPE, placeholder reuse')
   await logSet(bench, 0, 60, 10)
   await page.locator('.toast', { hasText: 'next: Lat Pulldown, set 1' }).first().waitFor({ timeout: 3000 })
@@ -167,6 +183,11 @@ async function confirmDialog(page, ok) {
   assert(await page.locator('.float-bar').getByRole('button', { name: 'Add exercises' }).isVisible(), 'Skip ends the rest and "Add exercises" comes back')
   await logSet(bench, 1, 65, 8)
   await logSet(bench, 2) // empty: takes the row above (65 × 8)
+  await folded(bench).waitFor({ timeout: 4000 })
+  assert((await folded(bench).innerText()) === '3 sets · 65 kg × 8' && (await rows(bench).count()) === 0, 'all its sets done: the exercise folds into one line that says what you did')
+  await page.waitForTimeout(500)
+  await shot(page, 'folded')
+  await reopen(bench)
   assert((await rows(bench).nth(2).getAttribute('class')).includes('done'), 'empty set is completed from the row above')
   await rows(bench).nth(0).locator('.set-tag').click()
   await page.locator('.sheet .menu-item', { hasText: 'Warm-up' }).click()
@@ -206,21 +227,17 @@ async function confirmDialog(page, ok) {
   assert((await bench.locator('.set-note').innerText()).includes('65 → 50 kg'), 'set note shown under the set')
   await shot(page, 'notes')
 
-  console.log('4. Superset: unlink and link again')
-  await page.locator('.superset-label').getByRole('button', { name: 'Unlink' }).click()
-  assert((await page.locator('.superset').count()) === 0, 'superset unlinked')
-  await page.getByRole('button', { name: 'Superset with next' }).click()
-  assert((await page.locator('.superset').count()) === 1, 'superset linked again from the chip between exercises')
-
-  console.log('4b. Close the app mid-workout and reopen it')
+  console.log('4. Close the app mid-workout and reopen it')
   await page.waitForTimeout(600)
   await page.close()
   page = await ctx.newPage()
   watch(page)
   await page.goto(BASE, { waitUntil: 'networkidle' })
   await entry(page, 'Barbell Bench Press').waitFor()
-  assert((await entry(page, 'Barbell Bench Press').locator('.set-row.done').count()) === 3, 'workout in progress reopens by itself with all logged sets')
   bench = entry(page, 'Barbell Bench Press')
+  assert((await folded(bench).innerText()) === '2 sets · 65 kg × 8', 'workout in progress reopens by itself, with the finished exercise folded')
+  await reopen(bench)
+  assert((await bench.locator('.set-row.done').count()) === 3, 'and all its logged sets')
   pull = entry(page, 'Lat Pulldown')
   await logSet(pull, 0, 50, 12)
   await page.waitForFunction(() => /Set 2 · 50 kg × 12/.test(document.querySelector('.rest-face')?.innerText ?? ''), null, { timeout: 3000 })

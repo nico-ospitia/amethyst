@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, Check, ChevronDown, Disc3, Dumbbell, Ellipsis, History, Link2, Plus, Replace, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, Disc3, Dumbbell, Ellipsis, History, Link2, Plus, Replace, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
 import { Fragment } from 'preact'
+import { flushSync } from 'preact/compat'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { PickerSuggestions } from '../components/body-state-ui'
 import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
@@ -8,7 +9,7 @@ import { SwipeRow, useLeaving } from '../components/swipe'
 import { TagRow } from '../components/tags'
 import { Tick } from '../components/tick'
 import { msg, tr } from '../lib/i18n'
-import { EASE, move, reducedMotion, shards } from '../lib/motion'
+import { EASE, glide, move, reducedMotion, shards } from '../lib/motion'
 import { plateTarget } from './plates'
 import { confirm, Empty, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
@@ -16,7 +17,7 @@ import { back, go } from '../lib/router'
 import { type UpNext, WorkoutDock } from '../components/rest-ui'
 import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
 import { deleteSession, editSession, sessions, settings } from '../lib/state'
-import { asLoad, bestsFor, lastNote, lastPerformance, RECORD_LABEL, type RecordKind, sessionRecords, type SetRecord } from '../lib/stats'
+import { asLoad, bestsFor, lastNote, lastPerformance, RECORD_LABEL, type RecordKind, isWorking, sessionRecords, type SetRecord, topSet } from '../lib/stats'
 import { loadFactor, PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
@@ -209,6 +210,23 @@ function useSlidingFrame(cur: string | null) {
     }
   }, [cur])
 }
+
+/** Everything that makes room when an exercise folds, opens or changes places. */
+const pageBlocks = () => document.querySelectorAll<HTMLElement>('.session > .page > *, .session .superset > *')
+
+/** Scrolls so that `card` isn't under the bar at the top nor the set you're on under the one at the bottom. */
+function keepInSight(card: HTMLElement) {
+  const top = (document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0) + 10
+  const above = top - card.getBoundingClientRect().top
+  if (above > 0) return scrollBy(0, -above)
+  const cur = document.querySelector('.set-row.cur')?.getBoundingClientRect()
+  const under = cur ? cur.bottom - (innerHeight - 104) : 0
+  if (under > 0) scrollBy(0, Math.min(under, -above))
+}
+
+/** How long a finished exercise stays open: enough to see its last tick, and longer when it was a record. */
+const FOLD_AFTER = 420
+const FOLD_AFTER_RECORD = 1700
 
 function goToSet(id: string) {
   const el = document.getElementById(`set-${id}`)
@@ -512,13 +530,58 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const i = entries.findIndex((x) => x.id === e.id)
   const next = entries[i + 1]
 
+  // an exercise with all its sets done folds into one line, and the next one comes up; tapping it opens it again
+  const finished = !s.end && e.sets.length > 0 && e.sets.every((x) => x.done)
+  const [fold, setFold] = useState<'open' | 'closing' | 'folded'>(finished ? 'folded' : 'open')
+  /** opened by hand after it was finished: its title folds it back */
+  const [again, setAgain] = useState(false)
+  const box = useRef<HTMLElement>(null)
+  const setOpen = (open: boolean) => {
+    const card = box.current
+    if (!card) return setFold(open ? 'open' : 'folded')
+    const h = card.offsetHeight
+    glide(pageBlocks, () => {
+      flushSync(() => {
+        setFold(open ? 'open' : reducedMotion() ? 'folded' : 'closing')
+        setAgain(open && finished)
+      })
+      if (!open) keepInSight(card)
+    })
+    if (open) {
+      const under = card.offsetHeight - h
+      if (!reducedMotion()) move(card, [{ clipPath: `inset(0 0 ${under}px 0 round 24px)` }, { clipPath: 'inset(0 0 0 0 round 24px)' }], 320, EASE.std)
+      return
+    }
+    const shut = move(card.querySelector('.entry-body'), [{ clipPath: 'inset(0 0 0 0 round 0 0 24px 24px)', opacity: 1 }, { clipPath: 'inset(0 0 100% 0 round 0 0 24px 24px)', opacity: 0.5 }], 320, EASE.std)
+    if (shut) shut.onfinish = () => setFold((f) => (f === 'closing' ? 'folded' : f))
+  }
+  const wasFinished = useRef(finished)
+  useEffect(() => {
+    if (finished === wasFinished.current) return
+    wasFinished.current = finished
+    if (!finished) {
+      if (fold !== 'open') setOpen(true)
+      setAgain(false)
+      return
+    }
+    // not under a finger: while something is being typed in it or a sheet is open, it waits
+    let t = 0
+    const shut = () => {
+      const busy = box.current?.querySelector('input:focus') || document.querySelector('.sheet-wrap:not(.sheet-gone)')
+      if (busy) t = window.setTimeout(shut, 600)
+      else setOpen(false)
+    }
+    t = window.setTimeout(shut, records.size && records.has(e.sets[e.sets.length - 1].id) ? FOLD_AFTER_RECORD : FOLD_AFTER)
+    return () => clearTimeout(t)
+  }, [finished])
+
   const editEntry = (fn: (x: Entry, d: Session) => void) =>
     editSession(s.id, (d) => {
       const x = d.entries.find((y) => y.id === e.id)
       if (x) fn(x, d)
     })
 
-  const move = (dir: -1 | 1) =>
+  const shift = (dir: -1 | 1) =>
     editSession(s.id, (d) => {
       const k = d.entries.findIndex((y) => y.id === e.id)
       const j = k + dir
@@ -571,8 +634,8 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
             }
           : null,
         { label: e.note ? tr('Edit note') : tr('Add note'), hint: tr('Tempo, grip, seat height…'), icon: <StickyNote size={18} />, run: () => setNoteFor('entry') },
-        i > 0 ? { label: tr('Move up'), icon: <ArrowUp size={18} />, run: () => move(-1) } : null,
-        next ? { label: tr('Move down'), icon: <ArrowDown size={18} />, run: () => move(1) } : null,
+        i > 0 ? { label: tr('Move up'), icon: <ArrowUp size={18} />, run: () => shift(-1) } : null,
+        next ? { label: tr('Move down'), icon: <ArrowDown size={18} />, run: () => shift(1) } : null,
         {
           label: tr('Remove exercise'),
           danger: true,
@@ -617,12 +680,22 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   }
   const pairText = pair ? tr(e.both ? PAIR_LABEL[pair].both : PAIR_LABEL[pair].one) : ''
 
+  // what the folded line says: how many sets, the best one, and the record if there was one
+  const folded = fold !== 'open'
+  const sets = e.sets.filter(isWorking).length
+  const top = topSet(ex.t, e.sets)
+  const [wonId, rec] = [...records].pop() ?? []
+  const won = rec && recordText(rec, e.sets.find((x) => x.id === wonId) ?? top!, ex, factor)
+  // who rates their sets still has the last one to rate
+  const lastDone = [...e.sets].reverse().find(isWorking)
+  const askRpe = folded && !!settings.value.rpe && !!lastDone && lastDone.rpe == null && s.entries.some((x) => x.sets.some((y) => y.rpe != null))
+
   const rpeSet = e.sets.find((x) => x.id === rpeFor)
   const noteSet = noteFor && noteFor !== 'entry' ? e.sets.find((x) => x.id === noteFor) : undefined
   return (
-    <section class="entry card" aria-label={exName(ex, lang)}>
+    <section ref={box} class={`entry card ${fold === 'open' ? '' : fold}`} aria-label={exName(ex, lang)}>
       <div class="entry-head">
-        <button class="entry-title grow" onClick={() => go('exercise', e.ex)}>
+        <button class="entry-title grow" onClick={() => (folded || again ? setOpen(folded) : go('exercise', e.ex))} aria-expanded={folded || again ? !folded : undefined}>
           <Thumb ex={ex} size={46} h={46} />
           <span class="entry-text">
             <span class="entry-name">
@@ -634,13 +707,40 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
               )}
               {exName(ex, lang)}
             </span>
-            <span class="entry-alt">{exAltName(ex, lang)}</span>
+            {folded ? (
+              <span class="entry-sum">
+                <span>{[sets ? plural(sets, 'set') : tr('Warm-up'), top && fmtSetShort(top, ex, u, true)].filter(Boolean).join(' · ')}</span>
+                {won && (
+                  <b>
+                    <Trophy size={13} aria-label={tr('New record')} />
+                    {won.gain}
+                  </b>
+                )}
+              </span>
+            ) : (
+              <span class="entry-alt">{exAltName(ex, lang)}</span>
+            )}
           </span>
+          {folded && !askRpe && (
+            <span class="entry-check" aria-hidden="true">
+              <Check size={16} strokeWidth={3.2} />
+            </span>
+          )}
+          {again && !folded && <ChevronUp class="entry-up" size={20} />}
         </button>
-        <button class="icon-btn" aria-label={tr('Options for {name}', { name: exName(ex, lang) })} onClick={menu}>
-          <Ellipsis size={22} />
-        </button>
+        {askRpe && (
+          <button class="set-rpe" onClick={() => setRpeFor(lastDone!.id)} aria-label={tr('Effort (RPE)')}>
+            RPE
+          </button>
+        )}
+        {!folded && (
+          <button class="icon-btn" aria-label={tr('Options for {name}', { name: exName(ex, lang) })} onClick={menu}>
+            <Ellipsis size={22} />
+          </button>
+        )}
       </div>
+      {fold !== 'folded' && (
+      <div class="entry-body" inert={folded}>
       <div class="entry-meta">
         <StravaBadge ex={ex} />
         {pair && (
@@ -732,6 +832,8 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
           <StickyNote size={18} /> {tr('Note')}
         </button>
       </div>
+      </div>
+      )}
       <NoteSheet
         open={noteFor === 'entry'}
         onClose={() => setNoteFor(null)}

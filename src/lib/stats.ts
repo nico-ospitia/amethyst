@@ -110,6 +110,20 @@ export function recordsBeaten(t: Tracking, s: SetEntry, prior: Bests, hasHistory
   return out
 }
 
+/** The set that says most about an exercise in a workout: the one worth most for its records. A warm-up only when there's nothing else. */
+export function topSet(t: Tracking, sets: SetEntry[]): SetEntry | undefined {
+  const done = sets.filter((s) => s.done)
+  const from = done.some(isWorking) ? done.filter(isWorking) : done
+  let best = from[0]
+  for (const s of from.slice(1))
+    for (const k of recordKinds(t)) {
+      const more = (setValue(k, s) - setValue(k, best)) * (k === 'assist' ? -1 : 1)
+      if (more > 1e-9) best = s
+      if (Math.abs(more) > 1e-9) break
+    }
+  return best
+}
+
 /** Best values for an exercise across finished sessions (optionally excluding one), weights as loads (asLoad). */
 export function bestsFor(exId: string, sessions: Session[], excludeId?: string): { bests: Bests; count: number } {
   const bests = emptyBests()

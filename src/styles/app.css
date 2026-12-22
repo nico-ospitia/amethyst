@@ -1515,9 +1515,96 @@ div.ex-row {
   font: 600 17px/1.25 var(--display);
   letter-spacing: -0.02em;
 }
-.entry-alt {
+.entry-alt,
+.entry-sum {
   font-size: 13px;
   color: var(--ink-2);
+}
+.entry-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+/* finished: one line, with a check. What was under it closes while the next exercises come up */
+.entry:is(.closing, .folded) {
+  position: relative;
+}
+.entry:is(.closing, .folded) .entry-text {
+  flex: 1;
+  min-width: 0;
+}
+.entry:is(.closing, .folded) .entry-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-sum {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.entry-sum b {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.entry-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0 6px;
+  border-radius: 50%;
+  color: var(--done-ink);
+  background: var(--done);
+}
+.entry-head > .set-rpe {
+  flex: none;
+  width: 48px;
+}
+.entry-up {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-3);
+}
+/* it starts under the round corners of the line, so the card closes in one piece */
+.entry.closing > .entry-body {
+  position: absolute;
+  top: calc(100% - 30px);
+  left: 0;
+  right: 0;
+  padding: 24px 10px 12px;
+  background: var(--card);
+  clip-path: inset(0 0 100% 0);
+}
+.entry.closing > .entry-head {
+  position: relative;
+  z-index: 1;
+}
+.entry.closing .entry-sum {
+  animation: fade 0.25s var(--ease-out);
+}
+.entry.closing .entry-check {
+  animation: check-in 0.32s var(--ease-back) 0.06s backwards;
+}
+@keyframes check-in {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+/* no superset with something already done */
+.entry:is(.closing, .folded) + .link-chip,
+.superset:not(:has(> .entry:not(.closing, .folded))) + .link-chip {
+  display: none;
+}
+/* the screen keeps its own place when something above folds (keepInSight), the same in every browser */
+.session {
+  overflow-anchor: none;
 }
 .entry-meta {
   display: flex;

@@ -35,6 +35,37 @@ export const smooth = (a: number, b: number, x: number): number => {
   return t * t * (3 - 2 * t)
 }
 
+const gliding = new WeakMap<Element, Animation>()
+/**
+ * Changes the layout at once and plays the difference: every element of `list()` glides from where it was to where the
+ * change leaves it, with transforms only (what's inside another of them moves along with it). Safe to call again midway.
+ */
+export function glide(list: () => Iterable<HTMLElement>, change: () => void, ms = 320, ease: string = EASE.std) {
+  const was = new Map<Element, number>()
+  for (const el of list()) if (el.offsetHeight) was.set(el, el.getBoundingClientRect().top)
+  for (const el of was.keys()) gliding.get(el)?.cancel()
+  change()
+  const now = [...list()].map((el) => ({ el, top: el.getBoundingClientRect().top, h: el.offsetHeight })).filter((x) => x.h)
+  const by = new Map<Element, number>()
+  for (const { el, top, h } of now) {
+    const from = was.get(el)
+    if (from == null) {
+      // it wasn't there: it comes in once the others have made room
+      move(el, [{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], ms + 80, EASE.std)
+      continue
+    }
+    const dy = from - top
+    by.set(el, dy)
+    let up = el.parentElement
+    while (up && !by.has(up)) up = up.parentElement
+    const own = dy - (up ? by.get(up)! : 0)
+    // out of sight before and after: nothing to play
+    if (Math.abs(own) < 0.5 || (Math.min(top, top + dy) > innerHeight) || Math.max(top, top + dy) + h < 0) continue
+    const a = move(el, [{ transform: `translateY(${own}px)` }, { transform: 'none' }], ms, ease)
+    if (a) gliding.set(el, a)
+  }
+}
+
 /** A burst of small gold shards from the middle of `el`: a record. Only a picture, over everything, and gone in a second. */
 export function shards(el: Element | null | undefined, n = 12) {
   if (!el || reducedMotion()) return

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestsFor, recordSets, sessionRecords } from '../src/lib/stats'
+import { bestsFor, recordSets, sessionRecords, topSet } from '../src/lib/stats'
 import type { Exercise, Session, SetEntry } from '../src/lib/types'
 
 let n = 0
@@ -52,5 +52,23 @@ describe('sessionRecords', () => {
     const { bests, count } = bestsFor('DIP', [past], 'b')
     const [rec] = [...sessionRecords(now, 'DIP', 'assist', bests, count > 0).values()]
     expect(rec).toMatchObject({ kind: 'assist', value: 25, gain: 5 })
+  })
+})
+
+describe('topSet', () => {
+  it('is the one worth most, leaving out warm-ups and sets not done', () => {
+    const best = set(85, 5)
+    expect(topSet('wr', [set(120, 3, { type: 'w' }), set(80, 5), best, set(100, 5, { done: false })])).toBe(best)
+    // more than 12 reps has no estimated 1RM: the weight decides
+    const heavy = set(40, 15)
+    expect(topSet('wr', [set(35, 20), heavy])).toBe(heavy)
+    expect(topSet('assist', [set(30, 8), set(20, 8)])!.w).toBe(20)
+    expect(topSet('reps', [set(undefined, 10), set(undefined, 12)])!.r).toBe(12)
+  })
+
+  it('a warm-up when there is nothing else, and nothing without sets done', () => {
+    const w = set(40, 10, { type: 'w' })
+    expect(topSet('wr', [w])).toBe(w)
+    expect(topSet('wr', [set(40, 10, { done: false })])).toBeUndefined()
   })
 })
