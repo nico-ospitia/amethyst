@@ -242,6 +242,8 @@ R: dict[str, list[tuple[str, str, str]]] = {
     "Core": [
         (r"back extension", "LB", "GL H"),
         (r"cat cow", "LB", "AB"),
+        (r"hip drop", "ABD", "GL OB"),
+        (r"toe scrunches|weighted toe taps", "CA", ""),
         (r"swimming", "LB", "GL H RD"),
         (r"downward facing balance", "GL", "LB H"),
         (r"bird dog", "LB GL", "AB RD"),
@@ -254,7 +256,7 @@ R: dict[str, list[tuple[str, str, str]]] = {
         (r"figure of 8|pass between", "OB AB", "GL H FD"),
         (r"pirate ship", "FD OB", "SD AB"),
         (r"stir the pot", "AB", "OB FD"),
-        (r"oblique|cross-body|side jackknife|heel taps|hip drop|elbow to knee|bicycle", "OB AB", "HF"),
+        (r"oblique|cross-body|side jackknife|heel taps|elbow to knee|bicycle", "OB AB", "HF"),
         (r"twist|landmine 180|spell caster", "OB", "AB FD"),
         (r"pallof|core press", "OB AB", ""),
         (r"rollout|ab wheel|fallout", "AB", "LA OB HF"),
