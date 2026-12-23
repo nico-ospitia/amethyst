@@ -37,7 +37,6 @@ export const ES: Record<string, string> = {
   'Share': 'Compartir',
   'Options': 'Opciones',
   'Undo': 'Deshacer',
-  'Go': 'Ir',
   'Settings': 'Configuración',
   // Muscle map and 3D body
   'Body with {muscles} pumped up': 'Cuerpo con {muscles} bombeados',
@@ -688,7 +687,6 @@ export const ES: Record<string, string> = {
   'Enter the time first': 'Primero escribe el tiempo',
   'Enter the reps first': 'Primero escribe las reps',
   'New record · {record} {value}': 'Récord nuevo · {record} {value}',
-  'Superset · next: {name}, set {n}': 'Superserie · sigue: {name}, serie {n}',
   'Set {n} {column}': 'Serie {n}, {column}',
   'Set {n}: {type}. Change type or delete': 'Serie {n}: {type}. Cambiar tipo o borrar',
   'Last time': 'La vez anterior',

@@ -74,11 +74,11 @@ describe('switching language', () => {
   })
 
   it('fills in placeholders in both languages', () => {
-    expect(tr('Superset · next: {name}, set {n}', { name: 'Row', n: 3 })).toBe('Superset · next: Row, set 3')
+    expect(tr('{name}: {n} workouts this week', { name: 'Ana', n: 3 })).toBe('Ana: 3 workouts this week')
     expect(tr('Rest {time}', { time: '1:30' })).toBe('Rest 1:30')
     uiLang.value = 'es'
     expect(tr('Rest {time}', { time: '1:30' })).toBe('Descanso 1:30')
-    expect(tr('Superset · next: {name}, set {n}', { name: 'Remo', n: 3 })).toBe('Superserie · sigue: Remo, serie 3')
+    expect(tr('{name}: {n} workouts this week', { name: 'Ana', n: 3 })).toBe('Ana: 3 entrenamientos esta semana')
   })
 
   it('gives a short label to the Workout tab only', () => {

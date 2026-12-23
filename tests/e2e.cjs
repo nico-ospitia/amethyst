@@ -262,8 +262,8 @@ async function confirmDialog(page, ok) {
 
   console.log('3. Log sets, warm-up, RPE, placeholder reuse')
   await logSet(bench, 0, 60, 10)
-  await page.locator('.toast', { hasText: 'next: Lat Pulldown, set 1' }).first().waitFor({ timeout: 3000 })
-  assert(true, 'superset: after a set the app points to the next exercise')
+  await pull.locator('.set-row.cur').waitFor({ timeout: 3000 })
+  assert((await rows(pull).nth(0).getAttribute('class')).includes('cur') && (await page.locator('.toast').count()) === 0, 'superset: after a set the frame goes to the next exercise, without a message')
   const pill = page.locator('.rest-pill')
   await pill.waitFor({ timeout: 3000 })
   const pillSays = async () => (await pill.locator('.rest-face').first().innerText()).replace(/\s+/g, ' ').trim()

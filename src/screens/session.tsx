@@ -12,7 +12,7 @@ import { Tick } from '../components/tick'
 import { msg, tr } from '../lib/i18n'
 import { EASE, glide, move, reducedMotion, shards } from '../lib/motion'
 import { plateTarget } from './plates'
-import { confirm, Empty, FloatBar, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
+import { confirm, Empty, FloatBar, openMenu, Sheet, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { pageBy } from '../lib/page'
 import { back, go } from '../lib/router'
@@ -159,7 +159,7 @@ function RpeSheet(props: { open: boolean; value?: number; onPick: (v: number | u
 }
 
 /** In a superset you alternate exercises: after a set, the next exercise of the superset with a set to do. */
-function supersetNext(s: Session, e: Entry, doneSetId: string): { entry: Entry; set: SetEntry; index: number } | null {
+function supersetNext(s: Session, e: Entry, doneSetId: string): string | null {
   if (!e.ss) return null
   const i = s.entries.findIndex((x) => x.id === e.id)
   let a = i
@@ -170,8 +170,8 @@ function supersetNext(s: Session, e: Entry, doneSetId: string): { entry: Entry; 
   if (run.length < 2) return null
   for (let step = 1; step <= run.length; step++) {
     const cand = run[(i - a + step) % run.length]
-    const index = cand.sets.findIndex((x) => !x.done && x.id !== doneSetId)
-    if (index !== -1) return { entry: cand, set: cand.sets[index], index }
+    const set = cand.sets.find((x) => !x.done && x.id !== doneSetId)
+    if (set) return set.id
   }
   return null
 }
@@ -188,7 +188,7 @@ function currentSetId(s: Session): string | null {
       }
   if (lastE && lastSet) {
     const n = supersetNext(s, lastE, lastSet.id)
-    if (n) return n.set.id
+    if (n) return n
     const same = lastE.sets.find((x) => !x.done)
     if (same) return same.id
   }
@@ -229,13 +229,6 @@ function keepInSight(card: HTMLElement) {
 /** How long a finished exercise stays open: enough to see its last tick, and longer when it was a record. */
 const FOLD_AFTER = 420
 const FOLD_AFTER_RECORD = 1700
-
-function goToSet(id: string) {
-  const el = document.getElementById(`set-${id}`)
-  if (!el) return
-  el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' })
-  el.querySelector('input')?.focus({ preventScroll: true })
-}
 
 /** Takes a set out, with a way back: Undo puts it where it was, with everything it had. */
 function removeSet(sessionId: string, entryId: string, set: SetEntry, n: number) {
@@ -282,9 +275,6 @@ function recordText(rec: SetRecord, set: SetEntry, ex: Exercise, k: number): { w
 }
 /** The box of the row that made the record. */
 const RECORD_KEY: Record<RecordKind, keyof Vals> = { e1rm: 'w', weight: 'w', volume: 'w', assist: 'w', reps: 'r', time: 't', dist: 'd' }
-
-/** The "next in the superset" toast on screen, replaced by the next one. */
-let supersetToast = ''
 
 function SetRow(props: {
   s: Session
@@ -374,13 +364,6 @@ function SetRow(props: {
     const more = s.entries.some((en) => en.sets.some((x) => !x.done && x.id !== set.id))
     if (!s.end && secs > 0 && more) startRest(secs, { setId: set.id, sound: () => settings.value.restSound !== false })
     else if (!more) stopRest()
-    const next = supersetNext(s, e, set.id)
-    toasts.value = toasts.value.filter((t) => t.text !== supersetToast)
-    if (next && next.entry.id !== e.id) {
-      const name = exName(getEx(next.entry.ex), settings.value.lang)
-      supersetToast = tr('Superset · next: {name}, set {n}', { name, n: next.index + 1 })
-      toast(supersetToast, 'info', { label: tr('Go'), run: () => goToSet(next.set.id) }, 5000)
-    }
   }
 
   const fieldFor = (key: keyof Vals, colLabel: string) => {
