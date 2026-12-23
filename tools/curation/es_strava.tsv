@@ -32,7 +32,7 @@ STANDING_CALF_RAISE|Elevación de talones de pie|
 SEATED_CALF_RAISE|Elevación de talones sentado|
 SINGLE_LEG_STANDING_CALF_RAISE|Elevación de talones de pie a una pierna|
 WALKING_CALF_RAISES|Caminata en puntas de pie|
-BENT_KNEE_CALF_RAISE|Elevación de talones con rodillas flexionadas|
+BENT_KNEE_CALF_RAISE|Elevación de talón con rodilla flexionada|
 DOUBLE_LEG_CALF_RAISE_ON_STEP|Elevación de talones en escalón|
 FLOATING_HEEL_DROP|Descenso con talones en el aire|
 MACHINE_CALF_EXTENSION|Extensión de pantorrillas en máquina|
@@ -40,7 +40,7 @@ MACHINE_CALF_PRESS|Prensa de pantorrillas en máquina|
 SINGLE_LEG_BARBELL_CALF_RAISE|Elevación de talones con barra a una pierna|
 DUMBBELL_DOUBLE_LEG_CALF_RAISE_ON_STEP|Elevación de talones en escalón con mancuernas|
 SINGLE_LEG_DUMBBELL_STANDING_CALF_RAISE|Elevación de talones de pie con mancuerna a una pierna|
-BENT_KNEE_DUMBBELL_CALF_RAISE|Elevación de talones con mancuernas y rodillas flexionadas|
+BENT_KNEE_DUMBBELL_CALF_RAISE|Elevación de talón con mancuernas y rodilla flexionada|
 DUMBBELL_WALKING_CALF_RAISES|Caminata en puntas de pie con mancuernas|
 SEATED_DUMBBELL_CALF_RAISE|Elevación de talones sentado con mancuernas|
 CARDIO_GENERIC|Cardio|
@@ -446,7 +446,7 @@ RENEGADE_ROW|Remo renegado|
 REVERSE_GRIP_BARBELL_ROW|Remo con barra agarre supino|
 T_BAR_ROW|Remo en T|remo barra t
 KETTLEBELL_ROW|Remo con kettlebell|
-ROLL_DOWN|Roll down (Pilates)|
+ROLL_DOWN|Roll down de pie con peso|curl jefferson;enrollar la espalda
 BENT_OVER_ROW|Remo inclinado|
 SWISSBALL_BACK_EXTENSION|Extensión de espalda en fitball|
 SUPERMAN|Superman|
@@ -555,7 +555,7 @@ DUCK_WALK|Caminata de pato|
 SPANISH_SQUAT|Sentadilla española|
 TOTAL_BODY_GENERIC|Cuerpo completo|full body
 BURPEE|Burpee|
-SQUAT_THRUSTS|Squat thrusts (burpee sin salto)|
+SQUAT_THRUSTS|Squat thrusts (burpee sin levantarse)|
 STANDING_T_ROTATION_BALANCE|Equilibrio en T con rotación|
 BURPEE_OVER_THE_BAR|Burpee sobre la barra|
 TIRE_FLIP|Volteo de llanta|neumático;rueda

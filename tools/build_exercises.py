@@ -161,7 +161,7 @@ KW_MUSCLES = [
     (r"MEDICINE_BALL|BALL_SLAMS", ["shoulders", "abdominals"], ["lats"]),
     (r"CROSS_KNEE_STRIKE", ["abdominals"], []),
     (r"FACE_PULL", ["shoulders", "traps"], ["middle back"]),
-    (r"ROLL_DOWN", ["abdominals"], []),
+    (r"ROLL_DOWN", ["lower back"], ["hamstrings"]),
     (r"BACK_EXTENSION|SUPERMAN", ["lower back"], ["glutes", "hamstrings"]),
     (r"PULLOVER", ["lats"], ["chest", "triceps"]),
     (r"SLED_PULL|SLED_PUSH", ["quadriceps", "glutes"], ["hamstrings", "calves"]),
@@ -247,7 +247,10 @@ EQUIP_OVERRIDE = {
     "STANDING_ROTATIONAL_CHOP": ["cable", "band"], "HALF_KNEELING_ROTATIONAL_CHOP": ["cable", "band"],
     "SIDE_BEND": ["dumbbell", "kettlebell"], "CRUNCH_AND_PRESS": ["dumbbell", "kettlebell"],
     "WEIGHTED_DECLINE_CRUNCH": ["plate", "dumbbell"], "WEIGHTED_TOE_TAPS": ["dumbbell", "kettlebell"],
-    "PLANK_PULL_THROUGH": ["dumbbell", "kettlebell", "sandbag"],
+    "PLANK_PULL_THROUGH": ["dumbbell", "kettlebell", "sandbag"], "ROLL_DOWN": ["kettlebell", "dumbbell", "barbell"],
+
+    # The barbell's rule matches them too
+    "CABLE_GOOD_MORNING": ["cable"], "DUMBBELL_PUSH_PRESS": ["dumbbell"], "DUMBBELL_THRUSTERS": ["dumbbell"],
 }
 
 

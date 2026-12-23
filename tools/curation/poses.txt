@@ -38,15 +38,11 @@
 #             cuts through, put a pose in between. An arm that crosses in front needs its elbow toward the front
 #             (elbows=60,-10) and one with a weight hanging at the side, some room (arm=12,90).
 #
-# Sources     Moves with a tutorial in Runna's help center (support.runna.com: Strength Exercise Tutorials and Mobility
-#             Exercise Tutorials) follow it. The first ones to look at if somebody does them differently:
-#             - nothing was found, so it's a reading of its name: CALF_BIASED_HAMSTRING_SCOOP
-#             - only one app describes them (lifttrackapp.com): CARDIO_CORE_CRAWL, CROSS_CHOP_TO_KNEE,
-#               LATERAL_LEAP_AND_HOP, STANDING_T_ROTATION_BALANCE
-#             - found under another name: LEG_EXTENSIONS (the Pilates one), LOWER_LIFT (double straight leg stretch),
-#               LYING_HIP_ROCKS (knee rocks), OPPOSITE_ARM_AND_LEG_BALANCE (bird dog), STEP_OUT_SWING (side stepping
-#               swing), INCLINE_L_RAISE (the L of the Y-T-W-L raises)
-#
+# Sources     Each move follows the pages that tools/curation/instructions.txt has for it (when there are several, Runna's
+#             tutorial first: Strava's names are the same as theirs). When one of the two changes, check the other. Found under
+#             another name: LEG_EXTENSIONS (the Pilates one), LOWER_LIFT (double straight leg stretch), LYING_HIP_ROCKS
+#             (knee rocks), OPPOSITE_ARM_AND_LEG_BALANCE (bird dog), STEP_OUT_SWING (side stepping swing),
+#             INCLINE_L_RAISE (the L of the Y-T-W-L raises), ROLL_DOWN (Jefferson curl)
 
 [poses]
 stand = leg=3,90,1 knee=3 sole=0 toe=6 arm=5,80 elbow=10
@@ -87,7 +83,7 @@ onside = roll=90 rest=chest:0,pelvis:0 leg=4,0 knee=6 lieL=0 lieR=.1 armL=150,20
 # ------------------------------------------------------------------ calves
 SINGLE_LEG_STANDING_CALF_RAISE = one onhips legR=8,180 kneeR=75 > + heelL=48 | cam=65
 WALKING_CALF_RAISES = stand legL=12,0 soleL=0 legR=14,180 soleR=0 heelR=38 kneeR=18 > + legR=42,0 kneeR=70 heelL=48 | cam=75
-BENT_KNEE_CALF_RAISE = stand onhips knee=42 lean=12 > + heel=45 | cam=70
+BENT_KNEE_CALF_RAISE = one onhips kneeL=34 lean=10 legR=8,180 kneeR=82 > + heelL=44 | cam=70
 DOUBLE_LEG_CALF_RAISE_ON_STEP = stand step=.09,0,.14 heel=-18 lean=5 onhips > + heel=45 lean=0 | cam=75 gear=box:0,.26,.14,.6,.34
 FLOATING_HEEL_DROP = apart heel=38 forward > + knee=105 lean=28 | cam=55
 HEEL_DROP_CALF_STRETCH = stand step=.09,0,.14 onhips > + heel=-22 lean=6 | hold cam=80 gear=box:0,.26,.14,.6,.34
@@ -105,12 +101,13 @@ STANDING_MARCH = one running legR=90,0 kneeR=90 > stand arm=4,60 elbow=40 > back
 WALKING_HIGH_KNEES = one running legR=92,0 kneeR=98 heelL=18 > stand arm=4,60 elbow=60 > back flip | cam=60 t=.45
 WALKING_HIGH_KICKS = one legR=92,0 kneeR=4 footR=-8 armL=86,-6 elbowL=4 armR=30,150 elbowR=8 > stand > back flip | cam=70 t=.5
 WALKING_KNEE_HUGS = one legR=112,4 kneeR=125 handL=xshin,0,.02,.02 handR=shin,0,.02,.02 > stand > back flip | cam=65 t=.7
-CROSS_KNEE_STRIKE = one behind legR=96,-14 kneeR=112 twist=-32 bend=26 lean=4 > stand behind > back flip | cam=25 t=.45
-POGO_JUMPS = together heel=16 knee=12 arm=16,40 elbow=60 > leg=0,90 knee=6 foot=52 y=1.02 arm=22,40 elbow=56 | cam=65 t=.3
+CROSS_KNEE_STRIKE = one legR=96,-14 kneeR=112 twist=-26 bend=24 lean=4 armL=56,-26 elbowL=70 armR=34,150 elbowR=40 > apart armL=168,40 elbowL=6 armR=10,80 elbowR=12 > \
+  apart armR=168,40 elbowR=6 armL=10,80 elbowL=12 > back flip | cam=25 t=.45
+POGO_JUMPS = together onhips heel=16 knee=12 > together onhips leg=0,90 knee=6 foot=52 y=1.02 | cam=65 t=.3
 DL_SKIPPING = together heel=16 knee=12 arm=12,40 fore=62,80 grip=30 > leg=0,90 knee=8 foot=48 y=.99 arm=12,40 fore=58,80 grip=30 \
   | loop cam=35 t=.32 gear=rope:180,360,540
-KNEE_DRIVE = stepL=.1,.1 stepR=.1,-.52 heelR=48 kneeL=34 kneeR=any lean=26 running flip > \
-  one running legR=96,0 kneeR=100 heelL=20 | cam=75 t=.6
+KNEE_DRIVE = stepL=.1,.14 toeL=2 stepR=.1,-.76 heelR=48 kneeL=84 kneeR=any lean=12 arm=168,20 elbow=6 > \
+  stepL=.08,.14 toeL=2 kneeL=any y=.68 z=-.06 lean=50 bend=14 legR=76,-4 kneeR=96 handL=xknee,.03,.05,.0 handR=knee,.03,.05,.0 | cam=75 t=.5
 LATERAL_LEAP_AND_HOP = legL=0,90,1 soleL=0 kneeL=58 lean=30 x=.44 legR=24,170 kneeR=62 armL=40,150 armR=52,-10 elbow=50 > \
   leg=17,90 knee=16 foot=42 x=0 y=1.02 arm=45,80 elbow=40 > back flip | cam=20 t=.4
 ALTERNATING_JUMP_LUNGE = split kneeL=88 running flip > leg=16,0 knee=30 foot=40 legR=16,180 y=1.08 arm=30,40 elbow=70 > back flip | cam=75 t=.4
@@ -129,8 +126,8 @@ SL_RDL_KNEE_DRIVE = one kneeL=22 lean=72 legR=2,180 kneeR=10 armL=8,20,1 armR=30
 STEP_DOWN = legL=0,90 soleL=.3 kneeL=4 legR=12,0 kneeR=4 > + kneeL=72 lean=26 legR=30,0,1 kneeR=4 footR=-10 forward | cam=-52 gear=box:.13,.02,.3,.34,.44
 HIP_DROP = legL=0,90 soleL=.2 kneeL=3 legR=0,90,1 kneeR=3 roll=7 side=-7 onhips > + roll=-15 side=15 | cam=10 gear=box:.13,.02,.2,.34,.44
 STANDING_ADDUCTION = one onhips legR=20,90 kneeR=3 > + legR=26,-62 | cam=15
-STANDING_HIP_ABDUCTION = one onhips legR=4,-40 kneeR=3 > + legR=38,95 | cam=15
-HIP_STABILITY_GENERIC = one onhips legR=88,0 kneeR=90 > + legR=80,72 | cam=30
+STANDING_HIP_ABDUCTION, ABDUCTOR_SIDE_LEG_RAISE = one onhips legR=4,-40 kneeR=3 > + legR=38,95 | cam=15
+HIP_STABILITY_GENERIC = one onhips legR=36,95 kneeR=3 > together onhips > back flip | cam=15 t=.6
 HIP_AIRPLANE = one kneeL=16 lean=74 legR=0,180 kneeR=4 arm=84,92 elbow=3 over=24 > + over=-34 | cam=60
 STANDING_T_ROTATION_BALANCE = one arm=90,90 elbow=3 > + kneeL=14 lean=78 legR=0,180 kneeR=4 arm=88,90 > + twist=62 over=14 look=20 | cam=60
 FORWARD_AND_BACKWARD_LEG_SWINGS = one onhips legR=36,180 kneeR=22 lean=6 > + legR=68,0 kneeR=6 lean=-4 | cam=80 t=.7
@@ -166,14 +163,14 @@ SHOULDER_ROTATIONS = stand arm=12,20 elbow=6 > + arm=90,8 elbow=4 > + arm=174,20
 CROSS_BODY_ARM_SWING = stand arm=88,92 elbow=6 > + armL=88,-32 armR=74,-38 elbow=22 | cam=20 t=.55 crop=.7,3
 DIAGONAL_CROSS_BODY_ARM_SWING = stand armL=140,82 armR=38,84 elbow=6 > + armL=104,-36 armR=58,-42 elbow=18 > back flip | cam=20 t=.5 crop=.6,3
 WALL_SLIDE = leg=12,0 sole=0 knee=4 z=0 arm=80,88 rot=88 elbow=96 grip=90 > + arm=152,86 rot=70 elbow=20 | cam=20 gear=wall:back
-SHOULDER_STABILITY_GENERIC = stand arm=84,86 rot=6 elbow=90 grip=0 > + rot=88 | cam=20 crop=.8,3
+SHOULDER_STABILITY_GENERIC = stand arm=100,90 elbow=2 > + arm=90,80 > + arm=80,90 > + arm=90,100 | loop cam=25 t=.3 crop=.8,3
 WALL_PUSH_UP = stand leg=0,90 sole=0 lean=16 arm=80,14 elbow=4 palm=wall > + elbow=98 lean=24 elbows=60,120 | cam=112 gear=wall:front
 WALL_CHEST_STRETCH = stand armL=86,112 elbowL=6 palmL=wall fingersL=90 > + turn=-38 twist=-12 | hold cam=-24 gear=wall:left
 HIGH_ARM_WALL_CHEST_STRETCH = stand armL=132,112 elbowL=6 palmL=wall fingersL=40 > + turn=-38 twist=-12 | hold cam=-24 gear=wall:left
 WALL_BICEP_STRETCH = stand armL=78,140 elbowL=3 palmL=wall fingersL=60 > + turn=-44 twist=-14 | hold cam=-24 gear=wall:left
 TOES_AGAINST_WALL_CALF_STRETCH = stepL=.1,.24 toesL=34 stepR=.1,-.2 kneeL=6 kneeR=any arm=74,8 elbow=40 palm=wall lean=2 > + lean=16 elbow=66 heelR=12 | hold cam=112 gear=wall:front
 KNEELING_HIP_FLEXOR_STRETCH_TWIST = half stepL=.1,.5 onhips > + z=.17 kneeL=any twist=34 armR=168,10 armL=40,120 elbow=8 | hold cam=50
-QUAD = z=0 y=.52 rest=pelvis:.45 leg=88,0 knee=88 hand=hip elbows=40,150 > + knee=4 | cam=70 gear=stool:0,-.04,.45,.5,.4
+QUAD = step=.16,0 toe=14 knee=4 arm=12,60 elbow=12 > + knee=110 lean=38 forward | cam=55
 STEP_OUT_SWING = step=.09,0 knee=3 bar=78,0,1 wide=.045 lean=-3 > + stepL=.5,0 knee=36 lean=64 bar=34,180,1,1 wide=.045 | cam=50 t=.7 gear=kettlebell
 
 # ------------------------------------------------------------------ core, on the back
@@ -182,14 +179,14 @@ LEG_RAISE_GENERIC = flat > + leg=86,0 | cam=70 up=12
 THE_HUNDRED = flat rest=pelvis:0 bend=30 nod=22 leg=46,0 foot=45 arm=26,30 elbow=2 > + arm=8,40 elbow=2 | cam=70 up=12 t=.4
 HOLLOW_ROCK = flat rest=pelvis:0 lean=-104 bend=34 nod=12 leg=26,0 foot=45 arm=168,0 elbow=2 > + lean=-80 | cam=75 up=10 t=.7
 LEG_EXTENSIONS = flat rest=pelvis:0 bend=16 nod=14 leg=92,0 knee=92 > + leg=38,0 knee=4 foot=30 | cam=70 up=12
-STRAIGHT_LEG_RAISE = supine legR=2,90 kneeR=2 lieR=0 > + legR=64,0 kneeR=2 footR=-5 | cam=70 up=12
+STRAIGHT_LEG_RAISE = flat rest=chest:0,pelvis:.05 arm=13,90 elbow=36 rot=-90 low=0 > + leg=86,0 | cam=70 up=12
 LYING_KNEE_RAISE = flat > + leg=112,0 knee=112 bend=8 | cam=70 up=12
-BICYCLE_CRUNCH_RAISED_LEGS = flat rest=pelvis:0 bend=38 nod=14 twist=-30 legL=112,0 kneeL=112 legR=30,0 kneeR=4 footR=30 hand=nape elbows=100,70 > flip | cam=60 up=14 t=.6
-DIAGONAL_TOE_TAP = flat arm=170,60 elbow=6 low=0 > + rest=pelvis:0 bend=46 twist=-26 nod=10 legL=84,0 kneeL=4 armL=60,70 lowL=0 handR=xankle > back > flip 1 | loop cam=60 up=14
+BICYCLE_CRUNCH_RAISED_LEGS = flat rest=pelvis:0 bend=38 nod=14 twist=30 legL=112,0 kneeL=112 legR=30,0 kneeR=4 footR=30 hand=nape elbows=100,70 > flip | still=0 cam=60 up=14 t=.6
+DIAGONAL_TOE_TAP = flat arm=170,60 elbow=6 low=0 > + rest=pelvis:0 bend=46 twist=26 nod=10 legL=84,0 kneeL=4 armL=60,70 lowL=0 handR=xankle > back > flip 1 | loop cam=60 up=14
 V_UP = flat arm=172,40 elbow=4 low=0 > + rest=pelvis:0 lean=-60 bend=34 nod=6 leg=96,0 knee=4 foot=30 arm=96,4 elbow=2 | cam=75 up=10
 THE_TEASER = flat arm=172,40 elbow=4 low=0 foot=45 > + rest=pelvis:0 lean=-50 bend=10 leg=88,0 knee=2 arm=78,6 elbow=2 | cam=75 up=10 hold
-ROLL_DOWN = rest=pelvis:0 lean=4 bend=20 leg=88,4 knee=2 lie=0 foot=-5 arm=88,6,1 elbow=2 > + lean=-64 bend=44 nod=14 arm=88,6,1 elbow=2 > \
-  flat arm=172,40 elbow=4 low=0 foot=-5 | cam=75 up=10 still=1
+ROLL_DOWN = stand step=.09,0,.3 bar=6,0,1,1 wide=.045 > + nod=34 bend=34 lean=8 bar=6,0,1,1 wide=.045 > \
+  + nod=30 bend=78 lean=60 knee=6 bar=9,0,1,1 wide=.045 | cam=70 t=1.3 gear=box:0,-.06,.3,.6,.44+kettlebell
 CRUNCH_AND_PRESS = lean=-90 rest=chest:0,pelvis:0 z=0 step=.14,.44 knee=any arm=20,60 elbow=132 grip=20 > \
   + rest=pelvis:0 lean=-18 bend=26 arm=16,60 elbow=136 grip=0 > + lean=-8 bend=6 arm=172,40 elbow=4 grip=90 | cam=65 gear=dumbbell:both
 WEIGHTED_DECLINE_CRUNCH = lean=-112 y=.62 z=0 leg=16,8 knee=98 barat=chest,-.02,.05 wide=.16 hands=in elbows=70,110 > + bend=48 nod=12 | \
@@ -199,8 +196,7 @@ SWIMMING = prone rest=pelvis:0 bend=-20 nod=-8 armL=160,150 armR=170,20 elbow=3 
 BACK_EXTENSION_WITH_OPPOSITE_ARM_AND_LEG_REACH = prone > + bend=-22 nod=-10 armL=158,160 elbowL=3 legR=24,180 kneeR=3 footR=60 > back > flip 1 | loop cam=65 up=12
 
 # ------------------------------------------------------------------ core, on hands and knees
-BIRD_DOG, OPPOSITE_ARM_AND_LEG_BALANCE = fours > + legR=6,180 kneeR=0 armL=176,10 elbowL=0 > back > flip 1 | loop cam=65
-QUADRUPED = fours > + legR=10,180 kneeR=0 > back > flip 1 | loop cam=65
+BIRD_DOG, OPPOSITE_ARM_AND_LEG_BALANCE, QUADRUPED = fours > + legR=6,180 kneeR=0 armL=176,10 elbowL=0 > back > flip 1 | loop cam=65
 DONKEY_KICKS = fours > + legR=10,180 kneeR=92 | cam=-65
 FIRE_HYDRANTS = fours > + legR=88,70 kneeR=90 | cam=-32
 FIRE_HYDRANT_KICKS = fours > + legR=88,70 kneeR=90 > + legR=88,82 kneeR=8 | cam=-32
@@ -244,7 +240,7 @@ BURPEE = stand step=.13,0 arm=170,30 elbow=6 heel=45 > step=.13,0 heel=30 knee=1
   + lean=88 y=.2 elbow=98 elbows=50,125 > back 2 > back 1 > leg=4,90 knee=8 foot=50 y=1.16 z=.05 arm=172,30 elbow=6 | loop cam=60 t=.5
 BURPEE_BROAD_JUMP = step=.13,0 heel=30 knee=124 lean=54 bend=40 nod=-24 y=.38 z=-.25 arm=90,10 palm=0 elbow=any > high hold lean=70 z=-.27 > + lean=88 y=.2 elbow=98 elbows=50,125 > back 1 > back > \
   leg=46,0 knee=48 foot=20 y=1.02 z=.06 lean=16 arm=140,10 elbow=10 > step=.13,0 knee=78 lean=36 arm=60,10,1 elbow=30 | loop cam=60 t=.5
-SQUAT_THRUSTS = stand step=.13,0 > step=.13,0 heel=30 knee=124 lean=54 bend=40 nod=-24 y=.38 z=-.25 arm=90,10 palm=0 elbow=any > high hold lean=70 z=-.27 | cam=65 t=.5
+SQUAT_THRUSTS = high > + z=.07 y=.44 lean=86 bend=26 nod=-14 step=.12,.2 heel=52 knee=any | cam=65 t=.4
 DEPTH_JUMP = step=.1,-.42,.46 knee=6 arm=6,60 elbow=20 > step=.12,.1 knee=84 lean=36 arm=34,170 elbow=20 > \
   leg=4,60 knee=8 foot=50 y=1.2 z=.1 arm=164,20 elbow=8 > step=.12,.1 knee=52 lean=24 arm=40,20 elbow=50 | loop cam=65 t=.5 gear=box:0,-.38,.46,.5,.4
 
@@ -258,7 +254,7 @@ STAGGERED_HIP_THRUST = lean=-46 y=.17 z=-.04 stepL=.12,.42 stepR=.12,.62 toesR=1
 GLUTE_BRIDGE_HAM_WALKOUT = bridge toes=20 > + stepL=.12,.74 toesL=26 lean=-108 y=.26 > + stepR=.12,.9 toesR=30 lean=-104 y=.2 stepL=.12,.9 toesL=30 | cam=70 up=12
 SLIDING_LEG_CURL = supine step=.12,.88 toes=26 lean=-98 y=.14 rest=chest:0 > + step=.12,.4 toes=10 lean=-118 y=.31 | cam=70 up=12 gear=towel:.84,.36
 CLAMS = onside leg=45,0 knee=90 > + legR=45,46 kneeR=90 spinR=44 | cam=28 up=32
-SIDE_LYING_LEG_RAISE, ABDUCTOR_SIDE_LEG_RAISE = onside > + legR=42,90 kneeR=3 | cam=12 up=12
+SIDE_LYING_LEG_RAISE = onside > + legR=42,90 kneeR=3 | cam=12 up=12
 PRONE_HIP_INTERNAL_ROTATION = prone leg=3,90 knee=90 foot=10 arm=140,80 elbow=100 low=0 > + spinR=-42 | cam=160 up=22
 NINETY_NINETY_HIP_ROLLS = rest=pelvis:0 lean=-14 legL=88,28 kneeL=94 spinL=88 lieL=0 legR=88,72 kneeR=94 spinR=-88 lieR=0 arm=40,170 palm=0 elbow=4 > \
   + step=.3,.46 toe=26 knee=any > flip 0 | cam=16 up=24
@@ -286,7 +282,7 @@ WEIGHTED_TOE_TAPS = one legR=24,0 kneeR=8 footR=-26 heelL=34 arm=11,90,1 elbow=6
 FLOOR_I_RAISE = prone arm=172,60 elbow=3 low=0 nod=-4 > + arm=162,165 elbow=3 bend=-8 | cam=50 up=16
 FLOOR_T_RAISE = prone arm=88,90 elbow=3 low=0 nod=-4 > + arm=90,118 elbow=3 bend=-8 | cam=30 up=18
 FLOOR_Y_RAISE = prone arm=136,90 elbow=3 low=0 nod=-4 > + arm=134,122 elbow=3 bend=-8 | cam=30 up=18
-SCAPULAR_RETRACTION = stand arm=80,10 elbow=6 reach=18 > + arm=40,150 elbow=100 reach=-18 | cam=150 crop=.8,1.9
+SCAPULAR_RETRACTION = stand arm=88,4 elbow=2 reach=18 > + reach=-20 | cam=130 crop=.8,1.9
 INCLINE_L_RAISE = lean=52 y=.72 z=0 rest=chest:.62 step=.16,-.3 heel=20 knee=12 arm=52,0,1 elbow=4 > + arm=88,96 elbow=90 rot=0 > + rot=90 | cam=40 gear=dumbbell:both+pad:chest&abs,128,.3,.8,.07,.1
 INCLINE_W_RAISE = lean=52 y=.72 z=0 rest=chest:.62 step=.16,-.3 heel=20 knee=12 arm=52,0,1 elbow=4 > + arm=62,112 elbow=104 rot=70 | cam=40 gear=dumbbell:both+pad:chest&abs,128,.3,.8,.07,.1
 SEAL_ROW = lean=90 rest=chest:.78,pelvis:.78 leg=3,90 knee=3 lie=.78 bar=88,0,1 wide=.3 > + bar=62,0,.52 wide=.3 elbows=70,120 | cam=65 gear=barbell:.8,.17+bench:.78,1.3,.1
@@ -308,7 +304,7 @@ SINGLE_LEG_BARBELL_CALF_RAISE = one legR=8,180 kneeR=75 barat=traps wide=.32 > +
 BARBELL_SEATED_WRIST_EXTENSION = seated lean=36 bend=16 arm=2,0,1 fore=86,0,1 grip=-90 wrist=46 > + wrist=-44 | cam=62 crop=.2,1.25 gear=stool:0,-.04,.45,.5,.4+barbell:.5,.12
 STAGGERED_RDLS, BARBELL_STAGGERED_RDLS = stepL=.1,.12 stepR=.1,-.22 heelR=38 kneeL=10 kneeR=any bar=10,0,1,1 wide=.3 > + kneeL=26 lean=68 nod=-12 bar=1,0,1,1 wide=.3 | cam=70 gear=barbell
 SINGLE_LEG_BARBELL_ROMANIAN_DEADLIFTS = one bar=10,0,1,1 wide=.3 > + kneeL=24 lean=74 legR=2,180 kneeR=10 nod=-12 bar=2,0,1,1 wide=.3 | cam=70 gear=barbell
-BARBELL_PARTIAL_GLUTE_BRIDGE = supine lean=-102 y=.2 rest=chest:0 barat=low,.04,.03 wide=.34 > + lean=-116 y=.3 | cam=44 up=16 gear=barbell
+BARBELL_PARTIAL_GLUTE_BRIDGE = supine barat=low,.04,.03 wide=.34 > + lean=-104 y=.21 rest=chest:0 | cam=44 up=16 gear=barbell
 RAISED_LEG_BARBELL_HIP_THRUST = supine step=.12,.56,.3 toes=20 barat=low,.04,.03 wide=.34 > + lean=-122 y=.36 rest=chest:0 | cam=48 up=16 gear=barbell+box:0,.66,.3,.7,.36
 BARBELL_SINGLE_LEG_HIP_THRUST = lean=-46 y=.17 z=-.04 stepL=.12,.46 kneeL=any legR=84,0 kneeR=90 bend=8 nod=14 barat=low,.04,.03 wide=.34 > \
   + lean=-88 y=.44 z=0 bend=0 nod=16 legR=70,0 | cam=62 gear=barbell+stool:0,-.44,.42,1.1,.3
@@ -325,7 +321,7 @@ DUMBBELL_SQUEEZE_PRESS = lean=-90 y=.52 rest=chest:.42,pelvis:.42 step=.22,.5 kn
 SINGLE_ARM_DUMBBELL_FLOOR_PRESS = supine armR=90,4 elbowR=3 gripR=90 > + armR=46,96 foreR=90,0 gripR=60 | cam=-55 up=12 gear=dumbbell:R
 DUMBBELL_DOUBLE_LEG_CALF_RAISE_ON_STEP = stand step=.09,0,.14 heel=-18 lean=5 arm=11,90,1 elbow=5 > + heel=45 lean=0 | cam=70 gear=dumbbell:both+box:0,.26,.14,.6,.34
 SINGLE_LEG_DUMBBELL_STANDING_CALF_RAISE = one legR=8,180 kneeR=75 armL=13,90,1 elbowL=5 armR=76,8 elbowR=30 palmR=wall > + heelL=48 | cam=112 gear=dumbbell:L+wall:front
-BENT_KNEE_DUMBBELL_CALF_RAISE = stand knee=42 lean=12 arm=13,90,1 elbow=5 > + heel=45 | cam=65 gear=dumbbell:both
+BENT_KNEE_DUMBBELL_CALF_RAISE = one kneeL=34 lean=10 legR=8,180 kneeR=82 arm=13,90,1 elbow=5 > + heelL=44 | cam=65 gear=dumbbell:both
 DUMBBELL_WALKING_CALF_RAISES = stand legL=12,0 soleL=0 legR=14,180 soleR=0 heelR=38 kneeR=18 arm=11,90,1 elbow=5 > + legR=42,0 kneeR=70 heelL=48 | cam=70 gear=dumbbell:both
 SEATED_DUMBBELL_CALF_RAISE = seated step=.13,.4 lean=12 hand=knee,0,.06,.045 elbows=40,140 > + heel=42 | cam=62 gear=stool:0,-.04,.45,.5,.4+dumbbell:both
 DUMBBELL_RUSSIAN_TWIST = rest=pelvis:0 lean=-36 bend=12 leg=76,6 knee=74 bar=52,-34,.8 wide=.05 hands=in twist=-44 look=-22 elbowsL=60,0 > flip | cam=20 up=16 t=.7 gear=dumbbell:across
@@ -374,7 +370,7 @@ CABLE_CORE_PRESS = apart knee=10 barat=sternum,0,.07 wide=.03 hands=in elbows=50
 CABLE_SIDE_BEND = stand handL=hip elbowsL=60,115 armR=13,90,1 elbowR=5 side=-24 tilt=-6 > + side=16 tilt=4 | cam=10 gear=cable:-.75,.14,.0,handR
 ROPE_CABLE_CURL = stand lean=-3 bar=16,0,1 wide=.07 hands=in > + bar=74,0,.44 wide=.07 hands=in elbows=12,90 | cam=62 gear=cable:0,.14,.7,rope
 CABLE_RDL = stand bar=20,0,1,1 wide=.2 > + knee=20 lean=72 nod=-12 bar=16,0,1,1 wide=.2 | cam=68 gear=cable:0,.14,.95,bar
-CABLE_GOOD_MORNING = stand barat=collar,.03,.05 wide=.2 elbows=40,40 > + knee=16 lean=74 nod=-12 | cam=68 gear=cable:0,.14,.95,bar
+CABLE_GOOD_MORNING = stand barat=collar,.03,.02 wide=.2 hands=in elbows=50,60 > + knee=16 lean=74 nod=-12 | cam=68 gear=cable:0,.14,.95,rope
 CABLE_HIP_ABDUCTION = one onhips legR=6,-40 kneeR=3 > + legR=38,95 | cam=12 gear=cable:.8,.14,.0,ankleR
 FORTY_FIVE_DEGREE_CABLE_EXTERNAL_ROTATION = stand handL=hip elbowsL=60,115 armR=46,82 elbowR=90 rotR=-30 gripR=0 > + rotR=62 | cam=18 crop=.6,2 gear=cable:.85,.9,.35,handR
 NEUTRAL_GRIP_LAT_PULLDOWN = seated lean=-6 bar=176,0,1 wide=.07 hands=in > + lean=-14 barat=collar,.0,.07 wide=.07 hands=in elbows=26,110 | \
@@ -428,7 +424,7 @@ CHEST_TO_BAR_PULL_UP = hang knee=30 > + hold elbow=136 elbows=20,130 lean=-26 be
 ARCHER_PULL_UP = hang arm=156,88 knee=30 > + hold elbowL=128 elbowR=4 elbowsL=20,110 x=.3 > back > flip 1 | loop cam=20 gear=pullbar:.95
 BAR_MUSCLE_UP = hang knee=20 > + hold elbow=112 elbows=25,150 lean=-24 leg=20,0 knee=30 > barat=belly,-.02,.1 wide=.32 elbows=120,150 lean=30 leg=6,0 knee=20 keep > \
   bar=2,0,.98 wide=.3 lean=4 leg=2,0 knee=10 foot=40 keep | cam=62 t=.8 gear=pullbar
-RING_PULL_UP = hang arm=172,40 knee=60 grip=-60 > + hold elbow=124 elbows=30,70 lean=-10 | cam=45 gear=straps:2.75,0,hand,rings,.24
+RING_PULL_UP = hang arm=172,40 knee=60 grip=0 > + hold elbow=124 elbows=30,70 lean=-10 | cam=45 gear=straps:2.75,0,hand,rings,.24
 RING_MUSCLE_UP = hang arm=172,40 knee=60 grip=-60 > + hold elbow=118 elbows=30,110 lean=-20 > barat=belly,.06,.06 wide=.24 hands=in elbows=120,170 lean=30 leg=10,0 knee=60 keep > \
   bar=2,0,.98 wide=.24 hands=in lean=2 leg=4,0 knee=50 foot=40 keep | cam=55 t=.8 gear=straps:2.75,0,hand,rings,.24
 BURPEE_OVER_THE_BAR = turn=90 high x=-.26 z=-.42 > + lean=88 y=.2 elbow=98 elbows=50,125 > back > \
@@ -437,10 +433,10 @@ BURPEE_OVER_THE_BAR = turn=90 high x=-.26 z=-.42 > + lean=88 y=.2 elbow=98 elbow
   + lean=88 y=.2 elbow=98 elbows=50,125 | cam=52 up=16 t=.5 still=4 gear=floorbar:0
 
 # ------------------------------------------------------------------ bands
-BANDED_DEADBUG = flat rest=pelvis:0,chest:0 leg=92,0 knee=90 bar=92,0,1 wide=.09 nod=8 > + legL=22,0 kneeL=4 footL=20 > back > flip 1 | loop cam=66 up=14 gear=band:@0/.2/-1.5,handL+band:@0/.2/-1.5,handR
+BANDED_DEADBUG = flat rest=pelvis:0,chest:0 leg=92,0 knee=90 arm=88,4 elbow=2 > + legL=22,0 kneeL=4 footL=20 | cam=66 up=14 gear=band:@.09/.12/1.7,footL
 BANDED_SIDE_PLANK_HIP_FLEXION = roll=74 y=.3 leg=0,0 knee=2 lieL=0 lieR=.09 armL=88,90 propL=0 fingersL=-90 handR=hip > + legR=96,0 kneeR=96 | cam=12 gear=band:footL,footR,.012
 BANDED_SIDE_PLANK_LEG_RAISE = roll=74 y=.3 leg=0,0 knee=2 lieL=0 lieR=.09 armL=88,90 propL=0 fingersL=-90 handR=hip > + legR=38,90 kneeR=2 | cam=12 gear=loop:ankle
-BANDED_BICYCLE = flat rest=pelvis:0 bend=38 nod=14 twist=-30 legL=112,0 kneeL=112 legR=30,0 kneeR=4 footR=30 hand=nape elbows=100,70 > flip | cam=60 up=14 t=.7 gear=band:footL,footR,.012
+BANDED_BICYCLE = flat rest=pelvis:0 bend=38 nod=14 twist=30 legL=112,0 kneeL=112 legR=30,0 kneeR=4 footR=30 hand=nape elbows=100,70 > flip | still=0 cam=60 up=14 t=.7 gear=band:footL,footR,.012
 BAND_CHEST_FLY = stepL=.12,.24 stepR=.12,-.2 kneeL=16 kneeR=any heelR=10 lean=4 arm=82,92 elbow=16 grip=80 > + arm=84,-2 elbow=10 grip=40 | cam=32 gear=band:@.14/1.3/-1,handL+band:@-.14/1.3/-1,handR+handle:both
 LATERAL_WALKS_WITH_BAND_AT_ANKLES = step=.13,0 toe=6 knee=34 lean=24 onhips > stepL=.52,0 stepR=.13,0 toe=6 knee=36 lean=24 onhips > stepL=.52,0 stepR=-.26,0 toe=6 knee=34 lean=24 onhips | \
   cam=18 lift=.07 t=.6 gear=loop:ankle
@@ -457,7 +453,7 @@ RING_ROW = step=.12,.42 toes=18 knee=3 lean=-52 y=.62 z=-.2 poise=0 arm=90,4,1 e
 SL_ISO_HAMSTRING_HOLD = supine stepL=.1,.62,.42 toesL=24 kneeL=any legR=88,0 kneeR=70 > + lean=-122 y=.36 rest=chest:0 legR=70,0 kneeR=70 | hold cam=66 up=12 gear=stool:0,.7,.42,.8,.32
 INVERTED_HAMSTRING_STRETCH = one arm=86,90 elbow=3 > + kneeL=8 lean=86 legR=0,180 kneeR=2 footR=0 nod=-8 | cam=74
 HAMSTRING_WALKOUT = bridge toes=20 > + stepL=.12,.74 toesL=26 lean=-108 y=.26 > + stepR=.12,.9 toesR=30 lean=-104 y=.2 stepL=.12,.9 toesL=30 | cam=70 up=12
-STANDING_HAMSTRING_STRETCH = stepL=.1,.36 toesL=20 kneeL=3 stepR=.1,-.02 kneeR=8 > + kneeR=34 lean=52 nod=-14 armL=18,10,1 armR=18,10,1 elbow=10 | hold cam=72
+STANDING_HAMSTRING_STRETCH = stepL=.1,.42,.3 toesL=44 kneeL=5 stepR=.1,-.06 kneeR=any > + lean=50 nod=-14 armL=18,10,1 armR=18,10,1 elbow=10 | hold cam=72 gear=box:0,.53,.3,.6,.4
 HAMSTRING_SCOOPS = stepL=.1,.34 toesL=24 kneeL=3 stepR=.1,-.02 kneeR=20 lean=22 arm=40,176 elbow=8 > + kneeR=52 lean=74 nod=-10 arm=6,0,1 elbow=6 > + kneeR=8 lean=2 nod=0 arm=130,14 elbow=20 | loop cam=68 t=.6
 CALF_BIASED_HAMSTRING_SCOOP = stepL=.1,.34 toesL=36 kneeL=14 stepR=.1,-.02 kneeR=24 lean=26 arm=40,150 elbow=8 > + kneeR=58 lean=78 nod=-10 handL=toes handR=xtoes > \
   + kneeR=10 lean=2 nod=0 arm=130,14 elbow=20 | loop cam=68 t=.6

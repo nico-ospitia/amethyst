@@ -87,7 +87,7 @@ R: dict[str, list[tuple[str, str, str]]] = {
         (r"harness", "Q GL", "H CA"),
         (r"overhead backward walk", "Q", "FD TP CA"),
         (r"reverse fly", "RD", "MB TP"),
-        (r"roll down", "AB", ""),
+        (r"roll down", "LB", "H"),
         (r"superman", "LB", "GL H MB"),
         (r"back extension", "LB", "GL H"),
         (r"machine pullover", "LA", "CH TR"),
@@ -235,7 +235,7 @@ R: dict[str, list[tuple[str, str, str]]] = {
     "Leg Raise": [
         (r"step ups", "Q GL", "H CA"),
         (r"hip flexion", "HF", "Q"),
-        (r"knee drive", "HF", "AB"),
+        (r"knee drive", "HF", "AB Q GL"),  # from a long lunge, staying low
         (r"hanging|parallel bars|wind sprints", "AB HF", "OB FA"),
         (r"", "AB HF", "OB"),
     ],
@@ -320,6 +320,7 @@ R: dict[str, list[tuple[str, str, str]]] = {
         (r"floor t |incline w", "MB RD", "TP"),
         (r"incline l", "RD", "MB"),
         (r"wall walk", "FD TR", "AB TP SD"),
+        (r"^shoulder stability$", "SD", "FD RD TP"),  # circles with the arms out to the sides
         (r"", "RD", "MB TP"),
     ],
     # Olympic lifts are matched on "name + equipment" so kettlebell / dumbbell versions can differ
