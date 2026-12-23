@@ -298,7 +298,7 @@ export function SettingsScreen() {
             </div>
           </div>
           <p class="small-text">
-            {tr("Exercise names for Strava come from Strava's list of supported exercises. Extra exercises, photos and instructions come from the public-domain")}{' '}
+            {tr("Exercise names for Strava come from Strava's list of supported exercises. Extra exercises, photos and most instructions come from the public-domain")}{' '}
             <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">
               {tr('Free Exercise DB')}
             </a>

@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals'
 import { BookOpen, Pencil, Plus, StickyNote, Trash2, Trophy } from 'lucide-preact'
+import { Fragment } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { LineChart, type Pt } from '../components/charts'
@@ -15,12 +16,14 @@ import {
   exName,
   getEx,
   groupLabel,
+  type Instructions,
   label,
   library,
   loadInstructions,
   MUSCLE_LABEL,
   MUSCLES_ORDER,
   norm,
+  twinOf,
 } from '../lib/exercises'
 import { msg, tr } from '../lib/i18n'
 import { moveOf } from '../lib/moves'
@@ -194,6 +197,46 @@ export function LibraryScreen() {
 }
 
 // ------------------------------------------------------------------ detail
+const OPEN_DB: [string, string] = ['Free Exercise DB', 'https://github.com/yuhonas/free-exercise-db']
+
+/** The steps of an exercise, folded, and where they come from. */
+function HowTo({ id }: { id?: string }) {
+  const [all, setAll] = useState<Instructions>()
+  useEffect(() => {
+    let alive = true
+    loadInstructions().then((x) => alive && setAll(x))
+    return () => {
+      alive = false
+    }
+  }, [])
+  const steps = id && all?.steps[id]
+  if (!steps) return null
+  const from = all.from[id] ?? [OPEN_DB]
+  return (
+    <details class="card instructions">
+      <summary>
+        <BookOpen size={18} /> {tr('How to do it')}
+      </summary>
+      <ol>
+        {steps.map((s, i) => (
+          <li key={i}>{s}</li>
+        ))}
+      </ol>
+      <p class="muted small-text">
+        {from.length > 1 ? tr('Sources') : from.length ? tr('Source') : tr('We found no page that explains it: these steps go by its name.')}
+        {from.map(([name, url], i) => (
+          <Fragment key={url}>
+            {i ? ', ' : ': '}
+            <a href={url} target="_blank" rel="noopener">
+              {name}
+            </a>
+          </Fragment>
+        ))}
+      </p>
+    </details>
+  )
+}
+
 type Metric = 'e1rm' | 'weight' | 'volume' | 'reps' | 'time' | 'dist'
 const METRIC_LABEL: Record<Metric, string> = { e1rm: msg('Est. 1RM'), weight: msg('Heaviest'), volume: msg('Volume'), reps: msg('Reps'), time: msg('Time'), dist: msg('Distance') }
 const metricsFor = (t: Tracking): Metric[] =>
@@ -204,7 +247,6 @@ export function ExerciseScreen({ id }: { id: string }) {
   const lang = settings.value.lang
   const u = settings.value.units
   const [editing, setEditing] = useState(false)
-  const [steps, setSteps] = useState<string[] | null>(null)
   const hist = useMemo(() => exerciseHistory(id, history.value), [id, history.value, pairs.value])
   // two dumbbells: history holds loads (both dumbbells); show weights the way the latest workout logs them
   const pair = pairFor(id)
@@ -222,13 +264,6 @@ export function ExerciseScreen({ id }: { id: string }) {
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
   const metrics = metricsFor(ex.t)
   const [metric, setMetric] = useState<Metric>(metrics[0])
-  useEffect(() => {
-    let alive = true
-    loadInstructions().then((m) => alive && setSteps(m[id] ?? null))
-    return () => {
-      alive = false
-    }
-  }, [id])
   if (ex.id === '?' || (!library.value.length && !ex.custom)) {
     return (
       <>
@@ -440,18 +475,7 @@ export function ExerciseScreen({ id }: { id: string }) {
           </div>
         )}
 
-        {steps && steps.length > 0 && (
-          <details class="card instructions">
-            <summary>
-              <BookOpen size={18} /> {tr('How to do it')}
-            </summary>
-            <ol>
-              {steps.map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-            </ol>
-          </details>
-        )}
+        <HowTo id={ex.custom ? twinOf(ex)?.id : ex.id} />
       </div>
       <CustomExerciseSheet open={editing} onClose={() => setEditing(false)} editing={ex} />
     </div>

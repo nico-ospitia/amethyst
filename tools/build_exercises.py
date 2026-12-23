@@ -7,6 +7,7 @@ Inputs (tools/sources, tools/curation):
   curation/es.tsv         Spanish names and Spanish search aliases
   curation/aliases.tsv    extra English aliases
   curation/own.tsv        exercises that neither list has
+  curation/instructions.txt   how to do the ones that the open database doesn't explain, and where that comes from
   muscles.py              primary / secondary muscles per exercise
 
 Outputs:
@@ -250,6 +251,12 @@ EQUIP_OVERRIDE = {
 }
 
 
+def tidy(steps: list[str]) -> list[str]:
+    """The open database's steps without empty ones, double spaces and leftovers of the pages they come from."""
+    steps = [re.sub(r"(?<=[.!?]) ?(li>|\d|v)$", "", re.sub(r"\s+", " ", s).strip()) for s in steps]
+    return [s if s[-1] in ".!?:)" else s + "." for s in steps if s]
+
+
 def fedb_equipment(x: dict) -> list[str]:
     n = x["name"].lower()
     eq = FEDB_EQUIP[x["equipment"]]
@@ -396,7 +403,7 @@ for group, ids in strava_groups.items():
             pm = [m for m in f["primaryMuscles"]] or pm
             sm = [m for m in f["secondaryMuscles"] if m not in pm]
             if f.get("instructions") and sid != "RUNNING":  # those are for a treadmill
-                instructions[sid] = f["instructions"]
+                instructions[sid] = tidy(f["instructions"])
         rec = {
             "id": sid, "en": S_NAME[sid], "g": group, "c": category_for_group(group), "eq": eq,
             "pm": pm, "sm": sm, "t": strava_tracking(sid, group, eq), "st": S_NAME[sid], "sx": 1,
@@ -472,7 +479,7 @@ for x in sorted(fedb, key=lambda x: x["name"].lower()):
         rec["lvl"] = x["level"]
     rec["ae"] = []
     if x.get("instructions"):
-        instructions[rec["id"]] = x["instructions"]
+        instructions[rec["id"]] = tidy(x["instructions"])
     records.append(rec)
 
 # the ones that neither list has
@@ -505,6 +512,47 @@ for r in records:
     for m in r["pm"] + r["sm"]:
         assert m in FINE_MUSCLES, (r["id"], m)
 
+# ------------------------------------------------------------------ how to do the rest
+sites: dict[str, str] = {}             # start of an address -> what the site is called
+sources: dict[str, list[tuple[str, str]]] = {}
+written: dict[str, list[str]] = {}
+known = {r["id"] for r in records}
+block: list[str] = []
+for ln, raw in enumerate((CUR / "instructions.txt").read_text().splitlines(), 1):
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    if line.startswith("["):
+        block = [i.strip() for i in line.strip("[]").split(",")]
+        for i in block if block != ["sites"] else []:
+            if i not in known or i in instructions or i in written:
+                errors.append(f"instructions.txt, line {ln}: {i} is unknown, twice or explained by the open database")
+            sources[i], written[i] = [], []
+    elif block == ["sites"]:
+        start, name = line.split("|")
+        sites[start.strip()] = name.strip()
+    elif line.startswith("="):
+        url = line[1:].strip()
+        site = [name for start, name in sites.items() if re.sub(r"^https://(www\.)?", "", url).startswith(start)]
+        if url != "none" and (not url.startswith("https://") or len(site) != 1):
+            errors.append(f"instructions.txt, line {ln}: which site is {url}?")
+        elif url != "none":
+            for i in block:
+                sources[i].append((site[0], url))
+    else:
+        if not re.fullmatch(r"[A-Z].{8,218}[.!]", line):
+            errors.append(f"instructions.txt, line {ln}: a step is one or two short sentences: {line}")
+        for i in block:
+            written[i].append(line)
+errors += [f"instructions.txt: {i} has {len(steps)} steps" for i, steps in written.items() if not 2 <= len(steps) <= 6]
+untold = [r["id"] for r in records if r["id"] not in instructions and r["id"] not in written]
+if untold and "--partial" not in sys.argv:
+    errors.append(f"{len(untold)} without instructions: {', '.join(untold[:6])}…")
+if errors:
+    print("\n".join(errors[:60]))
+    sys.exit(1)
+instructions |= written
+
 (HERE / "out").mkdir(exist_ok=True)
 with open(HERE / "out" / "needs_es.tsv", "w") as fh:
     for r in missing:
@@ -514,7 +562,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 groups = list(strava_groups.keys())
 payload = {"v": 1, "groups": groups, "muscles": FINE_MUSCLES, "ex": records}
 (OUT / "exercises.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
-(OUT / "instructions.json").write_text(json.dumps(instructions, ensure_ascii=False, separators=(",", ":")))
+(OUT / "instructions.json").write_text(json.dumps({"steps": instructions, "from": sources}, ensure_ascii=False, separators=(",", ":")))
 
 c = Counter(r["c"] for r in records)
 print(f"records: {len(records)} (strava {len(S_GROUP)}, open database {len(records) - len(S_GROUP) - len(own)}, own {len(own)}), merged {len(merge)}, "
@@ -522,4 +570,5 @@ print(f"records: {len(records)} (strava {len(S_GROUP)}, open database {len(recor
 print("with photos:", sum(1 for r in records if r.get("img")), "| categories:", dict(c))
 print("tracking:", dict(Counter(r["t"] for r in records)))
 print("missing spanish:", len(missing))
+print(f"instructions: {len(instructions)}, {len(written)} of them written for the app, {sum(1 for x in sources.values() if not x)} without a source")
 print("size:", (OUT / "exercises.json").stat().st_size, "bytes;", "instructions:", (OUT / "instructions.json").stat().st_size)

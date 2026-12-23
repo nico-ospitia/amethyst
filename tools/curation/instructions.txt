@@ -1,0 +1,2803 @@
+# How to do the exercises that the open database doesn't explain, written for this app. Each block:
+#
+#   [ID]                or several, when they are the same
+#   = https://…         where it's explained: one or more, or "none" when nobody explains it
+#   A step per line: what a page says, in other words, and as the exercise is drawn (poses.txt) or photographed.
+#
+# These steps are not copied from the pages: write new ones the same way, and none from memory.
+
+[sites]
+acefitness.org | ACE Fitness
+athletico.com | Athletico
+barbend.com | BarBend
+bodybuilding.com | Bodybuilding.com
+boxrox.com | BOXROX
+breakingmuscle.com | Breaking Muscle
+catalystathletics.com | Catalyst Athletics
+classpass.com | ClassPass
+coachweb.com | Coach
+columbiadoctors.org | ColumbiaDoctors
+concept2.com | Concept2
+crossfit.com | CrossFit
+games.crossfit.com | CrossFit
+library.crossfit.com | CrossFit
+manualslib.com/manual/1231311 | Cybex
+danblewett.com | Dan Blewett
+daniwinks.squarespace.com | Dani Winks
+dummies.com | Dummies
+exercise.com | Exercise.com
+experiencelife.lifetime.life | Experience Life
+exrx.net | ExRx
+fitandwell.com | Fit&Well
+fitbod.me | Fitbod
+getfitcraft.com | FitCraft
+fitnessdrum.com | Fitness Drum
+fitnessvolt.com | Fitness Volt
+fitnessai.com | FitnessAI
+fitwill.app | FitWill
+generationiron.com | Generation Iron
+gymshark.com | Gymshark
+manualslib.com/manual/1070990 | Hammer Strength
+hw.qld.gov.au | Health and Wellbeing Queensland
+healthline.com | Healthline
+hevyapp.com | Hevy
+hingehealth.com | Hinge Health
+hss.edu | HSS
+jefit.com | JEFIT
+julielohre.com | Julie Lohre
+kettlebellkings.com | Kettlebell Kings
+kettlebellsworkouts.com | Kettlebells Workouts
+legionathletics.com | Legion Athletics
+liftosaur.com | Liftosaur
+lifttrackapp.com | LiftTrack
+livestrong.com | Livestrong
+loadmuscle.com | LoadMuscle
+marieclaire.co.uk | Marie Claire
+masterclass.com | MasterClass
+mightyapp.pages.dev | Mighty
+mindbodygreen.com | mindbodygreen
+missionmvmt.com | Mission MVMT
+muscleandstrength.com | Muscle & Strength
+myhealth.alberta.ca | MyHealth Alberta
+nasm.org | NASM
+nike.com | Nike
+nsca.com | NSCA
+onepeloton.com | Peloton
+au.physitrack.com | Physitrack
+na.physitrack.com | Physitrack
+physitrack.com | Physitrack
+uk.physitrack.com | Physitrack
+us.physitrack.com | Physitrack
+pilatesanytime.com | Pilates Anytime
+planfit.ai | Planfit
+programme.app | Programme
+puregym.com | PureGym
+redefiningstrength.com | Redefining Strength
+rehabhero.ca | Rehab Hero
+repfitness.com | REP Fitness
+roguefitness.com | Rogue Fitness
+rrc.ca | RRC Polytech
+support.runna.com | Runna
+setforset.com | SET FOR SET
+sportskeeda.com | Sportskeeda
+stack.com | STACK
+strengthlog.com | StrengthLog
+stretchingworkout.com | Stretching Workout
+sweat.com | Sweat
+archive.t-nation.com | T Nation
+t3.com | T3
+thehealthy.com | The Healthy
+library.theprehabguys.com | The Prehab Guys
+tomsguide.com | Tom’s Guide
+torokhtiy.com | Torokhtiy
+training-conditioning.com | Training & Conditioning
+training.fit | Training.fit
+trainwell.net | trainwell
+trxtraining.com | TRX
+webmd.com | WebMD
+wger.de | wger
+wodprep.com | WODprep
+pilates.wonderhowto.com | WonderHowTo
+workoutlabs.com | WorkoutLabs
+
+[a:Torso_Rotation_Machine]
+= https://www.manualslib.com/manual/1231311/Cybex-Vr2.html?page=104
+= https://www.sportskeeda.com/health-and-fitness/how-to-use-a-rotary-torso-machine-tips-technique-correct-form-benefits-common-mistakes
+Set the seat so the pad sits across your upper chest, and turn the start position to one side only as far as is comfortable.
+Sit tall with your thighs held by the pads, take the handles and press your chest into the pad.
+Turn your trunk smoothly to the other side, with your hips and knees still.
+Come back slowly until just before the weights touch.
+Do all the reps, then change the start position and do the other side.
+
+[SINGLE_ARM_CABLE_CHEST_PRESS]
+= https://lifttrackapp.com/exercises/single-arm-cable-chest-press/
+Set the cable at chest height. Stand with your back to it, one foot in front of the other, holding the handle next to your chest.
+Press the handle forward until your arm is straight in front of your chest.
+Let it come back slowly, without letting the cable turn your trunk.
+Do all the reps, then switch arms.
+
+[FLOOR_BENCH_PRESS]
+= https://support.runna.com/en/articles/6413209-floor-dumbbell-bench-press-exercise-tutorial
+= https://barbend.com/Floor-Press
+Lie on your back on the floor with your knees bent, your feet flat and your core tight.
+Hold the weight above your chest with straight arms.
+Lower it slowly until your upper arms rest on the floor, elbows between 45 and 90 degrees from your body.
+Press it back up until your arms are straight.
+At the end of the set, put the weight down with care.
+
+[BARBELL_FEET_UP_BENCH_PRESS]
+= https://www.strengthlog.com/feet-up-bench-press/
+= https://lifttrackapp.com/exercises/feet-up-barbell-bench-press/
+Lie on a flat bench, pull your shoulder blades together and down, and lift your feet off the floor, knees bent at about 90 degrees.
+Hold the bar above your chest, hands a little wider than your shoulders.
+Lower it slowly to your chest, with your elbows slightly tucked in.
+Press it back up until your arms are straight, keeping your legs still. You'll move a bit less weight than with your feet down.
+
+[MACHINE_ISOLATERAL_CHEST_PRESS]
+= https://breakingmuscle.com/chest-press-machine/
+= https://manualslib.com/manual/1070990/Hammer-Strength-Iso-Lateral.html?page=13
+Set the seat so that the handles are at the middle of your chest or just below it.
+Sit with your back and shoulder blades against the pad and your feet flat, and hold the handles.
+Press forward until your arms are almost straight, then let the handles come back slowly.
+Each side moves on its own: press one arm at a time or both together, without letting one side do more.
+
+[DUMBBELL_SQUEEZE_PRESS]
+= https://www.muscleandstrength.com/exercises/close-grip-dumbbell-press.html
+= https://lifttrackapp.com/exercises/dumbbell-squeeze-press/
+Lie on a flat bench with your feet on the floor and hold two dumbbells above your chest, palms facing each other, pressed together.
+Lower them slowly to your chest, squeezing them against each other the whole way.
+Press them back up without locking your elbows and without letting them come apart.
+
+[PLATE_PRESS]
+= https://lifttrackapp.com/exercises/plate-press/
+Stand with your feet hip width apart and hold a plate between your hands in front of your chest, elbows bent.
+Push the plate straight forward until your arms are long.
+Bring it back slowly to your chest.
+
+[SINGLE_ARM_DUMBBELL_FLOOR_PRESS]
+= https://lifttrackapp.com/exercises/one-arm-floor-press/
+= https://support.runna.com/en/articles/6362339-single-arm-dumbbell-press-exercise-tutorial
+Lie on the floor, face up, knees bent and feet flat, with a dumbbell in one hand and that elbow on the floor.
+Tighten your core so that your body doesn't tip to that side.
+Press the dumbbell up until your arm is straight above your shoulder.
+Lower it slowly until your upper arm rests on the floor. Do all the reps, then switch arms.
+
+[PAUSED_BENCH_PRESS]
+= https://sweat.com/exercises/paused-bench-press
+= https://fitnessvolt.com/paused-bench-press/
+Lie on a flat bench with your feet on the floor, your upper back tight and the bar above your chest.
+Lower the bar with control until it touches your chest.
+Hold it there for two or three seconds without relaxing.
+Press it back up until your arms are straight, without bouncing it off your chest.
+
+[SINGLE_LEG_STANDING_CALF_RAISE]
+= https://support.runna.com/en/articles/6337186-single-leg-calf-raise-exercise-tutorial-for-runners
+= https://lifttrackapp.com/exercises/single-leg-standing-calf-raise/
+Stand tall on one leg with the other foot off the floor. Hold on to something if you need it.
+Push through the ball of your foot to raise your heel as high as you can.
+Lower it slowly. With your toes on a step or a plate, your heel can go lower and stretch your calf.
+Do all the reps, then switch legs.
+
+[WALKING_CALF_RAISES]
+= https://support.runna.com/en/articles/7946166-loaded-walking-calf-raise-exercise-tutorial
+Stand tall with room to walk 10 to 20 metres in a straight line.
+Take a small, slow step and push off the floor with that foot until you're up on your toes.
+Lower your heel, step forward and do the same with the other foot.
+Keep control in every step instead of going fast.
+
+[BENT_KNEE_CALF_RAISE]
+= https://support.runna.com/en/articles/6379527-bent-knee-calf-raise-exercise-tutorial
+= https://lifttrackapp.com/exercises/single-leg-bent-knee-calf-raise/
+Stand on one leg with that knee bent. Hold on to something if you need it.
+Press the front of your foot into the floor and take your heel up as far as it goes, with your knee still bent.
+Lower your heel slowly, keeping the same bend in your knee.
+Do all the reps, then switch legs.
+
+[DOUBLE_LEG_CALF_RAISE_ON_STEP]
+= https://support.runna.com/en/articles/6395288-double-leg-calf-raise-exercise-tutorial
+Stand on a step with the balls of your feet on the edge and your heels in the air. Hold on to something if you need it.
+Let your heels sink below the step until you feel the stretch in your calves.
+Push up strongly until you're on your toes, without letting your ankles fall out to the sides.
+Lower slowly and repeat through the whole range.
+
+[FLOATING_HEEL_DROP]
+= https://support.runna.com/en/articles/7946087-floating-heel-drop-exercise-tutorial
+Stand tall with your feet a little wider than your hips and rise onto the balls of your feet.
+Squat down with your heels still in the air until your knees are at about 90 degrees.
+Pause for a second, with your back flat and your eyes ahead, and push back up.
+Stay on the balls of your feet for the whole set. When your balance is good, you can hold a weight at your chest.
+
+[MACHINE_CALF_EXTENSION]
+= https://exrx.net/WeightExercises/Gastrocnemius/LVSeatedCalfPress
+= https://exrx.net/WeightExercises/Gastrocnemius/LVSeatedCalfExtensionHammer
+Sit with your back against the pad, the balls of your feet on the platform and your legs straight.
+Push the platform away by pointing your toes, moving only your ankles.
+Let your toes come back toward you slowly until you feel the stretch in your calves.
+Keep your knees straight, or bend them just a little during the stretch.
+
+[SINGLE_LEG_BARBELL_CALF_RAISE]
+= https://support.runna.com/en/articles/6516145-single-leg-barbell-calf-raise
+= https://lifttrackapp.com/exercises/single-leg-standing-barbell-calf-raise/
+Rest the bar on your upper back and stand on one leg, with your core tight and your eyes ahead.
+Press the front of your foot into the floor and take your heel up as far as it goes.
+Lower it slowly. With your toes on a plate or a step, your heel can go lower and stretch your calf.
+Do all the reps, then switch legs.
+
+[DUMBBELL_DOUBLE_LEG_CALF_RAISE_ON_STEP]
+= https://support.runna.com/en/articles/6395288-double-leg-calf-raise-exercise-tutorial
+= https://lifttrackapp.com/exercises/standing-dumbbell-calf-raise/
+Hold a dumbbell in each hand and stand on the edge of a step, only on the balls of your feet.
+Let your heels sink below the step until you feel the stretch in your calves.
+Push up strongly until you're on your toes, without letting your ankles fall out to the sides.
+Lower slowly and repeat through the whole range.
+
+[SINGLE_LEG_DUMBBELL_STANDING_CALF_RAISE]
+= https://exrx.net/WeightExercises/Gastrocnemius/DBSingleLegCalfRaise
+= https://lifttrackapp.com/exercises/single-leg-standing-dumbbell-calf-raise/
+Hold a dumbbell in one hand and rest the other one on a wall for balance.
+Stand on one leg, with the other foot off the floor.
+Raise your heel as high as you can, with your knee straight.
+Lower it slowly. Do all the reps, then switch legs.
+
+[BENT_KNEE_DUMBBELL_CALF_RAISE]
+= https://support.runna.com/en/articles/6379527-bent-knee-calf-raise-exercise-tutorial
+Hold a dumbbell in each hand and stand on one leg with that knee bent.
+Press the front of your foot into the floor and take your heel up as far as it goes, with your knee still bent.
+Lower your heel slowly, keeping the same bend in your knee.
+Do all the reps, then switch legs. Learn it without weight first.
+
+[DUMBBELL_WALKING_CALF_RAISES]
+= https://support.runna.com/en/articles/7946166-loaded-walking-calf-raise-exercise-tutorial
+Stand tall with a light dumbbell in each hand and room to walk 10 to 20 metres in a straight line.
+Take a small, slow step and push off the floor with that foot until you're up on your toes.
+Lower your heel, step forward and do the same with the other foot.
+Keep control in every step instead of going fast.
+
+[SEATED_DUMBBELL_CALF_RAISE]
+= https://support.runna.com/en/articles/6364682-seated-calf-raise-exercise-tutorial
+Sit on the edge of a bench or a chair with your knees at a right angle and a dumbbell on each thigh, just above the knee.
+Raise your heels until you're on your toes.
+Squeeze and pause at the top, then lower them slowly.
+You can also do one leg at a time.
+
+[JUMPING_JACKS]
+= https://www.healthline.com/health/fitness-exercise/jumping-jacks
+= https://www.nasm.org/resource-center/exercise-library/jumping-jacks
+Stand with your feet together, your knees slightly bent and your arms at your sides.
+Jump your feet out wider than your hips while you raise your arms above your head.
+Jump again to bring your feet together and your arms down.
+Keep going at a pace you control, landing softly and never with your knees locked.
+
+[CARDIO_CORE_CRAWL]
+= https://lifttrackapp.com/exercises/cardio-core-crawl/
+Start on your hands and knees, with your hands under your shoulders, and lift your knees just off the floor.
+Step forward with one hand and the opposite foot at the same time, keeping your hips low.
+Then step with the other hand and the other foot.
+Keep crawling with your back flat and your hips steady.
+
+[SKI_MOGULS]
+= https://lifttrackapp.com/exercises/ski-moguls/
+Bend your knees into a quarter squat, with your chest up and your hands in front of it.
+Hop to one side and land softly on the outside foot.
+Hop straight back to the other side, landing on the other foot.
+Stay low and keep going from side to side.
+
+[HIGH_KNEES]
+= https://support.runna.com/en/articles/7990511-high-knee-drill-exercise-tutorial
+Stand tall with your core tight and your elbows bent and close to your body.
+Drive one knee up high, with that foot flexed, and then the other.
+Move your arms as you do when you run, opposite to your legs.
+Take short, quick steps that land right under you, on the spot or moving forward.
+
+[WALL_BALL]
+= https://www.crossfit.com/essentials/the-wall-ball
+= https://lifttrackapp.com/exercises/wall-ball/
+Face a wall with your feet flat, about shoulder width apart, and hold the ball low against your chest, elbows down.
+Squat until your hips are lower than your knees, with your chest up.
+Stand up hard and, once your legs and hips are straight, throw the ball to a point high on the wall.
+Catch it above your head and go down with it into the next squat.
+
+[SKI_ERG]
+= https://www.concept2.com/training/skierg-technique
+= https://lifttrackapp.com/exercises/ski-erg/
+Stand facing the machine with your feet shoulder width apart and hold the handles above your head, elbows slightly bent.
+Bend at your hips and tighten your core to drive the handles down, and only then let your knees bend.
+Finish with your hands next to your thighs, without pushing them farther back.
+Stand tall again as your arms go up, more slowly than you pulled.
+
+[ASSAULT_BIKE]
+= https://www.healthline.com/healthy/assault-bike
+= https://lifttrackapp.com/exercises/assault-bike/
+Sit on the bike with your feet on the pedals and your hands on the handles.
+Pedal, and push and pull the handles with your arms at the same time.
+Keep a steady rhythm, with arms and legs working together. The harder you go, the more the bike resists.
+
+[BURPEE_BROAD_JUMP]
+= https://www.gymshark.com/blog/article/burpee-broad-jump-guide
+= https://www.boxrox.com/ultimate-guide-to-burpee-broad-jumps-hyrox/
+Squat down, put your hands on the floor and kick your feet back into a push-up position.
+Lower your chest to the floor and push back up.
+Bring your feet in toward your hands.
+Swing your arms and jump forward as far as you can with both feet.
+Land softly with your knees bent and go into the next one.
+
+[DOUBLE_UNDERS]
+= https://www.crossfit.com/essentials/the-double-under
+= https://barbend.com/double-unders/
+Stand tall with a handle of the rope in each hand and your elbows close to your sides.
+Jump a little higher than in a normal skip and turn the rope with a fast flick of your wrists, so that it passes twice under your feet.
+Land softly on the balls of your feet, ready for the next one, with a steady rhythm.
+
+[RUNNING]
+= https://support.runna.com/en/articles/6205901-7-steps-to-great-running-form
+= https://www.hss.edu/health-library/move-better/proper-running-form
+= https://www.onepeloton.com/blog/running-form
+Run tall, looking ahead, with your shoulders relaxed and a slight lean forward from your ankles.
+Bend your elbows at about 90 degrees and swing your arms forward and back, not across your body.
+Take quick, light steps that land under your hips instead of far in front.
+Start easy, at a pace that lets you talk, and add speed or distance little by little.
+
+[AGILITY_LADDER]
+= https://www.acefitness.org/resources/everyone/exercise-library/175/forward-linear-ladder-drill/
+= https://www.acefitness.org/resources/everyone/blog/5041/benefits-of-agility-training-for-non-athletes/
+Stand at one end of the ladder, facing along it, with your chest up and your back straight.
+Run through it with one foot in each square, picking your knees up quickly and swinging your arms.
+Go slowly until you know the steps, then faster, without touching the ladder.
+Walk back to the start to get your breath back, and go again.
+
+[BAR_HOLDS]
+= https://barbend.com/best-grip-exercises/
+= https://lifttrackapp.com/exercises/bar-holds/
+Hold a pull-up bar with your palms facing away, hands a little wider than your shoulders.
+Lift your feet off the floor and hang with your arms straight.
+Keep your core tight and your shoulders slightly down and back, away from your ears.
+Hold as long as your grip lasts, then put your feet down with control.
+
+[OVERHEAD_CARRY]
+= https://barbend.com/overhead-carries/
+= https://lifttrackapp.com/exercises/overhead-carry/
+Press the weight overhead until your elbows are locked: one in each hand, or a single one with both hands.
+Tighten your core and walk forward with small, slow steps.
+Keep the weight right above your head, without leaning back or letting your ribs stick out.
+
+[DEAD_HANG]
+= https://www.healthline.com/health/fitness-exercise/dead-hang
+= https://lifttrackapp.com/exercises/dead-hang/
+Stand on a step or a bench to reach the bar, and hold it with your palms facing away, hands shoulder width apart.
+Take your feet off and hang with your arms straight and your body relaxed.
+Stay still for the time you want, then put your feet back on the step.
+
+[SUITCASE_CARRY]
+= https://www.onepeloton.com/blog/farmers-carry
+= https://lifttrackapp.com/exercises/suitcase-carry/
+Stand tall with a weight in one hand, at your side like a suitcase.
+Tighten your core, with your neck long and your shoulders back and down, and walk forward.
+Don't let the weight tip you to the side.
+Cover the distance you want, then switch hands and walk it again.
+
+[CHOP_GENERIC]
+= https://experiencelife.lifetime.life/article/how-to-do-the-wood-chop/
+= https://lifttrackapp.com/exercises/chop/
+Stand with your feet shoulder width apart or a little wider, holding the weight with both hands above one shoulder.
+Bring it down across your body to the outside of the opposite knee, turning your trunk and hips and bending your knees.
+Go back up along the same path with control.
+Do all the reps on one side, then switch.
+
+[CROSS_CHOP_TO_KNEE]
+= https://lifttrackapp.com/exercises/cross-chop-to-knee/
+Stand with your feet hip width apart, hands together above your head and to one side.
+Bend your knees a little and sweep your hands down across your body toward the opposite knee, turning your trunk.
+Come back up, taking your hands above your head on the other side.
+Keep alternating sides.
+
+[HALF_KNEELING_ROTATIONAL_CHOP]
+= https://www.muscleandstrength.com/exercises/half-kneeling-cable-chop
+= https://lifttrackapp.com/exercises/half-kneeling-rotational-chop/
+Set the cable or band high. Kneel on one knee next to it, with the other foot flat in front of you.
+Hold the handle with both hands, arms long and reaching up toward it.
+Breathe out and pull it down across your body toward the opposite hip, turning your trunk.
+Let it back up slowly. Do all the reps, then switch sides.
+
+[STANDING_ROTATIONAL_CHOP]
+= https://www.acefitness.org/resources/everyone/exercise-library/349/standing-rotational-chop/
+= https://lifttrackapp.com/exercises/standing-rotational-chop/
+Set the cable or band high and stand sideways to it with your feet shoulder width apart or a little wider.
+Hold the handle with both hands, arms long and reaching up toward it.
+Pull it down across your body toward the opposite hip, turning your trunk and hips.
+Let it back up slowly. Do all the reps, then turn around.
+
+[UP_TO_DOWN_CABLE_TWIST]
+= https://www.strengthlog.com/cable-machine-wood-chop-high-to-low/
+Put a single handle at the top of the cable machine and stand sideways to it, with your feet wider than your hips.
+Hold the handle with both hands above your shoulder, arms long and elbows slightly bent.
+Pull it down across your body toward the opposite knee, turning your hips and upper back with it.
+Pause, then let it back up slowly. Do all the reps on one side, then turn around.
+
+[SWIMMING]
+= https://uk.physitrack.com/home-exercise-video/pilates-swimming-level-3
+= https://www.tomsguide.com/wellness/workouts/forget-squats-and-lunges-this-simple-pilates-exercise-strengthens-your-entire-posterior-chain-and-builds-core-stability
+Lie face down with your arms and legs long, and lift your chest, arms and legs just off the floor.
+Raise one arm and the opposite leg a little higher, then swap them, as if you were swimming.
+Keep the lifts small and quick, elbows and knees straight, without rocking your trunk.
+Breathe in for five changes and out for the next five.
+
+[LOWER_LIFT]
+= https://pilatesanytime.com/workshop-view/1805/video/Pilates-Double-Straight-Leg-Stretch-by-Meredith-Rogers
+= https://pilates.wonderhowto.com/how-to/do-beginner-pilates-double-straight-leg-lower-lift-265715
+Lie on your back with your hands behind your head, head and shoulders lifted and legs straight up.
+Lower both legs together, as far as you can without your lower back leaving the floor.
+Bring them back up to the ceiling as you breathe out.
+Support your head without pulling on your neck.
+
+[SIDE_BEND]
+= https://support.runna.com/en/articles/6344920-standing-side-bend-exercise-tutorial
+Stand with your feet hip width apart and a weight in one hand.
+Bend to that side, letting the weight go down along your leg as low as it can, without leaning forward or back.
+Pull yourself back up to the middle strongly.
+Do all the reps, then switch hands.
+
+[HALF_TURKISH_GET_UP]
+= https://www.acefitness.org/resources/everyone/exercise-library/381/half-turkish-get-up/
+= https://lifttrackapp.com/exercises/half-turkish-get-up/
+Lie on your back holding a kettlebell straight above your shoulder, with the knee on that side bent and the other leg long.
+With your eyes on the kettlebell, roll up onto your other elbow and then onto that hand.
+Push through the bent leg to lift your hips off the floor.
+Go back the same way: hips, elbow and back.
+Do all the reps, then switch sides. Learn it with little or no weight.
+
+[MODIFIED_FRONT_LEVER]
+= https://breakingmuscle.com/fitness/how-to-build-up-to-the-front-lever/
+= https://lifttrackapp.com/exercises/modified-front-lever/
+Hang from a pull-up bar with your palms facing away and your arms straight.
+Tighten your core and bring your knees toward your chest.
+Tuck your hips, lean back until your back is level with the floor and hold, with your arms still straight.
+Lower yourself slowly to the hang.
+
+[GHD_BACK_EXTENSIONS]
+= https://www.roguefitness.com/theindex/movement/movement-demo-back-extensions
+= https://lifttrackapp.com/exercises/ghd-back-extensions/
+Lie face down on the machine with the pad under your hips, your feet held and your hands crossed on your chest.
+Bend at your hips to lower your trunk slowly until it hangs toward the floor.
+Squeeze your glutes and hamstrings to come back up until your body is in a straight line.
+Stop there, without arching your back.
+
+[OVERHEAD_WALK]
+= https://lifttrackapp.com/exercises/overhead-walk/
+= https://barbend.com/overhead-carries/
+Stand tall and press the weight overhead until your arms are straight.
+Tighten your core, look ahead and walk with controlled steps.
+Keep the weight steady right above your head.
+If you carry it in one hand, switch hands and walk it again.
+
+[THE_HUNDRED]
+= https://www.onepeloton.com/en-AU/blog/pilates-hundred
+= https://www.physitrack.com/en-ie/exercise-library/how-to-perform-the-the-hundred-in-pilates-exercise
+Lie on your back with your arms at your sides, and lift your head, neck and shoulders off the floor.
+Raise your straight legs to about 45 degrees. Higher legs, or bent knees, make it easier.
+Pump your long arms up and down in small movements: five while you breathe in and five while you breathe out.
+Repeat ten times to reach the hundred, with your lower back on the floor and your neck relaxed.
+
+[CABLE_CORE_PRESS]
+= https://www.strengthlog.com/pallof-press/
+= https://lifttrackapp.com/exercises/cable-core-press/
+Set the cable at chest height and stand sideways to it, holding the handle at the middle of your chest with both hands.
+Press it straight out in front of you until your arms are long.
+Don't let the cable turn you: keep your trunk facing forward.
+Bring it back slowly to your chest. Do all the reps, then turn around.
+
+[CABLE_SIDE_BEND]
+= https://fitnessvolt.com/cable-side-bend/
+= https://www.jefit.com/exercises/680/cable-side-bend
+Stand sideways to a low pulley and hold the handle with the hand next to it, a step or two away from the machine.
+Bend your trunk slowly to the side, away from the machine.
+Come back slowly and let the cable pull you a little toward it.
+Don't lean forward or back, or twist. Do all the reps, then turn around.
+
+[HOLLOW_ROCK]
+= https://barbend.com/hollow-rocks/
+= https://lifttrackapp.com/exercises/hollow-rock/
+Lie on your back with your legs straight and together and your arms long above your head.
+Lift your head, your shoulders and your legs a little, with your lower back pressed down, like the hull of a boat.
+Rock forward and back without changing that shape. Your heels and your hands never touch the floor.
+If you feel it in your lower back, make the rock shorter.
+
+[LEG_EXTENSIONS]
+= https://www.fitandwell.com/exercise/pilates/pilates-core-exercises
+Lie on your back, bring both knees toward your chest and lift your head and shoulders off the floor.
+Tighten your core and stretch both legs out in front of you, together and with control.
+Pull your knees back in slowly.
+If your lower back arches, stretch your legs higher or one at a time.
+
+[HANGING_KNEE_RAISE]
+= https://support.runna.com/en/articles/6376285-hanging-knee-raise-exercise-tutorial
+= https://lifttrackapp.com/exercises/hanging-knee-raise/
+Hang from a bar with your palms facing away and your arms straight.
+Tighten your core and pull your knees up toward your chest, without rocking your body.
+Lower your legs slowly. To avoid swinging, you can touch the floor or a step with your toes between reps.
+
+[STRAIGHT_LEG_RAISE]
+= https://support.runna.com/en/articles/6331948-straight-leg-raise-exercise-tutorial
+= https://lifttrackapp.com/exercises/lying-straight-leg-raise/
+Lie on your back with your legs straight and your hands under your glutes.
+Tighten your core and lift both legs, as straight as you can, until your glutes are about to leave the floor.
+Lower them slowly.
+If your lower back bothers you, do it with your knees bent.
+
+[SWISSBALL_STIR_POT]
+= https://support.runna.com/en/articles/7959764-swiss-ball-stir-the-pot-exercise-tutorial
+Get into a plank with your forearms on a swiss ball and your feet shoulder width apart.
+Tuck your pelvis under and keep your back flat and your core tight.
+Move your elbows in small circles, as if you were stirring a pot, with the rest of your body still.
+Go in both directions. With practice, make the circles bigger.
+
+[CRUNCH_AND_PRESS]
+= https://support.runna.com/en/articles/8031994-crunch-and-press-exercise-tutorial
+Get into a sit-up position on the floor, knees bent and heels dug in, with a weight in each hand at your chest.
+Curl up with your core, keeping the weights at your chest.
+Stay up and press them above your head.
+Bring them back to your chest and lower yourself slowly.
+
+[DIAGONAL_TOE_TAP]
+= https://support.runna.com/en/articles/6376752-diagonal-toe-tap-exercise-tutorial
+Lie on your back with your legs long and your arms stretched out above your head.
+Lift one leg, as straight as you can, and the opposite arm until your hand touches your toes.
+Lower them until your heel and hand touch the floor.
+Do the same with the other leg and arm.
+
+[TRAVELLING_PRESS_UP_WALK_OUT]
+= https://support.runna.com/en/articles/6321878-travelling-press-up-walk-out-exercise-tutorial
+Stand tall, bend forward with your legs straight and put your hands on the floor.
+Walk your hands forward until you're in a push-up position, and pause there with your core tight.
+Walk your feet in toward your hands, with your legs straight, as far as you can.
+Walk your hands out again and keep moving forward.
+
+[TOE_SCRUNCHES]
+= https://support.runna.com/en/articles/8001281-toe-scrunches-exercise-tutorial
+Sit on a chair or a bench with your feet flat on a towel. When it gets easy, do it standing.
+Scrunch your toes to grab the towel and lift it off the floor.
+Hold for a second or two, then let go and spread your toes wide.
+
+[BIRD_DOG]
+= https://www.healthline.com/health/bird-dog-exercise
+= https://lifttrackapp.com/exercises/bird-dog/
+Start on your hands and knees, with your hands under your shoulders and your knees under your hips.
+Stretch one arm forward and the opposite leg back until both are level with the floor.
+Keep your back flat and your hips level.
+Come back slowly and repeat with the other arm and leg.
+
+[HIP_DROP]
+= https://support.runna.com/en/articles/6379482-hip-drop-exercise-tutorial
+Stand on the edge of a step with one foot, and the other foot in the air next to it.
+With your standing leg straight, let the hip of the free leg drop, so that its foot goes below the step.
+Lift that hip until the foot is higher than the other one.
+It's a small movement that comes only from your hips. Do all the reps, then switch legs.
+
+[BANDED_DEADBUG]
+= https://support.runna.com/en/articles/6519217-banded-deadbug-exercise-tutorial
+Fix a band low, lie on your back with your feet toward it and hook one foot in the band.
+Raise your arms straight up and your knees over your hips, bent at 90 degrees, with your lower back pressed into the floor.
+Stretch out the leg with the band.
+Pull that knee back strongly to 90 degrees. Do all the reps, then switch legs.
+
+[STANDING_MARCH]
+= https://support.runna.com/en/articles/7979082-standing-march-exercise-tutorial
+Stand tall with your feet hip width apart, your core tight and your eyes ahead.
+Drive one knee up, with that foot flexed.
+Lower it with control and do the same with the other leg.
+To make it harder, loop a band around both feet. If you lose your balance, hold on to a wall.
+
+[BICYCLE_CRUNCH_RAISED_LEGS]
+= https://www.acefitness.org/resources/everyone/exercise-library/241/supine-bicycle-crunches/
+= https://lifttrackapp.com/exercises/bicycle-crunch/
+Lie on your back with your hands lightly behind your head, and lift your feet until your shins are level with the floor.
+Curl up and turn your trunk to bring one elbow toward the opposite knee, while the other leg stretches out.
+Change sides, as if you were pedalling, with your feet always in the air.
+Move with control, with your lower back on the floor and without pulling on your head.
+
+[WEIGHTED_DECLINE_CRUNCH]
+= https://www.exercise.com/exercises/weighted-decline-crunch
+= https://lifttrackapp.com/exercises/decline-crunch/
+Lie on a decline bench with your feet held by the pads and the weight on your chest.
+Curl your head and shoulders up off the bench with your abs.
+Pause at the top, then lower yourself slowly.
+
+[DRAGON_FLAG]
+= https://www.strengthlog.com/dragon-flag/
+= https://fitnessvolt.com/bruce-lee-dragon-flag-progression/
+Lie on a bench and hold on to it firmly behind your head.
+Lift your legs and hips until your body is in a straight line from your shoulders to your feet.
+Lower your whole body slowly in one piece, without bending at your hips or arching your lower back.
+Stop just before you touch the bench and lift yourself back up. With your knees tucked it's easier.
+
+[LYING_KNEE_RAISE]
+= https://www.hevyapp.com/exercises/lying-knee-raises/
+= https://fitwill.app/exercise/8194/lying-knee-raise/
+Lie on your back with your legs long and your arms at your sides, palms down.
+Tighten your core and pull both knees in toward your chest.
+Stretch your legs out again slowly, keeping your lower back on the floor.
+
+[FRONT_LEVER_HOLD]
+= https://breakingmuscle.com/fitness/how-to-build-up-to-the-front-lever/
+= https://lifttrackapp.com/exercises/front-lever-hold/
+Hang from a pull-up bar with your palms facing away, hands shoulder width apart.
+Tighten your core and lift your whole body until it's level with the floor, face up and arms straight.
+Hold it there, rigid and in a straight line. While you learn it, keep your knees tucked, or only one leg straight.
+Lower yourself slowly to the hang.
+
+[FRONT_LEVER_RAISE]
+= https://fitnessvolt.com/front-lever-raises-guide/
+= https://lifttrackapp.com/exercises/front-lever-raise/
+Hang from a pull-up bar with your palms facing away, hands shoulder width apart, and pull your shoulder blades down and back.
+Push the bar toward your hips with your arms straight, and lean back as your body goes up in one piece.
+Stop when it's level with the floor, in a straight line.
+Lower it slowly to the hang and repeat without swinging.
+
+[MEDICINE_BALL_CRUNCH]
+= https://www.coachweb.com/abs-exercies/6280/master-the-medicine-ball-crunch-to-work-your-abs
+Lie on your back with your knees bent and your feet flat, holding a medicine ball at your chest.
+Tighten your abs and curl your head and shoulders up off the floor, with the ball still at your chest.
+Pause at the top, then lower yourself slowly.
+
+[GHD_SIT_UP]
+= https://www.crossfit.com/essentials/the-ghd-sit-up
+= https://crossfit.com/essentials/training-the-glute-ham-developer-sit-up
+Sit on the machine with your feet held between the rollers and your hips just behind the middle of the pad.
+Lower your trunk back with control, letting your knees bend a little, until your hands reach the floor behind you.
+Straighten your legs sharply and let that pull you back up until you're sitting.
+If you're new to it, go down only until your trunk is level with the floor, with someone watching you.
+
+[TOES_TO_BAR]
+= https://barbend.com/toes-to-bar/
+= https://lifttrackapp.com/exercises/toes-to-bar/
+Hang from a pull-up bar with your palms facing away, hands a little wider than your shoulders, and pull your shoulder blades down and back.
+Tighten your core and lift your legs until your toes touch the bar.
+Lower them slowly to the hang, without swinging.
+
+[WEIGHTED_TOE_TAPS]
+= https://support.runna.com/en/articles/7979859-weighted-toe-taps-exercise-tutorial
+Stand tall on the balls of your feet, hip width apart, with a weight in each hand.
+Walk forward with balanced steps, flicking your toes up toward your shin each time a foot leaves the floor.
+Touch the floor firmly with each step, with your ankle strong.
+
+[DUMBBELL_RUSSIAN_TWIST]
+= https://support.runna.com/en/articles/6364721-russian-twist-exercise-tutorial
+= https://lifttrackapp.com/exercises/russian-twist/
+Sit on the floor with your knees bent and your trunk leaning back, holding a dumbbell with both hands.
+Turn your trunk to one side and take the dumbbell next to your hip, close to the floor.
+Bring it across your body to the other side.
+Keep your back straight and follow the dumbbell with your shoulders. With your feet in the air it's harder.
+
+[MODIFIED_PRESS_UP_POSITION_SHOULDER_TAP]
+= https://support.runna.com/en/articles/6376133-press-up-position-shoulder-tap-exercise-tutorial
+Get into a push-up position with your knees on the floor and your body straight from your head to your knees.
+Lift one hand and touch the opposite shoulder.
+Put it back down and do the same with the other hand.
+Keep the rest of your body as still as you can, without rocking.
+
+[SIDE_PLANK_HIP_FLEXION]
+= https://support.runna.com/en/articles/7959888-side-plank-with-hip-flexor-resistance-exercise-tutorial
+Get into a side plank: elbow under your shoulder, legs long and hips up, in a straight line.
+Drive the knee of your top leg up toward your hip.
+Stretch that leg out again with control.
+Keep your hips high and don't let your trunk turn. Do all the reps, then switch sides.
+
+[BANDED_SIDE_PLANK_HIP_FLEXION]
+= https://support.runna.com/en/articles/7959888-side-plank-with-hip-flexor-resistance-exercise-tutorial
+Loop a band around both feet and get into a side plank: elbow under your shoulder, legs long and hips up.
+Drive the knee of your top leg up toward your hip, stretching the band.
+Stretch that leg out again with control.
+Keep your hips high and don't let your trunk turn. Do all the reps, then switch sides.
+
+[BANDED_SIDE_PLANK_LEG_RAISE]
+= https://support.runna.com/en/articles/6364022-side-plank-with-leg-raise-exercise-tutorial
+= https://lifttrackapp.com/exercises/banded-side-plank-leg-lifts/
+Put a loop band around your ankles or shins and get into a side plank: elbow under your shoulder, legs long and hips up.
+Raise your top leg away from the other one, stretching the band.
+Pause at the top and lower it slowly.
+Keep your hips and trunk still. Do all the reps, then switch sides.
+
+[REVERSE_PLANK]
+= https://barbend.com/reverse-plank/
+= https://www.hingehealth.com/gb/en/resources/articles/reverse-plank/
+Sit on the floor with your legs long and your hands on the floor behind your hips.
+Lean back, draw your shoulders back and squeeze your glutes to lift your hips, until your body is in a straight line from your shoulders to your heels.
+Look up at the ceiling and keep your core tight, without letting your hips sag or your head drop.
+Hold, then lower your hips slowly.
+
+[PLANK_SHOULDER_TAP]
+= https://www.onepeloton.com/en-AU/blog/shoulder-taps
+= https://www.coachweb.com/core-exercises/8846/plank-shoulder-tap
+Get into the top of a push-up: hands under your shoulders and body straight from head to heels. Feet wider apart make it easier.
+Brace your core and lift one hand to touch the opposite shoulder.
+Put it back down and do the same with the other hand.
+Keep your hips level, without rocking from side to side. If they move, slow down or rest your knees on the floor.
+
+[BANDED_BICYCLE]
+= https://lifttrackapp.com/exercises/banded-bicycle-crunch/
+Lie on your back with a band looped around both feet and your hands lightly behind your head.
+Lift your feet and curl your shoulders off the floor.
+Bring one knee toward your chest and turn the opposite elbow toward it, while the other leg stretches the band.
+Change sides, as if you were pedalling, with control.
+
+[KETTLEBELL_BICEPS_CURL]
+= https://www.kettlebellkings.com/blogs/default-blog/12-kettlebell-arm-exercises-biceps-and-triceps-exercises
+= https://lifttrackapp.com/exercises/kettlebell-biceps-curl/
+Stand tall with your feet hip width apart, holding a kettlebell with both hands by the sides of its handle, or one in each hand.
+With your elbows close to your body, curl it up to your chest.
+Lower it slowly until your arms are straight.
+Keep your core tight and your back straight, without swinging.
+
+[TWENTY_ONES_BICEP_CURL]
+= https://fitbod.me/exercises/21-s
+= https://www.setforset.com/blogs/news/biceps-21s
+Stand holding the weight with your palms facing forward, arms long and elbows at your sides. Use less than you'd curl for 12 reps.
+Do 7 reps of the bottom half: from your thighs until your elbows are at 90 degrees.
+Without resting, do 7 of the top half: from 90 degrees up to your shoulders.
+Finish with 7 full curls, lowering slowly.
+
+[SUSPENSION_BICEP_CURL]
+= https://fitbod.me/exercises/trx-bicep-curl
+= https://www.physitrack.com/exercise-library/how-to-perform-the-trx-bicep-curl-exercise
+Stand facing the anchor and hold the handles with your palms up.
+Lean back until your arms are long in front of you, with your body straight from your head to your heels.
+Bend your elbows to pull your body up, until your hands are next to your forehead. Keep your upper arms in front of you.
+Straighten your arms slowly to go back.
+
+[DUMBBELL_PINWHEEL_CURL]
+= https://www.boxrox.com/the-pinwheel-curl-the-perfect-exercise-for-massive-biceps-and-forearms/
+= https://fitnessvolt.com/pinwheel-curl/
+Hold two dumbbells with your arms hanging at your sides, palms in.
+Curl one of them across the front of your trunk toward the opposite shoulder, close to your body but without touching it.
+Squeeze at the top, then lower it slowly along the same path.
+Repeat with the other arm and keep alternating.
+
+[PLATE_CURL]
+= https://fitnessvolt.com/plate-curls/
+= https://www.hevyapp.com/exercises/plate-curls/
+Stand tall and hold a plate by its edges with both hands, like a steering wheel, arms long.
+With your elbows at your sides and your wrists straight, curl the plate up toward your chest.
+Lower it slowly until your arms are straight.
+Don't help yourself with your back or your legs.
+
+[ROPE_CABLE_CURL]
+= https://www.liftosaur.com/exercises/cable-hammer-curl
+= https://www.livestrong.com/article/13778478-cable-hammer-curl
+Put a rope on the lowest pulley and stand facing it, holding one end in each hand with your palms facing each other.
+Step back until the cable is tight, arms long and elbows at your sides.
+Curl the rope toward your shoulders, moving only your forearms.
+Lower it slowly until your arms are long again, without swinging your body.
+
+[BARBELL_SEATED_WRIST_EXTENSION]
+= https://www.muscleandstrength.com/exercises/reverse-barbell-wrist-curl.html
+= https://workoutlabs.com/exercise-guide/seated-palm-down-barbell-wrist-curls/
+Sit on a bench and hold a light bar with your palms down, forearms on your thighs and hands past your knees.
+Let your hands bend down as far as they go.
+Bend your wrists up to raise the bar as high as you can, then lower it slowly.
+Only your wrists move: your forearms stay on your thighs.
+
+[BAYESIAN_CURL]
+= https://barbend.com/bayesian-curl/
+= https://generationiron.com/bayesian-curls-exercise-guide/
+Set a single handle on the lowest pulley and stand with your back to it, holding the handle with your palm facing forward.
+Step forward, one foot in front of the other, until the cable pulls your arm a little behind your body.
+Brace your core and curl the handle toward your shoulder, keeping your elbow slightly behind your trunk.
+Lower it slowly until your arm is long behind you again. Do all the reps, then switch arms.
+
+[DUMBBELL_DEADLIFT]
+= https://barbend.com/dumbbell-deadlift-benefits/
+= https://lifttrackapp.com/exercises/dumbbell-deadlift/
+Stand with your feet hip width apart and a dumbbell in each hand, in front of your thighs.
+Push your hips back and bend your knees to lower the dumbbells close to your legs, with your back flat and your core tight.
+Push through your heels to stand up until your hips and knees are straight.
+
+[SINGLE_LEG_STRAIGHT_LEG_DEADLIFT]
+= https://support.runna.com/en/articles/6382730-single-leg-straight-leg-deadlift-exercise-tutorial
+Stand on one leg with a kettlebell or a dumbbell in the opposite hand, hanging in front of you.
+Bend forward at your hips to take the weight toward the floor, while your free leg goes back in line with your back.
+Come back up the same way when the weight is close to the floor or touches it lightly.
+If you can't get that low, rest it on a step. Do all the reps, then switch sides.
+
+[KB_STRAIGHT_LEG_DEADLIFT]
+= https://support.runna.com/en/articles/6514246-kettlebell-straight-leg-deadlift-exercise-tutorial
+= https://lifttrackapp.com/exercises/straight-leg-deadlift/
+Stand tall with your feet hip width apart, holding a kettlebell in front of you with both hands, or one in each hand.
+With your knees almost straight, bend forward at your hips and lower it, with your back flat and your shoulders back.
+Go down until it touches the floor lightly or you feel the stretch in the back of your thighs.
+Bring your hips forward to stand up, and finish looking straight ahead.
+
+[SL_DB_RDL_KNEE_DRIVE]
+= https://support.runna.com/en/articles/7946110-single-leg-straight-leg-deadlift-with-knee-drive-exercise-tutorial
+Stand on one leg with that knee slightly bent and a dumbbell in each hand.
+Bend forward at your hips, with your back flat, while your free leg goes back.
+Come up and drive that knee high in front of you, as you do when you run, with control.
+Go straight into the next rep. Do all the reps, then switch legs. Learn it without weight first.
+
+[DUMBBELL_ROMANIAN_DEADLIFTS]
+= https://www.nasm.org/resource-center/exercise-library/dumbbell-romanian-deadlift
+= https://sweat.com/exercises/dumbbell-romanian-deadlift
+Stand with your feet hip width apart and a dumbbell in each hand in front of your thighs, knees slightly bent.
+Push your hips back and lower the dumbbells close to your legs, with your back flat and the same bend in your knees.
+Stop when you feel the stretch in the back of your thighs.
+Bring your hips forward to stand up, squeezing your glutes.
+
+[SINGLE_LEG_ROMANIAN_DEADLIFTS]
+= https://coachweb.com/leg-exercises/8130/how-to-do-the-single-leg-romanian-deadlift
+= https://lifttrackapp.com/exercises/single-leg-rdl-circuit/
+Stand on one leg with that knee slightly bent.
+Bend forward at your hips while your free leg goes back, and let your hands go toward the floor.
+Keep your back straight and your hips level, and stop when your trunk is almost level with the floor.
+Squeeze your glutes to come back up. Do all the reps, then switch legs.
+
+[STAGGERED_RDLS]
+= https://support.runna.com/en/articles/7978907-staggered-stance-rdl-exercise-tutorial
+Stand with your feet shoulder width apart, holding the weight in front of your thighs: a bar, a kettlebell or two dumbbells.
+Slide one foot back until only its toes touch the floor. It's just for support.
+Bend at your hips over the front leg, with your chest up, your shoulders back and that knee slightly bent.
+When you feel a slight stretch in the back of that thigh, push back up. Do all the reps, then switch sides.
+
+[CABLE_RDL]
+= https://fitnessdrum.com/cable-romanian-deadlift/
+= https://loadmuscle.com/exercises/cable-romanian-deadlift
+Put a straight bar on a low pulley. Stand facing it, one or two steps back, with your feet hip width apart and the bar in front of your thighs.
+With your knees slightly bent, push your hips back and lower the bar close to your legs, with your back flat.
+Stop when you feel the stretch in the back of your thighs.
+Bring your hips forward to stand up. The cable pulls you forward, so start with little weight.
+
+[KETTLEBELL_DEADLIFT]
+= https://support.runna.com/en/articles/6383735-kettlebell-deadlift-exercise-tutorial
+= https://wger.de/en/exercise/1003/view/
+Stand with your feet hip width apart and the kettlebell between them, or one next to each foot.
+Push your hips back and bend your knees to hold it, with your back flat and your shoulders back.
+Stand up until your hips are straight, taking your eyes from the floor to straight ahead.
+Lower it the same way until it touches the floor lightly, and repeat.
+
+[SL_RDL_KNEE_DRIVE]
+= https://support.runna.com/en/articles/7946110-single-leg-straight-leg-deadlift-with-knee-drive-exercise-tutorial
+Stand on one leg with that knee slightly bent.
+Bend forward at your hips, with your back flat, while your free leg goes back.
+Come up and drive that knee high in front of you, as you do when you run, with control.
+Go straight into the next rep. Do all the reps, then switch legs.
+
+[SINGLE_LEG_DUMBBELL_ROMANIAN_DEADLIFTS]
+= https://www.muscleandstrength.com/exercises/single-leg-one-dumbbell-deadlift
+= https://lifttrackapp.com/exercises/single-leg-romanian-deadlift-with-dumbbell/
+Stand on one leg with that knee slightly bent and a dumbbell in the opposite hand.
+Bend forward at your hips to lower the dumbbell toward the floor, while your free leg goes straight back.
+Keep your back straight and your hips level.
+Push through your heel to stand up. Do all the reps, then switch sides.
+
+[BARBELL_STAGGERED_RDLS]
+= https://support.runna.com/en/articles/7978907-staggered-stance-rdl-exercise-tutorial
+Stand with your feet shoulder width apart, holding the bar in front of your thighs.
+Slide one foot back until only its toes touch the floor. It's just for support.
+Bend at your hips over the front leg, with your chest up, your shoulders back and that knee slightly bent.
+When you feel a slight stretch in the back of that thigh, push back up. Do all the reps, then switch sides.
+
+[SINGLE_LEG_DOUBLE_DUMBBELL_ROMANIAN_DEADLIFTS]
+= https://www.onepeloton.com/blog/single-leg-deadlift/
+= https://legionathletics.com/single-leg-rdl/
+Stand with a dumbbell in each hand in front of your hips and your weight on one leg, with that knee slightly bent.
+Bend forward at your hips and let the dumbbells hang, while your free leg goes straight back.
+Keep your back straight and stop when you feel the stretch in the back of your thigh.
+Squeeze your glute to stand up. Do all the reps, then switch legs. With one dumbbell it's easier to keep your balance.
+
+[SINGLE_LEG_BARBELL_ROMANIAN_DEADLIFTS]
+= https://lifttrackapp.com/exercises/single-leg-barbell-deadlift/
+Stand on one leg with that knee slightly bent, holding the bar in front of your thighs, hands shoulder width apart.
+Bend forward at your hips to lower the bar close to your leg, while your free leg goes straight back.
+Keep your back flat and stop when your trunk is almost level with the floor.
+Push through your heel to stand up. Do all the reps, then switch legs.
+
+[SINGLE_LEG_BODYWEIGHT_ROMANIAN_DEADLIFTS]
+= https://coachweb.com/leg-exercises/8130/how-to-do-the-single-leg-romanian-deadlift
+= https://lifttrackapp.com/exercises/single-leg-rdl-circuit/
+Stand on one leg with that knee slightly bent.
+Bend forward at your hips while your free leg goes back, and let your hands go toward the floor.
+Keep your back straight and your hips level, and stop when your trunk is almost level with the floor.
+Squeeze your glutes to come back up. Do all the reps, then switch legs.
+
+[KETTLEBELL_FLYE]
+= https://lifttrackapp.com/exercises/kettlebell-fly/
+Lie on a flat bench with a kettlebell in each hand above your chest, palms facing each other and elbows slightly bent.
+Open your arms slowly in a wide arc, keeping that bend, until the handles are about level with the bench.
+Squeeze your chest to bring them back up along the same arc.
+
+[BAND_CHEST_FLY]
+= https://lifttrackapp.com/exercises/banded-fly/
+Fix the band behind you at chest height. Stand with one foot in front of the other and an end in each hand.
+Start with your arms open to the sides and your elbows slightly bent.
+Bring your hands together in front of your chest, squeezing it.
+Open your arms slowly, without letting the band pull them back.
+
+[SUSPENSION_CHEST_FLY]
+= https://www.trxtraining.com/blogs/news/trx-chest-fly
+= https://fitbod.me/exercises/trx-chest-fly
+Stand with your back to the anchor, holding the handles in front of your chest, palms facing each other and elbows slightly bent.
+Lean forward with your body in a straight line from your head to your heels.
+Open your arms to the sides in a wide arc, lowering your chest with control.
+Squeeze your chest to bring your hands back together. The closer your feet are to the anchor, the harder it is.
+
+[CLAMS]
+= https://support.runna.com/en/articles/8001495-clam-shell-exercise-tutorial
+= https://lifttrackapp.com/exercises/clam-shells/
+Lie on your side with your head on your lower arm and your knees bent, one leg on top of the other.
+With your feet together, lift your top knee as high as you can without arching your lower back.
+Squeeze your glutes, pause and lower it with control.
+Do all the reps, then switch sides. To make it harder, put a loop band around your knees.
+
+[SINGLE_LEG_HIP_RAISE]
+= https://lifttrackapp.com/exercises/single-leg-hip-raise/
+Lie on your back with one knee bent and that foot flat on the floor, and the other leg straight and off the floor.
+Push through your heel to lift your hips until your body is in a straight line from your shoulders to your knee.
+Hold for a moment with the other leg still up, then lower your hips slowly.
+Do all the reps, then switch legs.
+
+[ABDUCTOR_SIDE_LEG_RAISE]
+= https://support.runna.com/en/articles/6383236-abductor-side-leg-raise-exercise-tutorial
+Stand tall on one leg, with your shoulders back and your core tight. Hold on to something if you need it.
+Lift the other leg out wide to the side, away from your body, without moving your trunk.
+Pause at the farthest point, then bring it back slowly.
+Do all the reps, then switch legs. To make it harder, tie a band from that ankle to something stable.
+
+[STEP_DOWN]
+= https://support.runna.com/en/articles/6332493-step-down-exercise-tutorial
+Stand on one foot on the edge of a step, toes pointing forward, with the other foot in the air in front of it.
+Bend your standing knee slowly until your other foot reaches the floor.
+Push back up with the leg on the step.
+Keep your core tight and your knee in line with your toes. Do all the reps, then switch legs.
+
+[RAISED_LEG_HIP_THRUST]
+= https://support.runna.com/en/articles/6379325-raised-leg-hip-thrust-exercise-tutorial
+Lie on the floor with your feet on a step or a low box, hip width apart, and your hips close to your feet.
+Push through your feet to lift your hips, squeezing your glutes and your core.
+Stop before your lower back starts to arch.
+Lower your hips and repeat.
+
+[STAGGERED_HIP_THRUST]
+= https://support.runna.com/en/articles/7978889-staggered-stance-b-stance-hip-thrusts-exercise-tutorial
+Sit with your upper back against a bench or a step and your knees bent, feet hip width apart.
+Move one foot slightly forward and rest it on its heel: that leg only helps you keep your balance.
+Breathe out and push through the other foot to lift your hips, squeezing your glutes.
+Hold for a second and lower with control. Do all the reps, then switch sides.
+
+[SL_ISO_HAMSTRING_HOLD]
+= https://support.runna.com/en/articles/7946130-single-leg-isometric-hamstring-hold-exercise-tutorial
+Lie on your back with one heel on a step, a bench or a chair, and the other leg free in the air.
+Dig that heel in to lift your hips, squeezing your glutes.
+Hold for 20 to 30 seconds, with your hips high and your body as still as you can.
+Lower slowly, then switch legs.
+
+[GLUTE_BRIDGE_HAM_WALKOUT]
+= https://support.runna.com/en/articles/8001396-glute-bridge-hamstring-walkout-exercise-tutorial
+Lie on your back with your knees bent at 90 degrees, your feet shoulder width apart and your arms at your sides.
+Push through your heels to lift your hips, squeezing your glutes.
+Walk your feet forward slowly, keeping your hips as high as you can.
+Just before your hips start to drop, walk your feet back to where you started.
+
+[BARBELL_PARTIAL_GLUTE_BRIDGE]
+= https://mightyapp.pages.dev/library/partial-glute-bridge-barbell?page=24
+= https://getfitcraft.com/exercises/glute-bridge-partial
+Lie on your back with your knees bent, your feet flat and the bar across your hips, holding it with your hands.
+Brace your core, tuck your chin and push through your heels to raise your hips only partway.
+Squeeze your glutes there, without arching your lower back.
+Lower with control and repeat in that short range.
+
+[DUMBBELL_SINGLE_LEG_HIP_THRUST]
+= https://wger.de/en/exercise/1234/view/
+= https://lifttrackapp.com/exercises/single-leg-hip-thrust/
+Sit with your upper back against a bench and a dumbbell across your hips, held with both hands.
+Put one foot flat on the floor, with that knee bent, and lift the other leg.
+Push through your heel to lift your hips until your body is in a straight line from your shoulders to your knee.
+Squeeze your glute at the top and lower slowly. Do all the reps, then switch legs.
+
+[MACHINE_GLUTE_KICKBACK]
+= https://lifttrackapp.com/exercises/glute-kickback-machine/
+= https://wger.de/en/exercise/1723/view/
+Stand on the machine, hold the handles and put one foot against the part that moves.
+With your other knee slightly bent, push back through your heel, squeezing your glute.
+Stop before your lower back arches, and come back slowly.
+Do all the reps, then switch legs.
+
+[DUMBBELL_HIP_THRUST]
+= https://wger.de/en/exercise/1614/view/
+= https://support.runna.com/en/articles/6379778-barbell-hip-thrust-exercise-tutorial
+Sit on the floor with your upper back against a bench, your knees bent and a dumbbell across your hips, held with both hands.
+Push your back into the bench and lift your hips until your shins are upright, squeezing your glutes.
+Lower with control and repeat.
+A towel or a pad under the dumbbell makes it more comfortable.
+
+[PLATE_HIP_THRUST]
+= https://www.healthline.com/health/fitness-exercise/hip-thrusts
+= https://sweat.com/exercises/glute-bridge-with-weight-plate
+Sit on the floor with your upper back against a bench, your knees bent and a plate on your hip bones, held with both hands.
+Push through your heels to lift your hips until your trunk is level with the floor, squeezing your glutes.
+Lower with control, holding the plate so that it doesn't slide.
+A towel or a pad under the plate makes it more comfortable.
+
+[BARBELL_SINGLE_LEG_HIP_THRUST]
+= https://support.runna.com/en/articles/6379778-barbell-hip-thrust-exercise-tutorial
+= https://lifttrackapp.com/exercises/single-leg-hip-thrust/
+Sit with your upper back against a bench and the bar across your hips, on a pad if you want.
+Put one foot flat on the floor, with that knee bent, and lift the other leg.
+Push your back into the bench and lift your hips until your shin is upright, squeezing your glute.
+Lower with control. Do all the reps, then switch legs.
+
+[SINGLE_LEG_GLUTE_BRIDGE_ABDUCTION]
+= https://na.physitrack.com/home-exercise-video/single-leg-bridge-with-elevated-hip-abduction
+= https://support.runna.com/en/articles/6344953-single-leg-glute-bridge-exercise-tutorial
+Lie on your back with your knees bent and your feet flat, and straighten one leg.
+Squeeze your glutes and lift your hips off the floor.
+With your hips up and level, move the straight leg out to the side and bring it back.
+Do all the reps, then switch legs.
+
+[HIP_STABILITY_GENERIC]
+= https://lifttrackapp.com/exercises/hip-stability/
+Stand tall with your feet together.
+Lift one leg straight out to the side, without moving your trunk.
+Lower it slowly and do the same with the other leg.
+
+[FIRE_HYDRANT_KICKS]
+= https://support.runna.com/en/articles/8001360-fire-hydrant-exercise-tutorial
+= https://www.healthline.com/health/exercise-fitness/fire-hydrant-exercise
+Start on your hands and knees, with your hands under your shoulders and your knees under your hips.
+Lift one knee out to the side, still bent.
+Straighten that leg out to the side, away from your body.
+Bend it again and lower it, without twisting your back. Do all the reps, then switch legs.
+
+[PRONE_HIP_INTERNAL_ROTATION]
+= https://www.rehabhero.ca/exercise/prone-hip-internal-rotation
+= https://lifttrackapp.com/exercises/prone-hip-internal-rotation/
+Lie face down with your legs long.
+Bend one knee to 90 degrees, so that the sole of your foot faces the ceiling.
+Let that foot go out to the side slowly, away from your other leg, without lifting your thigh off the floor.
+Bring it back to the middle. Do all the reps, then switch legs.
+
+[QUADRUPED]
+= https://lifttrackapp.com/exercises/quadruped/
+Start on your hands and knees, with your hands under your shoulders and your knees under your hips.
+Stretch one arm forward and the opposite leg back at the same time, with your back flat and your core tight.
+Come back slowly and do the same with the other arm and leg.
+
+[SIDE_LYING_LEG_RAISE]
+= https://lifttrackapp.com/exercises/side-lying-leg-raise/
+= https://support.runna.com/en/articles/8001414-lateral-leg-raise-exercise-tutorial
+Lie on your side with your legs long, one on top of the other, your head on your lower arm and your other hand on the floor in front of you.
+Raise your top leg straight up, without leaning back.
+Lower it slowly until it meets the other one.
+Do all the reps, then switch sides.
+
+[STANDING_ADDUCTION]
+= https://lifttrackapp.com/exercises/standing-adduction/
+Stand tall with your feet hip width apart.
+Bring one leg across in front of the other, past the middle of your body.
+Take it back to where it was, slowly.
+Do all the reps, then switch legs.
+
+[STANDING_HIP_ABDUCTION]
+= https://lifttrackapp.com/exercises/standing-hip-abduction/
+Stand tall with your feet together.
+Lift one leg straight out to the side, with your trunk upright and still.
+Lower it slowly.
+Do all the reps, then switch legs.
+
+[LATERAL_WALKS_WITH_BAND_AT_ANKLES]
+= https://www.mindbodygreen.com/articles/lateral-band-walk
+= https://livestrong.com/article/13768032-lateral-band-walk
+Put a loop band just above your ankles and stand in a half squat with your feet hip width apart.
+Step out to the side with one foot, toes pointing forward, stretching the band.
+Follow slowly with the other foot until they're hip width apart again.
+Take several steps to one side, then as many to the other. If it bothers your knees, put the band above them.
+
+[FIRE_HYDRANTS]
+= https://support.runna.com/en/articles/8001360-fire-hydrant-exercise-tutorial
+Start on your hands and knees, with your hands under your shoulders and your knees under your hips.
+With your back flat and your core tight, lift one bent knee out to the side.
+Hold for a second or two, squeezing your glutes, and lower it.
+Going high doesn't matter: don't twist your back to get there. Do all the reps, then switch legs.
+
+[DONKEY_KICKS]
+= https://www.onepeloton.com/blog/donkey-kicks
+= https://www.tomsguide.com/news/donkey-kicks-how-to-do-them-and-grow-your-glutes
+Start on your hands and knees, with your hands under your shoulders and your knees under your hips.
+Lift one leg up and back with the knee still bent, squeezing your glute.
+Keep your hips facing the floor and your core tight, so that your lower back doesn't dip.
+Lower it with control. It's a small movement. Do all the reps, then switch legs.
+
+[CABLE_HIP_ABDUCTION]
+= https://www.muscleandstrength.com/exercises/cable-hip-abduction.html
+= https://lifttrackapp.com/exercises/standing-cable-hip-abduction/
+Set the pulley at the bottom, stand sideways to it and put the cuff on the ankle farther from the machine.
+Stand tall and hold on to the machine for balance.
+Lift that leg out to the side, away from the other one, with your trunk still.
+Bring it back slowly. Do all the reps, then turn around.
+
+[HIP_AIRPLANE]
+= https://www.tomsguide.com/wellness/fitness/i-did-the-hip-airplane-exercise-for-a-week-to-improve-my-hip-mobility-heres-what-happened
+= https://www.marieclaire.co.uk/health-fitness/hip-aeroplane-exercise
+Stand on one leg with that knee slightly bent and your arms out to the sides, like wings.
+Lean forward from your hips and take your other leg straight behind you, until your trunk is almost level with the floor.
+Slowly open your hips and trunk toward the lifted leg, then turn them back in toward the standing leg.
+Move with control. Hold on to something if you lose your balance, and then switch legs.
+
+[KETTLEBELL_SWING]
+= https://support.runna.com/en/articles/6394959-kettlebell-swing-exercise-tutorial
+= https://lifttrackapp.com/exercises/kettlebell-swing/
+Stand with your feet hip width apart or a little wider, toes out, and hold the kettlebell with both hands, or with one as in the photo.
+Push your hips back and let it swing between your legs, with your back straight and your knees slightly bent.
+Drive your hips forward strongly so that it swings up to chest height.
+Let it swing back down and go straight into the next one. The work comes from your hips, not from your knees or your arms.
+
+[HIP_SWING_GENERIC]
+= https://support.runna.com/en/articles/6394959-kettlebell-swing-exercise-tutorial
+Stand with your feet hip width apart, toes out, holding a kettlebell or a dumbbell.
+Push your hips back and let the weight swing between your legs, with your back straight and your knees slightly bent.
+Drive your hips forward so that it swings up in front of you.
+Keep it moving without stopping. The work comes from your hips, not from your knees or your arms.
+
+[STEP_OUT_SWING]
+= https://kettlebellsworkouts.com/kettlebell-side-stepping-swing/
+Stand with your feet together, holding a kettlebell with both hands. Learn the normal swing first and start with little weight.
+As the kettlebell comes down, step out to the side with one foot and let it swing between your legs, hips back and back flat.
+Drive your hips forward to swing it up, and bring your feet together as it rises.
+Keep stepping to the same side for a set, then to the other.
+
+[SINGLE_ARM_DUMBBELL_SWING]
+= https://exercise.com/exercises/one-arm-dumbbell-swing
+= https://www.dummies.com/article/paleo-fitness-exercise-the-one-arm-swing-203907
+Stand with your feet hip width apart, toes slightly out, and a dumbbell in one hand.
+Push your hips back, with your chest up and your back flat, and let it swing between your legs.
+Drive your hips forward and straighten your legs so that it swings up in front of you, with your arm straight.
+Let it swing back down and repeat. Do all the reps, then switch arms.
+
+[SINGLE_ARM_KETTLEBELL_SWING]
+= https://www.muscleandstrength.com/exercises/one-arm-kettlebell-swing
+= https://lifttrackapp.com/exercises/single-arm-kettlebell-swing/
+Hold a kettlebell in one hand and stand with your feet about as wide as your shoulders.
+Push your hips back, with your back straight, and let it swing between your legs.
+Drive your hips forward strongly so that it swings up to shoulder height.
+Let it swing back down and repeat. Do all the reps, then switch arms.
+
+[BACK_EXTENSION_WITH_OPPOSITE_ARM_AND_LEG_REACH]
+= https://lifttrackapp.com/exercises/back-extension-with-opposite-arm-and-leg-reach/
+Lie face down with your legs long and your arms stretched out above your head.
+Lift one arm and the opposite leg off the floor at the same time, both straight.
+Lower them with control and do the same on the other side.
+
+[MACHINE_BACK_EXTENSION]
+= https://lifttrackapp.com/exercises/machine-back-extension/
+Sit on the machine with your feet secured and your back against the pad.
+Lean forward from your hips, with your back straight.
+Push back against the pad with your lower back until your trunk is up again.
+Go slowly both ways.
+
+[BAR_MUSCLE_UP]
+= https://barbend.com/muscle-up/
+= https://lifttrackapp.com/exercises/bar-muscle-up/
+Hang from a pull-up bar with your palms facing away, hands a little wider than your shoulders and arms long.
+Pull yourself up as hard as you can, taking your chest above the bar.
+Turn your wrists and lean forward so that your body goes over the bar.
+Push down until your arms are straight.
+Lower yourself the same way, with control.
+
+[WALL_SLIDE]
+= https://wger.de/en/exercise/716/view/
+= https://lifttrackapp.com/exercises/wall-slide/
+Stand with your heels, hips, shoulders and the back of your head against a wall.
+Put your upper arms at shoulder height, elbows bent at 90 degrees and the backs of your forearms and hands against the wall.
+Slide your arms up until they're straight above you, without arching your back off the wall.
+Slide them back down slowly.
+
+[FORTY_FIVE_DEGREE_CABLE_EXTERNAL_ROTATION]
+= https://library.theprehabguys.com/vimeo-video/shoulder-external-rotation-at-45deg
+= https://fitnessvolt.com/cable-external-shoulder-rotation/
+Stand sideways to the cable, with the pulley at elbow height, and hold the handle with the hand farther from it.
+Bend that elbow to 90 degrees and raise it out to the side, halfway to your shoulder.
+Without moving your elbow, turn your forearm out and up, away from the cable.
+Come back slowly, without turning your trunk. Do all the reps, then switch arms.
+
+[RING_MUSCLE_UP]
+= https://www.strengthlog.com/ring-muscle-up/
+= https://lifttrackapp.com/exercises/ring-muscle-up/
+Hang from the rings with your arms long and your wrists bent over them, so that each ring rests on the base of your palm.
+Pull yourself up with the rings close to your body, until they're at your chest.
+Lean forward and turn the rings out, so that your body goes over them.
+Push down until your arms are straight and you're steady.
+Lower yourself the same way, with control.
+
+[OVERHEAD_PLATE_RAISE]
+= https://fitwill.app/exercise/10114/weighted-plate-lu-raise/
+= https://www.muscleandstrength.com/exercises/high-weight-plate-front-raise.html
+Stand tall and hold a plate by its sides with both hands, in front of your thighs.
+Raise it in front of you, with your arms straight, until it's right above your head.
+Don't lean back as it goes up.
+Lower it slowly along the same path.
+
+[KETTLEBELL_AROUND_THE_WORLD]
+= https://www.onepeloton.com/blog/kettlebell-shoulder-exercises
+= https://lifttrackapp.com/exercises/kettlebell-around-the-world/
+Stand tall with your feet hip width apart and hold a kettlebell in front of your hips with both hands.
+Take it around your body with one hand and pass it to the other one behind your back.
+Bring it back to the front and change hands again.
+Keep it moving in a circle, slowly and with control. Then do it the other way around.
+
+[HANDSTAND_HOLD]
+= https://library.crossfit.com/free/pdf/17_04_Handstands.pdf
+= https://lifttrackapp.com/exercises/handstand-hold/
+Put your hands down about as far apart as your shoulders, fingers spread and pointing forward, and look at a spot between them.
+Kick up one leg and then the other. Next to a wall, so that your heels can rest on it, it's easier to learn.
+Tighten your core and keep a straight line from your hands to your feet.
+Hold it, then lower your legs with control.
+
+[SLIDING_LEG_CURL]
+= https://lifttrackapp.com/exercises/sliding-leg-curl/
+Lie on your back with your knees bent and your heels on sliders or a towel that slips on the floor.
+Lift your hips off the floor.
+Slide your feet away slowly until your legs are almost straight, with your hips still up.
+Pull your heels back in toward your glutes.
+
+[CABLE_GOOD_MORNING]
+= https://fitnessvolt.com/cable-good-mornings/
+= https://planfit.ai/en/exercise/cable-goodmorning-extension
+Put a straight bar or a rope on a low pulley, face it and set it behind your shoulders, held with both hands.
+Step back until the cable is tight, with your core tight and your shoulders back and down.
+Push your hips back and lean forward with your back flat and your weight on your heels, until you feel the stretch in the back of your thighs.
+Drive your hips forward to stand up.
+
+[MACHINE_SINGLE_LEG_CURL_SEATED]
+= https://www.nasm.org/resource-center/exercise-library/single-leg-seated-leg-curl
+= https://us.physitrack.com/home-exercise-video/seated-leg-curl-machine%252c-single-leg
+Sit with your back against the pad and your knee in line with the machine's pivot.
+Set the top pad on your thigh and the lower one behind your ankle, with that leg almost straight.
+Bend your knee to pull the pad down and back until it's at about 90 degrees.
+Return slowly, without letting the weights touch. Do all the reps, then switch legs.
+
+[LEG_RAISE_GENERIC]
+= https://www.strengthlog.com/lying-leg-raise/
+= https://lifttrackapp.com/exercises/leg-raise/
+Lie on your back with your legs straight and your hands flat on the floor at your sides.
+Raise your legs, straight, until they point at the ceiling.
+Lower them slowly and stop just before they touch the floor.
+If it's too hard, raise one leg at a time and leave the other foot on the floor, with that knee bent.
+
+[KNEE_DRIVE]
+= https://support.runna.com/en/articles/6417180-knee-drive-exercise-tutorial
+Start in a long lunge, with both feet facing forward and your arms above your head.
+Drive your back knee forward until it's next to the front one, staying low.
+At the same time, bring your arms down until your hands touch that knee.
+Go back to the lunge. It's a short, powerful movement. Do all the reps, then switch legs.
+
+[BARBELL_REVERSE_LUNGE]
+= https://support.runna.com/en/articles/6380598-barbell-reverse-lunge-exercise-tutorial
+= https://lifttrackapp.com/exercises/barbell-reverse-lunge/
+Stand tall with the bar across your upper back, holding it firmly with both hands, shoulders back.
+Take a long step back with one foot, keeping the other one flat on the floor.
+Bend both knees to about 90 degrees, looking straight ahead.
+Push through your front foot to come back up, and do the same with the other leg.
+
+[BARBELL_BULGARIAN_SPLIT_SQUAT]
+= https://barbend.com/barbell-bulgarian-split-squat/
+= https://lifttrackapp.com/exercises/barbell-bulgarian-split-squat/
+Stand a long step in front of a bench, with your back to it and the bar across your upper back, and rest the top of one foot on it.
+Bend your front knee, with that foot flat on the floor and your trunk upright, to take your back knee toward the floor.
+Stop when your front thigh is level with the floor.
+Push through your front heel to come back up. Do all the reps, then switch legs.
+
+[SIDE_LUNGE]
+= https://support.runna.com/en/articles/6365150-side-lunge-exercise-tutorial
+= https://lifttrackapp.com/exercises/side-lunge/
+Stand tall with your feet hip width apart, and your hands on your hips or in front of you to keep your balance.
+Take a wide step out to the side, bending that knee and pushing your hips back. The other leg stays straight.
+Go down as far as is comfortable, with the foot of the bent leg flat on the floor.
+Push off that foot to come back up, and do the same to the other side.
+
+[OVERHEAD_LUNGE]
+= https://support.runna.com/en/articles/6380658-overhead-lunge-exercise-tutorial
+= https://lifttrackapp.com/exercises/overhead-lunge/
+Press the weight up until your arms are straight above your head. With a bar, put your hands just wider than your shoulders.
+Step forward or back into a lunge and lower your hips until your back knee is just above the floor.
+Keep your shoulders back so that the weight stays right above your head, and look straight ahead.
+Push through your front foot to come back up. Do the same number of reps with each leg.
+
+[STATIC_LUNGE]
+= https://support.runna.com/en/articles/6380624-weighted-static-lunge-exercise-tutorial
+= https://support.runna.com/en/articles/6345148-bodyweight-lunge-exercise-tutorial
+Stand with one foot a long step in front of the other. Both feet stay where they are for the whole set.
+Bend both knees to about 90 degrees, with your shoulders back and your eyes straight ahead.
+Your front knee points the same way as your toes and doesn't go past them.
+Push back up, with most of your weight on your front leg. Do all the reps, then switch legs.
+
+[BARBELL_OVERHEAD_LUNGE]
+= https://support.runna.com/en/articles/6380658-overhead-lunge-exercise-tutorial
+Hold the bar with your hands just wider than your shoulders and press it up until your arms are straight above your head.
+Step forward or back into a lunge, without taking your front knee past your toes.
+Keep your shoulders back so that the bar stays right above your head, and look straight ahead.
+Come back up. Do the same number of reps with each leg.
+
+[REAR_LEG_RAISED_LUNGE]
+= https://support.runna.com/en/articles/6376045-rear-leg-raised-lunge-exercise-tutorial
+Stand with your back to a low box or a chair and rest one foot on it, with your ankle past the edge so that it moves freely.
+Keep your front foot flat on the floor, below your hips.
+Bend your front leg to take your back knee toward the floor, then push back up.
+Do all the reps, then switch legs. To make it harder, hold a dumbbell or a kettlebell in the hand opposite your front leg.
+
+[FRONT_LEG_RAISED_LUNGE]
+= https://support.runna.com/en/articles/6376680-front-leg-raised-lunge-exercise-tutorial
+Stand as for a lunge, with your front foot on one or two plates or on a low step.
+Bend both knees to lower your hips, keeping your front knee over your toes.
+Push back up.
+Do all the reps, then switch legs. When you feel you could go lower, use a higher step.
+
+[BANDED_SIDE_LUNGE]
+= https://support.runna.com/en/articles/8031985-banded-side-lunges-exercise-tutorial
+Put a loop band around both legs, just above your knees or at your ankles. Stand tall with your hands clasped in front of your chest.
+Step out to one side, with your toes pointing forward, until you feel the stretch in your other inner thigh.
+Pause for a second or two at the bottom, working against the band.
+Push back up to the start. Do all the reps, then switch sides.
+
+[LUNGE_HOLD_CALF_RAISE]
+= https://support.runna.com/en/articles/6395322-lunge-with-a-calf-raise-exercise-tutorial
+Get into a lunge and stay there, with your front knee no farther forward than your toes.
+Raise your front heel straight up until you're on the toes of that foot.
+Don't let your ankle bend out to the side.
+Lower your heel and repeat, still down in the lunge. Do all the reps, then switch legs.
+
+[LUNGE_AND_PRESS]
+= https://support.runna.com/en/articles/6398160-lunge-and-press-exercise-tutorial
+Hold a dumbbell or a kettlebell at one shoulder.
+Step forward into a lunge with the opposite leg.
+Push back up until you're standing with your feet together.
+Press the weight up until your arm is straight and bring it back to your shoulder. Do all the reps, then switch sides.
+
+[LATERAL_LUNGE]
+= https://www.nike.com/a/the-perfect-lateral-lunge
+= https://onepeloton.com/blog/lateral-lunge
+Stand tall with your feet hip width apart and your arms at your sides.
+Step out to the side and bend that knee, sending your hips back as if you were sitting down on a chair.
+Keep the other leg straight and both heels on the floor.
+Push through the foot of the bent leg to come back up, and do the same to the other side.
+
+[BARBELL_SPLIT_SQUAT]
+= https://barbend.com/barbell-split-squat-muscles-worked/
+= https://lifttrackapp.com/exercises/barbell-split-squat/
+Stand with the bar across your upper back and one foot a long step in front of the other.
+Bend both knees, with your trunk upright, until your back knee is just above the floor.
+Push through your front heel to come back up, without moving your feet.
+Do all the reps, then switch legs.
+
+[SKATER_LUNGE]
+= https://redefiningstrength.com/exercises/skater-lunges/
+Stand on one leg with the other foot just off the floor.
+Bend the standing knee and lean forward from your hips, taking the free knee back and down toward the floor.
+Reach forward with your arms for balance, and don't rest the back foot.
+Push through the standing foot to come back up. Do all the reps, then switch legs.
+
+[SANDBAG_LUNGE]
+= https://lifttrackapp.com/exercises/sandbag-lunge/
+Stand tall with your feet hip width apart and the sandbag across your upper back.
+Step forward with one leg and bend both knees to 90 degrees.
+Stop when your front thigh is level with the floor and your back knee is just above it.
+Push off your front foot to come back up. Alternate legs, or finish with one before you change.
+
+[OVERHEAD_PLATE_LUNGE]
+= https://support.runna.com/en/articles/6380658-overhead-lunge-exercise-tutorial
+= https://lifttrackapp.com/exercises/overhead-lunge/
+Hold a plate by its sides and press it up until your arms are straight above your head.
+Step forward or back into a lunge and lower your hips until your back knee is just above the floor.
+Keep your shoulders back so that the plate stays right above your head, and look straight ahead.
+Push through your front foot to come back up. Do the same number of reps with each leg.
+
+[SINGLE_ARM_DUMBBELL_OVERHEAD_LUNGE]
+= https://sweat.com/exercises/single-arm-overhead-lunge
+= https://fitwill.app/exercise/5095/dumbbell-single-arm-overhead-lunge
+Stand tall with your feet hip width apart and a dumbbell in one hand, with that arm straight above your head.
+Tighten your core and step forward with the opposite leg.
+Bend both knees to go down into the lunge, keeping your elbow straight and the dumbbell right above your shoulder.
+Push off your front foot to come back up. Do all the reps, then switch sides.
+
+[CURTSY_LUNGE]
+= https://puregym.com/exercises/legs/quad-exercises/lunges/curtsy-lunges
+= https://lifttrackapp.com/exercises/curtsy-lunge/
+Stand tall with your feet hip width apart.
+Step one leg back and across behind the other one, bending both knees.
+Go down until your front thigh is about level with the floor and your back knee is close to it, with your trunk upright.
+Push through your front foot to stand up. Do all the reps, then switch legs.
+
+[KETTLEBELL_LUNGE]
+= https://kettlebellsworkouts.com/teaching-points-of-the-kettlebell-lunge/
+= https://www.masterclass.com/articles/goblet-lunge
+Hold a kettlebell close to your chest with both hands, elbows in and chest up.
+Take a long step forward and bend both knees until the back one almost touches the floor.
+Keep your trunk upright and your front heel down.
+Push through your front foot to come back up, then change legs.
+
+[BARBELL_HANG_POWER_CLEAN]
+= https://www.crossfit.com/essentials/the-hang-power-clean
+= https://lifttrackapp.com/exercises/barbell-hang-power-clean/
+Stand tall holding the bar at your thighs, palms facing you and hands shoulder width apart.
+Push your hips back and bend your knees a little until the bar is just above your knees, with your back straight.
+Straighten your hips and knees as hard as you can and shrug your shoulders. Your arms stay long until then.
+Dip into a partial squat as you turn your elbows under the bar, and catch it on the front of your shoulders.
+Stand up tall, then lower the bar to your thighs.
+
+[BARBELL_HANG_SQUAT_CLEAN]
+= https://barbend.com/hang-clean/
+= https://www.catalystathletics.com/exercise/68/Hang-Clean/
+Stand holding the bar just above your knees, palms facing you, with your hips back and your back straight.
+Straighten your hips and knees as hard as you can and shrug your shoulders, keeping the bar close to your body.
+Drop into a deep squat as you turn your elbows under the bar, and catch it on the front of your shoulders.
+Push through your heels to stand up tall.
+Lower the bar with control to just above your knees.
+
+[BARBELL_SQUAT_CLEAN]
+= https://lifttrackapp.com/exercises/barbell-squat-clean/
+= https://www.masterclass.com/articles/squat-clean-exercise-guide
+Stand with your feet hip width apart and the bar over the middle of them. Squat down and hold it with your hands just outside your knees.
+Lift it by straightening your knees and hips, with your back straight and the bar close to your body.
+Once it's past your knees, straighten your whole body as hard as you can and shrug your shoulders.
+Drop into a deep squat as you turn your elbows under the bar, and catch it on the front of your shoulders.
+Stand up tall, then lower the bar to the floor with control.
+
+[BARBELL_HANG_POWER_SNATCH]
+= https://www.crossfit.com/essentials/the-hang-power-snatch
+= https://www.catalystathletics.com/exercise/62/Hang-Power-Snatch/
+Stand holding the bar with your hands wide apart, and bend at your hips until it's just above your knees, back flat.
+Straighten your hips, knees and ankles as hard as you can and shrug, keeping the bar close to your body.
+Pull yourself under the bar into a partial squat and catch it above your head with your arms straight.
+Stand up tall with the bar above your head.
+Lower it with control to your thighs.
+
+[BARBELL_HANG_PULL]
+= https://www.catalystathletics.com/exercise/361/Hang-Clean-Pull/
+= https://torokhtiy.com/blogs/guides/hang-clean-pull-exercise
+Hold the bar as for a clean and bend at your hips until it's just above your knees, with your back flat.
+Push through the middle of your feet and straighten your hips, knees and ankles at the same time.
+Finish on your toes with a strong shrug, keeping the bar close and your arms straight. Don't jump.
+Lower it with control to just above your knees.
+
+[BARBELL_HIGH_PULL]
+= https://www.catalystathletics.com/exercise/100/Clean-High-Pull/
+= https://lifttrackapp.com/exercises/barbell-high-pull/
+Stand with your feet hip width apart and hold the bar at your shins, hands shoulder width apart, with your back straight.
+Straighten your hips and knees as hard as you can, shrugging your shoulders.
+Go on pulling with your arms, elbows up and out to the sides and the bar close to your body, until it's at your chest.
+Lower it with control the same way.
+
+[BARBELL_SPLIT_JERK]
+= https://games.crossfit.com/article/teaching-jerk-part-2
+= https://lifttrackapp.com/exercises/barbell-split-jerk/
+Stand with the bar on the front of your shoulders, hands a little wider than them.
+Bend your knees slightly, with your trunk upright and your core tight.
+Push up hard with your legs to drive the bar above your head.
+At the same time, split your legs, one foot forward and the other back, and catch the bar with your arms straight.
+Step back with your front foot, then bring the other one up to it, with the bar still above your head. Lower it to your shoulders.
+
+[PUSH_JERK]
+= https://www.crossfit.com/essentials/the-push-jerk
+= https://www.catalystathletics.com/exercise/405/Push-Jerk/
+Stand with your feet hip width apart and the bar on the front of your shoulders, hands a little wider than them.
+Bend your knees slightly, with your trunk upright and your weight on your heels.
+Push up hard with your legs, and punch the bar above your head as it leaves your shoulders.
+Bend your knees again as it goes up, to catch it with your arms straight.
+Stand up tall with the bar above your head, then lower it to your shoulders.
+
+[SINGLE_ARM_HANG_SNATCH]
+= https://fitbod.me/exercises/dumbbell-hang-snatch
+= https://lifttrackapp.com/exercises/single-arm-hang-snatch/
+Stand with your feet shoulder width apart and a dumbbell or a kettlebell in one hand.
+Push your hips back and bend your knees to take it between your legs, with your back straight.
+Straighten your hips and knees as hard as you can and pull it up close to your body.
+When it reaches your shoulder, punch it up until your arm is straight above your head.
+Lower it with control, without taking it to the floor. Do all the reps, then switch arms.
+
+[SQUAT_CLEAN_AND_JERK]
+= https://www.crossfit.com/essentials/the-clean-and-jerk
+= https://barbend.com/clean-and-jerk-guide/
+Stand with the bar over the middle of your feet. Squat down and hold it with your palms facing you, chest up and back straight.
+Straighten your knees and hips as hard as you can to pull it off the floor, close to your body.
+Pull yourself under it into a deep squat, turn your elbows forward to catch it on the front of your shoulders, and stand up.
+Bend your knees slightly and drive the bar up as you split your legs, one foot forward and the other back.
+Bring back your front foot, then the other one, with the bar above your head. Lower it with control.
+
+[DUMBBELL_HANG_PULL]
+= https://lifttrackapp.com/exercises/dumbbell-hang-pull/
+Stand with your feet shoulder width apart and a dumbbell in each hand, palms facing you.
+Push your hips back and bend your knees slightly until the dumbbells are just above your knees.
+Straighten your hips and knees as hard as you can, shrugging your shoulders.
+Pull the dumbbells up along your body, with your elbows high and out to the sides.
+Lower them with control to just above your knees.
+
+[ONE_HAND_DUMBBELL_SPLIT_SNATCH]
+= https://lifttrackapp.com/exercises/one-hand-dumbbell-split-snatch/
+Stand with your feet shoulder width apart and a dumbbell on the floor between them. Bend down to hold it with one hand, back straight.
+Straighten your hips and knees as hard as you can and pull the dumbbell up close to your body.
+When it reaches your chest, split your legs, one foot forward and the other back, and punch it up until your arm is straight.
+Bring your feet together with the dumbbell above your head, then lower it with control. Do all the reps, then switch arms.
+
+[SINGLE_ARM_DUMBBELL_SNATCH]
+= https://www.nsca.com/education/articles/kinetic-select/one-arm-dumbbell-snatch/
+= https://sweat.com/exercises/single-arm-dumbbell-snatch
+Stand with a dumbbell on the floor between your feet. Bend your hips and knees to hold it with one hand, with your back straight.
+Straighten your knees, hips and ankles as hard as you can, with your arm straight, and shrug that shoulder.
+Keep pulling the dumbbell up close to your body.
+Bend your knees a little to get under it and punch it up until your arm is straight above your head.
+Stand up tall, then lower it with control. Do all the reps, then switch arms.
+
+[SINGLE_ARM_CLEAN_AND_PRESS]
+= https://support.runna.com/en/articles/6363992-single-arm-clean-and-press-exercise-tutorial
+Stand as you would for a squat, with a dumbbell or a kettlebell between your feet.
+Bend your knees and reach down for it with one hand, with your feet flat on the floor.
+Bring it up fast to your shoulder, turning your wrist so that your palm faces you and your elbow is next to your chest.
+Press it up until your arm is straight, turning your palm forward.
+Go back down the same way. Do all the reps, then switch arms.
+
+[SINGLE_ARM_SNATCH]
+= https://support.runna.com/en/articles/6363939-single-arm-snatch-exercise-tutorial
+Stand with your feet a little wider than your hips and a dumbbell or a kettlebell between them.
+Bend your knees to reach down and hold it with one hand.
+Drive it all the way up in one movement: your elbow bends out as it passes your chest.
+Finish with your arm straight above your head.
+Go back down the same way. Do all the reps, then switch arms.
+
+[DOUBLE_ARM_CLEAN_AND_PRESS]
+= https://support.runna.com/en/articles/6398475-double-arm-clean-and-press-exercise-tutorial
+Stand with your feet hip width apart and a kettlebell or a dumbbell next to each foot.
+Bend down with your back flat and your heels on the floor, and pick up the weights.
+Stand up as you bring them to your shoulders, with your elbows next to your chest.
+Press them up until your arms are straight above your head. You can bend your knees a little and push with your legs.
+Go back down the same way.
+
+[DOUBLE_ARM_SNATCH]
+= https://support.runna.com/en/articles/6398563-double-arm-snatch-exercise-tutorial
+Stand with your feet a little wider than your hips and the kettlebells or dumbbells between them.
+Bend your knees and lean forward with your back flat to hold them.
+Bring them up hard in one movement, close to your body, without stopping at your shoulders.
+Finish with both arms straight above your head and your knees slightly bent.
+Go back down the same way.
+
+[BARBELL_HANG_SQUAT_SNATCH]
+= https://lifttrackapp.com/exercises/barbell-hang-squat-snatch/
+= https://www.masterclass.com/articles/hang-snatch-exercise-guide
+Stand with your feet shoulder width apart, holding the bar at your upper thighs with your hands wide apart.
+Bend at your hips to lower it a little, with your back flat.
+Straighten your hips and knees as hard as you can and shrug to pull the bar up.
+Drop quickly into a deep squat and catch the bar above your head with your arms straight.
+Push through your heels to stand up, then lower the bar to your thighs.
+
+[BEHIND_THE_NECK_JERK]
+= https://www.catalystathletics.com/exercise/213/Jerk-Behind-The-Neck-Split-Jerk-Behind-The-Neck/
+Rest the bar on your upper back as in a back squat, with your jerk grip and your shoulder blades pulled together.
+Dip straight down by bending only your knees, with your trunk upright.
+Drive up hard with your legs and push yourself under the bar into a split, one foot forward and one back, arms locked overhead.
+Bring your feet back together to stand up with the bar overhead, then lower it to your upper back.
+
+[MUSCLE_CLEAN]
+= https://catalystathletics.com/exercise/149/Muscle-Clean/
+= https://barbend.com/muscle-clean
+Take the bar from the floor as in a clean: hands just outside your legs, back flat and arms straight.
+Push the floor away and, with the bar at the top of your thighs, extend your hips and knees hard.
+Keep pulling the bar up close to your body, elbows high, without bending your knees again.
+Turn your elbows around the bar to bring it to your shoulders while standing tall.
+Lower it under control and start again.
+
+[CLUSTER]
+= https://www.crossfit.com/essentials/squat-clean-thruster-nuno-costa-crossfit
+= https://www.crossfit.com/essentials/the-thruster
+Stand with the bar on the floor over the middle of your feet. Hold it with your back flat and your chest up.
+Push through your heels and straighten your hips hard to pull it up close to your body.
+Pull yourself under it and catch it on the front of your shoulders in a full squat, elbows forward.
+Stand up fast and, without stopping, use that push to press the bar up until your arms are straight.
+Lower it to your shoulders and then to the floor. Every rep starts from the floor.
+
+[DUMBBELL_THRUSTERS]
+= https://support.runna.com/en/articles/6332400-thruster-exercise-tutorial
+= https://wger.de/en/exercise/1684/view/
+Stand with your feet as for a squat and a dumbbell at each shoulder.
+Squat down, keeping the dumbbells at your shoulders.
+Push up fast and use the power of your legs to press the dumbbells above your head.
+Squeeze your glutes and your core at the top, then lower the dumbbells to your shoulders as you go into the next squat.
+
+[DUMBBELL_DOUBLE_ARM_SNATCH]
+= https://support.runna.com/en/articles/6398563-double-arm-snatch-exercise-tutorial
+Stand with your feet a little wider than your hips and a dumbbell in each hand.
+Bend your knees and lean forward with your back flat to take them down between your legs.
+Bring them up hard in one movement, close to your body, without stopping at your shoulders.
+Finish with both arms straight above your head and your knees slightly bent.
+Go back down the same way.
+
+[DEVIL_PRESS]
+= https://barbend.com/devils-press/
+Stand with a dumbbell on the floor at each side in front of you. Hold them and jump or step your feet back.
+Lower your chest to the floor and push up, as in a burpee, with your hands on the dumbbells.
+Bring your feet back in, outside the dumbbells, with your back flat.
+Drive your hips forward to swing the dumbbells up and overhead in one movement, until your arms are locked.
+Lower them under control to the floor and start again.
+
+[PLANK_WITH_ARM_RAISE]
+= https://www.onepeloton.com/blog/plank-variations
+= https://lifttrackapp.com/exercises/plank-with-arm-raise/
+Get into a plank on your forearms and toes, with your body straight from your head to your heels.
+Stretch one arm straight out in front of you, level with the floor, without letting your hips sag or turn.
+Put it back on the floor and do the same with the other arm.
+
+[CROSS_BODY_MOUNTAIN_CLIMBER]
+= https://lifttrackapp.com/exercises/cross-body-mountain-climber/
+= https://support.runna.com/en/articles/6379401-mountain-climber-exercise-tutorial
+Start in a push-up position, with your hands under your shoulders and your body straight from your head to your heels.
+With your core tight, bring one knee toward the opposite elbow.
+Take it back and bring the other knee toward its opposite elbow.
+Keep alternating at a steady rhythm, without rocking your shoulders. Go faster to make it harder.
+
+[BEAR_CRAWL]
+= https://support.runna.com/en/articles/6376805-bear-crawl-exercise-tutorial
+Start on your hands and knees, with your hands under your shoulders and your knees under your hips.
+Lift your knees off the floor, so that only your hands and your toes touch it.
+Move forward with the opposite arm and leg at the same time, with your back flat and your core tight.
+When you run out of space, go back in reverse.
+
+[SIDE_PLANK]
+= https://support.runna.com/en/articles/6363965-side-plank-exercise-tutorial
+= https://barbend.com/side-plank/
+Lie on your side with your legs straight, one on top of the other, and your forearm on the floor, elbow right under your shoulder.
+Lift your hips until your body is in a straight line from your head to your feet.
+Hold, looking straight ahead, with your other hand on your hip or that arm pointing up.
+Lower your hips and switch sides. If it's too hard, bend your bottom leg.
+
+[SIDEPLANK_HIP_FLEXORS]
+= https://support.runna.com/en/articles/7959888-side-plank-with-hip-flexor-resistance-exercise-tutorial
+Get into a side plank on your forearm, with your elbow right under your shoulder, your legs straight and your hips high.
+Drive the knee of your top leg up toward your chest, with your trunk still and without turning toward the floor.
+Stretch that leg out again.
+Do all the reps, then switch sides. If it's too hard, rest on your bottom knee.
+
+[SIDE_PLANK_LEG_RAISE]
+= https://support.runna.com/en/articles/6364022-side-plank-with-leg-raise-exercise-tutorial
+= https://lifttrackapp.com/exercises/side-plank-with-leg-lift/
+Get into a side plank on your forearm, with your elbow right under your shoulder and your body in a straight line.
+Raise your top leg away from the other one, with your hips and your trunk still.
+Hold it at the top and lower it with control.
+Do all the reps, then switch sides. To make it harder, put a band around your shins.
+
+[SL_COPENHAGEN_PLANK]
+= https://support.runna.com/en/articles/7959924-short-lever-copenhagen-plank-exercise-tutorial
+Lie on your side on your forearm, next to a bench, a step or a chair, with the knee of your top leg resting on it.
+Your bottom leg goes underneath, bent or straight.
+Push down with your top knee to lift your hips, until your body is in a straight line from your shoulders.
+Hold with your core tight, feeling it in your inner thigh, then lower and switch sides.
+
+[LL_COPENHAGEN_PLANK]
+= https://support.runna.com/en/articles/7959968-long-lever-copenhagen-plank-exercise-tutorial
+Lie on your side on your forearm, next to a bench, a step or a chair, with the side of your top foot resting on it.
+Keep your bottom leg straight underneath, without resting it on the bench.
+Push down with your top foot to lift your hips, until your shoulders, hips and foot are in a straight line.
+Hold with your core tight, feeling it in your inner thigh, then lower and switch sides.
+
+[PLANK_TWIST]
+= https://support.runna.com/en/articles/6379854-plank-twist-exercise-tutorial
+Get into a plank on your forearms, with your body in a straight line from your head to your heels.
+Take one hip down toward the floor.
+Use the side of your trunk to bring it back up, and do the same to the other side.
+Your hips draw a half circle while your shoulders stay as still as you can.
+
+[PLANK_PULL_THROUGH]
+= https://support.runna.com/en/articles/6382899-plank-pull-through-exercise-tutorial
+Get into a push-up position with your feet a little wider than usual and a dumbbell or a kettlebell just outside one wrist.
+Reach under your body with the opposite hand, hold the weight and take it across to the other side.
+Do the same with the other hand to bring it back.
+Keep your back flat and your core tight, without lifting your hips or rocking them. If they rock, use less weight.
+
+[PLANK_ON_SWISSBALL]
+= https://support.runna.com/en/articles/6379838-plank-on-swissball-exercise-tutorial
+= https://lifttrackapp.com/exercises/swiss-ball-plank/
+Kneel behind the ball and rest your forearms on it.
+Stretch your legs out behind you, on your toes, until your body is in a straight line from your head to your heels.
+Tuck your hips under, with your core and your glutes tight.
+Hold. It's normal for your arms to keep making small adjustments on the ball.
+
+[SWISSBALL_HIGH_PLANK]
+= https://support.runna.com/en/articles/7959788-swiss-ball-high-plank-exercise-tutorial
+Kneel behind the ball and hold it with the palms of both hands, elbows slightly bent.
+Stretch your legs out behind you, on your toes, with your feet shoulder width apart.
+Tuck your hips under, tighten your core and keep a straight line from your head to your heels, looking at your thumbs.
+Hold. To make it harder, bring your feet closer together.
+
+[SIDE_PLANK_HOLD]
+= https://support.runna.com/en/articles/6363965-side-plank-exercise-tutorial
+= https://barbend.com/side-plank/
+Lie on your side with your legs straight, one on top of the other, and your forearm on the floor, elbow right under your shoulder.
+Lift your hips until your body is in a straight line from your head to your feet.
+Hold, looking straight ahead, with your other hand on your hip or that arm pointing up.
+Lower your hips and switch sides. If it's too hard, bend your bottom leg.
+
+[ALTERNATING_JUMP_LUNGE]
+= https://barbend.com/jumping-lunges/
+= https://lifttrackapp.com/exercises/alternating-jump-lunge/
+Start in a lunge, with both knees bent at about 90 degrees and your chest up.
+Jump up, using your arms, and switch your legs in the air like scissors.
+Land softly in a lunge with the other leg in front, bending your knees to take the impact.
+Go straight into the next jump, changing legs each time.
+
+[CROSS_KNEE_STRIKE]
+= https://lifttrackapp.com/exercises/cross-knee-strike/
+Stand with your feet wide apart, one arm stretched above your head and the other at your side.
+Lift the knee on the side of the low arm fast, toward the other side of your body.
+At the same time, sweep the high arm down to meet it, turning your trunk.
+Go back to the start and do the same on the other side.
+
+[DEPTH_JUMP]
+= https://torokhtiy.com/blogs/exercises/depth-jump
+= https://lifttrackapp.com/exercises/depth-jump/
+Stand on a low bench or box with your feet shoulder width apart.
+Step off it, without jumping, and land softly on both feet, bending your knees and hips.
+Right away, jump straight up as hard as you can.
+Land softly again, bending your knees and hips.
+
+[LATERAL_LEAP_AND_HOP]
+= https://lifttrackapp.com/exercises/lateral-leap-and-hop/
+Stand on one leg in a partial squat, with the other leg slightly behind you.
+Push off hard to jump to the side.
+Land softly on the other foot, bending that knee and hip.
+Push off right away to go back, and keep changing legs. Let your arms swing to help you.
+
+[MEDICINE_BALL_OVERHEAD_THROWS]
+= https://www.acefitness.org/resources/everyone/exercise-library/178/overhead-medicine-ball-throws/
+Stand facing a partner who can catch the ball, or a wall if the ball bounces, and hold it with both hands.
+Take it above your head and bend your elbows so that it goes behind it, shifting your weight back and leaning back a little.
+Come forward and throw it over your head as hard as you can.
+Use a ball of no more than 10% of your body weight, and let your partner feel it first.
+
+[POGO_JUMPS]
+= https://support.runna.com/en/articles/7978978-pogo-jumps-exercise-tutorial
+Stand tall with your feet hip width apart, your knees slightly bent and your hands on your hips.
+Bounce straight up from the front of your feet, using your ankles and calves, not your knees.
+Land there too and go up again right away, spending as little time on the floor as you can.
+Keep your trunk upright and your core tight, with quick, even bounces.
+
+[SL_BOX_JUMP]
+= https://support.runna.com/en/articles/7979843-single-leg-box-jump-exercise-tutorial
+Stand on one leg, about the length of your foot away from the box.
+Bend that knee and swing your arms to jump onto the box with the same leg.
+Land as still as you can and hold for a second or two.
+Stand tall and step off carefully. Do all the reps, then switch legs.
+
+[DL_SKIPPING]
+= https://support.runna.com/en/articles/7979850-double-leg-skipping-exercise-tutorial
+Stand with your arms out to your sides, holding the rope, or as if you were holding one.
+Jump with both feet, landing on the balls of your feet with your heels off the floor.
+Keep your feet fast and light: leaving the floor quickly matters more than jumping high.
+
+[BOX_JUMP_DOWN_TUCK_JUMP]
+= https://support.runna.com/en/articles/7979869-box-jump-down-to-tuck-jump-exercise-tutorial
+Stand tall on a box with your feet shoulder width apart, looking ahead.
+Bend your knees slightly, jump off and land softly on both feet.
+As soon as you touch the floor, jump as high as you can and bring both knees up to your chest. Use your arms to help you.
+Land softly on both feet, with control.
+
+[SEATED_START_BOX_JUMP]
+= https://support.runna.com/en/articles/7979880-seated-start-box-jump-exercise-tutorial
+Sit on a box with your knees at 90 degrees and your feet flat on the floor. Put another box about a metre in front of you.
+Push up with your legs and jump onto that box with both feet.
+Land softly, with control, and pause for a second or two.
+Step off carefully and sit down for the next one.
+
+[BALL_SLAMS]
+= https://wger.de/en/exercise/1525/view/
+= https://lifttrackapp.com/exercises/medicine-ball-slam/
+Stand with your feet shoulder width apart and your knees slightly bent, holding the ball at your chest.
+Stand as tall as you can while you lift the ball above your head.
+Throw it down to the floor as hard as you can, bending your hips and knees.
+Pick it up and go again.
+
+[BOX_JUMP_DOWN]
+= https://support.runna.com/en/articles/7979869-box-jump-down-to-tuck-jump-exercise-tutorial
+Stand tall on a box with your feet shoulder width apart, looking ahead.
+Bend your knees slightly and jump off.
+Land softly on both feet, bending your ankles, knees and hips.
+Step back onto the box and repeat.
+
+[BOX_JUMP_OVER]
+= https://www.boxrox.com/5-hacks-to-make-box-jump-overs-easier-in-crossfit/
+= https://wodprep.com/?p=7164
+Stand next to the box, swing your arms back and bend your knees.
+Jump onto it with both feet, landing softly with your knees bent.
+Jump or step down on the other side. Stepping down is easier on your calves and knees.
+Go back the same way for the next one.
+
+[LATERAL_MEDICINE_BALL_SLAM]
+= https://workoutlabs.com/exercise-guide/medicine-ball-side-slams/
+= https://workoutlabs.com/exercise-guide/side-lateral-medicine-ball-throw-slam/
+Stand with your feet a little wider than your shoulders, holding the ball with both hands just below your chest.
+Lift it high above your head.
+Turn your trunk and throw it down hard next to one foot, bending your knees and hips.
+Squat down to pick it up and do the same on the other side.
+
+[NEGATIVE_PULL_UP]
+= https://www.healthline.com/health/negative-pull-ups
+= https://www.puregym.com/exercises/back/pull-up/pull-ups/
+Stand on a box under the bar, high enough for your chin to be above it, and hold the bar with your palms facing away.
+Take your feet off the box, with your core tight so that you don't swing.
+Lower yourself as slowly as you can until your arms are straight.
+Step back onto the box and repeat.
+
+[RING_PULL_UP]
+= https://www.crossfit.com/essentials/crossfit-ring-training-part-2
+= https://www.strengthlog.com/ring-pull-up
+Hang the rings high enough for your feet not to touch the floor, and hold them with your palms facing in.
+Hang with your arms straight until the rings stop swinging.
+Squeeze your shoulder blades together and pull yourself up, taking your elbows toward your sides, until your chin is over the rings.
+Lower yourself with control until your arms are straight again.
+
+[NEUTRAL_GRIP_LAT_PULLDOWN]
+= https://barbend.com/neutral-grip-pulldown/
+= https://www.muscleandstrength.com/exercises/v-bar-pull-down
+Put a V-shaped handle on the high pulley and sit under it, feet flat and thighs held by the pads.
+Hold the handle with your palms facing each other, arms long. Lean back slightly with your chest up.
+Pull the handle down to your upper chest, bringing your elbows down and your shoulder blades together.
+Let it back up slowly until your arms are straight.
+
+[NEUTRAL_GRIP_PULL_UP]
+= https://www.strengthlog.com/pull-ups-with-a-neutral-grip/
+= https://lifttrackapp.com/exercises/neutral-grip-pull-up/
+Hold the parallel handles of a pull-up bar with your palms facing each other and hang with your arms straight.
+Tighten your core and squeeze your shoulder blades together, without shrugging your shoulders.
+Pull yourself up, driving your elbows down toward your hips, until your chin is over the bar.
+Lower yourself slowly until your arms are straight again.
+
+[CHEST_TO_BAR_PULL_UP]
+= https://www.sportskeeda.com/health-and-fitness/chest-to-bar-pull-ups-steps-benefits-alternatives
+Hang from the bar with your palms facing away, hands about shoulder width apart and arms straight.
+Pull your elbows down toward the floor, leading with your chest.
+Don't stop when your chin clears the bar: keep pulling until your chest touches it.
+Lower yourself with control until your arms are straight.
+
+[MACHINE_ASSISTED_PULL_UP]
+= https://training.fit/?p=1803
+= https://lifttrackapp.com/exercises/assisted-pull-up-machine/
+Choose how much the machine helps you: the more weight you set, the easier it is.
+Hold the handles and kneel on the pad, one knee and then the other, with your arms straight.
+Pull yourself up, driving your elbows down, until your chin is over your hands.
+Lower yourself slowly until your arms are straight again.
+
+[ARCHER_PULL_UP]
+= https://fitnessvolt.com/archer-pull-up-guide/
+= https://wger.de/en/exercise/1545/view/
+Hang from the bar with a grip wider than your shoulders, palms facing away, arms straight and core tight.
+Pull yourself up toward one hand, bending that arm, while the other arm stays as straight as you can out to the side.
+Bring your chin to the hand that pulls and stop for a moment.
+Lower yourself with control and do the next one toward the other hand.
+
+[MILITARY_PRESS_UP]
+= https://support.runna.com/en/articles/6516174-military-press-up
+= https://lifttrackapp.com/exercises/push-up/
+Get into a push-up position with your hands right under your shoulders and your body straight from your head to your heels.
+Bend your elbows to lower your chest toward the floor, keeping them tucked in so that they brush your ribs.
+Push up until your arms are straight.
+
+[MODIFIED_PUSH_UP]
+= https://support.runna.com/en/articles/6364837-press-up-exercise-tutorial
+= https://www.nasm.org/resource-center/exercise-library/modified-push-up
+Kneel on the floor and walk your hands forward until your body is in a straight line from your knees to your head.
+Look at the floor just in front of your hands, to keep your neck in line with the rest.
+Breathe in as you bend your elbows and lower yourself until your nose, chest and hips lightly touch the floor.
+Breathe out as you push back up.
+
+[PLANK_TO_PUSH_UP]
+= https://classpass.com/movements/plank-to-push-up
+= https://www.tomsguide.com/how-to/how-to-do-up-down-plank
+Get into a plank on your forearms, with your elbows under your shoulders and your body in a straight line.
+Put one hand where that elbow was, then the other, and push up until your arms are straight.
+Go back down to your forearms, one arm at a time.
+Keep your hips as still as you can, and start with the other arm each time.
+
+[CLAP_PUSH_UPS]
+= https://exrx.net/Plyometrics/ClapPushup
+= https://www.muscleandstrength.com/exercises/plyometric-clapping-push-up
+Start in a push-up position, with your core braced and your body in a straight line.
+Lower your chest close to the floor.
+Push up as fast as you can, so that your hands leave the floor, and clap.
+Put your hands back where they were to catch yourself, and go into the next one.
+
+[MODIFIED_SHOULDER_FOCUSED_PRESS_UP]
+= https://support.runna.com/en/articles/6417332-shoulder-focused-press-up-exercise-tutorial
+= https://fitwill.app/exercise/7925/kneeling-pike-push-up-on-bench/
+Kneel on a bench and put your hands on the floor in front of it, a little wider than your shoulders.
+Push your hips up over your knees, so that your body makes an upside down L.
+Bend your arms to take your head toward the floor, without letting your hips slide forward.
+Push back up until your arms are straight.
+
+[MODIFIED_MILITARY_PRESS_UP]
+= https://support.runna.com/en/articles/6516174-military-press-up
+= https://www.nasm.org/resource-center/exercise-library/modified-push-up
+Kneel on the floor with your hands right under your shoulders and your body in a straight line from your knees to your head.
+Bend your elbows to lower your chest toward the floor, keeping them tucked in so that they brush your ribs.
+Push up until your arms are straight, moving your hips and shoulders together.
+
+[PIKE_PUSH_UP]
+= https://lifttrackapp.com/exercises/pike-push-up/
+= https://www.hingehealth.com/resources/articles/pike-push-up
+Put your hands and feet on the floor with your arms straight and your hips high, like an upside down V, with your head between your arms.
+Bend your elbows to take your head toward the floor.
+Push through your hands until your arms are straight again, with your hips still high.
+If it's too hard, don't raise your hips so high.
+
+[ARCHER_PUSH_UP]
+= https://www.nasm.org/resource-center/exercise-library/archer-push-up
+= https://www.puregym.com/exercises/chest/press-up/archer-push-ups/
+Get into a push-up position with your hands much wider than your shoulders and your body straight from your head to your heels.
+Shift your weight to one side and bend that arm to lower your chest toward that hand, while the other arm straightens out to the side.
+Push through the bent arm to come back up to the middle.
+Do the next one to the other side.
+
+[WALL_PUSH_UP]
+= https://www.columbiadoctors.org/health-library/multimedia/wall-push-ups/
+= https://www.hingehealth.com/gb/en/resources/articles/wall-push-ups/
+Stand facing a wall, about an arm's length away, and put your hands on it at chest height, shoulder width apart.
+With your body in a straight line, bend your elbows until your chest almost touches the wall.
+Push back until your arms are straight.
+If you feel any pain, stand closer to the wall.
+
+[ROLL_DOWN]
+= https://support.runna.com/en/articles/6364098-roll-down-exercise-tutorial
+= https://wger.de/en/exercise/1399/view/
+Stand on a box or a step with your shoulders back and a light weight hanging from your hands: a kettlebell, a dumbbell or a bar.
+Bring your chin to your chest and roll down slowly, one vertebra at a time, until you're as low as you can go.
+Come back up the same way, until you're standing tall with your shoulders back.
+Go slowly and don't use much weight. Stop if you feel any pain.
+
+[SWISSBALL_BACK_EXTENSION]
+= https://support.runna.com/en/articles/6331879-swissball-back-extension-exercise-tutorial
+= https://lifttrackapp.com/exercises/swiss-ball-back-extension/
+Kneel with your feet against a wall, toes on the floor, and put the ball against your thighs.
+Lean over the ball and push back into the wall so that your knees come off the floor. Put your fingers on your temples.
+Draw your shoulders back and lift your chest off the ball. Hold it for a moment.
+Come all the way down, rolling your chest around the ball.
+
+[MACHINE_PULLOVER]
+= https://planfit.ai/en/exercise/pullover-machine-back-target
+= https://wger.de/en/exercise/1384/view/
+Sit with your back against the pad, your feet flat on the floor and your elbows on their pads.
+Hold the bar with your arms over your head.
+Pull it down in an arc in front of you, using the sides of your back, without arching your lower back.
+Let it go back up slowly until you feel the stretch.
+
+[MACHINE_CHEST_SUPPORTED_ROW]
+= https://barbend.com/chest-supported-row/
+= https://www.rrc.ca/well-being/2026/06/22/how-to-the-fitness-centre-5-plate-loaded-chest-supported-row/
+Sit with your chest against the pad and your feet firm on the floor.
+Hold the handles with your arms stretched out in front of you.
+Pull them toward you, driving your elbows back and squeezing your shoulder blades together, without taking your chest off the pad.
+Let your arms stretch out again slowly.
+
+[SEAL_ROW]
+= https://fitnessvolt.com/seal-row/
+= https://www.t3.com/features/5-reasons-why-you-must-include-seal-rows-to-supersize-your-back
+Lie face down on a raised bench, high enough for your arms to hang straight with the weight off the floor.
+Hold the weight with your arms long and your chest and hips on the bench.
+Pull it up toward the bench, elbows back, and squeeze your shoulder blades together.
+Lower it slowly until your arms are straight, without lifting your chest or using your legs.
+
+[SLED_PULL]
+= https://www.gymshark.com/blog/article/how-to-sled-pull
+= https://repfitness.com/blogs/training/sled-pull-workout
+Load the sled, tie a rope or straps to it and stand facing it with the rope tight.
+Take a wide stance with your knees bent and your weight in your heels, leaning slightly back with a flat back.
+Pull the rope toward your hips, driving your elbows back, hand over hand or with both hands.
+Bring in the slack and repeat until the sled reaches you.
+
+[RING_ROW]
+= https://www.strengthlog.com/ring-row
+= https://games.crossfit.com/article/ring-row-beginning-pulls-rings
+Set the rings at about waist height, hold them and face the point they hang from.
+Lean back with your arms straight and walk your feet forward, with your body in a straight line from your head to your heels.
+Pull until the rings reach your chest, squeezing your shoulder blades together.
+Lower yourself slowly. The lower the rings or the farther forward your feet, the harder it is.
+
+[MACHINE_SINGLE_ARM_SEATED_ROW]
+= https://www.muscleandstrength.com/exercises/one-arm-machine-row.html
+= https://au.physitrack.com/home-exercise-video/seated-alternating-single-arm-row-on-machine
+Set the seat so the handles are at chest height, and the pad so that you can just reach them.
+Sit tall with your chest on the pad and take one handle with your palm facing in, your elbow slightly bent.
+Pull your elbow back, close to your body, until it's just past your side.
+Return slowly until your arm is long again. Do all the reps, then switch arms.
+
+[GORILLA_ROW]
+= https://www.gymshark.com/blog/article/gorilla-rows
+= https://lifttrackapp.com/exercises/kettlebell-gorilla-row/
+Stand with your feet wider than your shoulders and two kettlebells or dumbbells on the floor between them.
+Push your hips back and bend your knees slightly, with your back flat, and hold both weights.
+With your core tight, pull one toward your hip, squeezing that shoulder blade.
+Lower it with control and do the other side.
+
+[BARBELL_PUSH_PRESS]
+= https://support.runna.com/en/articles/6376085-push-press-exercise-tutorial
+= https://lifttrackapp.com/exercises/barbell-push-press/
+Stand with your feet shoulder width apart and the bar on the front of your shoulders, elbows in, close to your chest.
+Bend your knees a little, keeping your trunk upright.
+Straighten your legs fast and use that push to press the bar above your head, until your arms are straight and your head is between them.
+Lower it back to your shoulders, bending your knees as it lands.
+
+[FLOOR_SEATED_SINGLE_ARM_SHOULDER_PRESS]
+= https://support.runna.com/en/articles/6397574-floor-seated-single-arm-shoulder-press-exercise-tutorial
+Sit on the floor with your legs straight and open at about 45 degrees.
+Bring a dumbbell or a kettlebell to one shoulder.
+Press it up until your arm is straight, with your core tight and without leaning back.
+Lower it to your shoulder. Do all the reps, then switch arms. Use less weight than in other shoulder presses.
+
+[FLOOR_SEATED_DOUBLE_ARM_SHOULDER_PRESS]
+= https://support.runna.com/en/articles/6413274-floor-seated-double-arm-shoulder-press-exercise-tutorial
+Sit on the floor with your legs straight and open at about 45 degrees.
+Bring two dumbbells or kettlebells to your shoulders.
+Press them up until your arms are straight, one on each side of your head, without leaning forward or back.
+Lower them to your shoulders. Use less weight than in other shoulder presses.
+
+[PUSH_PRESS]
+= https://support.runna.com/en/articles/6376085-push-press-exercise-tutorial
+= https://lifttrackapp.com/exercises/barbell-push-press/
+Stand with your feet shoulder width apart and the bar on the front of your shoulders, elbows in, close to your chest.
+Bend your knees a little, keeping your trunk upright.
+Straighten your legs fast and use that push to press the bar above your head, until your arms are straight and your head is between them.
+Lower it back to your shoulders, bending your knees as it lands.
+
+[PRESS_UP_POSITION_SHOULDER_TAP]
+= https://support.runna.com/en/articles/6376133-press-up-position-shoulder-tap-exercise-tutorial
+Get into a push-up position, with your body in a straight line and your feet a little wider than usual.
+Take one hand to the opposite shoulder, put it back on the floor and do the same with the other hand.
+Keep the rest of your body as still as you can, without rocking your hips.
+To make it harder, tap faster or bring your feet closer together.
+
+[SHOULDER_FOCUSED_PRESS_UP]
+= https://support.runna.com/en/articles/6417332-shoulder-focused-press-up-exercise-tutorial
+Put your feet on a bench and your hands on the floor about 60 cm away from it, a little wider than your shoulders.
+Push your hips up until your body makes an upside down L.
+Bend your arms to take your head toward the floor.
+Push back up until your arms are straight.
+
+[DUMBBELL_PUSH_PRESS]
+= https://www.crossfit.com/essentials/the-dumbbell-push-press
+= https://lifttrackapp.com/exercises/dumbbell-push-press/
+Stand with your feet hip width apart and a dumbbell in each hand at your shoulders, palms facing each other.
+Bend your knees and hips a little, with your trunk upright and your weight toward your heels.
+Straighten your legs fast and use that push to press the dumbbells above your head, until your arms are straight.
+Lower them back to your shoulders with control.
+
+[LANDMINE_SQUAT_AND_PRESS]
+= https://lifttrackapp.com/exercises/landmine-squat-to-press/
+= https://wger.de/en/exercise/1829/view/
+Stand facing the bar, which is fixed to the floor at its other end, with your feet a little wider than your shoulders, toes slightly out.
+Hold its free end with both hands at your chest and squat down until your thighs are level with the floor, with your back flat.
+Push through your heels to stand up and use that push to press the bar up and forward, until your arms are straight.
+Lower it back to your chest with control and go into the next one.
+
+[Z_PRESS]
+= https://barbend.com/z-press/
+= https://catalystathletics.com/exercise/914/Z-Press
+Set the bar in a rack at the height of your shoulders when you sit on the floor, and sit in front of it with your legs straight and slightly apart.
+Take the bar just outside your shoulders and hold it at your upper chest, with your back straight and your core braced.
+Press it up close to your face until your arms are locked overhead, without leaning back.
+Lower it slowly along the same path.
+
+[MACHINE_SINGLE_ARM_SEATED_SHOULDER_PRESS]
+= https://fitwill.app/exercise/11243/lever-stack-seated-single-arm-shoulders-press/
+= https://www.acefitness.org/resources/everyone/exercise-library/186/seated-shoulder-press/
+Sit with your back against the pad and your feet flat on the floor, with the handles at shoulder height.
+Hold one handle, with your other hand resting on your thigh.
+Press it up until your arm is straight, without leaning to the side.
+Lower it with control. Do all the reps, then switch arms.
+
+[SHOULDER_STABILITY_GENERIC]
+= https://lifttrackapp.com/exercises/shoulder-stability/
+= https://www.healthline.com/healthy/arm-circle-guide
+Stand tall with your feet hip width apart and raise your arms straight out to your sides, at shoulder height.
+Draw small circles forward with your arms, slowly and with control.
+After several, draw them backward.
+Lower your arms slowly when you finish.
+
+[FLOOR_I_RAISE]
+= https://www.acefitness.org/resources/everyone/exercise-library/249/prone-scapular-shoulder-stabilization-series-i-y-t-w-o-formation/
+Lie face down with your legs straight and your arms stretched out past your head, like an I.
+Tighten your stomach and pull your shoulder blades back and down.
+Lift your arms off the floor from your shoulders. Your lower back can arch a little, but it doesn't do the work.
+Hold for 5 to 10 seconds, then lower them slowly.
+
+[FLOOR_T_RAISE]
+= https://www.acefitness.org/resources/everyone/exercise-library/249/prone-scapular-shoulder-stabilization-series-i-y-t-w-o-formation/
+Lie face down with your legs straight and your arms straight out to the sides, like a T.
+Tighten your stomach and pull your shoulder blades back and down.
+Lift your arms off the floor from your shoulders, keeping the T.
+Hold for 5 to 10 seconds, then lower them slowly.
+
+[FLOOR_Y_RAISE]
+= https://www.acefitness.org/resources/everyone/exercise-library/249/prone-scapular-shoulder-stabilization-series-i-y-t-w-o-formation/
+Lie face down with your legs straight and your arms stretched out past your head and open at about 45 degrees, like a Y.
+Tighten your stomach and pull your shoulder blades back and down.
+Lift your arms off the floor from your shoulders, keeping the Y.
+Hold for 5 to 10 seconds, then lower them slowly.
+
+[INCLINE_L_RAISE]
+= https://www.coachweb.com/exercises/2330/ytwl
+= https://danblewett.com/stronger-shoulders-replace-your-ytwl-with-the-lytp-circuit/
+Lie face down on an incline bench with a light dumbbell in each hand and your arms hanging straight down.
+Pull your elbows up until they're level with your shoulders and bent at 90 degrees.
+Without moving your elbows, turn your forearms up as far as you can.
+Go back the same way, slowly.
+
+[INCLINE_W_RAISE]
+= https://lifttrackapp.com/exercises/incline-w-raise/
+= https://fitwill.app/exercise/7747/dumbbell-prone-w-raise/
+Lie face down on an incline bench with a light dumbbell in each hand, arms hanging and palms facing each other.
+Bend your elbows and lift your arms out to the sides, turning your palms forward, until they make a W.
+Pause for a moment at the top.
+Lower the dumbbells slowly.
+
+[CABLE_PULL_APART]
+= https://www.puregym.com/exercises/arms-and-shoulders/rear-delt-exercises/cable-rear-delt-flyes/
+= https://bodybuilding.com/exercises/cable-rear-delt-fly
+Stand between two pulleys at about shoulder height. Take the left handle with your right hand and the right one with your left hand.
+Step back, with your arms in front of you and your elbows slightly bent.
+Open your arms out to the sides, squeezing your shoulder blades together, and pause.
+Bring them back in front of you slowly.
+
+[WALL_WALK]
+= https://crossfit.com/essentials/the-wall-walk
+= https://lifttrackapp.com/exercises/wall-walk/
+Get into a push-up position with your feet against the bottom of a wall.
+Walk your feet up the wall in small steps while your hands walk toward it, with your arms straight and your core tight.
+Go on until your body is almost upright, facing the wall. If that's too much, stop halfway.
+Walk your hands away from the wall and your feet back down, with control.
+
+[SCAPULAR_RETRACTION]
+= https://us.physitrack.com/home-exercise-video/scapula-setting
+= https://lifttrackapp.com/exercises/scapular-retraction/
+Stand tall with your arms straight in front of you at shoulder height, palms facing each other.
+Without bending your elbows, draw your shoulder blades back and down, as if you were squeezing a pencil between them.
+Hold for a few seconds. It's a small movement: don't strain.
+Let your shoulder blades slide forward again.
+
+[SERRATUS_SHRUG]
+= https://barbend.com/serratus-exercises/
+= https://lifttrackapp.com/exercises/serratus-shrug/
+Get into a push-up position, with your arms straight and your body in a line from your head to your heels.
+Without bending your elbows, let your chest sink between your arms as your shoulder blades come together. It's only a few centimetres.
+Push the floor away so that your upper back rises and your shoulder blades spread apart.
+Keep going slowly, moving only your shoulder blades.
+
+[JUMP_SHRUG]
+= https://exrx.net/WeightExercises/OlympicLifts/HangJumpShrug
+Stand with the bar in front of your thighs, hands a little wider than your shoulders and palms facing you.
+Push your hips back and bend your knees slightly, with your back flat, your arms straight and your shoulders over the bar.
+Jump as high as you can by straightening your hips, knees and ankles, and shrug your shoulders, with the bar close to your body.
+Land softly with your knees bent and get ready for the next one.
+
+[KETTLEBELL_UPRIGHT_ROW]
+= https://sweat.com/exercises/kettlebell-upright-row
+= https://www.trainwell.net/exercises/kettlebell-upright-row
+Stand with your feet a little wider than your shoulders and hold the kettlebell with both hands in front of your thighs.
+Pull it straight up, close to your body, leading with your elbows, until it's at your chest.
+Squeeze your shoulder blades and pause for a moment. Don't use your hips to lift it.
+Lower it slowly.
+
+[V_UP]
+= https://barbend.com/core-progression/
+= https://lifttrackapp.com/exercises/v-up/
+Lie on your back with your legs straight and your arms stretched out past your head.
+Tighten your core and lift your legs and your trunk at the same time, reaching for your toes.
+Hold for a moment, like a V.
+Lower your arms and legs slowly, without letting them drop. If it's too hard, bend your knees toward your chest.
+
+[THE_TEASER]
+= https://classpass.com/movements/teaser
+= https://lifttrackapp.com/exercises/the-teaser/
+Lie on your back with your legs straight and your arms stretched out past your head.
+Lift your legs, straight, to about 45 degrees while you curl your head, your shoulders and your back off the floor.
+Go on until you're balanced on your sit bones, like a V, with your arms reaching forward and your shoulders down.
+Lower your trunk and your legs slowly.
+
+[PRESS_UP_POSITION_DIAGONAL_TOE_TAP]
+= https://support.runna.com/en/articles/6376843-press-up-position-diagonal-toe-tap-exercise-tutorial
+Get into a push-up position with your legs a little wider than usual, looking at a point between your hands and a little in front.
+Reach back with one hand to touch the opposite foot, letting your hips rise toward the ceiling.
+Go back to the push-up position and do the same with the other hand.
+Go faster to make it harder, as long as you keep your form.
+
+[PRESS_UP_POSITION_WITH_SINGLE_ARM_EXTENSION]
+= https://support.runna.com/en/articles/6382873-press-up-position-with-single-arm-extensions-exercise-tutorial
+Get into a push-up position, with your body in a straight line and your feet a little wider than usual.
+Lift one arm and stretch it out in front of you.
+Tighten your core so that your body doesn't rock and your shoulders stay level.
+Put that hand down and do the same with the other arm. To make it harder, bring your feet closer together.
+
+[PRESS_UP_POSITION_WALK_OUT]
+= https://support.runna.com/en/articles/6383023-press-up-position-walk-out-exercise-tutorial
+Stand tall with your feet hip width apart and your shoulders back.
+Bend forward and take your hands to the floor, with your legs straight for as long as you can.
+Walk your hands forward until you're in a push-up position, with your shoulders over your hands and your body in a straight line.
+Walk your hands back and stand up the same way.
+
+[BARBELL_SQUAT_SNATCH]
+= https://fitnessvolt.com/snatch-exercise-guide/
+= https://lifttrackapp.com/exercises/barbell-squat-snatch/
+Stand over the bar with a wide grip, your hips low, your chest up and your back flat.
+Straighten your legs and hips to lift the bar, close to your body.
+Straighten your hips, knees and ankles hard, shrug and pull yourself under the bar.
+Catch it above your head with your arms straight, in a deep squat.
+Stand up with the bar overhead, then lower it with control.
+
+[PISTOL_SQUAT]
+= https://lifttrackapp.com/exercises/pistol-squat/
+= https://wger.de/en/exercise/456/view/
+Stand on one leg, with the other one straight in front of you, just off the floor, and your arms stretched out forward for balance.
+With your core tight and looking ahead, push your hips back and squat down slowly.
+Keep your free leg straight and off the floor all the way.
+Push through your heel to stand up. Do all the reps, then switch legs.
+
+[KETTLEBELL_SQUAT]
+= https://www.masterclass.com/articles/goblet-squat-guide
+= https://www.onepeloton.com/blog/kettlebell-squats
+Stand with your feet a little wider than your hips, toes slightly out, holding a kettlebell with both hands at your chest.
+Push your hips back and bend your knees, with your chest up and your back straight.
+Go down until your thighs are level with the floor, or as low as is comfortable.
+Push through your heels to stand up.
+
+[LOPSIDED_SQUAT]
+= https://support.runna.com/en/articles/6380085-lopsided-kettlebell-squat-exercise-tutorial
+Hold one kettlebell at the front of one shoulder, close to your chest, with your feet a little wider than your hips and your toes slightly out.
+Squat down as usual, without letting the weight pull you to one side. Stretch your free arm out if it helps you balance.
+Push through your feet to stand up.
+Do all the reps, then switch sides.
+
+[QUAD]
+= https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/
+= https://www.healthline.com/health/air-squats
+Stand with your feet about shoulder width apart, toes turned slightly out, your chest up and your back straight.
+Push your hips back and down as you bend your knees, as if you were sitting down on a chair.
+Go down until your thighs are level with the floor, with your heels down and your knees in line with your toes.
+Push through your whole foot to stand up.
+
+[SQUAT_TO_CALF_RAISE]
+= https://support.runna.com/en/articles/6344351-squat-to-calf-raise-exercise-tutorial
+Stand with your feet a little wider than your hips, toes slightly out, and squat down.
+Push up powerfully and keep going until you're standing on your toes, with your core tight.
+Keep your ankles in line with your legs, without letting them fall in or out.
+Lower your heels and go straight into the next squat.
+
+[DUMBBELL_BULGARIAN_SPLIT_SQUATS]
+= https://www.strengthlog.com/bulgarian-split-squat/
+= https://lifttrackapp.com/exercises/dumbbell-bulgarian-split-squat/
+Stand a long step in front of a bench, with your back to it and a dumbbell in each hand, and rest the top of one foot on it.
+With your trunk upright, bend your front knee so that your back knee goes down toward the floor.
+Stop when your front thigh is level with the floor, or as low as is comfortable.
+Push through your front heel to come back up. Do all the reps, then switch legs.
+
+[WALL_SIT]
+= https://www.acefitness.org/resources/everyone/exercise-library/105/wall-sit/
+= https://lifttrackapp.com/exercises/wall-sit/
+Lean your back flat against a wall, with your feet about 60 cm in front of it, shoulder width apart.
+Slide down until your knees and hips are at 90 degrees, as if you were sitting on a chair.
+Hold, with your core tight and your back against the wall.
+Slide back up to finish.
+
+[ASSISTED_PISTOL_SQUATS]
+= https://experiencelife.lifetime.life/article/break-it-down-the-single-leg-pistol-squat/
+= https://fitbod.me/exercises/trx-pistol-squat
+Face the straps, hold both handles with your arms stretched out and lift one leg straight in front of you.
+Bend your other knee and squat down slowly, with your core tight and your chest up, using the straps to keep your balance.
+Go only as low as you can with control, with your hips level.
+Push through your foot to stand up, pulling on the straps only as much as you need. Do all the reps, then switch legs.
+
+[MACHINE_SINGLE_LEG_PRESS]
+= https://www.puregym.com/exercises/legs/quad-exercises/leg-presses/single-leg-press/
+= https://lifttrackapp.com/exercises/single-leg-leg-press/
+Sit on the leg press with your back and head against the pad and one foot in the middle of the platform. Take the other one off it.
+Push the platform away until your leg is almost straight.
+Bend your knee slowly to bring it back, with your back flat against the pad and your hips level.
+Do all the reps, then switch legs. Use less weight than with both.
+
+[COSSACK_SQUAT]
+= https://www.healthline.com/health/fitness-exercise/cossack-squat
+= https://lifttrackapp.com/exercises/cossack-squat/
+Stand with your feet wide apart, toes slightly out, and your hands together in front of your chest.
+Shift your weight to one side and bend that knee to go down into a deep squat, with that heel on the floor.
+Keep the other leg straight out to the side, with its toes pointing up.
+Push through the bent leg to come back to the middle and do the other side.
+
+[HEEL_ELEVATED_SQUAT]
+= https://www.sportskeeda.com/health-and-fitness/heel-elevated-squats-benefits-technique-variations
+= https://www.setforset.com/blogs/news/heel-elevated-squats
+Put your heels on a small plate, a wedge or a block and your toes on the floor, feet a little wider than your hips.
+Brace your core and bend your hips and knees to lower yourself, with your trunk upright.
+Keep your heels down and don't let your knees fall inward.
+Go as low as you control, then push through the middle of your feet and your heels to stand up.
+
+[PENDULUM_SQUAT]
+= https://lifttrackapp.com/exercises/pendulum-squat/
+= https://wger.de/en/exercise/1527/view/
+Stand on the platform with your back against the pad and your feet about shoulder width apart, in the middle of it.
+Hold the handles and tighten your trunk, with your neck relaxed.
+Bend your knees and hips to lower yourself slowly into a deep squat, with your back against the pad.
+Push through your feet to stand up.
+
+[DUCK_WALK]
+= https://www.tomsguide.com/how-to/how-to-do-duck-walk-exercise
+= https://www.thehealthy.com/exercise/duck-walk/
+Stand with your feet about shoulder width apart and lower yourself into your deepest comfortable squat, with your chest up.
+Without standing up, take a short step forward, then another with the other foot.
+Keep your knees in line with your toes and don't let them fall inward.
+Keep walking low for the whole set. If your knees hurt, don't go so deep, or stop.
+
+[SPANISH_SQUAT]
+= https://library.theprehabguys.com/vimeo-video/spanish-squat/
+= https://catalystathletics.com/exercise/747/Spanish-Squat
+Fix a strong band around a rack at knee height and step inside it, so that it sits behind your knees.
+Walk back until the band pulls firmly, with your feet shoulder width apart.
+Sit back and down with your trunk upright and your shins vertical, letting the band hold you.
+Go down until your thighs are about level with the floor, then press through your feet to stand up.
+
+[BURPEE]
+= https://support.runna.com/en/articles/6382817-burpee-exercise-tutorial
+= https://lifttrackapp.com/exercises/burpee/
+Stand tall, then squat down and put your hands on the floor in front of your feet.
+Jump your feet back into a push-up position, lower your chest to the floor and push back up.
+Jump your feet in toward your hands.
+Stand up with a jump, arms above your head. For an easier one, leave out the push-up and the jump.
+
+[SQUAT_THRUSTS]
+= https://support.runna.com/en/articles/6417298-squat-thrusts-exercise-tutorial
+Get into a push-up position with your hands shoulder width apart.
+Jump both feet in toward your hands, until you're tucked up like a ball.
+Jump them back out to the push-up position and keep going at a quick pace.
+Keep your head and shoulders still, without rocking forward and back.
+
+[STANDING_T_ROTATION_BALANCE]
+= https://lifttrackapp.com/exercises/standing-t-rotation-balance/
+Stand tall with your arms straight out to your sides at shoulder height, and put your weight on one leg.
+Lean forward from your hip while the other leg goes back, until your body and that leg are level with the floor, like a T.
+Turn your trunk toward your standing leg, one hand toward the floor and the other toward the ceiling, and hold for a moment.
+Turn back and stand up. Do all the reps, then switch legs.
+
+[BURPEE_OVER_THE_BAR]
+= https://julielohre.com/burpee-over-barbell/
+= https://lifttrackapp.com/exercises/total-body-burpee-over-bar/
+Stand next to a bar on the floor, squat down and put your hands on the floor.
+Jump your feet back into a push-up position, lower your chest to the floor and push back up.
+Jump your feet in toward your hands.
+Jump sideways over the bar with both feet and start again on the other side.
+
+[SEATED_BARBELL_OVERHEAD_TRICEPS_EXTENSION]
+= https://www.muscleandstrength.com/exercises/overhead-barbell-extension.html
+= https://lifttrackapp.com/exercises/seated-barbell-overhead-triceps-extension/
+Sit on a bench with your back straight, your feet flat on the floor and the bar above your head, arms straight and hands close together.
+Bend your elbows to lower the bar behind your head as far as is comfortable, without moving your upper arms.
+Straighten your arms to press it back up.
+Keep your elbows close to your head.
+
+[FLOOR_TRICEPS_DIP]
+= https://www.fitnessai.com/exercise/floor-tricep-dips
+= https://www.nike.com/gb/a/how-and-why-to-do-tricep-dips
+Sit on the floor with your knees bent and your feet flat. Put your hands just behind your hips, fingers toward your feet.
+Straighten your arms to lift your hips off the floor.
+Bend your elbows straight back to lower your hips until they almost touch the floor.
+Push through your hands until your arms are straight again.
+
+[CABLE_SINGLE_ARM_TRICEPS_PUSHDOWN]
+= https://lifttrackapp.com/exercises/single-arm-cable-triceps-press-down/
+Stand facing a high pulley and hold the handle with one hand, palm down.
+Keep your upper arm at your side and your elbow bent at about 90 degrees.
+Push the handle straight down until your arm is straight, moving only your forearm.
+Let it come back up slowly. Do all the reps, then switch arms.
+
+[OPPOSITE_ARM_AND_LEG_BALANCE]
+= https://myhealth.alberta.ca/Health/pages/conditions.aspx?hwid=zm6143
+= https://lifttrackapp.com/exercises/opposite-arm-and-leg-balance/
+Start on your hands and knees, with your hands under your shoulders and your knees under your hips.
+Tighten your belly and stretch one arm forward and the opposite leg back, level with the floor.
+Hold for a few seconds, with your trunk still.
+Come back to the start and switch arm and leg.
+
+[QUADRUPED_ROCKING]
+= https://library.theprehabguys.com/vimeo-video/quadruped-rock-back/
+= https://lifttrackapp.com/exercises/quadruped-rocking/
+Start on your hands and knees, with your hands under your shoulders and your knees under your hips.
+With your back flat, push your hips back toward your heels as far as is comfortable.
+Rock forward again until your shoulders are over your hands.
+Keep going slowly.
+
+[NECK_TILTS]
+= https://www.hingehealth.com/gb/en/resources/articles/head-tilts/
+= https://lifttrackapp.com/exercises/neck-tilts/
+Stand tall with your feet hip width apart, looking ahead. It also works sitting down.
+Tilt your head slowly to one side, ear toward shoulder, until your neck stretches gently.
+Hold for a moment and bring your head back to the middle.
+Do the same to the other side.
+
+[FORWARD_AND_BACKWARD_LEG_SWINGS]
+= https://www.gymshark.com/blog/article/running-warm-ups
+= https://lifttrackapp.com/exercises/forward-and-backward-leg-swings/
+Stand tall on one leg, side-on to a wall or something firm if you need to hold on.
+Swing the other leg forward, almost straight, until you feel a stretch in the back of your thigh.
+Let it swing back until you feel it in the front of your hip, with your trunk still.
+Keep swinging with control, a little farther each time, then switch legs.
+
+[LATERAL_DUCK_UNDER]
+= https://training-conditioning.com/article/4-exercises-that-teach-athletes-to-bend/
+= https://www.stack.com/?p=90689
+Stand next to a hurdle, a bar or a rope set a little above your waist.
+Take a wide step to the side under it, dropping your hips low, with your chest up instead of bending at the waist.
+Shift your weight onto that leg and stand up on the other side.
+Go back the same way.
+
+[REACH_ROLL_AND_LIFT]
+= https://missionmvmt.com/project/reach-roll-and-lift/
+= https://archive.t-nation.com/workouts/8-weeks-to-monster-shoulders/
+Kneel and sit back on your heels, with your chest on your thighs and your hands on the floor in front of you.
+Slide one arm forward along the floor as far as it goes, palm down.
+Turn that arm so that your palm faces up.
+Lift it with your elbow straight, without taking your chest off your thighs. Hold for a moment and lower it.
+Do all the reps, then switch arms.
+
+[SLEEPER_STRETCH]
+= https://wger.de/en/exercise/1711/view/
+= https://lifttrackapp.com/exercises/sleeper-stretch/
+Lie on your side, on the shoulder you want to stretch, with that arm out in front of you and its elbow bent at 90 degrees, fingers up.
+With your other hand, gently push that forearm toward the floor, without lifting your elbow.
+Stop when you feel a stretch in the back of your shoulder.
+Hold, let go slowly and switch sides.
+
+[THORACIC_ROTATION]
+= https://support.runna.com/en/articles/8001386-thoracic-rotation
+= https://lifttrackapp.com/exercises/thoracic-rotation/
+Start on your hands and knees and sit back toward your heels. Put one hand behind your head.
+Take that elbow toward your opposite hand.
+Turn your upper back to open that elbow up toward the ceiling, as far as is comfortable.
+Do all the reps, then switch sides.
+
+[WALKING_HIGH_KICKS]
+= https://lifttrackapp.com/exercises/walking-high-kicks/
+Stand tall and take a step forward.
+Swing the other leg up in front of you, straight, as high as is comfortable.
+Reach for that foot with your opposite hand.
+Step forward with that leg and do the same on the other side, walking as you go.
+
+[WALKING_HIGH_KNEES]
+= https://support.runna.com/en/articles/7990511-high-knee-drill-exercise-tutorial
+= https://lifttrackapp.com/exercises/walking-high-knees/
+Stand tall with your shoulders back and your core tight.
+Step forward and drive one knee up until your thigh is level with the floor, with the opposite arm swinging forward.
+Put that foot down right under you and drive the other knee up.
+Keep your elbows bent and your toes pulled up, taking short steps.
+
+[WALKING_KNEE_HUGS]
+= https://support.runna.com/en/articles/7991186-high-knee-hugs-exercise-tutorial
+= https://lifttrackapp.com/exercises/walking-knee-hugs/
+Stand tall with your chest open and your shoulders back.
+Lift one knee and hug it to your chest with both arms.
+Lower that leg slowly, step forward and do the same with the other one.
+Look ahead with your core tight, without leaning forward or back.
+
+[INVERTED_HAMSTRING_STRETCH]
+= https://us.physitrack.com/home-exercise-video/inverted-hamstring
+= https://lifttrackapp.com/exercises/inverted-hamstring-stretch/
+Stand on one leg with that knee slightly bent and your arms out to the sides.
+Lean forward from your hips while your other leg goes back, in a straight line from your head to your heel.
+Go down until you feel a stretch in the back of your standing leg, with your back flat.
+Come back up and switch legs.
+
+[HAMSTRING_WALKOUT]
+= https://support.runna.com/en/articles/8001396-glute-bridge-hamstring-walkout-exercise-tutorial
+= https://us.physitrack.com/home-exercise-video/hamstring-walkout
+Lie on your back with your knees bent and your feet flat, and lift your hips into a bridge.
+Walk your feet away from you slowly, with your hips as high as you can.
+Go on until your legs are almost straight, just before your hips start to drop.
+Walk your feet back in to the bridge and repeat.
+
+[HEEL_WALKS]
+= https://support.runna.com/en/articles/7991174-heel-walk-exercise-tutorial
+Stand tall, looking ahead, and lift your toes off the floor, so that you're on your heels.
+Take short steps forward on your heels, with your toes pulled up as high as you can.
+Keep your elbows in and let your arms move with your legs.
+
+[TOE_WALKS]
+= https://support.runna.com/en/articles/7991236-toe-walks-exercise-tutorial
+Stand tall with your feet hip width apart and lift your heels, so that you're on the balls of your feet.
+Walk forward in small steps, without letting your heels touch the floor.
+Keep your knees straight but not locked, and walk in a line as straight as you can.
+Go on for 30 seconds to 1 minute.
+
+[SIDE_LEG_SWINGS]
+= https://support.runna.com/en/articles/7990723-side-leg-swings-exercise-tutorial
+Stand about a metre away from a wall with both hands on it, your shoulders back and your chest open.
+Swing one leg across in front of your body, then out to the other side.
+Keep your hips still and your core and glutes tight, swinging with control.
+Do all the reps, then switch legs.
+
+[PIGEON_POSE]
+= https://support.runna.com/en/articles/8850454-pigeon-pose-exercise-tutorial
+Start on your hands and knees and bring one knee forward, toward the wrist on that side, with your shin across your body.
+Stretch the other leg straight back and let your hips go down toward the floor.
+Stop where you feel the stretch in the outside of your hip, without any pain in your knee. A pillow under that hip helps.
+To stretch more, fold forward over your front leg. Hold, then switch sides.
+
+[STANDING_HAMSTRING_STRETCH]
+= https://support.runna.com/en/articles/8837280-standing-hamstring-stretch-exercise-tutorial
+Stand tall and put one heel on a step, a bench or a chair, with that leg straight in front of you but the knee not locked.
+Lean forward from your hips until you feel a stretch in the back of your thigh.
+You don't need to reach your toes. Bend the knee a little more if you need to.
+Hold for 5 to 8 breaths, then switch legs.
+
+[COBRA]
+= https://support.runna.com/en/articles/8773167-childs-pose-into-cobra-exercise-tutorial
+= https://www.webmd.com/fitness-exercise/how-to-do-cobra-pose
+Lie face down with your legs long and your hands on the floor under your shoulders, elbows close to your body.
+Press into your hands and lift your chest and then your head, using your back as well as your arms. Keep your hips on the floor.
+Go up only as far as is comfortable, with your shoulders away from your ears.
+Hold for 15 to 20 seconds, then lower your chest slowly.
+
+[THREAD_THE_NEEDLE_STRETCH]
+= https://www.onepeloton.com/blog/thread-the-needle-stretch
+= https://www.hingehealth.com/gb/en/resources/articles/thread-the-needle/
+Start on your hands and knees, with your hands under your shoulders and your knees under your hips.
+Slide one arm under your body toward the other side, palm up, until that shoulder and the side of your head rest on the floor.
+Keep your hips high over your knees, and hold while you breathe.
+Press into your other hand to come back up, then switch sides.
+
+[TOES_AGAINST_WALL_CALF_STRETCH]
+= https://support.runna.com/en/articles/8837303-toe-up-calf-stretch-exercise-tutorial
+Stand facing a wall with your palms on it, one foot close to it and the other about 30 cm behind.
+Put the toes of your front foot up against the wall, with that heel on the floor.
+Lean forward, with your weight on your front foot, until you feel a stretch low in your calf.
+Hold for 5 to 8 breaths, then switch legs.
+
+[WALL_CHEST_STRETCH]
+= https://daniwinks.squarespace.com/flexopedia/wall-chest-stretch
+Stand next to a wall and put your palm on it, with your arm straight behind you at shoulder height.
+Turn your body slowly away from the wall until you feel a stretch across your chest and the front of your shoulder.
+Hold, breathing slowly, then switch sides.
+
+[HIGH_ARM_WALL_CHEST_STRETCH]
+= https://us.physitrack.com/home-exercise-video/pec-stretch---lower-fibres
+= https://www.strengthlog.com/chest-stretches/
+Stand sideways next to a wall and put that hand on it, higher than your shoulder, with your arm long.
+Slowly turn your body away from the wall until you feel the stretch in your chest.
+Hold for 15 to 30 seconds with your shoulder down, breathing normally, then change sides.
+Ease off if your hand or arm tingles.
+
+[KNEELING_HIP_FLEXOR_STRETCH_TWIST]
+= https://au.physitrack.com/home-exercise-video/hip-flexor-stretch-with-trunk-rotation
+= https://support.runna.com/en/articles/8773113-kneeling-hip-flexor-stretch-tutorial
+Kneel on one knee, with the other foot flat in front of you and that knee at 90 degrees.
+Squeeze your glutes and tuck your hips under, until you feel a stretch in the front of the hip of your back leg.
+With your chest up, raise the arm on that side and turn your trunk toward your front leg.
+Hold, come back to the middle and switch sides.
+
+[STANDING_LEG_CIRCLES]
+= https://workoutlabs.com/exercise-guide/standing-single-leg-circles/
+Stand tall on one leg with your hands on your hips, or hold on to a wall for balance.
+Lift the other leg a little off the floor, straight, and draw circles with it from the hip.
+Keep your trunk and hips still.
+Do the circles in both directions, then switch legs.
+
+[LEGS_WIDE_DIAGONAL_TOE_TAPS]
+= https://support.runna.com/en/articles/8837227-standing-diagonal-toe-taps-exercise-tutorial
+Stand like a star, with your feet a little wider than your shoulders, your knees soft and your arms out.
+Bend forward with your back as straight as you can and take one hand toward the opposite foot.
+Stop when you feel the stretch. You don't need to reach your toes.
+Stand back up and do the other side.
+
+[HAMSTRING_SCOOPS]
+= https://support.runna.com/en/articles/8791654-hamstring-sweeps-exercise-tutorial
+= https://stretchingworkout.com/exercises/hamstring-scoops/
+Step one foot forward with that leg straight, heel on the floor and toes up. Bend your back knee slightly.
+Push your hips back and lean forward with a flat back, sweeping your hands down past your front foot.
+Scoop them forward and up as you stand tall.
+Step forward and repeat with the other leg. You don't need to touch the floor.
+
+[SHOULDER_ROTATIONS]
+= https://www.columbiadoctors.org/health-library/multimedia/arm-circles/
+= https://www.healthline.com/healthy/arm-circle-guide
+Stand tall with your feet shoulder width apart, your shoulders relaxed and your arms at your sides.
+Draw big circles with your arms straight: forward, up, back and down.
+If your shoulders are tight, start with small circles and make them bigger little by little.
+Do the same number in the other direction. Stop if your shoulders hurt.
+
+[STANDING_PIGEON_POSE]
+= https://www.onepeloton.com/blog/figure-4-stretch
+= https://www.livestrong.com/article/13764466-supported-standing-figure-four-stretch/
+Stand on one leg, close to something you can hold on to, and cross the ankle of the other leg over your standing thigh, just above the knee.
+With that foot pulled up and your core tight, push your hips back and bend your standing knee, as if you were sitting down on a chair.
+Go down until you feel a stretch in the glute of the crossed leg.
+Hold, then switch legs.
+
+[LYING_SPINAL_TWIST]
+= https://hw.qld.gov.au/physical-activity/reclined-twist/
+= https://au.physitrack.com/home-exercise-video/supine-spinal-rotation
+Lie on your back with your arms stretched out to the sides, like a T, and your knees bent.
+Lift your feet and let both knees go down slowly to one side, together, while you look to the other side.
+Keep your shoulders on the floor and go only as far as is comfortable. Hold while you breathe.
+Bring your knees back to the middle and do the other side.
+
+[LYING_PIRIFORMIS_STRETCH]
+= https://support.runna.com/en/articles/8773547-lying-glute-stretch-exercise-tutorial
+= https://lifttrackapp.com/exercises/lying-piriformis-stretch/
+Lie on your back, knees bent and feet on the floor, and cross one ankle over the opposite knee.
+Lift your feet off the floor and hold the back of the thigh of your supporting leg with both hands.
+Pull it toward you until you feel a stretch in the glute of the crossed leg. To stretch more, push that knee away with your elbow.
+Hold without forcing it, then switch legs.
+
+[CALF_BIASED_HAMSTRING_SCOOP]
+= none
+Step one foot forward with that leg straight, heel on the floor and toes pulled up toward you as far as you can.
+Bend your back knee, push your hips back and sweep your hands down toward your front foot, pulling its toes up a little.
+Scoop your hands forward and up as you stand tall.
+Step forward and repeat with the other leg.
+
+[WALL_BICEP_STRETCH]
+= https://www.healthline.com/health/bicep-stretch
+= https://uk.physitrack.com/home-exercise-video/bicep-stretch-against-wall
+Stand next to a wall and press your palm against it, with your arm straight behind you at shoulder height.
+Turn your body slowly away from the wall until you feel a stretch in your arm, your shoulder and your chest.
+Hold for up to 30 seconds with your elbow straight, then switch arms.
+
+[LYING_HIP_ROCKS]
+= https://us.physitrack.com/home-exercise-video/supine-knees-side-to-side
+Lie on your back with your knees bent, your feet on the floor and your arms out to the sides.
+Let both knees fall slowly to one side, as far as is comfortable, with your shoulders on the floor.
+Bring them back to the middle and let them fall to the other side.
+Keep rocking gently from side to side.
+
+[CROSS_BODY_ARM_SWING]
+= https://www.muscleandstrength.com/exercises/cross-body-arm-swings
+= https://www.tomsguide.com/features/i-did-the-cross-body-arm-swing-for-a-week-and-the-results-surprised-me
+Stand tall with your feet hip width apart and your arms out to the sides at shoulder height.
+Swing both arms across the front of your chest, one over the other.
+Open them wide again until you feel a light stretch in your chest.
+Keep swinging without stopping, changing the arm that goes on top.
+
+[DIAGONAL_CROSS_BODY_ARM_SWING]
+= https://daniwinks.squarespace.com/flexopedia/arm-swings
+Stand tall with your feet hip width apart and your arms out to the sides, one a little higher than your shoulder and the other a little lower.
+Swing them across your chest along that diagonal, so that they cross in front of you.
+Open them wide again on the same diagonal.
+After a few swings, change the arm that is higher.
+
+[BANDED_TOE_RAISE]
+= https://support.runna.com/en/articles/6380702-banded-toe-raise-exercise-tutorial
+Sit on the floor with your leg straight, your calf on a foam roller and a band around your toes, fixed to something firm in front of you.
+Move back until the band is tight.
+Let your foot relax forward as far as it goes without the band slipping off.
+Pull your toes back toward you as far as you can, then let them go slowly. Do all the reps, then switch feet.
+
+[NINETY_NINETY_HIP_ROLLS]
+= https://support.runna.com/en/articles/8001316-90-90-hip-rolls-exercise-tutorial
+Sit on the floor with your knees bent, your feet apart and your hands behind you for support.
+Let both knees fall to one side: one turns in and the other turns out.
+Bring them up and let them fall to the other side.
+Keep alternating. The farther your feet are from you, the easier it is.
+
+[DIAGONAL_LEG_SWINGS]
+= https://support.runna.com/en/articles/7979954-diagonal-leg-swing-exercise-tutorial
+Stand tall, looking ahead, and swing one leg up, forward and across your body to hip height.
+At the same time, bring your opposite hand forward to meet your toes.
+Put that foot down in front of you and do the other side, moving forward.
+Don't round your back to reach: it's fine if you don't touch your toes.
+
+[RESISTANCE_BAND_GENERIC]
+= https://www.physitrack.com/en-gb/exercise-library/how-to-perform-the-band-pull-aparts
+= https://lifttrackapp.com/exercises/banded-pull-apart/
+This name covers any exercise with a band. The one drawn is the pull-apart.
+Stand with your feet shoulder width apart, holding the band with both hands, arms straight in front of you at shoulder height.
+Pull it apart with your arms straight, squeezing your shoulder blades together, until it reaches your chest.
+Go back slowly, with control.
+
+[QUADRUPED_REACH_THROUGHS]
+= https://programme.app/exercises/quadrupled-reach-through/705
+= https://www.exercise.com/exercises/quadruped-reach-through
+Start on your hands and knees, with your hands under your shoulders and your knees under your hips.
+Slide one arm under your body toward the other side, turning your upper back with it.
+Come back and open that arm up to the ceiling, following your hand with your eyes.
+Keep your hips still. Do all the reps, then switch arms.
+
+[PENDULUM_LEG_SWING]
+= https://www.rehabhero.ca/exercise/pendulum-leg-swing
+Stand tall on one leg with your hands on your hips, or hold on to something for balance.
+Swing the other leg, straight, out to the side and then across in front of you, like a pendulum.
+Start small and let the swing grow, with your trunk still.
+Do all the reps, then switch legs.
+
+[BANDED_CLAMS]
+= https://support.runna.com/en/articles/8001495-clam-shell-exercise-tutorial
+= https://lifttrackapp.com/exercises/banded-clam-shells/
+Lie on your side with a band around your knees, your knees bent, one on top of the other, and your feet together.
+Keep your feet together and lift your top knee as high as you can, opening your legs like a clam, without arching your back.
+Pause for a moment and lower it with control, without letting the band do it for you.
+Do all the reps, then switch sides.
+
+[BOSU_BALL_GENERIC]
+= https://www.nike.com/a/bosu-ball-exercises
+= https://fitwill.app/exercise/8373/squat-on-bosu-ball/
+This name covers any exercise on a BOSU. The one drawn is the squat.
+Put the BOSU with its dome up and step onto it, with your feet hip width apart and your weight in the middle.
+Push your hips back and bend your knees slowly, with your chest up, only as low as you can with your feet flat.
+Push through your feet to stand up. Stay close to a wall while you learn.
+
+[HEEL_DROP_CALF_STRETCH]
+= https://www.acefitness.org/exerciselibrary/211/step-stretch
+= https://www.columbiadoctors.org/health-library/multimedia/calf-stretch-step/
+Stand on the edge of a step with the balls of your feet on it and your heels in the air. Hold on to a rail or a wall.
+Let your heels sink slowly below the step until you feel the stretch in your calves.
+Hold for 15 to 30 seconds with your legs straight, without bouncing.
+Come back up to the level of the step and repeat.
+
+[CHILDS_POSE_LAT_STRETCH]
+= https://www.athletico.com/2015/09/01/stretch-of-the-week-lateral-childs-pose/
+= https://lifttrackapp.com/exercises/childs-pose-stretch/
+Start on your hands and knees and sit back on your heels, with your chest toward the floor and your arms stretched out in front of you.
+Walk both hands to one side until you feel a stretch along the other side of your back.
+Hold for 30 seconds or more, breathing slowly, with your hips on your heels.
+Walk your hands over to the other side.
+
+[MACHINE_SINGLE_LEG_HIP_THRUST]
+= https://www.liftosaur.com/exercises/leverage-machine-single-leg-hip-thrust
+= https://fitwill.app/exercise/2148/lever-single-leg-hip-thrust/
+Sit on the machine with your upper back against its pad, the padded bar across your hips and one foot flat on the platform. Lift the other one.
+Tighten your core and push through your heel to lift your hips, until your trunk and that thigh are in a straight line.
+Squeeze your glute at the top, with your hips level, then lower them slowly.
+Do all the reps, then switch legs. Use less weight than with both.
+
+[RAISED_LEG_BARBELL_HIP_THRUST]
+= https://support.runna.com/en/articles/6379325-raised-leg-hip-thrust-exercise-tutorial
+Lie on the floor with both feet on a step or some plates, hip width apart, and the bar across the front of your hips.
+Straighten your arms to hold the bar against your hips, and bring your hips close to your feet.
+Drive your hips up, squeezing your glutes and your core, without arching your back.
+Lower them so that both ends of the bar touch the floor at the same time.
+
+[DUMBBELL_STAGGERED_HIP_THRUST]
+= https://support.runna.com/en/articles/7978889-staggered-stance-b-stance-hip-thrusts-exercise-tutorial
+Sit with your upper back against a bench and a dumbbell on the front of your hips, feet hip width apart and knees slightly out.
+Move one foot a little forward and rest it on its heel: it only helps you balance.
+Push through your other foot to lift your hips, until your knees are at 90 degrees, squeezing your glutes.
+Lower them with control. Do all the reps, then switch legs.
+
+[FROG_PUMP]
+= https://www.strengthlog.com/frog-pumps/
+= https://fitnessvolt.com/frog-pumps-guide/
+Lie on your back with your soles together, close to your hips, and your knees out to the sides.
+Tighten your core, with your lower back on the floor.
+Press down with the outer edges of your feet and lift your hips, until they're in line with your knees and your shoulders.
+Hold for a second or two, squeezing your glutes, then lower them slowly.
+
+[MACHINE_HIP_THRUST]
+= https://www.strengthlog.com/hip-thrust-machine/
+= https://lifttrackapp.com/exercises/machine-hip-thrust/
+Sit on the machine with your upper back against its pad, your feet flat on the platform and the padded bar or belt across your hips.
+Tighten your core and push through your heels to lift your hips, until your body is in a straight line from your shoulders to your knees.
+Hold for a moment, squeezing your glutes.
+Lower your hips slowly.
+
+[TIBIALIS_RAISE]
+= https://www.hingehealth.com/gb/en/resources/articles/tibialis-raises/
+= https://www.strengthlog.com/tibialis-raise/
+Stand with your back against a wall and your feet 20 to 30 cm in front of it, with your knees straight but not locked.
+Lift the front of your feet as high as you can, so that you rest on your heels.
+Lower them with control.
+Stay upright, without pushing your hips out. To make it harder, take your feet farther from the wall.
+
+[BANDED_QUAD_EXTENSION]
+= https://support.runna.com/en/articles/7946434-banded-quad-extension-exercise-tutorial
+Sit tall on a chair, with a band around one of its back legs and around that ankle.
+Keep your arms at your sides or across your chest, looking straight ahead.
+Straighten your knee almost all the way, pushing against the band.
+Bend it back slowly, with control. Do all the reps, then switch legs.
+
+[f:Iron_Cross]
+= https://www.jefit.com/exercises/210/dumbbell-iron-cross
+= https://fitbod.me/exercises/iron-cross
+Stand with your feet shoulder width apart and a light dumbbell in each hand.
+Squat down while you stretch your arms out in front of you at shoulder height, palms facing each other.
+As you stand up, open your arms out to the sides, like a cross, and hold for a moment.
+Bring them back in front of you as you squat down again.
+
+[f:Side_Jackknife]
+= https://www.jefit.com/exercises/344/side-jacknife
+= https://fitnessvolt.com/side-jackknife/
+Lie on your side with your legs straight, one on top of the other. Put your top hand behind your head and the other one on your trunk.
+Raise your top leg while you curl your trunk up toward it, squeezing your side, and breathe out.
+Lower both slowly.
+Do all the reps, then switch sides.

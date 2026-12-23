@@ -732,6 +732,9 @@ async function confirmDialog(page, ok) {
   assert(true, 'and back')
   await shot(page, 'exercise-in-3d')
   assert(await comesBack(page.locator('.photos .player.in-3d canvas')), 'it goes on when the phone takes its 3D away')
+  const howTo = page.locator('.instructions')
+  await howTo.locator('summary').click()
+  assert((await howTo.locator('li').count()) >= 2 && /^https:/.test(await howTo.locator('a').first().getAttribute('href')), 'how to do it is explained, with a link to where that comes from')
 
   console.log('10. Progress')
   await page.getByRole('button', { name: 'Back' }).click()

@@ -32,11 +32,18 @@ export async function loadLibrary(): Promise<void> {
   }
 }
 
-let instructionsCache: Promise<Record<string, string[]>> | null = null
-export function loadInstructions(): Promise<Record<string, string[]>> {
+/** How each exercise is done and, for those not in the open database, the pages that explain it: their name and address. */
+export interface Instructions {
+  steps: Record<string, string[]>
+  from: Record<string, [name: string, url: string][]>
+}
+let instructionsCache: Promise<Instructions> | null = null
+export function loadInstructions(): Promise<Instructions> {
   instructionsCache ??= fetch('data/instructions.json')
-    .then((r) => (r.ok ? r.json() : {}))
-    .catch(() => ({}))
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    // a copy from before they had sources is not this one
+    .then((x: Instructions) => (x.steps ? x : Promise.reject('old')))
+    .catch(() => ((instructionsCache = null), { steps: {}, from: {} }))
   return instructionsCache
 }
 

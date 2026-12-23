@@ -38,7 +38,7 @@ They can run at the same time. `SHOTS=<folder>` saves screenshots: look at them 
   - `state.ts`: all app data as signals, and every write to IndexedDB (`db.ts`).
   - `workout.ts`, `stats.ts`, `pairs.ts`: workouts, records and volume, one or two dumbbells.
   - `body-state.ts`: recovery model and suggested exercises. `body3d.ts`, `body-gl.ts` and `components/body3d.tsx`: the 3D body in WebGL.
-  - `moves.ts`, `pose.ts`, `gear.ts`, `reel.ts`, `tempo.ts`, `stills.ts` and `components/move3d.tsx`: the exercises without a photo, done by the 3D body. Their positions are in `tools/curation/poses.txt` (its header explains the format); `python3 tools/build_poses.py` builds `public/data/poses.json`.
+  - `moves.ts`, `pose.ts`, `gear.ts`, `reel.ts`, `tempo.ts`, `stills.ts` and `components/move3d.tsx`: the exercises without a photo, done by the 3D body. Their positions are in `tools/curation/poses.txt` (its header explains the format); `python3 tools/build_poses.py` builds `public/data/poses.json`. How they are done, in words, is in `tools/curation/instructions.txt`: every step comes from a page that is linked there, never from memory, and the drawing and the text say the same.
   - `share-card.ts`, `share-bg.ts`, `share-video.ts`: share image, its crystal background, and the video.
   - `strava.ts`: text for Strava's importer. `strava-description.ts`: text for people.
   - `cloud.ts`, `backup.ts`: cloud backup, backup files, CSV. The database is in `supabase/cloud-backup.sql`.

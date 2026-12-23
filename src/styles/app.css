@@ -1987,6 +1987,13 @@ div.ex-row {
   display: grid;
   gap: 6px;
 }
+.instructions > p {
+  margin: 12px 0 0;
+}
+/* taller to the finger, not to the eye */
+.instructions > p a {
+  padding: 13px 0;
+}
 
 /* ------------------------------------------------------------------ workout */
 .session .page {
