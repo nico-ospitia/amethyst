@@ -4,9 +4,11 @@ import { MuscleMap } from '../components/body-map'
 import { Body3D } from '../components/body3d'
 import { FriendWorkoutCard, MyReaction } from '../components/friends-ui'
 import { SaveRoutine } from '../components/routine-ui'
-import { startCopy, TaggedCard, WithLine } from '../components/together'
+import { TeamCard } from '../components/team'
+import { startCopy, TaggedCard, withWho } from '../components/together'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { ExerciseCards, RecordsCard } from '../components/workout-parts'
+import { lookOf } from '../lib/avatar'
 import { evenWork, NORMAL_BUILD } from '../lib/body3d'
 import { exById, exName, label, MUSCLE_LABEL } from '../lib/exercises'
 import { asSession, bestSets, type Mark, type Person, sharedEx, theirRoutine, thisWeek, workoutKey } from '../lib/friend-data'
@@ -262,6 +264,7 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
   const there = friends.value.together.toMe.some((t) => workoutKey(t) === id) && !mineOf(f).done
   const recs = it.s.entries.flatMap((e) => e.sets.filter((x) => it.records.has(x.id)).map((x) => ({ ex: it.exercises.get(e.ex)!, x, kinds: it.records.get(x.id)! })))
   const mins = Math.round((f.w.end - f.w.start) / 60_000)
+  const mates = matesAt(f)
   return (
     <div class="summary">
       <TopBar large back="friends" kicker={p.name} title={workoutName(f.w.name)} sub={`${fmtDate(f.w.start)} · ${fmtTime(f.w.start)}`} />
@@ -291,7 +294,7 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
             <b>{recs.length}</b>
           </div>
         </div>
-        <WithLine all={matesAt(f)} />
+        {mates.length > 0 && <TeamCard looks={[p.look, ...mates.flatMap((m) => (m.me ? [lookOf(settings.value)] : m.p ? [m.p.look] : []))]} work={work} who={withWho(mates)} />}
         {asks && <TaggedCard t={asks} />}
         <MyReaction f={f} />
         {recs.length > 0 && <RecordsCard recs={recs} />}

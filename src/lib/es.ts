@@ -336,6 +336,7 @@ export const ES: Record<string, string> = {
   'with you and {names}': 'contigo y con {names}',
   'Trained with {names}. Edit': 'Entrenaste con {names}. Editar',
   'Tag friends who trained with you': 'Etiqueta a quien entrenó contigo',
+  'Trained together': 'Entrenamos juntos',
   'Who trained with you?': '¿Quién entrenó contigo?',
   'Once the workout is finished they get a notice, and they can copy it to their own history.': 'Al terminar el entrenamiento les llega un aviso, y pueden copiarlo a su historial.',
   "You aren't sharing your workouts, so they won't be told. You can turn it on in Friends.": 'No estás compartiendo tus entrenamientos, así que no les llegará el aviso. Puedes activarlo en Amigos.',

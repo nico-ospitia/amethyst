@@ -1,12 +1,13 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { bodyAnimator } from '../components/body3d'
-import { CARD, type CardAnim, CARD_W, type CardData, cardFonts, cardTheme, drawCardBase, drawCardInfo, easeOutCubic, span } from './share-card'
+import { CARD, type CardAnim, CARD_W, type CardData, cardFonts, cardTheme, drawCardBase, drawCardInfo, easeOutCubic, FLOOR, span } from './share-card'
 
 /*
  * The share video: the workout card (share-card.ts), in either size, for 8 seconds. The body starts untrained
  * and pumps up into the workout while the worked muscles glow and the numbers count up; then what the
  * volume weighs slides in and the records land with a gold flash and confetti. It ends on the same picture
- * as the share image, facing front after one full turn.
+ * as the share image, facing front after one full turn. When friends were there, everybody grows and then jumps,
+ * arm in arm (team.ts), instead of turning around.
  *
  * Made with WebCodecs (H.264 in an MP4, faster than real time) where the browser has it, otherwise
  * recorded in real time with MediaRecorder (MP4 or WebM, whichever the browser makes).
@@ -33,9 +34,11 @@ const smooth = (a: number, b: number, x: number) => {
 const RECORDS_AT = 3.05
 
 /** Where everything is at `t` seconds. */
-function timeline(t: number): { amount: number; angle: number; glow: number; card: CardAnim } {
+function timeline(t: number): { amount: number; grown: number; angle: number; glow: number; card: CardAnim } {
   const grow = span(t, 0.35, 2.35)
   return {
+    // several bodies grow without the overshoot
+    grown: easeOutCubic(grow),
     // a little overshoot, like a pump, then it settles
     amount: grow >= 1 ? 1 : easeOutBack(grow),
     angle: 0.5 + 2 * Math.PI * easeInOutSine(t / VIDEO_SECONDS),
@@ -118,13 +121,17 @@ export async function makeWorkoutVideo(d: CardData, onProgress: (p: number) => v
   canvas.width = CARD_W
   canvas.height = CARD[d.size].h
   const ctx = canvas.getContext('2d', { alpha: false })!
-  const body = await bodyAnimator(d.work, d.look, at.bodyW, at.bodyH).catch(() => null)
+  const team = d.mates?.looks.length
+    ? await import('./team').then(({ teamAnimator }) => teamAnimator([d.look, ...d.mates!.looks], d.work, at.bodyW, at.bodyH, FLOOR, VIDEO_SECONDS)).catch(() => null)
+    : null
+  const body = team ? null : await bodyAnimator(d.work, d.look, at.bodyW, at.bodyH).catch(() => null)
   const tw = (CARD_W - 144 - 3 * 20) / 4
   const burst = d.records.length ? confetti(72 + 3 * (tw + 20) + tw / 2, CARD[d.size].stats + 30, canvas.height, cardTheme(d.bg).confetti) : null
   const paint = (t: number) => {
     const s = timeline(t)
     ctx.drawImage(base, 0, 0)
-    if (body) ctx.drawImage(body.frame(s.amount, s.angle, s.glow), at.bodyX, at.bodyTop)
+    if (team) ctx.drawImage(team.frame(t, s.grown, s.glow), at.bodyX, at.bodyTop)
+    else if (body) ctx.drawImage(body.frame(s.amount, s.angle, s.glow), at.bodyX, at.bodyTop)
     drawCardInfo(ctx, d, s.card)
     burst?.(ctx, t)
   }
@@ -133,6 +140,7 @@ export async function makeWorkoutVideo(d: CardData, onProgress: (p: number) => v
     const config = await h264(canvas)
     return config ? await encode(canvas, paint, config, onProgress, signal) : await record(canvas, paint, onProgress, signal)
   } finally {
+    team?.dispose()
     body?.dispose()
   }
 }

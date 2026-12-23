@@ -129,7 +129,7 @@ const EYES: Record<number, [number, number, number]> = {
   4: hex('#3b2a22'), // iris
 }
 /** linear RGB of the glow on worked muscles in the share video: warm gold */
-const GLOW: [number, number, number] = [1.0, 0.5, 0.08]
+export const GLOW: [number, number, number] = [1.0, 0.5, 0.08]
 /** muscles still recovering */
 const RED = hex('#dc2630')
 

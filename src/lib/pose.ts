@@ -17,7 +17,7 @@ export type Quat = [number, number, number, number]
  * 0 forward, 90 out to its own side, 180 back, −90 across the body. Third, 1: measured in the room, not on the trunk.
  */
 export type Dir = [number, number?, number?]
-type Side = 'L' | 'R'
+export type Side = 'L' | 'R'
 const SIDES: readonly Side[] = ['L', 'R']
 
 /** What can be said of each side on its own (with L or R after the name) or of both at once. */
@@ -296,12 +296,12 @@ interface Spot {
   out: V3
 }
 
-const rigs = new WeakMap<BodyData['pos'], Partial<Record<Sex, Rig>>>()
+const rigs = new WeakMap<object, Partial<Record<Sex, Rig>>>()
 
 /** `scales`: for a body of another build than the usual. */
 export function rigOf(body: BodyData, sex: Sex, scales?: Record<string, Scale>): Rig {
-  const known = !scales && rigs.get(body.pos)?.[sex]
-  if (known) return known
+  const known = rigs.get(scales ?? body.pos)?.[sex]
+  if (known && (!scales || known.body === body)) return known
   const parts = regionTransforms(body, sex, scales ?? regionScales(evenWork(), NORMAL_BUILD))
   const part = new Map(body.regions.map((r, i) => [r.name, i]))
   const at = (name: string) => part.get(name)!
@@ -444,7 +444,7 @@ export function rigOf(body: BodyData, sex: Sex, scales?: Record<string, Scale>):
     outline,
   }
   rig.fists = closeHands(rig, own)
-  if (!scales) rigs.set(body.pos, { ...rigs.get(body.pos), [sex]: rig })
+  rigs.set(scales ?? body.pos, { ...rigs.get(scales ?? body.pos), [sex]: rig })
   return rig
 }
 
@@ -1751,10 +1751,10 @@ export function midway(rig: Rig, a: Placed, b: Placed, u: number, lift = 0.12): 
 // ------------------------------------------------------------------ the skin
 /**
  * The mesh bent to a placed body (dual quaternions, which keep the limbs' thickness where they bend and twist).
- * `fists`: hands closed around something.
+ * `fists`: hands closed around something, or only that one.
  */
-export function skin(rig: Rig, at: Placed, fists: boolean, out: Float32Array): void {
-  const src = fists ? rig.fists : rig.open
+export function skin(rig: Rig, at: Placed, fists: boolean | Side, out: Float32Array): void {
+  const hands = { L: fists === true || fists === 'L' ? rig.fists : rig.open, R: fists === true || fists === 'R' ? rig.fists : rig.open }
   const { regionIdx: ri, regionW: rw, vertices } = rig.body
   const n = at.q.length
   const dq = new Float64Array(n * 8)
@@ -1800,6 +1800,8 @@ export function skin(rig: Rig, at: Placed, fists: boolean, out: Float32Array): v
     dy *= l
     dz *= l
     dw *= l
+    // at rest, its left is on the positive side
+    const src = rig.open[v * 3] > 0 ? hands.L : hands.R
     const px = src[v * 3]
     const py = src[v * 3 + 1]
     const pz = src[v * 3 + 2]

@@ -22,6 +22,34 @@ const SHAPE = 4 / 3
 const SLOP = 7
 const TURN = 0.012
 
+/** A finger that goes sideways turns what's in 3D. `turned`: the tap that comes after it is only the end of the turn. */
+export function useTurn(turn: (by: number) => void) {
+  const drag = useRef<{ id: number; from: number; x: number; on: boolean } | null>(null)
+  const turned = useRef(false)
+  const end = () => void (drag.current = null)
+  const finger = {
+    onPointerDown: (e: PointerEvent) => {
+      turned.current = false
+      if (e.isPrimary) drag.current = { id: e.pointerId, from: e.clientX, x: e.clientX, on: false }
+    },
+    onPointerMove: (e: PointerEvent) => {
+      const d = drag.current
+      if (!d || e.pointerId !== d.id) return
+      if (!d.on) {
+        if (Math.abs(e.clientX - d.from) < SLOP) return
+        d.on = turned.current = true
+        d.x = e.clientX
+        ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
+      }
+      turn((e.clientX - d.x) * TURN)
+      d.x = e.clientX
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+  }
+  return { finger, turned }
+}
+
 /** What's being shown, for the frame loop and the finger. */
 interface Show {
   reel: Reel
@@ -148,35 +176,19 @@ export function MovePlayer({ ex, big }: { ex: Exercise; big?: boolean }) {
     play(cv, [{ opacity: 0 }, { opacity: 1 }], 250, 'linear')
   }
 
-  const drag = useRef<{ id: number; from: number; x: number; on: boolean } | null>(null)
-  const turned = useRef(false)
-  const end = () => (drag.current = null)
+  const { finger, turned } = useTurn((by) => {
+    const s = show.current
+    if (!s) return
+    s.angle += by
+    s.dirty = true
+  })
   const at = !ends?.length ? '' : `, ${second ? (ends[1] === tr('End') ? tr('end position') : tr('hold position')) : tr('start position')}`
   return (
     <button
       class={`player in-3d ${paused ? 'paused' : ''}`}
       data-photo={big ? ex.id : undefined}
       aria-label={`${exName(ex, settings.value.lang)}: ${tr('3D figure')}${paused ? at : ''}. ${paused ? tr('Tap to play') : tr('Tap to pause')}`}
-      onPointerDown={(e) => {
-        turned.current = false
-        if (e.isPrimary) drag.current = { id: e.pointerId, from: e.clientX, x: e.clientX, on: false }
-      }}
-      onPointerMove={(e) => {
-        const d = drag.current
-        const s = show.current
-        if (!d || !s || e.pointerId !== d.id) return
-        if (!d.on) {
-          if (Math.abs(e.clientX - d.from) < SLOP) return
-          d.on = turned.current = true
-          d.x = e.clientX
-          e.currentTarget.setPointerCapture(e.pointerId)
-        }
-        s.angle += (e.clientX - d.x) * TURN
-        s.dirty = true
-        d.x = e.clientX
-      }}
-      onPointerUp={end}
-      onPointerCancel={end}
+      {...finger}
       onClick={() => {
         // the end of a turn isn't a tap
         if (turned.current) return void (turned.current = false)

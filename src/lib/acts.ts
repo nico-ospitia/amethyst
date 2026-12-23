@@ -71,18 +71,24 @@ interface Mimic {
   dead?: (when: number) => number
   shut?: (when: number) => number
   happy?: boolean
+  /** the eyes that are shut have lids */
+  lids?: boolean
+  smile?: (when: number) => number
 }
 const nil = () => 0
 
 /** The extra of an act with this face, and what else it has. */
-function acted(look: Look, scales: Record<string, Scale>, face: Mimic, more: Partial<Extra> & { things?: (rig: Rig, f: m.Features) => ReturnType<NonNullable<Extra['props']>> } = {}): Extra {
+export function acted(look: Look, scales: Record<string, Scale>, face: Mimic, more: Partial<Extra> & { things?: (rig: Rig, f: m.Features) => ReturnType<NonNullable<Extra['props']>> } = {}): Extra {
   let f: m.Features | null = null
   const of = (rig: Rig) => (f ??= m.featuresOf(rig))
   const { things, paint, ...rest } = more
   return {
     scales,
     ...rest,
-    face: (rig, at, pos, when) => m.openMouth(rig, of(rig), at, pos, face.mouth?.(when) ?? 0),
+    face: (rig, at, pos, when) => {
+      m.openMouth(rig, of(rig), at, pos, face.mouth?.(when) ?? 0)
+      if (face.smile) m.smile(rig, of(rig), at, pos, face.smile(when))
+    },
     props: (rig) => {
       const f = of(rig)
       return [
@@ -90,7 +96,7 @@ function acted(look: Look, scales: Record<string, Scale>, face: Mimic, more: Par
         ...(face.mouth || face.tongue ? m.insideMouth(rig, f, face.mouth ?? nil, face.tongue) : []),
         ...(face.eyes ? m.popEyes(rig, f, face.eyes, face.white, face.gaze, face.iris) : []),
         ...(face.dead ? m.deadEyes(rig, f, face.dead) : []),
-        ...(face.shut ? m.shutEyes(rig, f, face.shut, face.happy) : []),
+        ...(face.shut ? m.shutEyes(rig, f, face.shut, face.happy, undefined, face.lids ? look.skinColor : undefined) : []),
         ...(things?.(rig, f) ?? []),
       ]
     },
@@ -563,6 +569,19 @@ function squash(w: number): number {
 // ------------------------------------------------------------------ the script, as pictures
 /** pictures a second */
 const FPS = 15
+/** Between two poses, 0–1: how far it is at `t`, 0–1, of the way. */
+const eased = (t: number, how?: Ease) => (how === 'in' ? t * t : how === 'out' ? 1 - (1 - t) ** 2 : how === 'even' ? t : t * t * (3 - 2 * t))
+/** Where a script is after so many seconds, for what plays live. It starts over by itself. */
+export function beatAt(beats: Beat[], seconds: number): number {
+  let left = seconds % beats.reduce((sum, [, time]) => sum + time, 0)
+  let from = 0
+  for (const [to, time, how] of beats) {
+    if (left < time) return from + (to - from) * eased(left / time, how)
+    left -= time
+    from = to
+  }
+  return from
+}
 /** The nearest frame of the reel (reel.ts, STEPS), so that none has to be blended. */
 const step = (w: number) => Math.round(w * 9) / 9
 /** Which moments are drawn, each only once; which of them goes after which, and for how long (ms); and the still. */
@@ -588,8 +607,7 @@ export function script(act: Act): { when: number; ms: number }[] {
     const n = Math.abs(to - from) < 0.01 ? 1 : Math.max(1, Math.round(seconds * FPS))
     for (let k = 1; k <= n; k++) {
       const t = k / n
-      const u = how === 'in' ? t * t : how === 'out' ? 1 - (1 - t) ** 2 : how === 'even' ? t : t * t * (3 - 2 * t)
-      put(step(from + (to - from) * u), (seconds * 1000) / n)
+      put(step(from + (to - from) * eased(t, how)), (seconds * 1000) / n)
     }
     from = Math.round(to)
   }

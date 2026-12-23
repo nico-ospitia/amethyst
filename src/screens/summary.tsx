@@ -8,7 +8,8 @@ import { WhoReacted } from '../components/friends-ui'
 import { SaveRoutine } from '../components/routine-ui'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
-import { WithRow } from '../components/together'
+import { TeamCard } from '../components/team'
+import { WhoChip, WhoSheet, withWho } from '../components/together'
 import { confirm, Empty, FloatBar, InfoHeading, openMenu, toast, TopBar } from '../components/ui'
 import { ExerciseCards, RecordsCard } from '../components/workout-parts'
 import { lookOf, shareBgOf } from '../lib/avatar'
@@ -16,8 +17,9 @@ import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
 import { type Equivalent, workoutEquivalents } from '../lib/equivalents'
 import { exById, exName, getEx } from '../lib/exercises'
+import { matesOf } from '../lib/friends'
 import { countAt, Finale, HURRY, recordAt } from '../lib/finale'
-import { tr } from '../lib/i18n'
+import { listAnd, tr } from '../lib/i18n'
 import { EASE, move, reducedMotion, shards } from '../lib/motion'
 import { muscleWork } from '../lib/muscles'
 import { pairs } from '../lib/pairs'
@@ -208,6 +210,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const { page, waiting } = useStage(finale)
   const [saveOpen, setSaveOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+  const [whoOpen, setWhoOpen] = useState(false)
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
   const before = useMemo(() => s && againstLast(s, sessions.value, exById.value), [s, sessions.value, exById.value, pairs.value])
   const work = useMemo(() => (s ? muscleWork([s], exById.value) : new Map<string, number>()), [s, exById.value])
@@ -223,6 +226,9 @@ export function SummaryScreen({ id }: { id: string }) {
   const lang = settings.value.lang
   const u = settings.value.units
   const t = sessionTotals(s)
+  const look = lookOf(settings.value)
+  const mates = matesOf(s)
+  const looks = [look, ...mates.flatMap((m) => (m.p ? [m.p.look] : []))]
   const recs = s.entries.flatMap((e) => e.sets.filter((x) => records.has(x.id)).map((x) => ({ ex: e.ex, x, kinds: records.get(x.id)! })))
 
   const card: CardData = {
@@ -234,7 +240,8 @@ export function SummaryScreen({ id }: { id: string }) {
     records: recs.map(({ ex, x }) => `${exName(getEx(ex), lang)} ${fmtSetShort(x, getEx(ex), u)}`),
     work,
     equivalent: equiv,
-    look: lookOf(settings.value),
+    look,
+    mates: mates.length ? { looks: looks.slice(1), who: withWho(mates) } : undefined,
     bg: shareBgOf(settings.value),
     size: cardSizeOf(settings.value),
     units: u,
@@ -328,6 +335,13 @@ export function SummaryScreen({ id }: { id: string }) {
             </b>
           </div>
         </div>
+        {mates.length > 0 && (
+          <TeamCard looks={looks} work={work} who={withWho(mates)}>
+            <button class="btn btn-ghost btn-sm" onClick={() => setWhoOpen(true)} aria-label={tr('Trained with {names}. Edit', { names: listAnd(mates.map((m) => m.name)) })}>
+              {tr('Edit')}
+            </button>
+          </TeamCard>
+        )}
         <WhoReacted id={s.id} />
         {recs.length > 0 && (
           <RecordsCard recs={recs.map(({ ex, x, kinds }) => ({ ex: getEx(ex), x, kinds }))} />
@@ -335,7 +349,7 @@ export function SummaryScreen({ id }: { id: string }) {
         {equiv && (
           <EquivalentScale key={s.id} id={s.id} e={equiv} volume={`${compact(kgTo(t.volume, u))} ${weightUnit(u)}`} finale={finale} from={(recs.length ? recordAt(recs.length - 1, recs.length) : 1.5) + 0.5} />
         )}
-        <WithRow s={s} />
+        {!mates.length && <WhoChip onClick={() => setWhoOpen(true)} />}
         <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t), true)} hint={tr('Add tags: trainer, partner, place…')} />
         {fresh && cloud.value.key && (
           <p class="cloud-summary">
@@ -384,6 +398,7 @@ export function SummaryScreen({ id }: { id: string }) {
         </FloatBar>
       )}
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} data={card} />
+      <WhoSheet s={s} open={whoOpen} onClose={() => setWhoOpen(false)} />
       <SaveRoutine open={saveOpen} onClose={() => setSaveOpen(false)} name={workoutName(s.name)} make={(name) => routineFromSession(s, name)} />
     </div>
   )

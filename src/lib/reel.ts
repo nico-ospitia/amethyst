@@ -3,10 +3,10 @@
  * whole mesh (body, hair and equipment) and its shadow, and the graphics chip blends each frame into the next.
  */
 
-import { compile, FS, lookAt, type Mesh, perspective } from './body-gl'
+import { compile, FS, GLOW, lookAt, type Mesh, perspective } from './body-gl'
 import { type Scale, vertexNormals } from './body3d'
 import { gearOf, type GearSpec, type Piece } from './gear'
-import { midway, place, type Placed, type Pose, type Rig, rigOf, rotate, skin, type V3 } from './pose'
+import { midway, place, type Placed, type Pose, type Rig, rigOf, rotate, type Side, skin, type V3 } from './pose'
 
 /** An exercise as the body does it. */
 export interface Move {
@@ -28,8 +28,8 @@ export interface Move {
   t?: number | number[]
   /** how high a foot or a hand is picked up on the way to another place (metres) */
   lift?: number
-  /** the hands are closed, or open; by default closed when there's something in them */
-  fists?: 0 | 1
+  /** the hands are closed, or open, or only one is closed; by default closed when there's something in them */
+  fists?: 0 | 1 | Side
 }
 
 /** What a reaction (acts.ts) adds to its move. `when`: the number of the pose, with decimals. */
@@ -46,6 +46,8 @@ export interface Extra {
   paint?(rig: Rig, color: Float32Array): void
   /** the middle of the shadow on the floor, when it isn't under the poses */
   centre?: [number, number]
+  /** how much each vertex of the body glows, 0–1, when it's drawn with a glow */
+  glow?: Float32Array
 }
 
 /** Frames worked out from one pose to the next (the graphics chip fills in the rest). */
@@ -81,6 +83,7 @@ export interface Reel {
   color: Float32Array
   wear: Float32Array
   hair: Float32Array
+  glow?: Float32Array
   frame(i: number): Frame
   /** the graphics chip has this frame now, so it needn't be kept twice */
   drop(i: number): void
@@ -126,7 +129,9 @@ export function reelOf(mesh: Mesh, move: Move, act?: Extra): Reel {
     }
     v += p.count
   }
-  const fists = move.fists !== undefined ? !!move.fists : holds(move)
+  const fists = typeof move.fists === 'string' ? move.fists : move.fists !== undefined ? !!move.fists : holds(move)
+  let glow: Float32Array | undefined
+  if (act?.glow) (glow = new Float32Array(vertices)).set(act.glow)
   const last = keys.length - 1
   const end = last * STEPS
   const known: (Frame | undefined)[] = []
@@ -178,8 +183,16 @@ export function reelOf(mesh: Mesh, move: Move, act?: Extra): Reel {
     return (known[i] = { pos, nrm, head, shade: shadow(pos, core, nb, shown, centre), sample: new Float32Array(sample) })
   }
   const drop = (i: number) => (known[i] = undefined)
-  return { mesh, rig, move, keys, last, end, vertices, tris, thin, color, wear, hair, frame, drop, centre }
+  return { mesh, rig, move, keys, last, end, vertices, tris, thin, color, wear, hair, glow, frame, drop, centre }
 }
+
+/** One of several bodies in the same picture, and where it stands (metres). */
+export interface Stand {
+  reel: Reel
+  at: V3
+}
+type Scene = Reel | Stand[]
+const standsOf = (scene: Scene): Stand[] => (Array.isArray(scene) ? scene : [{ reel: scene, at: [0, 0, 0] }])
 
 /** The hands are around something: a bar, a weight, a handle. */
 const holds = (m: Move) =>
@@ -235,6 +248,7 @@ attribute vec3 aNextNormal;
 attribute vec3 aColor;
 attribute vec4 aWear;
 attribute vec4 aHair;
+attribute float aGlow;
 uniform float uMix;
 uniform mat3 uHead;
 uniform mat4 uProj;
@@ -251,7 +265,7 @@ void main() {
   vColor = aColor;
   vWorld = p;
   vWear = aWear;
-  vGlow = vec2(0.0);
+  vGlow = vec2(aGlow, 0.0);
   vHair = aHair.w > 0.5 ? vec4(uHead * aHair.xyz, aHair.w) : aHair;
   gl_Position = uProj * uView * vec4(p, 1.0);
 }`
@@ -301,20 +315,23 @@ const around = (reel: Reel, pose: number): [number, number] => {
  * Where to look at these poses from (their numbers can have decimals): `view(angle)` is as near as it gets with all of
  * them in the picture from that side. `aspect`: the picture's width over its height; `air`: 1 = it touches the edges.
  */
-export function frameUp(reel: Reel, poses: number[], aspect: number, air = 1.06): (angle: number) => View {
-  const up = ((reel.move.up ?? UP) * Math.PI) / 180
+export function frameUp(scene: Scene, poses: number[], aspect: number, air = 1.06): (angle: number) => View {
+  const stands = standsOf(scene)
+  const up = ((stands[0].reel.move.up ?? UP) * Math.PI) / 180
   const min = [Infinity, Infinity, Infinity]
   const max = [-Infinity, -Infinity, -Infinity]
-  const { crop } = reel.move
-  const all = [...new Set(poses.flatMap((p) => around(reel, p)))].map((i) => {
-    const { sample } = reel.frame(i)
-    if (!crop) return sample
-    const [low, high] = crop.map((y) => y * reel.rig.scale)
-    return sample.filter((_, k) => {
-      const y = sample[k - (k % 3) + 1]
-      return y >= low && y <= high
-    })
-  })
+  const all = stands.flatMap(({ reel, at }) =>
+    [...new Set(poses.flatMap((p) => around(reel, p)))].map((i) => {
+      const { sample } = reel.frame(i)
+      const { crop } = reel.move
+      if (!crop) return at.some((v) => v) ? sample.map((v, k) => v + at[k % 3]) : sample
+      const [low, high] = crop.map((y) => y * reel.rig.scale)
+      return sample.filter((_, k) => {
+        const y = sample[k - (k % 3) + 1]
+        return y >= low && y <= high
+      })
+    }),
+  )
   for (const s of all)
     for (let i = 0; i < s.length; i += 3)
       for (let k = 0; k < 3; k++) {
@@ -351,8 +368,8 @@ const SHADOW = [0.07, 0.035, 0.18, 0.5] as const
 
 export interface Stage {
   gl: WebGLRenderingContext
-  /** the body at this pose, whose number can have decimals */
-  draw(reel: Reel, pose: number, view: View): void
+  /** the body, or several of them, at this pose, whose number can have decimals. `glow`: how much what's worked lights up */
+  draw(scene: Scene, pose: number, view: View, glow?: number): void
   dispose(): void
 }
 
@@ -378,27 +395,37 @@ export function stageOn(canvas: HTMLCanvasElement, keep = false): Stage | null {
     return b
   }
   const corners = buffer(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]))
-  let shown: Reel | null = null
-  let fixed: { idx: WebGLBuffer; color: WebGLBuffer; wear: WebGLBuffer; hair: WebGLBuffer }
-  let frames: { pos: WebGLBuffer; nrm: WebGLBuffer; shade: WebGLTexture; head: Float32Array }[] = []
-  const show = (reel: Reel) => {
+  /** What the graphics chip has of each body on the screen. */
+  interface Loaded {
+    fixed: { idx: WebGLBuffer; color: WebGLBuffer; wear: WebGLBuffer; hair: WebGLBuffer; glow?: WebGLBuffer }
+    frames: { pos: WebGLBuffer; nrm: WebGLBuffer; shade: WebGLTexture; head: Float32Array }[]
+  }
+  const loaded = new Map<Reel, Loaded>()
+  const load = (reel: Reel): Loaded => {
+    const l: Loaded = {
+      fixed: {
+        idx: buffer(gl.ELEMENT_ARRAY_BUFFER, reel.tris),
+        color: buffer(gl.ARRAY_BUFFER, reel.color),
+        wear: buffer(gl.ARRAY_BUFFER, reel.wear),
+        hair: buffer(gl.ARRAY_BUFFER, reel.hair),
+        ...(reel.glow && { glow: buffer(gl.ARRAY_BUFFER, reel.glow) }),
+      },
+      frames: [],
+    }
+    loaded.set(reel, l)
+    return l
+  }
+  const unload = (reel: Reel, { fixed, frames }: Loaded) => {
     for (const f of frames) {
       if (!f) continue
       gl.deleteBuffer(f.pos)
       gl.deleteBuffer(f.nrm)
       gl.deleteTexture(f.shade)
     }
-    if (shown) for (const b of Object.values(fixed)) gl.deleteBuffer(b)
-    frames = []
-    shown = reel
-    fixed = {
-      idx: buffer(gl.ELEMENT_ARRAY_BUFFER, reel.tris),
-      color: buffer(gl.ARRAY_BUFFER, reel.color),
-      wear: buffer(gl.ARRAY_BUFFER, reel.wear),
-      hair: buffer(gl.ARRAY_BUFFER, reel.hair),
-    }
+    for (const b of Object.values(fixed)) gl.deleteBuffer(b)
+    loaded.delete(reel)
   }
-  const upload = (reel: Reel, i: number) => {
+  const upload = (reel: Reel, { frames }: Loaded, i: number) => {
     if (frames[i]) return frames[i]
     const f = reel.frame(i)
     const shade = gl.createTexture()!
@@ -424,17 +451,21 @@ export function stageOn(canvas: HTMLCanvasElement, keep = false): Stage | null {
   }
   return {
     gl,
-    draw(reel, pose, view) {
-      if (shown !== reel) show(reel)
+    draw(scene, pose, view, glow = 0) {
+      const stands = standsOf(scene)
+      for (const [reel, l] of loaded) if (!stands.some((s) => s.reel === reel)) unload(reel, l)
       const w = gl.drawingBufferWidth
       const h = gl.drawingBufferHeight
-      const [i, j] = around(reel, pose)
-      const u = i === j ? 0 : Math.min(1, Math.max(0, pose * STEPS - i))
-      const [a, b] = [upload(reel, i), upload(reel, j)]
       const [z] = axes(view.angle, view.up)
-      const eye = view.target.map((v, k) => v + z[k] * view.dist) as V3
       const proj = perspective(FOV, w / Math.max(1, h), view.dist * 0.2, view.dist * 3)
-      const cam = lookAt(eye, view.target, [0, 1, 0])
+      const all = stands.map(({ reel, at }) => {
+        const [i, j] = around(reel, pose)
+        const l = loaded.get(reel) ?? load(reel)
+        // each body is drawn where it is, and it's the camera that moves over
+        const target = view.target.map((v, k) => v - at[k]) as V3
+        const eye = target.map((v, k) => v + z[k] * view.dist) as V3
+        return { reel, l, high: at[1], u: i === j ? 0 : Math.min(1, Math.max(0, pose * STEPS - i)), a: upload(reel, l, i), b: upload(reel, l, j), eye, cam: lookAt(eye, target, [0, 1, 0]) }
+      })
       gl.viewport(0, 0, w, h)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
@@ -445,49 +476,63 @@ export function stageOn(canvas: HTMLCanvasElement, keep = false): Stage | null {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
       const f = (name: string) => gl.getUniformLocation(floor, name)
       gl.uniformMatrix4fv(f('uProj'), false, proj)
-      gl.uniformMatrix4fv(f('uView'), false, cam)
-      gl.uniform3f(f('uFloor'), reel.centre[0], reel.centre[1], GRID * CELL)
       gl.uniform4f(f('uTint'), ...SHADOW)
-      gl.uniform1f(f('uMix'), u)
       gl.uniform1i(f('uShade'), 0)
       gl.uniform1i(f('uNextShade'), 1)
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, a.shade)
-      gl.activeTexture(gl.TEXTURE1)
-      gl.bindTexture(gl.TEXTURE_2D, b.shade)
-      gl.activeTexture(gl.TEXTURE0)
       for (let k = 0; k < 8; k++) gl.disableVertexAttribArray(k)
       wire(floor, 'aCorner', corners, 2, gl.FLOAT, false, 0)
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-      // then the wall, which is always behind, and the body with what it holds
+      for (const { reel, high, u, a, b, cam } of all) {
+        if (high) continue
+        gl.uniformMatrix4fv(f('uView'), false, cam)
+        gl.uniform3f(f('uFloor'), reel.centre[0], reel.centre[1], GRID * CELL)
+        gl.uniform1f(f('uMix'), u)
+        gl.activeTexture(gl.TEXTURE1)
+        gl.bindTexture(gl.TEXTURE_2D, b.shade)
+        gl.activeTexture(gl.TEXTURE0)
+        gl.bindTexture(gl.TEXTURE_2D, a.shade)
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      }
       gl.useProgram(body)
       const g = (name: string) => gl.getUniformLocation(body, name)
-      const hexes = reel.mesh.look.outfitColor
       gl.uniformMatrix4fv(g('uProj'), false, proj)
-      gl.uniformMatrix4fv(g('uView'), false, cam)
-      gl.uniform3fv(g('uEye'), eye)
-      gl.uniform3fv(g('uClothColor'), [1, 3, 5].map((k) => parseInt(hexes.slice(k, k + 2), 16) / 255))
-      gl.uniform1f(g('uJoin'), reel.mesh.join)
-      for (const name of ['uGlow', 'uRed', 'uLit']) gl.uniform1f(g(name), 0)
-      gl.uniform1f(g('uMix'), u)
-      gl.uniformMatrix3fv(g('uHead'), false, a.head.map((v, k) => v + (b.head[k] - v) * u))
+      for (const name of ['uRed', 'uLit']) gl.uniform1f(g(name), 0)
+      gl.uniform1f(g('uGlow'), glow)
+      gl.uniform3fv(g('uGlowColor'), GLOW)
       for (let k = 0; k < 8; k++) gl.disableVertexAttribArray(k)
-      wire(body, 'aPos', a.pos, 3, gl.FLOAT, false, 0)
-      wire(body, 'aNext', b.pos, 3, gl.FLOAT, false, 0)
-      wire(body, 'aNormal', a.nrm, 3, gl.BYTE, true, 4)
-      wire(body, 'aNextNormal', b.nrm, 3, gl.BYTE, true, 4)
-      wire(body, 'aColor', fixed.color, 3, gl.FLOAT, false, 0)
-      wire(body, 'aWear', fixed.wear, 4, gl.FLOAT, false, 0)
-      wire(body, 'aHair', fixed.hair, 4, gl.FLOAT, false, 0)
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, fixed.idx)
-      if (reel.thin < reel.tris.length) {
-        gl.enable(gl.CULL_FACE)
-        gl.drawElements(gl.TRIANGLES, reel.tris.length - reel.thin, gl.UNSIGNED_SHORT, reel.thin * 2)
-        gl.disable(gl.CULL_FACE)
+      for (const { reel, l, u, a, b, eye, cam } of all) {
+        // then the wall, which is always behind, and the body with what it holds
+        const hexes = reel.mesh.look.outfitColor
+        gl.uniformMatrix4fv(g('uView'), false, cam)
+        gl.uniform3fv(g('uEye'), eye)
+        gl.uniform3fv(g('uClothColor'), [1, 3, 5].map((k) => parseInt(hexes.slice(k, k + 2), 16) / 255))
+        gl.uniform1f(g('uJoin'), reel.mesh.join)
+        gl.uniform1f(g('uMix'), u)
+        gl.uniformMatrix3fv(g('uHead'), false, a.head.map((v, k) => v + (b.head[k] - v) * u))
+        wire(body, 'aPos', a.pos, 3, gl.FLOAT, false, 0)
+        wire(body, 'aNext', b.pos, 3, gl.FLOAT, false, 0)
+        wire(body, 'aNormal', a.nrm, 3, gl.BYTE, true, 4)
+        wire(body, 'aNextNormal', b.nrm, 3, gl.BYTE, true, 4)
+        wire(body, 'aColor', l.fixed.color, 3, gl.FLOAT, false, 0)
+        wire(body, 'aWear', l.fixed.wear, 4, gl.FLOAT, false, 0)
+        wire(body, 'aHair', l.fixed.hair, 4, gl.FLOAT, false, 0)
+        if (l.fixed.glow) wire(body, 'aGlow', l.fixed.glow, 1, gl.FLOAT, false, 0)
+        else {
+          const none = gl.getAttribLocation(body, 'aGlow')
+          gl.disableVertexAttribArray(none)
+          gl.vertexAttrib1f(none, 0)
+        }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, l.fixed.idx)
+        if (reel.thin < reel.tris.length) {
+          gl.enable(gl.BLEND)
+          gl.disable(gl.DEPTH_TEST)
+          gl.enable(gl.CULL_FACE)
+          gl.drawElements(gl.TRIANGLES, reel.tris.length - reel.thin, gl.UNSIGNED_SHORT, reel.thin * 2)
+          gl.disable(gl.CULL_FACE)
+        }
+        gl.disable(gl.BLEND)
+        gl.enable(gl.DEPTH_TEST)
+        gl.drawElements(gl.TRIANGLES, reel.thin, gl.UNSIGNED_SHORT, 0)
       }
-      gl.disable(gl.BLEND)
-      gl.enable(gl.DEPTH_TEST)
-      gl.drawElements(gl.TRIANGLES, reel.thin, gl.UNSIGNED_SHORT, 0)
     },
     dispose() {
       gl.getExtension('WEBGL_lose_context')?.loseContext()

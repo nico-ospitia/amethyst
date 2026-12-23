@@ -10,8 +10,8 @@ import { fmtDate, fmtLength, plural } from './util'
 
 /*
  * The image shared at the end of a workout: 1080 × 1920 (a phone story) or 1080 × 1350 (a post), drawn on a canvas.
- * Name and date, the 3D body as it ended up, duration / sets / volume / records, what the volume
- * weighs, the most worked muscles, and where to get the app. The share video (share-video.ts) draws
+ * Name and date, the 3D body as it ended up (or everybody's, when friends were there), duration / sets /
+ * volume / records, what the volume weighs, the most worked muscles, and where to get the app. The share video (share-video.ts) draws
  * the same card frame by frame, with the parts in front of the body animated in.
  */
 
@@ -26,6 +26,8 @@ export interface CardData {
   equivalent?: Equivalent
   /** the body and how it's dressed */
   look: Look
+  /** the friends who were there: their avatars, next to yours, and “with Leo and Ana” */
+  mates?: { looks: Look[]; who: string }
   /** #rrggbb background */
   bg: string
   size: CardSize
@@ -40,8 +42,8 @@ export const cardSizeOf = (st: Pick<Settings, 'shareSize'>): CardSize => (st.sha
 const W = 1080
 /** How tall each size is and where everything goes in it, top to bottom (px; text by its baseline). */
 export const CARD: Record<CardSize, Places> = {
-  '9:16': { h: 1920, head: 112, name: 268, nameSize: 92, body: [40, -20], stats: 1400, tile: 150, statLabel: 52, stat: 118, statSize: 56, weigh: 1620, weighSize: 56, weighLines: [68, 62, 48], records: 1800, foot: 1860 },
-  '4:5': { h: 1350, head: null, name: 132, nameSize: 80, body: [-34, 14], stats: 934, tile: 132, statLabel: 46, stat: 104, statSize: 50, weigh: 1118, weighSize: 46, weighLines: [54, 50, 40], records: 1264, foot: 1308 },
+  '9:16': { h: 1920, head: 112, name: 268, nameSize: 92, who: [64, 40, 58], body: [40, -20], stats: 1400, tile: 150, statLabel: 52, stat: 118, statSize: 56, weigh: 1620, weighSize: 56, weighLines: [68, 62, 48], records: 1800, foot: 1860 },
+  '4:5': { h: 1350, head: null, name: 132, nameSize: 80, who: [56, 34, 104], body: [-34, 14], stats: 934, tile: 132, statLabel: 46, stat: 104, statSize: 50, weigh: 1118, weighSize: 46, weighLines: [54, 50, 40], records: 1264, foot: 1308 },
 }
 interface Places {
   h: number
@@ -50,6 +52,8 @@ interface Places {
   /** first line of the workout's name; the others go as far apart as its size */
   name: number
   nameSize: number
+  /** who was there, under the last line of the name: how far, its size, and how much lower the bodies go then */
+  who: [number, number, number]
   /** the box the body is drawn in: from the name down to the stats. It has some air over the head and under the feet */
   body: [number, number]
   /** top of the stats, how tall they are, and the text inside, from their top */
@@ -232,7 +236,8 @@ export function drawCardBase(ctx: CanvasRenderingContext2D, d: CardData): CardLa
   track(ctx, -3)
   const title = wrap(ctx, d.name, W - 144 - beside, 2)
   track(ctx, 0)
-  const bodyTop = at.name + (title.length - 1) * at.nameSize + at.body[0]
+  const under = at.name + (title.length - 1) * at.nameSize
+  const bodyTop = under + at.body[0] + (d.mates ? at.who[2] : 0)
   const bodyH = at.stats + at.body[1] - bodyTop
 
   // background: crystal facets in shades of the colour picked in the share sheet (violet unless chosen),
@@ -262,7 +267,18 @@ export function drawCardBase(ctx: CanvasRenderingContext2D, d: CardData): CardLa
   ctx.textBaseline = 'alphabetic'
   title.forEach((line, i) => ctx.fillText(line, 72, at.name + i * at.nameSize))
   track(ctx, 0)
+  if (d.mates) {
+    const [down, size] = at.who
+    ctx.font = `600 ${size}px ${DISPLAY}`
+    ctx.fillText(tr('Trained together'), 72, under + down)
+    const x = 72 + ctx.measureText(`${tr('Trained together')} `).width
+    ctx.fillStyle = th.ink2
+    ctx.font = `500 ${size}px ${DISPLAY}`
+    wrap(ctx, d.mates.who, W - 72 - x, 1).forEach((line) => ctx.fillText(line, x, under + down))
+  }
 
+  // several bodies bring their own shadows
+  if (d.mates?.looks.length) return { bodyX: 0, bodyTop, bodyW: W, bodyH }
   // the 3D body stands on a soft floor shadow
   // the renderer leaves ~6% margin under the feet
   const floor = bodyTop + bodyH * 0.92
@@ -278,6 +294,8 @@ export function drawCardBase(ctx: CanvasRenderingContext2D, d: CardData): CardLa
   ctx.restore()
   return { bodyX: (W - 980) / 2, bodyTop, bodyW: 980, bodyH }
 }
+/** How much of the floor is drawn under several bodies, behind the stats (px). */
+export const FLOOR = 110
 
 /** Everything in front of the body: the stats, what the volume weighs, records and where to get the app. */
 export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: CardAnim = STILL) {
@@ -400,7 +418,10 @@ export async function drawWorkoutCard(d: CardData): Promise<HTMLCanvasElement> {
   canvas.height = CARD[d.size].h
   const ctx = canvas.getContext('2d')!
   const at = drawCardBase(ctx, d)
-  const body = await renderBodySnapshot(d.work, d.look, at.bodyW, at.bodyH).catch(() => null)
+  const together = d.mates?.looks.length
+    ? await import('./team').then(({ teamPicture }) => teamPicture([d.look, ...d.mates!.looks], d.work, at.bodyW, at.bodyH, FLOOR)).catch(() => null)
+    : null
+  const body = together ?? (await renderBodySnapshot(d.work, d.look, at.bodyW, at.bodyH).catch(() => null))
   if (body) {
     ctx.drawImage(body, at.bodyX, at.bodyTop)
     // free the WebGL context now: phones only allow a few at a time

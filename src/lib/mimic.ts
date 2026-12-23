@@ -159,6 +159,29 @@ export function jawOf(body: BodyData): Jaw {
   return out
 }
 
+const corners = new WeakMap<Rig, [v: number, side: number, w: number][]>()
+/** Pulls the corners of the mouth out and up, 0–1: a smile, better with the mouth open. */
+export function smile(rig: Rig, f: Features, at: Placed, pos: Float32Array, much: number) {
+  let near = corners.get(rig)
+  if (!near) {
+    near = []
+    const { e } = f
+    for (const [v] of jawOf(rig.body).moves) {
+      const side = rig.open[v * 3] > 0 ? 1 : -1
+      const d = Math.hypot(rig.open[v * 3] - f.lips[0] - side * 0.82 * e, rig.open[v * 3 + 1] - f.lips[1], rig.open[v * 3 + 2] - f.lips[2] + 0.25 * e)
+      const w = 1 - rise(0.1 * e, 1.15 * e, d)
+      if (w > 0) near.push([v, side, w])
+    }
+    corners.set(rig, near)
+  }
+  const q = at.q[f.head]
+  const ways = [-1, 1].map((side) => rotate(q, [side * 0.2 * f.e * much, 0.42 * f.e * much, -0.1 * f.e * much]))
+  for (const [v, side, w] of near) {
+    const by = ways[side > 0 ? 1 : 0]
+    for (let k = 0; k < 3; k++) pos[v * 3 + k] += by[k] * w
+  }
+}
+
 /** Opens the mouth of a body in its pose: 1 is as far as a jaw goes, and it can go further. */
 export function openMouth(rig: Rig, f: Features, at: Placed, pos: Float32Array, much: number) {
   if (much < 0.02) return
@@ -309,8 +332,8 @@ export function deadEyes(rig: Rig, f: Features, on: Track, color = '#1d1420'): P
   const x = join(...[-1, 1].map((k): [Shape] => [tube([[-r, -r * k, 0], [0, 0, 0.08 * f.e], [r, r * k, 0]], 0.09 * f.e, hex(color), 0.3)]))
   return SIDES.map((s) => worn(rig, f, x, (when) => ({ p: add(f.eye[s], [0, 0, 0.16 * f.e]), k: on(when) })))
 }
-/** Closed eyes: a curved line, up (happy) or down. */
-export function shutEyes(rig: Rig, f: Features, on: Track, up = false, color = '#2a1b1c'): Piece[] {
+/** Closed eyes: a curved line, up (happy) or down. `lids`: the skin, to cover the eye too, for what's seen from near. */
+export function shutEyes(rig: Rig, f: Features, on: Track, up = false, color = '#2a1b1c', lids?: string): Piece[] {
   const r = 0.46 * f.e
   const line = tube(
     Array.from({ length: 7 }, (_, i): V3 => {
@@ -321,7 +344,11 @@ export function shutEyes(rig: Rig, f: Features, on: Track, up = false, color = '
     hex(color),
     0.2,
   )
-  return SIDES.map((s) => worn(rig, f, line, (when) => ({ p: add(f.eye[s], [0, 0, 0.13 * f.e]), k: on(when) })))
+  const lid = lids && ball(0.47 * f.e, hex(lids), 0.1)
+  return SIDES.flatMap((s) => [
+    ...(lid ? [worn(rig, f, lid, (when) => ({ p: add(f.eye[s], [0, 0, -0.37 * f.e]), k: on(when) }))] : []),
+    worn(rig, f, line, (when) => ({ p: add(f.eye[s], [0, 0, 0.13 * f.e]), k: on(when) })),
+  ])
 }
 /** Eyebrows: 1 furious, −1 suffering. */
 export function brows(rig: Rig, f: Features, color: string, mood: Track, high: Track = () => 0): Piece[] {

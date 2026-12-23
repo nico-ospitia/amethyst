@@ -5627,6 +5627,19 @@ button.fr-pal:active {
 .with-heads .fr-initial {
   font-size: 12px;
 }
+/* everybody's avatars, together */
+.team-card {
+  display: grid;
+  gap: 12px;
+}
+.team-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.team-head p {
+  margin: 2px 0 0;
+}
 .fr-latest {
   margin: 8px 2px -4px;
 }

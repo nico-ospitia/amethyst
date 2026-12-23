@@ -31,11 +31,16 @@ function MateFace({ m, size }: { m: Mate; size: number }) {
   )
 }
 
-/** “with Leo and Ana”, with their heads. */
+/** “with Leo and Ana”. */
+export function withWho(all: Mate[]): string {
+  const names = listAnd(all.filter((m) => !m.me).map((m) => m.name))
+  if (!all.some((m) => m.me)) return tr('with {names}', { names })
+  return names ? tr('with you and {names}', { names }) : tr('with you')
+}
+
+/** …with their heads. */
 export function WithLine({ all }: { all: Mate[] }) {
   if (!all.length) return null
-  const names = listAnd(all.filter((m) => !m.me).map((m) => m.name))
-  const me = all.some((m) => m.me)
   return (
     <span class="with-line">
       <span class="with-heads" aria-hidden="true">
@@ -43,17 +48,15 @@ export function WithLine({ all }: { all: Mate[] }) {
           <MateFace key={m.id} m={m} size={24} />
         ))}
       </span>
-      <span>{me ? (names ? tr('with you and {names}', { names }) : tr('with you')) : tr('with {names}', { names })}</span>
+      <span>{withWho(all)}</span>
     </span>
   )
 }
 
-/** Who trained with you, on a workout of yours. It only shows to who has friends, or on a workout that says so already. */
-export function WithRow({ s }: { s: Session }) {
-  const [open, setOpen] = useState(false)
+/** Asks who trained with you. */
+export function WhoSheet({ s, open, onClose }: { s: Session; open: boolean; onClose: () => void }) {
   const all = matesOf(s)
   const mine = friendsOn.value ? friends.value.friends : []
-  if (!all.length && !mine.length) return null
   // the ones that are no longer friends can still be taken off
   const list: Mate[] = [...mine.map((p) => ({ id: p.id, name: p.name, p })), ...all.filter((m) => !m.p)]
   const toggle = (m: Mate) => {
@@ -62,47 +65,68 @@ export function WithRow({ s }: { s: Session }) {
     editSession(s.id, (d) => tagPartners(d, next), !!s.end)
   }
   return (
+    <Sheet open={open} onClose={onClose} title={tr('Who trained with you?')}>
+      <p class="muted small-text">
+        {friends.value.me?.sharing
+          ? tr('Once the workout is finished they get a notice, and they can copy it to their own history.')
+          : tr("You aren't sharing your workouts, so they won't be told. You can turn it on in Friends.")}
+      </p>
+      <ul class="tag-list">
+        {list.map((m) => {
+          const on = all.some((x) => x.id === m.id)
+          return (
+            <li key={m.id}>
+              <button class={`tag-option ${on ? 'on' : ''}`} aria-pressed={on} disabled={!on && all.length >= MAX_PARTNERS} onClick={() => toggle(m)}>
+                <MateFace m={m} size={36} />
+                <span class="grow">
+                  {m.name}
+                  {!m.p && <span class="muted block small-text">{tr('Not in your friends')}</span>}
+                </span>
+                <span class="tag-check" aria-hidden="true">
+                  {on && <Check size={16} strokeWidth={3} />}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <button class="btn btn-ghost wide" onClick={onClose}>
+        {tr('Done')}
+      </button>
+    </Sheet>
+  )
+}
+
+/** The way to tag them, on a workout with nobody. It only shows to who has friends. */
+export function WhoChip({ onClick }: { onClick: () => void }) {
+  if (!friendsOn.value || !friends.value.friends.length) return null
+  return (
     <div class="tag-row">
-      {all.length ? (
-        <button class="tag-row-btn" onClick={() => setOpen(true)} aria-label={tr('Trained with {names}. Edit', { names: listAnd(all.map((m) => m.name)) })}>
-          <WithLine all={all} />
-          <span class="tag-edit">{tr('Edit')}</span>
-        </button>
-      ) : (
-        <button class="chip chip-add" onClick={() => setOpen(true)}>
-          <Users size={14} /> <span class="chip-text">{tr('Tag friends who trained with you')}</span>
-        </button>
-      )}
-      <Sheet open={open} onClose={() => setOpen(false)} title={tr('Who trained with you?')}>
-        <p class="muted small-text">
-          {friends.value.me?.sharing
-            ? tr('Once the workout is finished they get a notice, and they can copy it to their own history.')
-            : tr("You aren't sharing your workouts, so they won't be told. You can turn it on in Friends.")}
-        </p>
-        <ul class="tag-list">
-          {list.map((m) => {
-            const on = all.some((x) => x.id === m.id)
-            return (
-              <li key={m.id}>
-                <button class={`tag-option ${on ? 'on' : ''}`} aria-pressed={on} disabled={!on && all.length >= MAX_PARTNERS} onClick={() => toggle(m)}>
-                  <MateFace m={m} size={36} />
-                  <span class="grow">
-                    {m.name}
-                    {!m.p && <span class="muted block small-text">{tr('Not in your friends')}</span>}
-                  </span>
-                  <span class="tag-check" aria-hidden="true">
-                    {on && <Check size={16} strokeWidth={3} />}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        <button class="btn btn-ghost wide" onClick={() => setOpen(false)}>
-          {tr('Done')}
-        </button>
-      </Sheet>
+      <button class="chip chip-add" onClick={onClick}>
+        <Users size={14} /> <span class="chip-text">{tr('Tag friends who trained with you')}</span>
+      </button>
     </div>
+  )
+}
+
+/** Who trained with you, on a workout of yours that you're logging or changing. */
+export function WithRow({ s }: { s: Session }) {
+  const [open, setOpen] = useState(false)
+  const all = matesOf(s)
+  return (
+    <>
+      {all.length ? (
+        <div class="tag-row">
+          <button class="tag-row-btn" onClick={() => setOpen(true)} aria-label={tr('Trained with {names}. Edit', { names: listAnd(all.map((m) => m.name)) })}>
+            <WithLine all={all} />
+            <span class="tag-edit">{tr('Edit')}</span>
+          </button>
+        </div>
+      ) : (
+        <WhoChip onClick={() => setOpen(true)} />
+      )}
+      <WhoSheet s={s} open={open} onClose={() => setOpen(false)} />
+    </>
   )
 }
 
