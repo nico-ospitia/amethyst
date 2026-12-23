@@ -446,3 +446,147 @@ grant execute on function public.amethyst_friends_accept(text, bigint) to anon;
 grant execute on function public.amethyst_friends_remove(text, bigint) to anon;
 grant execute on function public.amethyst_friends_feed(text, bigint, timestamptz) to anon;
 grant execute on function public.amethyst_friends_leave(text) to anon;
+
+-- ------------------------------------------------------------------ reactions
+-- One per person and workout: a word that the app draws as an emoji. Only the workout's owner sees who reacted; the
+-- others see their own, because the friends of a friend may not know each other.
+
+create table private.friend_reactions (
+  -- whose workout, and which. Not a reference to friend_workouts: sending everything again (p_restart) takes the
+  -- workouts out and puts them back, and the reactions have to be there after that
+  person bigint not null references private.friend_people (id) on delete cascade,
+  workout text not null check (char_length(workout) between 1 and 64),
+  -- who reacted
+  who bigint not null references private.friend_people (id) on delete cascade,
+  kind text not null check (kind ~ '^[a-z]{2,12}$'),
+  at timestamptz not null default now(),
+  primary key (person, workout, who),
+  check (person <> who)
+);
+create index friend_reactions_newest_idx on private.friend_reactions (person, at desc);
+create index friend_reactions_who_idx on private.friend_reactions (who, at desc);
+
+alter table private.friend_reactions enable row level security;
+revoke all on private.friend_reactions from public, anon, authenticated, service_role;
+
+-- Sharing turned off: with the workouts go the reactions to them.
+create function private.friend_reactions_unshared()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  delete from private.friend_reactions where person = new.id;
+  return null;
+end;
+$$;
+create trigger friend_reactions_unshared
+after update of sharing on private.friend_people
+for each row when (old.sharing and not new.sharing)
+execute function private.friend_reactions_unshared();
+
+-- No longer friends: nothing of one stays with the other.
+create function private.friend_reactions_unfriended()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  delete from private.friend_reactions
+  where (person = old.asker and who = old.asked) or (person = old.asked and who = old.asker);
+  return null;
+end;
+$$;
+create trigger friend_reactions_unfriended
+after delete on private.friend_links
+for each row execute function private.friend_reactions_unfriended();
+
+-- Mine to a friend's workout: a word instead of the one before, or null to take it back. Fails with no_such_workout if
+-- it isn't a workout that a friend shares, and with full past 20 MB.
+create function public.amethyst_friends_react(p_secret text, p_person bigint, p_workout text, p_kind text default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+begin
+  if p_kind is null then
+    delete from private.friend_reactions where person = p_person and workout = p_workout and who = v_me;
+    return;
+  end if;
+  if p_kind !~ '^[a-z]{2,12}$' then
+    raise exception 'bad_data';
+  end if;
+  if not exists (select 1 from private.friend_workouts where person = p_person and workout = p_workout)
+    or not exists (
+      select 1 from private.friend_links
+      where ((asker = v_me and asked = p_person) or (asker = p_person and asked = v_me)) and since is not null
+    ) then
+    raise exception 'no_such_workout';
+  end if;
+  -- those to workouts that were deleted a while ago
+  delete from private.friend_reactions r
+  where r.person = p_person and r.at < now() - interval '30 days'
+    and not exists (select 1 from private.friend_workouts w where w.person = r.person and w.workout = r.workout);
+  if pg_total_relation_size('private.friend_reactions') > 20 * 1024 * 1024 then
+    raise exception 'full';
+  end if;
+  -- the same one again (the answer got lost) changes nothing
+  insert into private.friend_reactions as r (person, workout, who, kind)
+  values (p_person, p_workout, v_me, p_kind)
+  on conflict (person, workout, who) do update set kind = excluded.kind, at = now() where r.kind <> excluded.kind;
+end;
+$$;
+
+-- The newest reactions between friends, to workouts that are still shared: to mine with who left them, and those I left.
+create function public.amethyst_friends_reactions(p_secret text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+begin
+  return (
+    with pals as (
+      select case when l.asker = v_me then l.asked else l.asker end as id
+      from private.friend_links l
+      where (l.asker = v_me or l.asked = v_me) and l.since is not null
+    ),
+    to_me as (
+      select r.who, r.workout, r.kind, r.at
+      from private.friend_reactions r
+      join private.friend_workouts w on w.person = r.person and w.workout = r.workout
+      where r.person = v_me and r.who in (select id from pals)
+      order by r.at desc, r.who, r.workout
+      limit 100
+    ),
+    mine as (
+      select r.person, r.workout, r.kind, r.at
+      from private.friend_reactions r
+      join private.friend_workouts w on w.person = r.person and w.workout = r.workout
+      where r.who = v_me and r.person in (select id from pals)
+      order by r.at desc, r.person, r.workout
+      limit 300
+    )
+    select jsonb_build_object(
+      'to_me', coalesce((select jsonb_agg(to_jsonb(t) order by t.at desc, t.who, t.workout) from to_me t), '[]'::jsonb),
+      'mine', coalesce((
+        select jsonb_agg(jsonb_build_object('person', m.person, 'workout', m.workout, 'kind', m.kind) order by m.at desc, m.person, m.workout)
+        from mine m
+      ), '[]'::jsonb)
+    )
+  );
+end;
+$$;
+
+revoke all on function private.friend_reactions_unshared() from public, anon, authenticated, service_role;
+revoke all on function private.friend_reactions_unfriended() from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_react(text, bigint, text, text) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_reactions(text) from public, anon, authenticated, service_role;
+grant execute on function public.amethyst_friends_react(text, bigint, text, text) to anon;
+grant execute on function public.amethyst_friends_reactions(text) to anon;

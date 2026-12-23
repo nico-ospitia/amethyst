@@ -1,6 +1,7 @@
 /*
  * Friends on emulated phones: turning it on, an invitation, the request and the yes, seeing each other's workouts and
- * records, what isn't shared, news, offline, stopping, a restored phone, and leaving.
+ * records, reactions, a workout saved as a routine, what isn't shared, news, offline, stopping, a restored phone, and
+ * leaving.
  *
  *   BASE=http://127.0.0.1:4173/amethyst/ SHOTS=/tmp/shots node tests/e2e-friends.cjs
  *
@@ -94,6 +95,8 @@ async function reopen(page) {
   await btn(page, 'Start empty workout').waitFor()
 }
 const row = async (name) => (await server.query(`select p.*, (select count(*)::int from private.friend_workouts w where w.person = p.id) as shared from private.friend_people p where name = '${name}'`))[0]
+/** Who reacted and how, as the server has it. */
+const reactions = async () => (await server.query('select p.name, r.kind from private.friend_reactions r join private.friend_people p on p.id = r.who order by r.at')).map((r) => `${r.name} ${r.kind}`).join()
 
 ;(async () => {
   server = await createFriendsServer()
@@ -176,9 +179,19 @@ const row = async (name) => (await server.query(`select p.*, (select count(*)::i
   const card = eva.page.locator('.card.hist', { hasText: 'Squat' })
   assert((await card.locator('.fr-dot').count()) === 1 && (await card.innerText()).includes('1 set'), 'his squats are the news')
   await shot(eva.page, 'friends')
+  const item = eva.page.locator('.fr-item', { hasText: 'Squat' })
+  await item.getByRole('button', { name: 'React', exact: true }).click()
+  await shot(eva.page, 'react')
+  await item.getByRole('button', { name: 'On fire' }).click()
+  await item.getByRole('button', { name: 'Your reaction: On fire' }).waitFor()
+  await until(async () => (await reactions()) === 'Eva fire', 'she reacts to it from the list')
   await card.click()
   await eva.page.locator('.sum-set', { hasText: '120 × 5' }).waitFor()
   assert(true, 'his workout has its sets')
+  assert((await btn(eva.page, 'On fire').getAttribute('aria-pressed')) === 'true', 'and her reaction')
+  await btn(eva.page, 'Bravo').click()
+  await until(async () => (await reactions()) === 'Eva clap', 'where she can change it')
+  assert((await btn(eva.page, 'On fire').getAttribute('aria-pressed')) === 'false', 'there is only one of each person')
   await shot(eva.page, 'workout')
   await btn(eva.page, 'Save as routine').click()
   const routine = eva.page.getByRole('textbox', { name: 'Routine name' })
@@ -204,11 +217,28 @@ const row = async (name) => (await server.query(`select p.*, (select count(*)::i
   assert(true, 'his workout is one of her routines, with the exercise he made up')
   await goBack(eva.page)
 
-  console.log('5. Leo sees the yes, and Eva’s workout')
+  console.log('5. Leo sees the yes, the reaction, and Eva’s workout')
+  await reopen(leo.page)
+  await btn(leo.page, 'Friends, 2 new').waitFor()
   await openFriends(leo.page)
   await btn(leo.page, 'Eva: 1 workout this week').waitFor()
-  await leo.page.locator('.card.hist', { hasText: 'Eva' }).waitFor()
-  assert(!(await leo.page.locator('.fr-dot').count()), 'what she did before being friends is not news')
+  const said = leo.page.locator('.card', { hasText: 'Reactions to your workouts' })
+  assert((await said.locator('.fr-dot').count()) === 1 && (await said.getByRole('img', { name: 'Bravo' }).count()) === 1, 'her reaction to his workout is news')
+  await shot(leo.page, 'reactions')
+  await said.getByRole('button').click()
+  await leo.page.locator('.reacted', { hasText: 'Eva' }).waitFor()
+  assert(await leo.page.getByText('Garage Squat').first().isVisible(), 'and it takes him to that workout, with who reacted')
+  await shot(leo.page, 'reacted')
+  await goBack(leo.page)
+  await said.waitFor()
+  await goBack(leo.page)
+  await btn(leo.page, 'Friends').click()
+  const hers = leo.page.locator('.fr-item', { hasText: 'Eva' })
+  await hers.waitFor()
+  assert(!(await leo.page.locator('.fr-dot').count()), 'once seen it is no longer news, nor is what she did before being friends')
+  await hers.getByRole('button', { name: 'React', exact: true }).click()
+  await hers.getByRole('button', { name: 'Love it' }).click()
+  await until(async () => (await reactions()) === 'Eva clap,Leo love', 'he reacts to hers')
 
   console.log('6. Without a connection')
   await leo.ctx.setOffline(true)
@@ -216,6 +246,10 @@ const row = async (name) => (await server.query(`select p.*, (select count(*)::i
   await openFriends(leo.page)
   await leo.page.getByText('No connection. This is from today').waitFor()
   assert(await leo.page.locator('.card.hist', { hasText: 'Eva' }).isVisible(), 'the last thing seen is still there')
+  await hers.getByRole('button', { name: 'Your reaction: Love it' }).click()
+  await hers.getByRole('button', { name: 'Wow' }).click()
+  await toast(leo.page, "You're offline. Friends needs a connection.")
+  assert(await hers.getByRole('button', { name: 'Your reaction: Love it' }).isVisible(), 'a reaction that does not get through goes back to what it was')
   await shot(leo.page, 'offline')
   await goBack(leo.page)
   await btn(leo.page, 'History').click()
@@ -234,6 +268,7 @@ const row = async (name) => (await server.query(`select p.*, (select count(*)::i
   const share = leo.page.getByRole('switch', { name: 'Share my workouts' })
   await leo.page.locator('.toggle-row', { hasText: 'Share my workouts' }).click()
   await until(async () => (await row('Leo')).shared === 0 && (await row('Leo')).board === null, 'everything he shared is deleted')
+  assert((await reactions()) === 'Leo love', 'and the reactions to it')
   assert(!(await share.isChecked()), 'and the switch is off')
   await reopen(eva.page)
   await openFriends(eva.page)
@@ -271,6 +306,7 @@ const row = async (name) => (await server.query(`select p.*, (select count(*)::i
   await openFriends(leo.page)
   await leo.page.getByText('Add your first friend').waitFor()
   assert(!(await leo.page.getByText('Eva').count()), 'they no longer see each other')
+  assert((await reactions()) === '', 'and nothing is left of what they said')
 
   console.log('10. Leaving')
   await btn(eva.page, 'Friends options').click()

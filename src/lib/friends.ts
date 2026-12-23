@@ -3,7 +3,7 @@ import { lookKey, lookOf } from './avatar'
 import { generateKey, isValidKey, normalizeKey } from './cloud-key'
 import * as db from './db'
 import { exById, library } from './exercises'
-import { type Friend, type FriendWorkout, makeBoard, type Person, readFeed, readState, shareWorkout, SHARED_WORKOUTS, sharedLook } from './friend-data'
+import { type Friend, type FriendWorkout, makeBoard, type Person, type Reaction, type ReactionKind, readFeed, readReactions, readState, shareWorkout, SHARED_WORKOUTS, sharedLook, workoutKey } from './friend-data'
 import { msg, tr } from './i18n'
 import { dataVersion, history, markChanged, settings } from './state'
 import { recordSets } from './stats'
@@ -15,6 +15,8 @@ import { rpc, RpcError } from './supabase'
  * There are no accounts. Turning it on makes a secret that stays on this phone (and in its backups), and gives a
  * friend code to hand out. While sharing is on, what changed since last time is sent after every change to the data;
  * what doesn't get through goes with the next one. The last thing seen of the others is kept, to look at it offline.
+ *
+ * A friend's workout takes a reaction, and only whose workout it is gets to know who left which.
  */
 
 export interface FriendsData {
@@ -29,6 +31,12 @@ export interface FriendsData {
   known: string[]
   /** people who said yes since the last visit to that screen */
   accepted: number[]
+  /** reactions to my workouts, newest first */
+  toMe: Reaction[]
+  /** mine to theirs, by workoutKey */
+  mine: Record<string, ReactionKind>
+  /** when the newest reaction that screen has shown was left */
+  reactionsSeen?: number
   /** what was sent, to send only what changes: a hash of each workout and of the board. Unset = all again */
   sent?: { workouts: Record<string, number>; board: number }
   /** the avatar they have of me */
@@ -36,26 +44,44 @@ export interface FriendsData {
   /** the last time the server answered */
   checked?: number
 }
-const NOBODY: FriendsData = { friends: [], askedMe: [], iAsked: [], feed: [], known: [], accepted: [] }
+const NOBODY: FriendsData = { friends: [], askedMe: [], iAsked: [], feed: [], known: [], accepted: [], toMe: [], mine: {} }
 
 export const friends = signal<FriendsData>(NOBODY)
 export const friendsOn = computed(() => !!friends.value.secret && !!friends.value.me)
 /** asking the server now · it couldn't be reached last time */
 export const friendsStatus = signal<'idle' | 'busy' | 'offline'>('idle')
 
-export const workoutKey = (w: Pick<FriendWorkout, 'person' | 'id'>) => `${w.person}/${w.id}`
+/** Older than this, nothing is news. */
+const recent = () => Date.now() - 14 * 86_400_000
 
 /** The workouts in the feed that are news to who has seen the `known` ones: recent, and done since you're friends. */
 export function newIn(f: FriendsData, known: ReadonlySet<string>): Set<string> {
   const since = new Map(f.friends.map((p) => [p.id, p.since]))
-  const recent = Date.now() - 14 * 86_400_000
-  return new Set(f.feed.filter((w) => !known.has(workoutKey(w)) && w.w.end > Math.max(recent, since.get(w.person) ?? 0)).map(workoutKey))
+  const from = recent()
+  return new Set(f.feed.filter((w) => !known.has(workoutKey(w)) && w.w.end > Math.max(from, since.get(w.person) ?? 0)).map(workoutKey))
 }
 
-/** How many things happened since the last visit to the Friends screen: requests, people who said yes, workouts. */
+/** Reactions to the workouts on this phone, by workout, newest first. */
+export const reactionsTo = computed(() => {
+  const out = new Map<string, (Reaction & { p: Person })[]>()
+  const { toMe, friends: list } = friends.value
+  if (!toMe.length) return out
+  const people = new Map(list.map((p) => [p.id, p]))
+  const here = new Set(history.value.map((s) => s.id))
+  for (const r of toMe) {
+    const p = people.get(r.who)
+    if (p && here.has(r.workout)) out.set(r.workout, [...(out.get(r.workout) ?? []), { ...r, p }])
+  }
+  return out
+})
+/** Whether it's news to who has seen the ones until `seen`. */
+export const isNewReaction = (r: Reaction, seen = 0) => r.at > Math.max(seen, recent())
+
+/** How many things happened since the last visit to the Friends screen: requests, people who said yes, workouts, reactions. */
 export const friendNews = computed(() => {
   const f = friends.value
-  return f.askedMe.length + f.accepted.length + newIn(f, new Set(f.known)).size
+  const reactions = [...reactionsTo.value.values()].flat().filter((r) => isNewReaction(r, f.reactionsSeen))
+  return f.askedMe.length + f.accepted.length + newIn(f, new Set(f.known)).size + reactions.length
 })
 
 // ------------------------------------------------------------------ errors
@@ -65,7 +91,8 @@ const SAYS: Record<string, string> = {
   own_code: msg("That's your own code. Your friend has to enter it."),
   too_many: msg('Too many requests waiting. Try again later.'),
   bad_name: msg('Write a name, up to 30 letters.'),
-  full: msg("There's no room for more people right now. Try again tomorrow."),
+  full: msg("There's no more room right now. Try again tomorrow."),
+  no_such_workout: msg('That workout is no longer shared.'),
 }
 
 export function friendsErrorText(e: unknown): string {
@@ -108,6 +135,8 @@ async function take(raw: unknown, patch: Partial<FriendsData> = {}) {
     // nothing of who is no longer a friend stays on the phone
     feed: before.feed.filter((w) => ids.has(w.person)),
     accepted: [...before.accepted.filter((id) => ids.has(id)), ...st.friends.filter((p) => waiting.has(p.id)).map((p) => p.id)],
+    toMe: before.toMe.filter((r) => ids.has(r.who)),
+    mine: Object.fromEntries(Object.entries(before.mine).filter(([key]) => ids.has(parseInt(key)))),
     checked: Date.now(),
     ...patch,
   })
@@ -115,16 +144,19 @@ async function take(raw: unknown, patch: Partial<FriendsData> = {}) {
 }
 
 let refreshing: Promise<void> | null = null
-/** Ask for what's new: friends, requests and the newest workouts. */
+/** Ask for what's new: friends, requests, the newest workouts and the reactions. */
 export function refreshFriends(): Promise<void> {
   const secret = friends.peek().secret
   if (!secret || !friends.peek().me) return Promise.resolve()
   return (refreshing ??= (async () => {
     friendsStatus.value = 'busy'
+    // a reaction of mine on its way, or left meanwhile: the answer may be from before it, so what's here stays
+    const tapped = reacting.size ? -1 : taps
     try {
-      const [st, feed] = await Promise.all([call('state'), call('feed')])
+      // without the reactions the rest goes on: they come next time
+      const [st, feed, reactions] = await Promise.all([call('state'), call('feed'), call('reactions').then(readReactions, () => null)])
       if (friends.peek().secret !== secret) return
-      const shared = await take(st, { feed: readFeed(feed) })
+      const shared = await take(st, { feed: readFeed(feed), ...(reactions && { toMe: reactions.toMe }), ...(reactions && tapped === taps && { mine: reactions.mine }) })
       const f = friends.peek()
       // the server has something else than what this phone sent (a restored phone…): from the start
       if (f.me!.sharing && f.sent && shared !== Object.keys(f.sent.workouts).length) await persist({ sent: undefined })
@@ -280,6 +312,41 @@ export async function removeFriend(id: number): Promise<void> {
   await take(await call('remove', { p_person: id }))
 }
 
+/** How many times I reacted to something since the app was opened. */
+let taps = 0
+/** Reactions on their way: the last request of each workout, and what the server has until it answers. */
+const reacting = new Map<string, { last: Promise<void>; there?: ReactionKind }>()
+
+const putMine = (key: string, kind: ReactionKind | undefined) => {
+  const { [key]: _, ...mine } = friends.peek().mine
+  return persist({ mine: kind ? { ...mine, [key]: kind } : mine })
+}
+
+/** React to a friend's workout; the reaction it already has takes it back. Shown at once, and undone if it doesn't get through. */
+export async function react({ person, id }: Pick<FriendWorkout, 'person' | 'id'>, kind: ReactionKind): Promise<void> {
+  const { secret, mine } = friends.peek()
+  const key = workoutKey({ person, id })
+  const now = mine[key] === kind ? undefined : kind
+  const way = reacting.get(key) ?? { last: Promise.resolve(), there: mine[key] }
+  reacting.set(key, way)
+  taps++
+  // one after the other, so the last tap is what stays
+  const sent = way.last.then(async () => {
+    await call('react', { p_person: person, p_workout: id, p_kind: now ?? null })
+    way.there = now
+  })
+  const settled = (way.last = sent.catch(() => {}))
+  await putMine(key, now)
+  try {
+    await sent
+  } finally {
+    if (way.last === settled) {
+      reacting.delete(key)
+      if (friends.peek().secret === secret && friends.peek().mine[key] !== way.there) await putMine(key, way.there)
+    }
+  }
+}
+
 /** Turn Friends off: everything of mine is deleted from the server. */
 export async function leaveFriends(): Promise<void> {
   try {
@@ -306,7 +373,8 @@ export async function forgetFriends(): Promise<void> {
 export function markSeen(): void {
   const f = friends.peek()
   const news = f.feed.map(workoutKey).filter((k) => !f.known.includes(k))
-  if (news.length || f.accepted.length) void persist({ known: [...news, ...f.known].slice(0, 300), accepted: [] })
+  const reactionsSeen = Math.max(f.reactionsSeen ?? 0, ...f.toMe.map((r) => r.at))
+  if (news.length || f.accepted.length || reactionsSeen > (f.reactionsSeen ?? 0)) void persist({ known: [...news, ...f.known].slice(0, 300), accepted: [], reactionsSeen })
 }
 
 // ------------------------------------------------------------------ one person's workouts

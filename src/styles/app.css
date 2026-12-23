@@ -1191,6 +1191,9 @@ button.link-like::after {
   gap: 5px;
   margin-bottom: 12px;
 }
+.field + .small-text {
+  margin: -2px 0 16px;
+}
 .field > span {
   font-size: 13px;
   font-weight: 600;
@@ -5450,6 +5453,139 @@ button.fr-pal:active {
 }
 .fr-when {
   flex: none;
+}
+/* a friend's workout in a list, with the way to react in its corner */
+.fr-item {
+  position: relative;
+}
+.fr-item > .card {
+  width: 100%;
+}
+.fr-item .hist-meta,
+.fr-item .hist-ex {
+  padding-right: 42px;
+}
+.fr-react {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+.fr-mine {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink-2);
+}
+.fr-mine > span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+  background: var(--card-2);
+}
+.fr-mine.on > span {
+  background: var(--brand-soft);
+}
+/* what to say about it: all of them in a row, the one you left lit */
+.reacts {
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 99px;
+}
+.reacts > button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 99px;
+  font-size: 25px;
+  line-height: 1;
+}
+.reacts > button:active {
+  transform: scale(0.9);
+}
+.reacts > .on {
+  background: var(--brand-soft);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+/* over a card: glass that opens from the corner */
+.fr-react > .reacts {
+  position: absolute;
+  z-index: 2;
+  right: -2px;
+  bottom: -5px;
+  background: var(--tip);
+  transform-origin: calc(100% - 27px) 50%;
+  animation: tip-in 0.22s var(--ease-out);
+}
+.fr-react > .reacts > button {
+  animation: react-in 0.24s var(--ease-back) backwards;
+}
+.fr-react > .reacts > :nth-child(4) {
+  animation-delay: 0.02s;
+}
+.fr-react > .reacts > :nth-child(3) {
+  animation-delay: 0.04s;
+}
+.fr-react > .reacts > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+.fr-react > .reacts > :nth-child(1) {
+  animation-delay: 0.08s;
+}
+@keyframes react-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px) scale(0.5);
+  }
+}
+/* a reaction to a workout of mine, and whose */
+.said {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.said > i {
+  font: normal 18px/1 var(--font);
+}
+/* …in its summary */
+.reacted {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.reacted li {
+  display: grid;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 14px 6px 11px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+/* …and in Friends */
+.fr-said {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr-react > .reacts,
+  .fr-react > .reacts > button {
+    animation: vt-in 0.2s linear backwards;
+  }
 }
 /* their best set and yours */
 .fr-vs {

@@ -2,14 +2,14 @@ import { Ellipsis, EyeOff, LoaderCircle, Save, Trophy, UserMinus } from 'lucide-
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { Body3D } from '../components/body3d'
-import { FriendWorkoutCard } from '../components/friends-ui'
+import { FriendWorkoutCard, ReactionBar } from '../components/friends-ui'
 import { SaveRoutine } from '../components/routine-ui'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { RecordsCard, SetsByExercise } from '../components/workout-parts'
 import { evenWork, NORMAL_BUILD } from '../lib/body3d'
 import { exById, exName, label, MUSCLE_LABEL } from '../lib/exercises'
-import { asSession, bestSets, type Mark, type Person, sharedEx, theirRoutine, thisWeek } from '../lib/friend-data'
-import { friends, friendsErrorText, loadWorkouts, personFeed, removeFriend, workoutKey, workoutsOf } from '../lib/friends'
+import { asSession, bestSets, type Mark, type Person, sharedEx, theirRoutine, thisWeek, workoutKey } from '../lib/friend-data'
+import { friends, friendsErrorText, loadWorkouts, personFeed, removeFriend, workoutsOf } from '../lib/friends'
 import { tr } from '../lib/i18n'
 import { fmtSets, muscleWork } from '../lib/muscles'
 import { PAIR_LABEL, pairOf } from '../lib/pairs'
@@ -287,6 +287,7 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
             <b>{recs.length}</b>
           </div>
         </div>
+        <ReactionBar f={f} look="card" />
         {recs.length > 0 && <RecordsCard recs={recs} />}
         <section class="card">
           <h2>{tr('Exercises')}</h2>

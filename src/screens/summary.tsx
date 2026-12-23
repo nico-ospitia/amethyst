@@ -4,9 +4,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { EquivalentScale } from '../components/balance'
 import { MuscleMap } from '../components/body-map'
 import { CloudStatusText } from '../components/cloud'
+import { WhoReacted } from '../components/friends-ui'
+import { SaveRoutine } from '../components/routine-ui'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
-import { SaveRoutine } from '../components/routine-ui'
 import { confirm, Empty, FloatBar, InfoHeading, openMenu, toast, TopBar } from '../components/ui'
 import { RecordsCard, SetsByExercise } from '../components/workout-parts'
 import { lookOf, shareBgOf } from '../lib/avatar'
@@ -325,6 +326,7 @@ export function SummaryScreen({ id }: { id: string }) {
             </b>
           </div>
         </div>
+        <WhoReacted id={s.id} />
         {recs.length > 0 && (
           <RecordsCard recs={recs.map(({ ex, x, kinds }) => ({ ex: getEx(ex), x, kinds }))} />
         )}

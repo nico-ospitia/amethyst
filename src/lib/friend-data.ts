@@ -1,5 +1,6 @@
 import { type Look, lookOf } from './avatar'
 import { EQUIPMENT_LABEL, GROUPS, MUSCLE_LABEL, norm } from './exercises'
+import { msg } from './i18n'
 import { loadFactor, pairOf } from './pairs'
 import { asLoad, isWorking, type RecordKind, sessionTotals, topSet, weekStreak } from './stats'
 import type { Entry, Exercise, Routine, Session, SetEntry, SetType, Settings, Tracking } from './types'
@@ -271,6 +272,8 @@ export interface FriendWorkout {
   id: string
   w: SharedWorkout
 }
+/** One workout of one person: ids are only unique on the phone they come from. */
+export const workoutKey = (w: Pick<FriendWorkout, 'person' | 'id'>) => `${w.person}/${w.id}`
 
 function readPerson(v: unknown): Person | null {
   const p = obj(v)
@@ -282,6 +285,41 @@ const people = <T extends Person>(v: unknown, more: (p: Person, raw: Raw) => T):
     const p = readPerson(raw)
     return p ? [more(p, obj(raw))] : []
   })
+
+// ------------------------------------------------------------------ reactions
+/** What can be said about a friend's workout. The word is what travels and is kept. */
+export const REACTIONS = { strong: '💪', fire: '🔥', clap: '👏', wow: '🤯', love: '❤️' } as const
+export type ReactionKind = keyof typeof REACTIONS
+export const REACTION_KINDS = Object.keys(REACTIONS) as ReactionKind[]
+/** Said out loud; English, shown with tr() */
+export const REACTION_NAME: Record<ReactionKind, string> = { strong: msg('Strong'), fire: msg('On fire'), clap: msg('Bravo'), wow: msg('Wow'), love: msg('Love it') }
+
+/** Somebody's, to a workout of mine. */
+export interface Reaction {
+  who: number
+  workout: string
+  kind: ReactionKind
+  at: number
+}
+
+/** The answer of amethyst_friends_reactions: to my workouts, newest first, and mine by the workout they're for (workoutKey). */
+export function readReactions(v: unknown): { toMe: Reaction[]; mine: Record<string, ReactionKind> } {
+  const kindOf = (x: unknown) => REACTION_KINDS.find((k) => k === x)
+  const mine = new Map<string, ReactionKind>()
+  for (const raw of arr(obj(v).mine, 300)) {
+    const { person, workout, kind } = obj(raw)
+    const [id, k] = [str(workout, 64), kindOf(kind)]
+    if (typeof person === 'number' && id && k) mine.set(workoutKey({ person, id }), k)
+  }
+  return {
+    toMe: arr(obj(v).to_me, 100).flatMap((raw): Reaction[] => {
+      const r = obj(raw)
+      const [workout, kind, at] = [str(r.workout, 64), kindOf(r.kind), time(r.at)]
+      return typeof r.who === 'number' && workout && kind && at ? [{ who: r.who, workout, kind, at }] : []
+    }),
+    mine: Object.fromEntries(mine),
+  }
+}
 
 /** The answer of amethyst_friends_state. */
 export function readState(v: unknown) {

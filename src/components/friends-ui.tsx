@@ -1,15 +1,17 @@
-import { Clock, Copy, LoaderCircle, Share, Trophy, UserPlus, Users } from 'lucide-preact'
-import { useState } from 'preact/hooks'
+import { Clock, Copy, LoaderCircle, Share, SmilePlus, Trophy, UserPlus, Users } from 'lucide-preact'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { copyText } from '../lib/clipboard'
 import { exById, exName } from '../lib/exercises'
-import { asSession, type FriendWorkout, type Person } from '../lib/friend-data'
-import { askFriend, formatCode, friendNews, friends, friendsErrorText, friendsOn, isCode, readCode, resumeFriends, workoutKey } from '../lib/friends'
+import { asSession, type FriendWorkout, type Person, type Reaction, REACTION_KINDS, REACTION_NAME, type ReactionKind, REACTIONS, workoutKey } from '../lib/friend-data'
+import { askFriend, formatCode, friendNews, friends, friendsErrorText, friendsOn, isCode, react, reactionsTo, readCode, resumeFriends } from '../lib/friends'
 import { tr } from '../lib/i18n'
+import { move } from '../lib/motion'
 import { go } from '../lib/router'
 import { settings } from '../lib/state'
 import { compact, kgTo, weightUnit } from '../lib/units'
 import { capitalize, fmtDate, fmtLength, plural, relativeDay, workoutName } from '../lib/util'
 import { PersonFace } from './face'
+import { Tick } from './tick'
 import { confirm, toast } from './ui'
 
 /** Home: the way to Friends, with how much is new there. */
@@ -104,56 +106,140 @@ export function AddFriend({ code = '', onDone }: { code?: string; onDone?: () =>
   )
 }
 
+const POP: Keyframe[] = [{ transform: 'none' }, { transform: 'scale(1.5) rotate(-10deg)', offset: 0.4 }, { transform: 'none' }]
+
+/** What to say about a friend's workout, with one tap. The one you left is lit, and tapping it takes it back. */
+export function ReactionBar({ f, look, onPick }: { f: FriendWorkout; look: 'card' | 'glass'; onPick?: () => void }) {
+  const mine = friends.value.mine[workoutKey(f)]
+  const pick = (kind: ReactionKind, face: Element | null) => {
+    move(face, POP, 340)
+    react(f, kind).catch((e) => toast(friendsErrorText(e), 'error'))
+    onPick?.()
+  }
+  return (
+    <div class={`reacts ${look}`} role="group" aria-label={tr('React to this workout')}>
+      {REACTION_KINDS.map((k) => (
+        <button key={k} class={mine === k ? 'on' : ''} aria-pressed={mine === k} aria-label={tr(REACTION_NAME[k])} onClick={(e) => pick(k, e.currentTarget.firstElementChild)}>
+          <span aria-hidden="true">{REACTIONS[k]}</span>
+          <Tick leaves={!!onPick} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** In the corner of a friend's workout: your reaction, or the way to leave one. It opens into all of them. */
+function ReactCorner({ f }: { f: FriendWorkout }) {
+  const mine = friends.value.mine[workoutKey(f)]
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const face = useRef<HTMLSpanElement>(null)
+  const was = useRef(mine)
+  useLayoutEffect(() => {
+    if (was.current !== mine) move(face.current, POP, 340)
+    was.current = mine
+  }, [mine])
+  useEffect(() => {
+    if (!open) return
+    const away = (e: Event) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', away, true)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', away, true)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  return (
+    <div class="fr-react" ref={box}>
+      <button class={`fr-mine ${mine ? 'on' : ''}`} aria-expanded={open} aria-label={mine ? tr('Your reaction: {name}', { name: tr(REACTION_NAME[mine]) }) : tr('React')} onClick={() => setOpen(!open)}>
+        <span ref={face} aria-hidden="true">
+          {mine ? REACTIONS[mine] : <SmilePlus size={20} />}
+        </span>
+      </button>
+      {open && <ReactionBar f={f} look="glass" onPick={() => setOpen(false)} />}
+    </div>
+  )
+}
+
+/** Somebody's reaction: the emoji and their name. */
+export const Said = ({ r }: { r: Reaction & { p: Person } }) => (
+  <span class="said">
+    <i role="img" aria-label={tr(REACTION_NAME[r.kind])}>
+      {REACTIONS[r.kind]}
+    </i>
+    {r.p.name}
+  </span>
+)
+
+/** On a workout of mine: who reacted to it, and how. */
+export function WhoReacted({ id }: { id: string }) {
+  const list = reactionsTo.value.get(id)
+  if (!list) return null
+  return (
+    <ul class="reacted" aria-label={tr('Reactions')}>
+      {list.map((r) => (
+        <li key={r.who}>
+          <Said r={r} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** A friend's workout in a list, like the ones in History. `who`: said on top, where there are several people. */
 export function FriendWorkoutCard({ f, who, isNew }: { f: FriendWorkout; who?: Person; isNew?: boolean }) {
   const { units: u, lang } = settings.value
   const { s, exercises } = asSession(f.w, f.id, exById.value)
   const recs = f.w.entries.reduce((n, e) => n + e.sets.filter((x) => x.rec).length, 0)
   return (
-    <button class={`card hist ${isNew ? 'fr-new' : ''}`} onClick={() => go('friend-workout', workoutKey(f))}>
-      {who ? (
-        <span class="fr-who">
-          <PersonFace who={who} />
-          <span class="grow">
-            <strong>{who.name}</strong>
-            <span class="muted block small-text">{workoutName(f.w.name)}</span>
+    <div class="fr-item">
+      <button class={`card hist ${isNew ? 'fr-new' : ''}`} onClick={() => go('friend-workout', workoutKey(f))}>
+        {who ? (
+          <span class="fr-who">
+            <PersonFace who={who} />
+            <span class="grow">
+              <strong>{who.name}</strong>
+              <span class="muted block small-text">{workoutName(f.w.name)}</span>
+            </span>
+            <span class="muted small-text">
+              {capitalize(relativeDay(f.w.start))}
+              {isNew && <i class="fr-dot" role="img" aria-label={tr('New')} />}
+            </span>
           </span>
-          <span class="muted small-text">
-            {capitalize(relativeDay(f.w.start))}
-            {isNew && <i class="fr-dot" role="img" aria-label={tr('New')} />}
+        ) : (
+          <span class="row-between">
+            <strong>{workoutName(f.w.name)}</strong>
+            <span class="muted small-text">{fmtDate(f.w.start)}</span>
           </span>
-        </span>
-      ) : (
-        <span class="row-between">
-          <strong>{workoutName(f.w.name)}</strong>
-          <span class="muted small-text">{fmtDate(f.w.start)}</span>
-        </span>
-      )}
-      <span class="hist-meta muted small-text">
-        <span>
-          <Clock size={14} aria-hidden="true" /> {fmtLength(f.w.end - f.w.start)}
-        </span>
-        <span>{plural(f.w.sets, 'set')}</span>
-        {f.w.volume > 0 && (
+        )}
+        <span class="hist-meta muted small-text">
           <span>
-            {compact(kgTo(f.w.volume, u))} {weightUnit(u)}
+            <Clock size={14} aria-hidden="true" /> {fmtLength(f.w.end - f.w.start)}
           </span>
-        )}
-        {recs > 0 && (
-          <span class="rec-count">
-            <Trophy size={14} aria-hidden="true" /> {recs}
-          </span>
-        )}
-      </span>
-      <ul class="hist-ex">
-        {s.entries.slice(0, 3).map((e) => (
-          <li key={e.id}>
-            {e.sets.filter((x) => x.type !== 'w').length} × {exName(exercises.get(e.ex)!, lang)}
-          </li>
-        ))}
-        {s.entries.length > 3 && <li class="muted">{tr('+{n} more', { n: s.entries.length - 3 })}</li>}
-      </ul>
-    </button>
+          <span>{plural(f.w.sets, 'set')}</span>
+          {f.w.volume > 0 && (
+            <span>
+              {compact(kgTo(f.w.volume, u))} {weightUnit(u)}
+            </span>
+          )}
+          {recs > 0 && (
+            <span class="rec-count">
+              <Trophy size={14} aria-hidden="true" /> {recs}
+            </span>
+          )}
+        </span>
+        <ul class="hist-ex">
+          {s.entries.slice(0, 3).map((e) => (
+            <li key={e.id}>
+              {e.sets.filter((x) => x.type !== 'w').length} × {exName(exercises.get(e.ex)!, lang)}
+            </li>
+          ))}
+          {s.entries.length > 3 && <li class="muted">{tr('+{n} more', { n: s.entries.length - 3 })}</li>}
+        </ul>
+      </button>
+      <ReactCorner f={f} />
+    </div>
   )
 }
 

@@ -18,6 +18,10 @@ interface State {
   person?: number
 }
 type Item = { person: number; id: string; data: { n: number } }
+interface Reactions {
+  to_me: { who: number; workout: string; kind: string; at: string }[]
+  mine: { person: number; workout: string; kind: string }[]
+}
 
 /** Calls a function by name, as anon. */
 async function call<T = State>(fn: string, args: Record<string, unknown>): Promise<T> {
@@ -32,6 +36,8 @@ async function call<T = State>(fn: string, args: Record<string, unknown>): Promi
   }
 }
 const fails = (p: Promise<unknown>) => p.then(() => 'it worked', (e: Error) => e.message)
+/** How many there are to one person's workouts, shown or not. */
+const reactions = async (person: number) => (await db.query<{ n: number }>('select count(*)::int as n from private.friend_reactions where person = $1', [person])).rows[0].n
 const count = async (table: string) => Number((await db.query<{ n: number }>(`select count(*) as n from private.${table}`)).rows[0].n)
 
 const workout = (id: string, day: number, n = 1) => ({ id, start: Date.UTC(2026, 0, day), data: { n } })
@@ -92,7 +98,7 @@ describe('friends database', () => {
 
   it('keeps the tables out of reach: only the functions, and only for the browser', async () => {
     for (const role of ['anon', 'authenticated', 'service_role'])
-      for (const t of ['friend_people', 'friend_links', 'friend_workouts', 'backups', 'backup_owner']) {
+      for (const t of ['friend_people', 'friend_links', 'friend_workouts', 'friend_reactions', 'backups', 'backup_owner']) {
         const can = await db.query<{ ok: boolean }>(`select has_schema_privilege($1, 'private', 'usage') or has_table_privilege($1, $2, 'select, insert, update, delete') as ok`, [role, `private.${t}`])
         expect(can.rows[0].ok, `${role} on ${t}`).toBe(false)
       }
@@ -101,7 +107,7 @@ describe('friends database', () => {
          has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('service_role', p.oid, 'execute') as others
        from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%friend%'`,
     )
-    expect(fns.rows.filter((r) => r.schema === 'public')).toHaveLength(9)
+    expect(fns.rows.filter((r) => r.schema === 'public')).toHaveLength(11)
     for (const r of fns.rows) {
       expect(r.anon, r.f).toBe(r.schema === 'public')
       expect(r.definer, r.f).toBe(r.schema === 'public')
@@ -202,6 +208,95 @@ describe('friends database', () => {
     expect(await fails(call('ask', { secret: b.s, code: a.code }))).toBe('no_such_code')
     expect((await call('ask', { secret: b.s, code: st.me.code })).i_asked).toMatchObject([{ name: 'Rui Dos' }])
     expect(await fails(call('edit', { secret: a.s, name: ' ' }))).toBe('bad_name')
+  })
+
+  it('takes a reaction to a friend’s workout, and tells only its owner', async () => {
+    const [leo, eva, ana] = [await person('Leo R', [workout('w1', 1), workout('w2', 2)]), await person('Eva R', [workout('w1', 1)]), await person('Ana R')]
+    await befriend(leo, eva)
+    await befriend(leo, ana)
+    const [leoId, evaId, anaId] = [await idOf(eva, leo), await idOf(leo, eva), await idOf(leo, ana)]
+    const react = (who: Person, whose: number, id: string, kind: string | null) => call<unknown>('react', { secret: who.s, person: whose, workout: id, kind })
+    const see = (who: Person) => call<Reactions>('reactions', { secret: who.s })
+    expect(await see(leo)).toEqual({ to_me: [], mine: [] })
+
+    await react(eva, leoId, 'w1', 'fire')
+    await react(ana, leoId, 'w1', 'clap')
+    await react(ana, leoId, 'w2', 'wow')
+    expect((await see(leo)).to_me).toMatchObject([{ who: anaId, workout: 'w2', kind: 'wow' }, { who: anaId, workout: 'w1', kind: 'clap' }, { who: evaId, workout: 'w1', kind: 'fire' }])
+    expect(Date.parse((await see(leo)).to_me[0].at)).toBeGreaterThan(Date.now() - 60_000)
+    expect((await see(leo)).mine).toEqual([])
+    // the others see theirs, and nothing of who else is there
+    expect(await see(eva)).toEqual({ to_me: [], mine: [{ person: leoId, workout: 'w1', kind: 'fire' }] })
+    expect((await see(ana)).mine).toHaveLength(2)
+
+    // the same one again changes nothing; another one takes its place, and is news
+    const at = async () => (await see(leo)).to_me.find((r) => r.who === evaId)!.at
+    const first = await at()
+    await react(eva, leoId, 'w1', 'fire')
+    expect(await at()).toBe(first)
+    await react(eva, leoId, 'w1', 'love')
+    expect((await see(leo)).to_me[0]).toMatchObject({ who: evaId, kind: 'love' })
+    expect(await at()).not.toBe(first)
+    await react(eva, leoId, 'w1', null)
+    await react(eva, leoId, 'w1', null)
+    expect((await see(leo)).to_me.map((r) => r.who)).toEqual([anaId, anaId])
+    expect((await see(eva)).mine).toEqual([])
+
+    // sending everything from the start keeps them; a deleted workout doesn't show its own
+    await call('share', { secret: leo.s, board: { v: 1 }, workouts: [workout('w1', 1), workout('w2', 2)], restart: true })
+    expect((await see(leo)).to_me).toHaveLength(2)
+    await call('share', { secret: leo.s, board: { v: 1 }, gone: ['w2'] })
+    expect((await see(leo)).to_me).toMatchObject([{ workout: 'w1' }])
+    expect((await see(ana)).mine).toMatchObject([{ workout: 'w1' }])
+    // …and goes for good after a while
+    expect(await reactions(leoId)).toBe(2)
+    await db.query(`update private.friend_reactions set at = now() - interval '31 days' where person = $1`, [leoId])
+    await react(eva, leoId, 'w1', 'strong')
+    expect(await reactions(leoId)).toBe(2)
+    expect((await db.query(`select 1 from private.friend_reactions where person = $1 and workout = 'w2'`, [leoId])).rows).toEqual([])
+  })
+
+  it('takes no reaction from who isn’t a friend, nor to what isn’t shared', async () => {
+    const [a, b, c] = [await person('Lua', [workout('w1', 1)]), await person('Max'), await person('Ori', [workout('w1', 1)])]
+    await befriend(a, b)
+    await call('ask', { secret: c.s, code: a.code })
+    const [aId, cId] = [await idOf(b, a), await idOf(a, c)]
+    const react = (who: Person, whose: unknown, id: unknown, kind: unknown = 'fire') => fails(call('react', { secret: who.s, person: whose, workout: id, kind }))
+    expect(await react(c, aId, 'w1')).toBe('no_such_workout')
+    expect(await react(a, cId, 'w1')).toBe('no_such_workout')
+    expect(await react(b, cId, 'w1')).toBe('no_such_workout')
+    expect(await react(b, aId, 'nope')).toBe('no_such_workout')
+    expect(await react(a, aId, 'w1')).toBe('no_such_workout')
+    expect(await react(b, null, null)).toBe('no_such_workout')
+    for (const kind of ['', 'x', 'FIRE', '<b>fire</b>', 'x'.repeat(13), '🔥']) expect(await react(b, aId, 'w1', kind), kind).toBe('bad_data')
+    expect(await fails(call('react', { secret: secret(9999), person: aId, workout: 'w1', kind: 'fire' }))).toBe('unknown_secret')
+    expect(await fails(call('reactions', { secret: secret(9999) }))).toBe('unknown_secret')
+    expect(await reactions(aId)).toBe(0)
+  })
+
+  it('deletes the reactions with what was shared, the friendship or the person', async () => {
+    const a = await person('Paz', [workout('w1', 1)])
+    const [b, c, d] = [await person('Quim', [workout('w1', 1)]), await person('Rosa'), await person('Saul')]
+    for (const x of [b, c, d]) await befriend(a, x)
+    const [aId, bId] = [await idOf(b, a), await idOf(a, b)]
+    for (const x of [b, c, d]) await call('react', { secret: x.s, person: aId, workout: 'w1', kind: 'clap' })
+    await call('react', { secret: a.s, person: bId, workout: 'w1', kind: 'fire' })
+    // a request declined has nothing to do with them
+    const e = await person('Tomás')
+    await call('ask', { secret: e.s, code: a.code })
+    await call('remove', { secret: a.s, person: await idOf(a, e) })
+    expect([await reactions(aId), await reactions(bId)]).toEqual([3, 1])
+    // both ways, when they stop being friends
+    await call('remove', { secret: b.s, person: aId })
+    expect([await reactions(aId), await reactions(bId)]).toEqual([2, 0])
+    await call('leave', { secret: c.s })
+    expect(await reactions(aId)).toBe(1)
+    // the name or the avatar changes nothing; not sharing any more does
+    await call('edit', { secret: a.s, name: 'Paz M', look: { sex: 'f' }, sharing: true })
+    expect(await reactions(aId)).toBe(1)
+    await call('edit', { secret: a.s, sharing: false })
+    expect(await reactions(aId)).toBe(0)
+    await call('leave', { secret: a.s })
   })
 
   it('leaves without a trace', async () => {

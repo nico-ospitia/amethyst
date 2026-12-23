@@ -1,12 +1,12 @@
 import { CloudOff, Copy, Dumbbell, Ellipsis, Eye, EyeOff, LoaderCircle, LogOut, Pencil, RefreshCw, UserCheck, UserPlus, UserRound, Users } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Face, PersonFace } from '../components/face'
-import { AddFriend, FriendWorkoutCard } from '../components/friends-ui'
+import { AddFriend, FriendWorkoutCard, Said } from '../components/friends-ui'
 import { Glint } from '../components/glint'
 import { confirm, InfoHeading, openMenu, Sheet, toast, Toggle, TopBar } from '../components/ui'
 import { copyText } from '../lib/clipboard'
 import { isInstalled, onIPhone } from '../lib/device'
-import { cleanName, NAME_MAX, type Person, thisWeek } from '../lib/friend-data'
+import { cleanName, NAME_MAX, type Person, thisWeek, workoutKey } from '../lib/friend-data'
 import {
   acceptFriend,
   formatCode,
@@ -15,22 +15,23 @@ import {
   friendsErrorText,
   friendsOn,
   friendsStatus,
+  isNewReaction,
   joinFriends,
   leaveFriends,
   markSeen,
   newCode,
   newIn,
+  reactionsTo,
   readCode,
   refreshFriends,
   removeFriend,
   renameMe,
   setSharing,
-  workoutKey,
 } from '../lib/friends'
 import { tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { history, settings } from '../lib/state'
-import { fmtTime, relativeDay, startOfWeek, WEEK_START } from '../lib/util'
+import { fmtDate, fmtTime, relativeDay, startOfWeek, WEEK_START, workoutName } from '../lib/util'
 
 /** Something that asks the server: true if it worked, and says what went wrong if not. */
 async function attempt(run: () => Promise<unknown>): Promise<boolean> {
@@ -197,6 +198,37 @@ function Request({ p }: { p: Person }) {
   )
 }
 
+/** The latest of my workouts that got a reaction lately, and from whom. `seen`: until when they had been seen before coming here. */
+function MyReactions({ seen }: { seen?: number }) {
+  const list = [...reactionsTo.value].filter(([, all]) => isNewReaction(all[0])).slice(0, 3)
+  if (!list.length) return null
+  return (
+    <section class="card">
+      <h2>{tr('Reactions to your workouts')}</h2>
+      {list.map(([id, all]) => {
+        const s = history.value.find((x) => x.id === id)!
+        return (
+          <button key={id} class="hist-row" onClick={() => go('summary', id)}>
+            <span class="row-between">
+              <strong>{workoutName(s.name)}</strong>
+              <span class="muted small-text">
+                {fmtDate(s.start)}
+                {isNewReaction(all[0], seen) && <i class="fr-dot" role="img" aria-label={tr('New')} />}
+              </span>
+            </span>
+            <span class="fr-said">
+              {all.slice(0, 4).map((r) => (
+                <Said key={r.who} r={r} />
+              ))}
+              {all.length > 4 && <span class="muted">{tr('+{n} more', { n: all.length - 4 })}</span>}
+            </span>
+          </button>
+        )
+      })}
+    </section>
+  )
+}
+
 function Sharing() {
   const { sharing } = friends.value.me!
   // where the switch is going, until the server knows
@@ -237,6 +269,7 @@ export function FriendsScreen({ invite }: { invite?: string }) {
   // what had been seen before coming here: the rest is marked while the screen is open
   const [known, setKnown] = useState(() => new Set(friends.peek().known))
   const news = newIn(f, known)
+  const [seen] = useState(() => friends.peek().reactionsSeen)
 
   // an invitation: its code waits in the form
   useEffect(() => {
@@ -253,7 +286,7 @@ export function FriendsScreen({ invite }: { invite?: string }) {
     if (!on) return
     for (const p of f.friends.filter((x) => f.accepted.includes(x.id)).slice(0, 3)) toast(tr('{name} is now in your friends', { name: p.name }))
     markSeen()
-  }, [on, f.feed, f.accepted])
+  }, [on, f.feed, f.accepted, f.toMe])
 
   if (!on)
     return (
@@ -328,6 +361,7 @@ export function FriendsScreen({ invite }: { invite?: string }) {
         ) : (
           <>
             <WeekOfAll />
+            <MyReactions seen={seen} />
             <h2 class="fr-latest">{tr('Latest workouts')}</h2>
             {f.feed.length ? (
               f.feed.slice(0, all ? undefined : FEW).map((w) => <FriendWorkoutCard key={workoutKey(w)} f={w} who={f.friends.find((p) => p.id === w.person)} isNew={news.has(workoutKey(w))} />)
