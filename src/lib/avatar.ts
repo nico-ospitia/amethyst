@@ -4,7 +4,7 @@ import { msg } from './i18n'
 import type { Settings } from './types'
 
 /*
- * How the 3D body looks: what it wears, the outfit's colour, the hairstyle and the hair colour.
+ * How the 3D body looks: its skin, what it wears, the outfit's colour, the hairstyle and the hair colour.
  * Chosen in Settings → Your body → Avatar; unset parts follow the body (a crop for the man, a ponytail
  * for the woman).
  */
@@ -13,6 +13,8 @@ export type Outfit = 'shorts' | 'tanga' | 'body'
 export const OUTFITS: Outfit[] = ['shorts', 'tanga', 'body']
 
 export interface Avatar {
+  /** #rrggbb */
+  skinColor: string
   outfit: Outfit
   /** #rrggbb */
   outfitColor: string
@@ -31,6 +33,19 @@ export interface Swatch {
   /** English, shown with tr() */
   name: string
 }
+
+export const SKIN_COLORS: Swatch[] = [
+  { value: '#f0cdb6', name: msg('Porcelain') },
+  { value: '#e0b092', name: msg('Fair') },
+  { value: '#c8977a', name: msg('Tan') },
+  { value: '#b48a64', name: msg('Olive') },
+  { value: '#9a6442', name: msg('Caramel') },
+  { value: '#7d4c33', name: msg('Brown') },
+  { value: '#613c2a', name: msg('Cocoa') },
+  { value: '#472c21', name: msg('Ebony') },
+]
+/** the one that every avatar had before it could be chosen */
+const FIRST_SKIN = SKIN_COLORS[2].value
 
 export const HAIR_COLORS: Swatch[] = [
   { value: '#1c1714', name: msg('Black') },
@@ -77,7 +92,7 @@ export const isColor = (c: unknown): c is string => typeof c === 'string' && COL
 export const sexOf = (st: Pick<Settings, 'sex'>): Sex => (st.sex === 'female' ? 'f' : 'm')
 
 export function defaultAvatar(sex: Sex): Avatar {
-  return { outfit: 'shorts', outfitColor: OUTFIT_COLORS[0].value, hair: sex === 'f' ? 'ponytail' : 'crop', hairColor: HAIR_COLORS[1].value }
+  return { skinColor: FIRST_SKIN, outfit: 'shorts', outfitColor: OUTFIT_COLORS[0].value, hair: sex === 'f' ? 'ponytail' : 'crop', hairColor: HAIR_COLORS[1].value }
 }
 
 /** The look chosen in Settings, with anything unset or unknown (an old backup…) filled in for this body. */
@@ -87,6 +102,7 @@ export function lookOf(st: Pick<Settings, 'sex' | 'avatar'>): Look {
   const a = st.avatar ?? {}
   return {
     sex,
+    skinColor: isColor(a.skinColor) ? a.skinColor.toLowerCase() : d.skinColor,
     outfit: OUTFITS.includes(a.outfit as Outfit) ? (a.outfit as Outfit) : d.outfit,
     outfitColor: isColor(a.outfitColor) ? a.outfitColor.toLowerCase() : d.outfitColor,
     hair: (HAIR_STYLES as readonly string[]).includes(a.hair as string) ? (a.hair as HairStyle) : d.hair,
@@ -94,8 +110,11 @@ export function lookOf(st: Pick<Settings, 'sex' | 'avatar'>): Look {
   }
 }
 
+/** The skin in the key of a drawn picture: nothing for the first colour, so the pictures drawn before there were more still serve. */
+export const skinKey = (l: Look) => (l.skinColor === FIRST_SKIN ? '' : `:${l.skinColor}`)
+
 /** Changes when anything in the picture changes (for caches of drawn bodies). */
-export const lookKey = (l: Look) => `${l.sex}:${l.outfit}:${l.outfitColor}:${l.hair}:${l.hairColor}`
+export const lookKey = (l: Look) => `${l.sex}:${l.outfit}:${l.outfitColor}:${l.hair}:${l.hairColor}${skinKey(l)}`
 
 export const shareBgOf = (st: Pick<Settings, 'shareBg'>): string => (isColor(st.shareBg) ? st.shareBg.toLowerCase() : DEFAULT_SHARE_BG)
 

@@ -1,6 +1,6 @@
 import { Check, ChevronRight, RotateCcw } from 'lucide-preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { type Avatar, HAIR_COLORS, type Look, lookOf, type Outfit, OUTFIT_COLORS, type Swatch } from '../lib/avatar'
+import { type Avatar, HAIR_COLORS, type Look, lookOf, type Outfit, OUTFIT_COLORS, SKIN_COLORS, skinKey, type Swatch } from '../lib/avatar'
 import { evenWork } from '../lib/body3d'
 import { HAIR_STYLES, type HairStyle } from '../lib/hair'
 import { msg, tr } from '../lib/i18n'
@@ -10,7 +10,7 @@ import { Face } from './face'
 import { Segmented, Sheet } from './ui'
 
 /*
- * Settings → Your body → Avatar: what the 3D body wears and its hair. Every change shows at once on the
+ * Settings → Your body → Avatar: the 3D body's skin, what it wears and its hair. Every change shows at once on the
  * turning body at the top and is saved right away.
  */
 
@@ -43,8 +43,8 @@ const THUMB = 168
 /** Head close-ups of every hairstyle, by what shows in them; the last few looks are kept while the app is open. */
 const shots = new Map<string, Map<HairStyle, string>>()
 const KEEP = 6
-/** What a close-up shows besides the hair: the bodysuit's straps do, shorts and a thong stay out of the picture. */
-const shotKey = (l: Look) => `${l.sex}:${l.hairColor}:${l.outfit === 'body' ? l.outfitColor : ''}`
+/** What a close-up shows besides the hair: the skin and the bodysuit's straps; shorts and a thong stay out of the picture. */
+const shotKey = (l: Look) => `${l.sex}:${l.hairColor}:${l.outfit === 'body' ? l.outfitColor : ''}${skinKey(l)}`
 
 /**
  * The hairstyles' close-ups for this look, filled in as they're drawn (after a short pause while a color is
@@ -153,6 +153,9 @@ function AvatarEditor() {
       <div class="avatar-stage">
         <Body3D work={WORK} amount={AMOUNT} look={look} label={tr('Your avatar: {hair}, {outfit}', { hair: tr(HAIR_LABEL[look.hair]), outfit: tr(OUTFIT_LABEL[look.outfit]) })} />
       </div>
+
+      <h3 class="section-label">{tr('Skin color')}</h3>
+      <Swatches label={tr('Skin color')} value={look.skinColor} options={SKIN_COLORS} onChange={(skinColor) => save({ skinColor })} onPick={(skinColor) => setTrying({ skinColor })} />
 
       <h3 class="section-label">{tr('Outfit')}</h3>
       <Segmented label={tr('Outfit')} value={look.outfit} options={(Object.keys(OUTFIT_LABEL) as Outfit[]).map((o) => ({ value: o, label: tr(OUTFIT_LABEL[o]) }))} onChange={(outfit) => save({ outfit })} />

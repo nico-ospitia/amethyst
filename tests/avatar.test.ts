@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SHARE_BG, defaultAvatar, HAIR_COLORS, isLight, lookKey, lookOf, OUTFIT_COLORS, OUTFITS, SHARE_BACKGROUNDS, shareBgOf } from '../src/lib/avatar'
+import { DEFAULT_SHARE_BG, defaultAvatar, HAIR_COLORS, isLight, lookKey, lookOf, OUTFIT_COLORS, OUTFITS, SHARE_BACKGROUNDS, shareBgOf, SKIN_COLORS } from '../src/lib/avatar'
 import { bounds, deform, parseBody, regionScales, withHair } from '../src/lib/body3d'
 import { HAIR, HAIR_STYLES, type HairEntry, parseHair, TIE } from '../src/lib/hair'
 import { outfitField } from '../src/lib/outfit'
@@ -126,11 +126,18 @@ describe('avatar settings', () => {
     expect(lookOf({})).toEqual({ sex: 'm', ...defaultAvatar('m') })
     expect(lookOf({ sex: 'female' }).hair).toBe('ponytail')
     expect(lookOf({ sex: 'female', avatar: { hair: 'afro', outfit: 'tanga', hairColor: '#ABCDEF' } })).toMatchObject({ hair: 'afro', outfit: 'tanga', hairColor: '#abcdef' })
-    const junk = lookOf({ avatar: { hair: 'dreadlocks', outfit: 'tuxedo', outfitColor: 'red', hairColor: '#12345' } as never })
+    const junk = lookOf({ avatar: { hair: 'dreadlocks', outfit: 'tuxedo', outfitColor: 'red', hairColor: '#12345', skinColor: 7 } as never })
     expect(junk).toEqual({ sex: 'm', ...defaultAvatar('m') })
     expect(lookKey(lookOf({ avatar: { hairColor: '#000000' } }))).not.toBe(lookKey(lookOf({})))
     expect(HAIR_COLORS.length).toBeGreaterThanOrEqual(5)
+    expect(SKIN_COLORS.length).toBeGreaterThanOrEqual(5)
     expect(OUTFIT_COLORS.length).toBeGreaterThanOrEqual(5)
+  })
+
+  it('takes any skin colour, and the first one changes no picture drawn before there were more', () => {
+    expect(lookOf({ avatar: { skinColor: '#50301F' } }).skinColor).toBe('#50301f')
+    expect(lookKey(lookOf({}))).toBe('m:shorts:#3d1fb0:crop:#3d2618')
+    expect(new Set(SKIN_COLORS.map((c) => lookKey(lookOf({ avatar: { skinColor: c.value } })))).size).toBe(SKIN_COLORS.length)
   })
 
   it('remembers the share background, violet by default', () => {

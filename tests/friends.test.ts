@@ -125,7 +125,7 @@ describe('what others share', () => {
     expect(st.me).toEqual({ code: 'K7QM2XTP', name: 'Eva', sharing: true })
     expect([st.shared, st.askedMe, st.iAsked]).toEqual([12, [], []])
     expect(st.friends).toEqual([
-      { id: 3, name: 'Leo x', since: Date.UTC(2026, 0, 2, 3, 4, 5), sharing: true, board: null, look: { sex: 'f', outfit: 'shorts', outfitColor: '#abcdef', hair: 'ponytail', hairColor: '#3d2618' } },
+      { id: 3, name: 'Leo x', since: Date.UTC(2026, 0, 2, 3, 4, 5), sharing: true, board: null, look: { sex: 'f', skinColor: '#c8977a', outfit: 'shorts', outfitColor: '#abcdef', hair: 'ponytail', hairColor: '#3d2618' } },
     ])
     expect(cleanName('👩‍🔬 Zoé')).toBe('👩‍🔬 Zoé')
     expect(cleanName('x'.repeat(99))).toHaveLength(30)

@@ -1,15 +1,15 @@
 import { signal } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
 import { useEffect } from 'preact/hooks'
-import { type Look, lookOf } from '../lib/avatar'
+import { type Look, lookOf, skinKey } from '../lib/avatar'
 import { evenWork } from '../lib/body3d'
 import * as db from '../lib/db'
 import { loadHair } from '../lib/hair'
 import { avatarFace, saveFace, settings } from '../lib/state'
 import { hairThumbnails } from './body3d'
 
-/** What shows in the picture: the hair, and the bodysuit's straps (shorts and a thong stay out of it). */
-const faceKey = (l: Look) => `1:${l.sex}:${l.hair}:${l.hairColor}:${l.outfit === 'body' ? l.outfitColor : ''}`
+/** What shows in the picture: the skin, the hair and the bodysuit's straps (shorts and a thong stay out of it). */
+const faceKey = (l: Look) => `1:${l.sex}:${l.hair}:${l.hairColor}:${l.outfit === 'body' ? l.outfitColor : ''}${skinKey(l)}`
 
 /** Draws the head of an avatar. Fails without its hair file (offline the first time); nothing comes if this phone can't draw 3D. */
 async function drawHead(look: Look, onDone: (url: string) => void, signal?: AbortSignal) {

@@ -985,6 +985,12 @@ async function confirmDialog(page, ok) {
   assert((await av.locator('.hair-tile').count()) === 12 && (await av.locator('.hair-shot img').count()) === 12, '12 hairstyles to choose from (bald and 11 more), each with a 3D close-up')
   assert((await av.getByRole('radiogroup', { name: 'Hair color' }).getByRole('radio').count()) >= 5, 'at least 5 hair colors, plus any color')
   const stage = av.locator('.avatar-stage canvas')
+  const skin = av.getByRole('radiogroup', { name: 'Skin color' })
+  assert((await skin.getByRole('radio', { name: 'Tan' }).getAttribute('aria-checked')) === 'true' && (await skin.getByRole('radio').count()) >= 5 && (await skin.locator('input[type=color]').count()) === 1, 'at least 5 skin colors, plus any color; tan at first')
+  await skin.getByRole('radio', { name: 'Brown' }).click()
+  await skin.locator('input[type=color]').fill('#6a5acd')
+  assert((await skin.locator('.swatch-any.on').count()) === 1, 'any other skin color can be picked')
+  await skin.getByRole('radio', { name: 'Brown' }).click()
   const firstLook = await stage.screenshot()
   await av.getByRole('radio', { name: 'Afro' }).click()
   await av.getByRole('radio', { name: 'Thong' }).click()
@@ -1023,7 +1029,7 @@ async function confirmDialog(page, ok) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'))
   assert(data.app === 'amethyst' && data.sessions.length === 3 && data.routines.length === 1, 'backup contains 3 workouts and 1 routine')
   const a = data.settings.avatar
-  assert(a.hair === 'afro' && a.outfit === 'tanga' && a.outfitColor === '#c8202f' && a.hairColor === '#d8b06a' && data.settings.shareBg === '#f3f0f8', 'the avatar and the share background are in the backup')
+  assert(a.hair === 'afro' && a.outfit === 'tanga' && a.outfitColor === '#c8202f' && a.hairColor === '#d8b06a' && a.skinColor === '#7d4c33' && data.settings.shareBg === '#f3f0f8', 'the avatar and the share background are in the backup')
   const barsAre = (want) =>
     page
       .waitForFunction((w) => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content).join() === w, want, { timeout: 3000 })

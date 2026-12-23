@@ -124,9 +124,7 @@ void main() {
   gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
 }`
 
-export const SKIN = hex('#c8977a')
-const COLORS: Record<number, [number, number, number]> = {
-  0: SKIN,
+const EYES: Record<number, [number, number, number]> = {
   3: hex('#efebe4'), // eye
   4: hex('#3b2a22'), // iris
 }
@@ -183,8 +181,9 @@ export async function buildMesh(look: Look): Promise<Mesh> {
   const n = body.vertices
   const nb = base.vertices
   const hairColor = hex(look.hairColor)
+  const skinColor = hex(look.skinColor)
   const color = new Float32Array(n * 3)
-  for (let v = 0; v < n; v++) color.set(body.material[v] >= HAIR ? hairColor : (COLORS[body.material[v]] ?? SKIN), v * 3)
+  for (let v = 0; v < n; v++) color.set(body.material[v] >= HAIR ? hairColor : (EYES[body.material[v]] ?? skinColor), v * 3)
   const outfit = outfitField(base, look.sex, look.outfit)
   const wear = new Float32Array(n * 4)
   wear.set(outfit.limits)
