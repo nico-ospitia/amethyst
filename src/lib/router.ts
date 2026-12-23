@@ -72,10 +72,14 @@ function show(next: Route, top: number) {
   again()
 }
 
+/** The last page asked for. */
+let wanted = route.peek()
 /** Between the page of an exercise and where its photo was tapped, the photo flies. */
 const change = (next: Route, back: boolean, top: number) => {
+  wanted = next
   const ex = back ? route.peek() : next
-  if (ex.name === 'exercise') fly(ex.id!, back, () => show(next, top))
+  // it takes off a moment later: someone in a hurry may have gone back by then
+  if (ex.name === 'exercise') fly(ex.id!, back, () => wanted === next && show(next, top))
   else show(next, top)
 }
 
@@ -87,7 +91,7 @@ addEventListener('popstate', (e) => {
   cameBack = back
   const next = parse(location.hash)
   // the phone already slid the pages itself (a swipe from the edge)
-  if ((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition) show(next, tops.get(to) ?? 0)
+  if ((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition) show((wanted = next), tops.get(to) ?? 0)
   else change(next, back, tops.get(to) ?? 0)
 })
 
