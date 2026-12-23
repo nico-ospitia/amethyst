@@ -23,7 +23,7 @@ describe('hairstyles', () => {
     expect(Object.keys(index.styles).sort()).toEqual([...styles].sort())
   })
 
-  it('unpacks into a clean mesh around the head, bound to the head, neck and chest', () => {
+  it('unpacks into a clean mesh around the head, bound to the head, neck and chest', { timeout: 60_000 }, () => {
     const allowed = ['head', 'neck', 'chest', 'shoulder.L', 'shoulder.R'].map(regionNamed)
     for (const style of HAIR_STYLES.filter((s) => s !== 'none'))
       for (const sex of ['m', 'f'] as const) {

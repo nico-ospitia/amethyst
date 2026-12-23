@@ -147,7 +147,8 @@ describe("a friend's workout as a routine", () => {
     expect(routine.items[0].ss).toBeTruthy()
     expect(routine.items.map((x) => x.ss === routine.items[0].ss)).toEqual([true, true, false])
     expect(new Set([routine.id, ...routine.items.map((x) => x.id)]).size).toBe(4)
-    expect(JSON.stringify(routine)).not.toMatch(/80|weight|both/)
+    const kept = JSON.parse(JSON.stringify(routine))
+    expect([Object.keys(kept).sort(), [...new Set(kept.items.flatMap(Object.keys))].sort()]).toEqual([['created', 'id', 'items', 'name', 'updated'], ['ex', 'id', 'sets', 'ss']])
     expect([made, left]).toEqual([[], []])
   })
 
