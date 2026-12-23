@@ -1,6 +1,7 @@
-import { Download, Share } from 'lucide-preact'
+import { Download, ImageDown, Share } from 'lucide-preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { SHARE_BACKGROUNDS } from '../lib/avatar'
+import { onIPhone } from '../lib/device'
 import { tr } from '../lib/i18n'
 import { type CardData, cardBlob, drawWorkoutCard } from '../lib/share-card'
 import { updateSettings } from '../lib/state'
@@ -103,6 +104,23 @@ function ShareBody({ data: given }: { data: CardData }) {
   const cur = kind === 'video' ? video : img
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
   const canShare = !!cur && !!nav.canShare?.({ files: [cur.file] })
+  // what an iPhone downloads goes to Files. A page can't write to Photos, only the phone's own menu can ("Save Image"),
+  // and it offers that for sure when it's given the file and nothing else
+  const toPhotos = canShare && onIPhone()
+  const save = async () => {
+    if (toPhotos)
+      try {
+        return await navigator.share({ files: [cur!.file] })
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') return
+      }
+    const a = document.createElement('a')
+    a.href = cur!.url
+    a.download = cur!.file.name
+    document.body.append(a)
+    a.click()
+    a.remove()
+  }
   const text = tr('{name}: {volume} lifted{equivalent}. Logged with Amethyst: {url}', {
     name: data.name,
     volume: `${compact(kgTo(data.volumeKg, data.units))} ${weightUnit(data.units)}`,
@@ -175,16 +193,17 @@ function ShareBody({ data: given }: { data: CardData }) {
         <button
           class={`btn ${canShare ? 'btn-ghost' : 'btn-primary'} grow`}
           disabled={!cur}
-          onClick={() => {
-            const a = document.createElement('a')
-            a.href = cur!.url
-            a.download = cur!.file.name
-            document.body.append(a)
-            a.click()
-            a.remove()
-          }}
+          onClick={save}
         >
-          <Download size={18} /> {kind === 'video' ? tr('Save video') : tr('Save image')}
+          {toPhotos ? (
+            <>
+              <ImageDown size={18} /> {tr('Save to Photos')}
+            </>
+          ) : (
+            <>
+              <Download size={18} /> {kind === 'video' ? tr('Save video') : tr('Save image')}
+            </>
+          )}
         </button>
       </div>
     </div>

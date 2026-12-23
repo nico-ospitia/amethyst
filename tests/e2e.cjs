@@ -432,6 +432,24 @@ async function confirmDialog(page, ok) {
   const [img] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save image' }).click()])
   const png = fs.readFileSync(await img.path())
   assert(png.readUInt32BE(16) === 1080 && png.readUInt32BE(20) === 1920 && png.length > 100_000, `share image: 1080×1920 PNG, ${Math.round(png.length / 1024)} KB`)
+  // where the phone has its own menu, that's what saves it: a download would go to Files, not to Photos
+  const closeShare = () => page.locator('.sheet').getByRole('button', { name: 'Close' }).click().then(() => page.locator('.sheet').waitFor({ state: 'detached' }))
+  await closeShare()
+  await page.evaluate(() => {
+    navigator.canShare = () => true
+    navigator.share = async (d) => void (window.__shared = { ...d, files: d.files.map((f) => f.type) })
+  })
+  await page.getByRole('button', { name: 'Share workout' }).click()
+  await page.getByRole('button', { name: 'Save to Photos' }).click()
+  const shared = await page.waitForFunction(() => window.__shared).then((h) => h.jsonValue())
+  assert(JSON.stringify(shared) === '{"files":["image/png"]}', 'on an iPhone it goes to Photos, through the menu of the phone, with nothing but the image')
+  await closeShare()
+  await page.evaluate(() => {
+    delete navigator.canShare
+    delete navigator.share
+  })
+  await page.getByRole('button', { name: 'Share workout' }).click()
+  await page.locator('img.share-preview').waitFor()
   // the background: violet by default, any other color makes the picture again (and is remembered).
   // It's crystal facets in shades of that colour, so a corner is a shade of it: closer to it than to any other choice.
   const corner = (sel) =>
