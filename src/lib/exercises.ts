@@ -37,14 +37,19 @@ export interface Instructions {
   steps: Record<string, string[]>
   from: Record<string, [name: string, url: string][]>
 }
-let instructionsCache: Promise<Instructions> | null = null
-export function loadInstructions(): Promise<Instructions> {
-  instructionsCache ??= fetch('data/instructions.json')
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+let inEnglish: Promise<Instructions> | null = null
+let inSpanish: Promise<Instructions['steps']> | null = null
+const getJson = (url: string) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+/** In the app's language. The Spanish steps are another file, asked for only when they are needed; without it, they are in English. */
+export async function loadInstructions(lang: Settings['lang']): Promise<Instructions> {
+  inEnglish ??= getJson('data/instructions.json')
     // a copy from before they had sources is not this one
     .then((x: Instructions) => (x.steps ? x : Promise.reject('old')))
-    .catch(() => ((instructionsCache = null), { steps: {}, from: {} }))
-  return instructionsCache
+    .catch(() => ((inEnglish = null), { steps: {}, from: {} }))
+  if (lang !== 'es') return inEnglish
+  inSpanish ??= getJson('data/instructions-es.json').catch(() => ((inSpanish = null), {}))
+  const [en, es] = await Promise.all([inEnglish, inSpanish])
+  return { steps: { ...en.steps, ...es }, from: en.from }
 }
 
 export const imgUrl = (ex: Exercise, which: 't' | '0' | '1') => (ex.img ? `img/ex/${encodeURIComponent(ex.img)}/${which}.webp` : undefined)

@@ -61,7 +61,7 @@ Most files open with a comment that says what they do.
   - Summary: `strava.ts` (text for Strava's importer), `strava-description.ts` (text for people), `equivalents.ts` (the volume, compared), `share-card.ts`, `share-bg.ts`, `share-video.ts`.
   - Friends: `friends.ts`, `friend-data.ts` (builds what is shared, checks what comes from others).
 - `public/data/` and `public/img/ex/` are generated: change `tools/curation/` or `tools/*.py`, not the output.
-  - `python3 tools/build_exercises.py`: names and search words (`es_strava.tsv`, `es_extra.tsv`, `aliases.tsv`), closest Strava exercise (`fedb_map.txt`), added exercises (`own.tsv`), steps with their pages (`instructions.txt`), muscles (`tools/muscles.py`), equipment (in the script).
+  - `python3 tools/build_exercises.py`: names and search words (`es_strava.tsv`, `es_extra.tsv`, `aliases.tsv`), closest Strava exercise (`fedb_map.txt`), added exercises (`own.tsv`), steps with their pages (`instructions.txt`) and in Spanish (`steps_es.tsv`), muscles (`tools/muscles.py`), equipment (in the script).
   - `python3 tools/build_poses.py`: the 3D exercises (`poses.txt`; its header explains the format).
 
 ## Supabase
@@ -106,14 +106,13 @@ One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Ne
 - **No photo** (346): the person's avatar does the exercise in 3D, from start to end and back, with a normal build and no muscles lit. In lists, a still picture, never WebGL per row. Exercises with photos keep them.
 - **Nothing invented**: what we add about an exercise (how it moves, equipment, steps) comes from published pages, linked in the app and told in our own words (Runna's tutorials first: Strava's names are the same). Without a page, the app says so. The steps of the other 930 are the Free Exercise DB's. The drawing and the text say the same. From the cloud container only Runna's and LiftTrack's sites open; the others, through web search.
 - **Humour**: BMI and body fat levels only have joke names, the joke measurements look serious (others for women), and each workout's volume is compared with something absurd, a different one each time, whose weight is true.
-- **Language**: English by default, to practise it: going to Spanish asks first, coming back congratulates. The text for Strava is always in English, with Strava's exact names.
+- **Language**: English by default, to practise it: going to Spanish asks first, coming back congratulates. The steps of the exercises follow it too. Their Spanish was written for the app: Latin American, "tú", in metres and kilos, shorter than the original and without its mistakes (breathing the wrong way round). It hangs on the English text: when a step changes, translate it again or the build stops. The text for Strava is always in English, with Strava's exact names.
 - **Summary**: the description first and open, the Strava text folded under it. To share, one colour is picked and the crystal background comes out of it; the size (9:16 or 4:5) is in Settings.
 
 Don't bring back: a strip behind the phone's status bar · "Last workout" on Home · a week-start setting · "From your workouts" in Plates · the Strava badge in exercise lists (it stays on the exercise's page and in the workout) · a notes option in the Strava text · a warm-ups option outside Settings · the "Drag to turn" hint · a man/woman switch next to the body · the serious names next to the joke ones · messages between the exercises of a superset.
 
 ## Pending (23 Dec 2026)
 
-- Waiting for the owner's answer: translate the steps of the 1,283 exercises into Spanish? They're only in English.
 - Tested only on emulated phones; the owner hasn't said how it goes on the iPhone: bars and sheets stay in place, *Save to Photos* offers *Save Image*, ticking a set is felt, the 3D exercises move smoothly.
 - Idea without a decision: a notification when a friend trains. Today Friends counts the new reactions when the app opens.
 - `CALF_BIASED_HAMSTRING_SCOOP` is the only exercise without a source.

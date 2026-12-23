@@ -302,7 +302,7 @@ export function SettingsScreen() {
             <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">
               {tr('Free Exercise DB')}
             </a>
-            . {tr('Spanish names were written for this app.')}
+            . {tr('Spanish names and instructions were written for this app.')}
           </p>
         </section>
       </div>

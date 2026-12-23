@@ -434,7 +434,7 @@ export const ES: Record<string, string> = {
   'fail': 'al fallo',
   'Est. 1RM uses the Epley formula on sets of 12 reps or fewer.': 'El 1RM est. usa la fórmula de Epley con series de 12 reps o menos.',
   'No sets logged yet. Your records and progress chart appear after your first workout with this exercise.': 'Todavía no hay series registradas. Tus récords y tu gráfica de progreso aparecen después de tu primer entrenamiento con este ejercicio.',
-  'How to do it': 'Cómo hacerlo (en inglés)',
+  'How to do it': 'Cómo hacerlo',
   'Source': 'Fuente',
   'Sources': 'Fuentes',
   'We found no page that explains it: these steps go by its name.': 'No encontramos ninguna página que lo explique: estos pasos siguen su nombre.',
@@ -814,7 +814,7 @@ export const ES: Record<string, string> = {
   'Version {version} · works offline · no account, no tracking': 'Versión {version} · funciona sin conexión · sin cuenta ni rastreo',
   "Exercise names for Strava come from Strava's list of supported exercises. Extra exercises, photos and most instructions come from the public-domain": 'Los nombres de ejercicios para Strava vienen de la lista de ejercicios que Strava admite. Los ejercicios extra, las fotos y la mayoría de las instrucciones vienen de la base de dominio público',
   'Free Exercise DB': 'Free Exercise DB',
-  'Spanish names were written for this app.': 'Los nombres en español se escribieron para esta app; las instrucciones de los ejercicios están en inglés.',
+  'Spanish names and instructions were written for this app.': 'Los nombres y las instrucciones en español se escribieron para esta app.',
   // Workout summary and Strava
   'Text for Strava': 'Texto para Strava',
   'Copied — paste it in Strava': 'Copiado: pégalo en Strava',

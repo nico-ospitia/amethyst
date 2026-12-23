@@ -202,13 +202,14 @@ const OPEN_DB: [string, string] = ['Free Exercise DB', 'https://github.com/yuhon
 /** The steps of an exercise, folded, and where they come from. */
 function HowTo({ id }: { id?: string }) {
   const [all, setAll] = useState<Instructions>()
+  const lang = settings.value.lang
   useEffect(() => {
     let alive = true
-    loadInstructions().then((x) => alive && setAll(x))
+    loadInstructions(lang).then((x) => alive && setAll(x))
     return () => {
       alive = false
     }
-  }, [])
+  }, [lang])
   const steps = id && all?.steps[id]
   if (!steps) return null
   const from = all.from[id] ?? [OPEN_DB]

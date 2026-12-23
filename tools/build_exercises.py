@@ -8,11 +8,13 @@ Inputs (tools/sources, tools/curation):
   curation/aliases.tsv    extra English aliases
   curation/own.tsv        exercises that neither list has
   curation/instructions.txt   how to do the ones that the open database doesn't explain, and where that comes from
+  curation/steps_es.tsv   every step in Spanish, by its English text
   muscles.py              primary / secondary muscles per exercise
 
 Outputs:
   public/data/exercises.json      compact list used by the app
   public/data/instructions.json   step-by-step instructions (lazy loaded)
+  public/data/instructions-es.json   the same steps in Spanish (loaded only when the app is in Spanish)
   tools/out/needs_es.tsv          records still missing a Spanish name
 """
 from __future__ import annotations
@@ -551,10 +553,25 @@ errors += [f"instructions.txt: {i} has {len(steps)} steps" for i, steps in writt
 untold = [r["id"] for r in records if r["id"] not in instructions and r["id"] not in written]
 if untold and "--partial" not in sys.argv:
     errors.append(f"{len(untold)} without instructions: {', '.join(untold[:6])}…")
+instructions |= written
+
+# ------------------------------------------------------------------ the steps in Spanish
+steps_es: dict[str, str] = {}          # English step -> Spanish
+for ln, line in enumerate((CUR / "steps_es.tsv").read_text().splitlines(), 1):
+    if line.startswith("# "):
+        continue
+    en, _, es_step = line.partition("\t")
+    if en in steps_es or not re.fullmatch(r"[^\t]*[.!?:)]", es_step):
+        errors.append(f"steps_es.tsv, line {ln}: twice, or without a whole sentence in Spanish: {en}")
+    steps_es[en] = es_step
+used = {s for steps in instructions.values() for s in steps}
+if "--partial" not in sys.argv:
+    errors += [f"steps_es.tsv: no Spanish for: {s}" for s in sorted(used - steps_es.keys())]
+    errors += [f"steps_es.tsv: no exercise has: {s}" for s in sorted(steps_es.keys() - used)]
 if errors:
     print("\n".join(errors[:60]))
     sys.exit(1)
-instructions |= written
+instructions_es = {i: [steps_es.get(s, s) for s in steps] for i, steps in instructions.items()}
 
 (HERE / "out").mkdir(exist_ok=True)
 with open(HERE / "out" / "needs_es.tsv", "w") as fh:
@@ -566,6 +583,7 @@ groups = list(strava_groups.keys())
 payload = {"v": 1, "groups": groups, "muscles": FINE_MUSCLES, "ex": records}
 (OUT / "exercises.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
 (OUT / "instructions.json").write_text(json.dumps({"steps": instructions, "from": sources}, ensure_ascii=False, separators=(",", ":")))
+(OUT / "instructions-es.json").write_text(json.dumps(instructions_es, ensure_ascii=False, separators=(",", ":")))
 
 c = Counter(r["c"] for r in records)
 print(f"records: {len(records)} (strava {len(S_GROUP)}, open database {len(records) - len(S_GROUP) - len(own)}, own {len(own)}), merged {len(merge)}, "
@@ -574,4 +592,5 @@ print("with photos:", sum(1 for r in records if r.get("img")), "| categories:", 
 print("tracking:", dict(Counter(r["t"] for r in records)))
 print("missing spanish:", len(missing))
 print(f"instructions: {len(instructions)}, {len(written)} of them written for the app, {sum(1 for x in sources.values() if not x)} without a source")
-print("size:", (OUT / "exercises.json").stat().st_size, "bytes;", "instructions:", (OUT / "instructions.json").stat().st_size)
+print("size:", (OUT / "exercises.json").stat().st_size, "bytes;", "instructions:", (OUT / "instructions.json").stat().st_size,
+      "and in Spanish:", (OUT / "instructions-es.json").stat().st_size)

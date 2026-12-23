@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
-import type { Instructions } from '../src/lib/exercises'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { type Instructions, loadInstructions } from '../src/lib/exercises'
 import type { Exercise } from '../src/lib/types'
 
 const data = <T>(name: string) => JSON.parse(readFileSync(new URL(`../public/data/${name}`, import.meta.url), 'utf8')) as T
 const { ex: exercises } = data<{ ex: Exercise[] }>('exercises.json')
 const { steps, from } = data<Instructions>('instructions.json')
+const spanish = data<Instructions['steps']>('instructions-es.json')
 
 describe('how each exercise is done', () => {
   it('is there for all of them, and for nothing else', () => {
@@ -35,5 +36,42 @@ describe('how each exercise is done', () => {
       for (const s of steps[id]) if (s.length > 220 || !/^[A-Z].*[.!]$/.test(s)) wrong.push(`${id}: ${s}`)
     }
     expect(wrong).toEqual([])
+  })
+
+  it('is in Spanish too, step by step', () => {
+    expect(Object.keys(spanish)).toEqual(Object.keys(steps))
+    const wrong: string[] = []
+    for (const [id, list] of Object.entries(spanish)) {
+      if (list.length !== steps[id].length) wrong.push(`${id}: ${list.length} steps, not ${steps[id].length}`)
+      list.forEach((s, i) => {
+        if (s === steps[id][i] || !/^[A-ZÁÉÍÓÚÑ¡¿0-9(].*[.!?)]$/.test(s)) wrong.push(`${id}: ${s}`)
+        // left in English, or with its measures
+        if (/@|\b(the|and|your|with|feet|inch(es)?|lbs?|pulgadas?|libras?|millas?)\b/i.test(s)) wrong.push(`${id}: ${s}`)
+      })
+    }
+    expect(wrong).toEqual([])
+  })
+})
+
+describe('loading them', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const server = (files: Record<string, unknown>) => {
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => (asked.push(url), { ok: url in files, status: 404, json: async () => files[url] }))
+    return asked
+  }
+  const en = { steps: { a: ['Sit.'], b: ['Stand.'] }, from: { a: [['Site', 'https://site.com']] } }
+
+  // in this order: what loads is kept
+  it('follows the language of the app, and stays in English without the Spanish file', async () => {
+    let asked = server({ 'data/instructions.json': en })
+    expect(await loadInstructions('en')).toEqual(en)
+    expect(asked).toEqual(['data/instructions.json'])
+    expect(await loadInstructions('es')).toEqual(en)
+    asked = server({ 'data/instructions-es.json': { a: ['Siéntate.'], b: ['Ponte de pie.'] } })
+    expect(await loadInstructions('es')).toEqual({ steps: { a: ['Siéntate.'], b: ['Ponte de pie.'] }, from: en.from })
+    expect(await loadInstructions('es')).toMatchObject({ steps: { a: ['Siéntate.'] } })
+    expect((await loadInstructions('en')).steps.a).toEqual(['Sit.'])
+    expect(asked).toEqual(['data/instructions-es.json'])
   })
 })
