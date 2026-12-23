@@ -2,7 +2,7 @@ import { Ellipsis, EyeOff, LoaderCircle, Save, Trophy, UserMinus } from 'lucide-
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { Body3D } from '../components/body3d'
-import { FriendWorkoutCard, ReactionBar } from '../components/friends-ui'
+import { FriendWorkoutCard, MyReaction } from '../components/friends-ui'
 import { SaveRoutine } from '../components/routine-ui'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { RecordsCard, SetsByExercise } from '../components/workout-parts'
@@ -287,7 +287,7 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
             <b>{recs.length}</b>
           </div>
         </div>
-        <ReactionBar f={f} look="card" />
+        <MyReaction f={f} />
         {recs.length > 0 && <RecordsCard recs={recs} />}
         <section class="card">
           <h2>{tr('Exercises')}</h2>

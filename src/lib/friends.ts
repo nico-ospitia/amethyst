@@ -3,7 +3,7 @@ import { lookKey, lookOf } from './avatar'
 import { generateKey, isValidKey, normalizeKey } from './cloud-key'
 import * as db from './db'
 import { exById, library } from './exercises'
-import { type Friend, type FriendWorkout, makeBoard, type Person, type Reaction, type ReactionKind, readFeed, readPhotos, readReactions, readState, shareWorkout, SHARED_WORKOUTS, sharedLook, workoutKey } from './friend-data'
+import { type Friend, type FriendWorkout, makeBoard, type Person, type Reaction, type ReactionKind, reactionOf, readFeed, readPhotos, readReactions, readState, shareWorkout, SHARED_WORKOUTS, sharedLook, workoutKey } from './friend-data'
 import { msg, tr } from './i18n'
 import { photoData } from './photo'
 import { dataVersion, history, markChanged, settings } from './state'
@@ -362,6 +362,12 @@ let taps = 0
 /** Reactions on their way: the last request of each workout, and what the server has until it answers. */
 const reacting = new Map<string, { last: Promise<void>; there?: ReactionKind }>()
 
+/** The reactions kept on the phone as they are now: an earlier version had others. */
+const nowadays = ({ mine = {}, toMe = [] }: Partial<FriendsData>): Pick<FriendsData, 'mine' | 'toMe'> => ({
+  mine: Object.fromEntries(Object.entries(mine).flatMap(([key, kind]) => (reactionOf(kind) ? [[key, reactionOf(kind)!]] : []))),
+  toMe: toMe.flatMap((r) => (reactionOf(r.kind) ? [{ ...r, kind: reactionOf(r.kind)! }] : [])),
+})
+
 const putMine = (key: string, kind: ReactionKind | undefined) => {
   const { [key]: _, ...mine } = friends.peek().mine
   return persist({ mine: kind ? { ...mine, [key]: kind } : mine })
@@ -459,7 +465,7 @@ export async function startFriends(): Promise<void> {
   started = true
   const [was, faces] = await Promise.all([db.getKV<FriendsData>('friends'), db.getKV<typeof photos.value>('photos')])
   photos.value = faces ?? {}
-  friends.value = { ...NOBODY, ...was }
+  friends.value = { ...NOBODY, ...was, ...nowadays(was ?? {}) }
   // after the end of a workout has played out
   effect(() => {
     if (dataVersion.value > 0 && friends.peek().secret) schedule(4000)

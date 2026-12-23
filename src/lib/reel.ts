@@ -4,8 +4,8 @@
  */
 
 import { compile, FS, lookAt, type Mesh, perspective } from './body-gl'
-import { vertexNormals } from './body3d'
-import { gearOf, type GearSpec } from './gear'
+import { type Scale, vertexNormals } from './body3d'
+import { gearOf, type GearSpec, type Piece } from './gear'
 import { midway, place, type Placed, type Pose, type Rig, rigOf, rotate, skin, type V3 } from './pose'
 
 /** An exercise as the body does it. */
@@ -30,6 +30,22 @@ export interface Move {
   lift?: number
   /** the hands are closed, or open; by default closed when there's something in them */
   fists?: 0 | 1
+}
+
+/** What a reaction (acts.ts) adds to its move. `when`: the number of the pose, with decimals. */
+export interface Extra {
+  /** how the body is built, instead of the usual, and what it turns into (how much, 0–1) */
+  scales?: Record<string, Scale>
+  into?: [Record<string, Scale>, (when: number) => number]
+  /** what moves on the body itself (the mouth), once it's in its pose */
+  face?(rig: Rig, at: Placed, pos: Float32Array, when: number): void
+  props?(rig: Rig): Piece[]
+  /** bends everything between these two vertices, except the pieces that are `stiff` */
+  warp?(rig: Rig, at: Placed, pos: Float32Array, from: number, to: number, when: number): void
+  /** the colours of the body's vertices */
+  paint?(rig: Rig, color: Float32Array): void
+  /** the middle of the shadow on the floor, when it isn't under the poses */
+  centre?: [number, number]
 }
 
 /** Frames worked out from one pose to the next (the graphics chip fills in the rest). */
@@ -72,19 +88,26 @@ export interface Reel {
   centre: [number, number]
 }
 
-export function reelOf(mesh: Mesh, move: Move): Reel {
+export function reelOf(mesh: Mesh, move: Move, act?: Extra): Reel {
   const { body, look } = mesh
-  const rig = rigOf(body, look.sex)
-  const keys: Placed[] = []
-  for (const p of move.p) keys.push(place(rig, p, keys[keys.length - 1] ?? null))
-  if (move.loop) keys.push(keys[0])
-  const pieces = gearOf(rig, keys, move.g ?? []).sort((a, b) => Number(!!a.thin) - Number(!!b.thin))
+  const posed = (rig: Rig) => {
+    const keys: Placed[] = []
+    for (const p of move.p) keys.push(place(rig, p, keys[keys.length - 1] ?? null))
+    if (move.loop) keys.push(keys[0])
+    return keys
+  }
+  const rig = rigOf(body, look.sex, act?.scales)
+  const keys = posed(rig)
+  const other = act?.into && rigOf(body, look.sex, act.into[0])
+  const others = other && posed(other)
+  const pieces = [...gearOf(rig, keys, move.g ?? []), ...(act?.props?.(rig) ?? [])].sort((a, b) => Number(!!a.thin) - Number(!!b.thin))
   const nb = body.vertices
   const vertices = nb + pieces.reduce((n, p) => n + p.count, 0)
   const tris = new Uint16Array(body.tris.length + pieces.reduce((n, p) => n + p.tris.length, 0))
   tris.set(body.tris)
   const color = new Float32Array(vertices * 3)
   color.set(mesh.color)
+  act?.paint?.(rig, color)
   const wear = new Float32Array(vertices * 4).fill(-1)
   wear.set(mesh.wear)
   const hair = new Float32Array(vertices * 4)
@@ -110,21 +133,40 @@ export function reelOf(mesh: Mesh, move: Move): Reel {
   const core = body.core ?? nb
   const hips = keys.map((k) => k.j[0])
   const feet = keys.map((k) => k.j[rig.part.get('head')!])
-  const centre: [number, number] = [0, 2].map((i) => {
+  const centre = act?.centre ?? ([0, 2].map((i) => {
     const all = [...hips, ...feet].map((p) => p[i])
     return (Math.min(...all) + Math.max(...all)) / 2
-  }) as [number, number]
+  }) as [number, number])
   const frame = (i: number): Frame => {
     const have = known[i]
     if (have) return have
     const k = Math.min(Math.floor(i / STEPS), Math.max(0, keys.length - 2))
-    const at = keys.length > 1 ? midway(rig, keys[k], keys[k + 1], (i - k * STEPS) / STEPS, move.lift) : keys[0]
+    const now = (rig: Rig, keys: Placed[]) => (keys.length > 1 ? midway(rig, keys[k], keys[k + 1], (i - k * STEPS) / STEPS, move.lift) : keys[0])
+    let at = now(rig, keys)
+    const when = i / STEPS
     const pos = new Float32Array(vertices * 3)
     skin(rig, at, fists, pos)
+    const much = act?.into?.[1](when)
+    if (much) {
+      const to = new Float32Array(nb * 3)
+      const then = now(other!, others!)
+      skin(other!, then, fists, to)
+      for (let a = 0; a < to.length; a++) pos[a] += (to[a] - pos[a]) * much
+      at = { ...at, j: at.j.map((p, k) => p.map((x, c) => x + (then.j[k][c] - x) * much) as V3) }
+    }
+    act?.face?.(rig, at, pos, when)
     let from = nb
     for (const p of pieces) {
-      p.put(at, pos, from, i / STEPS)
+      p.put(at, pos, from, when)
       from += p.count
+    }
+    if (act?.warp) {
+      act.warp(rig, at, pos, 0, nb, when)
+      from = nb
+      for (const p of pieces) {
+        if (!p.stiff) act.warp(rig, at, pos, from, from + p.count, when)
+        from += p.count
+      }
     }
     const n = vertexNormals(pos, tris)
     const nrm = new Int8Array(vertices * 4)
@@ -236,7 +278,7 @@ void main() {
   gl_FragColor = vec4(uTint.rgb * a, a);
 }`
 
-const FOV = (26 * Math.PI) / 180
+export const FOV = (26 * Math.PI) / 180
 /** degrees above the floor's level it's seen from */
 const UP = 9
 

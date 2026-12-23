@@ -8,7 +8,7 @@
  * build; they shrink with the legs of the body that wears them.
  */
 
-import { type Affine, apply, blend, type BodyData, evenWork, NORMAL_BUILD, regionScales, regionTransforms, type Sex, type Vec3 } from './body3d'
+import { type Affine, apply, blend, type BodyData, evenWork, NORMAL_BUILD, regionScales, regionTransforms, type Scale, type Sex, type Vec3 } from './body3d'
 
 export type V3 = Vec3
 export type Quat = [number, number, number, number]
@@ -298,10 +298,11 @@ interface Spot {
 
 const rigs = new WeakMap<BodyData['pos'], Partial<Record<Sex, Rig>>>()
 
-export function rigOf(body: BodyData, sex: Sex): Rig {
-  const known = rigs.get(body.pos)?.[sex]
+/** `scales`: for a body of another build than the usual. */
+export function rigOf(body: BodyData, sex: Sex, scales?: Record<string, Scale>): Rig {
+  const known = !scales && rigs.get(body.pos)?.[sex]
   if (known) return known
-  const parts = regionTransforms(body, sex, regionScales(evenWork(), NORMAL_BUILD))
+  const parts = regionTransforms(body, sex, scales ?? regionScales(evenWork(), NORMAL_BUILD))
   const part = new Map(body.regions.map((r, i) => [r.name, i]))
   const at = (name: string) => part.get(name)!
   const joint = body.regions.map((r, i) => apply(parts[i], ...r[sex].head))
@@ -443,7 +444,7 @@ export function rigOf(body: BodyData, sex: Sex): Rig {
     outline,
   }
   rig.fists = closeHands(rig, own)
-  rigs.set(body.pos, { ...rigs.get(body.pos), [sex]: rig })
+  if (!scales) rigs.set(body.pos, { ...rigs.get(body.pos), [sex]: rig })
   return rig
 }
 

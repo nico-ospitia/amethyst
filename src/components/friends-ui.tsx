@@ -1,16 +1,20 @@
-import { Clock, Copy, LoaderCircle, Share, SmilePlus, Trophy, UserPlus, Users } from 'lucide-preact'
+import { ChevronRight, Clock, Copy, LoaderCircle, Share, SmilePlus, Trophy, UserPlus, Users } from 'lucide-preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { lookKey, lookOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
 import { exById, exName } from '../lib/exercises'
-import { asSession, type FriendWorkout, type Person, type Reaction, REACTION_KINDS, REACTION_NAME, type ReactionKind, REACTIONS, workoutKey } from '../lib/friend-data'
+import { asSession, type FriendWorkout, type Person, type Reaction, REACTION_KINDS, type ReactionKind, REACTIONS, workoutKey } from '../lib/friend-data'
 import { askFriend, formatCode, friendNews, friends, friendsErrorText, friendsOn, isCode, react, reactionsTo, readCode, resumeFriends } from '../lib/friends'
 import { tr } from '../lib/i18n'
-import { move } from '../lib/motion'
+import { move, quake } from '../lib/motion'
 import { go } from '../lib/router'
 import { settings } from '../lib/state'
+import { drawAhead } from '../lib/stickers'
 import { compact, kgTo, weightUnit } from '../lib/units'
 import { capitalize, fmtDate, fmtLength, plural, relativeDay, workoutName } from '../lib/util'
 import { PersonFace } from './face'
+import { Sheet } from './sheet'
+import { Sticker } from './sticker'
 import { Tick } from './tick'
 import { confirm, toast } from './ui'
 
@@ -108,84 +112,102 @@ export function AddFriend({ code = '', onDone }: { code?: string; onDone?: () =>
 
 const POP: Keyframe[] = [{ transform: 'none' }, { transform: 'scale(1.5) rotate(-10deg)', offset: 0.4 }, { transform: 'none' }]
 
-/** What to say about a friend's workout, with one tap. The one you left is lit, and tapping it takes it back. */
-export function ReactionBar({ f, look, onPick }: { f: FriendWorkout; look: 'card' | 'glass'; onPick?: () => void }) {
+/** What can be said about a friend's workout, acted out by your avatar. The one you left is lit, and tapping it takes it back. */
+function Reactions({ f, open, onClose }: { f: FriendWorkout; open: boolean; onClose: () => void }) {
   const mine = friends.value.mine[workoutKey(f)]
-  const pick = (kind: ReactionKind, face: Element | null) => {
-    move(face, POP, 340)
+  const look = lookOf(settings.value)
+  const pick = (kind: ReactionKind) => {
     react(f, kind).catch((e) => toast(friendsErrorText(e), 'error'))
-    onPick?.()
+    if (kind === 'scream' && mine !== kind) quake()
+    onClose()
   }
   return (
-    <div class={`reacts ${look}`} role="group" aria-label={tr('React to this workout')}>
-      {REACTION_KINDS.map((k) => (
-        <button key={k} class={mine === k ? 'on' : ''} aria-pressed={mine === k} aria-label={tr(REACTION_NAME[k])} onClick={(e) => pick(k, e.currentTarget.firstElementChild)}>
-          <span aria-hidden="true">{REACTIONS[k]}</span>
-          <Tick leaves={!!onPick} />
-        </button>
-      ))}
-    </div>
+    <Sheet open={open} onClose={onClose} title={tr('React')}>
+      <div class="reacts" role="group" aria-label={tr('React to this workout')}>
+        {REACTION_KINDS.map((k) => (
+          <button key={k} class={mine === k ? 'on' : ''} aria-pressed={mine === k} onClick={() => pick(k)}>
+            <Sticker look={look} kind={k} />
+            <span>{tr(REACTIONS[k])}</span>
+            <Tick leaves />
+          </button>
+        ))}
+      </div>
+    </Sheet>
   )
 }
 
-/** In the corner of a friend's workout: your reaction, or the way to leave one. It opens into all of them. */
-function ReactCorner({ f }: { f: FriendWorkout }) {
+/** Your reaction to a friend's workout, or the way to leave one. `corner`: small, over its card in a list. */
+export function MyReaction({ f, corner }: { f: FriendWorkout; corner?: boolean }) {
   const mine = friends.value.mine[workoutKey(f)]
+  const look = lookOf(settings.value)
   const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
   const face = useRef<HTMLSpanElement>(null)
   const was = useRef(mine)
   useLayoutEffect(() => {
     if (was.current !== mine) move(face.current, POP, 340)
     was.current = mine
   }, [mine])
+  // they're ready by the time somebody wants one
   useEffect(() => {
-    if (!open) return
-    const away = (e: Event) => !box.current?.contains(e.target as Node) && setOpen(false)
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('pointerdown', away, true)
-    document.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('pointerdown', away, true)
-      document.removeEventListener('keydown', esc)
-    }
-  }, [open])
+    const t = setTimeout(() => void drawAhead(look), 1500)
+    return () => clearTimeout(t)
+  }, [lookKey(look)])
   return (
-    <div class="fr-react" ref={box}>
-      <button class={`fr-mine ${mine ? 'on' : ''}`} aria-expanded={open} aria-label={mine ? tr('Your reaction: {name}', { name: tr(REACTION_NAME[mine]) }) : tr('React')} onClick={() => setOpen(!open)}>
-        <span ref={face} aria-hidden="true">
-          {mine ? REACTIONS[mine] : <SmilePlus size={20} />}
+    <div class={corner ? 'fr-react' : 'card'}>
+      <button class={`${corner ? 'fr-mine' : 'avatar-row fr-answer'} ${mine ? 'on' : ''}`} aria-label={mine ? tr('Your reaction: {name}', { name: tr(REACTIONS[mine]) }) : tr('React')} onClick={() => setOpen(true)}>
+        <span class="fr-mine-face" ref={face} aria-hidden="true">
+          {mine ? <Sticker look={look} kind={mine} /> : <SmilePlus size={corner ? 20 : 24} />}
         </span>
+        {!corner && (
+          <>
+            <span class="grow">
+              <span class="avatar-row-title">{mine ? tr(REACTIONS[mine]) : tr('React to this workout')}</span>
+              {mine && <span class="muted small-text">{tr('Your reaction')}</span>}
+            </span>
+            <ChevronRight size={18} class="chev" aria-hidden="true" />
+          </>
+        )}
       </button>
-      {open && <ReactionBar f={f} look="glass" onPick={() => setOpen(false)} />}
+      <Reactions f={f} open={open} onClose={() => setOpen(false)} />
     </div>
   )
 }
 
-/** Somebody's reaction: the emoji and their name. */
+/** On a workout of mine: who reacted to it, each acting it out. */
+export function WhoReacted({ id }: { id: string }) {
+  const list = reactionsTo.value.get(id)
+  const loud = !!list?.some((r) => r.kind === 'scream')
+  useEffect(() => {
+    if (!loud) return
+    const t = setTimeout(quake, 700)
+    return () => clearTimeout(t)
+  }, [loud])
+  if (!list) return null
+  return (
+    <section class="card">
+      <h2>{tr('Reactions')}</h2>
+      <ul class="reacted">
+        {list.map((r) => (
+          <li key={r.who}>
+            <Sticker look={r.p.look} kind={r.kind} />
+            <strong>{r.p.name}</strong>
+            <span class="muted">{tr(REACTIONS[r.kind])}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Somebody's reaction in one line: the avatar acting it out, and their name. */
 export const Said = ({ r }: { r: Reaction & { p: Person } }) => (
   <span class="said">
-    <i role="img" aria-label={tr(REACTION_NAME[r.kind])}>
-      {REACTIONS[r.kind]}
-    </i>
+    <span role="img" aria-label={tr(REACTIONS[r.kind])}>
+      <Sticker look={r.p.look} kind={r.kind} />
+    </span>
     {r.p.name}
   </span>
 )
-
-/** On a workout of mine: who reacted to it, and how. */
-export function WhoReacted({ id }: { id: string }) {
-  const list = reactionsTo.value.get(id)
-  if (!list) return null
-  return (
-    <ul class="reacted" aria-label={tr('Reactions')}>
-      {list.map((r) => (
-        <li key={r.who}>
-          <Said r={r} />
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 /** A friend's workout in a list, like the ones in History. `who`: said on top, where there are several people. */
 export function FriendWorkoutCard({ f, who, isNew }: { f: FriendWorkout; who?: Person; isNew?: boolean }) {
@@ -238,7 +260,7 @@ export function FriendWorkoutCard({ f, who, isNew }: { f: FriendWorkout; who?: P
           {s.entries.length > 3 && <li class="muted">{tr('+{n} more', { n: s.entries.length - 3 })}</li>}
         </ul>
       </button>
-      <ReactCorner f={f} />
+      <MyReaction f={f} corner />
     </div>
   )
 }

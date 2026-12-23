@@ -288,12 +288,31 @@ const people = <T extends Person>(v: unknown, more: (p: Person, raw: Raw) => T):
   })
 
 // ------------------------------------------------------------------ reactions
-/** What can be said about a friend's workout. The word is what travels and is kept. */
-export const REACTIONS = { strong: '💪', fire: '🔥', clap: '👏', wow: '🤯', love: '❤️' } as const
+/**
+ * What can be said about a friend's workout: the avatar of whoever says it acts it out (acts.ts). The word is what
+ * travels and is kept; what it says is in English, shown with tr().
+ */
+export const REACTIONS = {
+  gorilla: msg('Gorilla mode'),
+  chicken: msg('I love Cock'),
+  legday: msg('Skipped leg day?'),
+  dead: msg("I'm dead"),
+  ambulance: msg('Call an ambulance'),
+  egolift: msg('Ego lift detected'),
+  melting: msg("I'm melting"),
+  scream: msg('PR scream'),
+  protein: msg('200 g of protein a day'),
+  natty: msg('Natty? No way'),
+  horse: msg('No nut allergies'),
+  lowerback: msg('Lower back pain'),
+  vomit: msg('Threw up'),
+  injured: msg('Fully injured'),
+} as const
 export type ReactionKind = keyof typeof REACTIONS
 export const REACTION_KINDS = Object.keys(REACTIONS) as ReactionKind[]
-/** Said out loud; English, shown with tr() */
-export const REACTION_NAME: Record<ReactionKind, string> = { strong: msg('Strong'), fire: msg('On fire'), clap: msg('Bravo'), wow: msg('Wow'), love: msg('Love it') }
+/** The first five were emojis, and some are still kept: each one shows as the reaction that is most like it. */
+const BEFORE: Record<string, ReactionKind> = { strong: 'gorilla', fire: 'melting', clap: 'scream', wow: 'natty', love: 'dead' }
+export const reactionOf = (word: unknown): ReactionKind | undefined => (typeof word !== 'string' ? undefined : REACTION_KINDS.includes(word as ReactionKind) ? (word as ReactionKind) : Object.hasOwn(BEFORE, word) ? BEFORE[word] : undefined)
 
 /** Somebody's, to a workout of mine. */
 export interface Reaction {
@@ -305,17 +324,16 @@ export interface Reaction {
 
 /** The answer of amethyst_friends_reactions: to my workouts, newest first, and mine by the workout they're for (workoutKey). */
 export function readReactions(v: unknown): { toMe: Reaction[]; mine: Record<string, ReactionKind> } {
-  const kindOf = (x: unknown) => REACTION_KINDS.find((k) => k === x)
   const mine = new Map<string, ReactionKind>()
   for (const raw of arr(obj(v).mine, 300)) {
     const { person, workout, kind } = obj(raw)
-    const [id, k] = [str(workout, 64), kindOf(kind)]
+    const [id, k] = [str(workout, 64), reactionOf(kind)]
     if (typeof person === 'number' && id && k) mine.set(workoutKey({ person, id }), k)
   }
   return {
     toMe: arr(obj(v).to_me, 100).flatMap((raw): Reaction[] => {
       const r = obj(raw)
-      const [workout, kind, at] = [str(r.workout, 64), kindOf(r.kind), time(r.at)]
+      const [workout, kind, at] = [str(r.workout, 64), reactionOf(r.kind), time(r.at)]
       return typeof r.who === 'number' && workout && kind && at ? [{ who: r.who, workout, kind, at }] : []
     }),
     mine: Object.fromEntries(mine),

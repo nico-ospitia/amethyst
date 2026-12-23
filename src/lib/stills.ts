@@ -88,6 +88,13 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 /** when the page last moved */
 let moved = 0
 let watching = false
+/** Waits until the page is on the screen and still. `came`: a screen that just came in settles first. */
+export async function calm(came = false): Promise<void> {
+  if (!watching) addEventListener('scroll', () => (moved = performance.now()), { capture: true, passive: true })
+  watching = true
+  if (came) moved = performance.now()
+  while (document.hidden || performance.now() - moved < 160) await wait(60)
+}
 
 let working = false
 let stage: Stage | null = null
@@ -97,15 +104,12 @@ async function work() {
   if (working) return
   working = true
   clearTimeout(rest)
-  if (!watching) addEventListener('scroll', () => (moved = performance.now()), { capture: true, passive: true })
-  watching = true
-  // a screen that just came in settles first
-  moved = performance.now()
   let blanks = 0
   try {
+    await calm(true)
     const [{ frameUp, reelOf, stageOn }, moves] = await Promise.all([import('./reel'), loadMoves()])
     while (wanted.size) {
-      while (document.hidden || performance.now() - moved < 160) await wait(60)
+      await calm()
       const [id] = wanted.keys()
       const move = moves[id]
       const key = keyOf(move)

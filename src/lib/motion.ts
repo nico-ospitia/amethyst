@@ -66,6 +66,15 @@ export function glide(list: () => Iterable<HTMLElement>, change: () => void, ms 
   }
 }
 
+/** The page shakes: somebody screamed. */
+export function quake() {
+  const jolts = Array.from({ length: 12 }, (_, i): Keyframe => {
+    const k = i ? 1 - i / 11 : 0
+    return { transform: `translate(${(i % 2 ? 9 : -9) * k}px, ${(((i * 7) % 5) - 2) * 3 * k}px) rotate(${(i % 2 ? 0.6 : -0.6) * k}deg)` }
+  })
+  move(document.querySelector('main.screen'), jolts, 420, 'linear')
+}
+
 /** A burst of small gold shards from the middle of `el`: a record. Only a picture, over everything, and gone in a second. */
 export function shards(el: Element | null | undefined, n = 12) {
   if (!el || reducedMotion()) return

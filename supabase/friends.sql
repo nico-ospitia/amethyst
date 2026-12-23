@@ -448,8 +448,8 @@ grant execute on function public.amethyst_friends_feed(text, bigint, timestamptz
 grant execute on function public.amethyst_friends_leave(text) to anon;
 
 -- ------------------------------------------------------------------ reactions
--- One per person and workout: a word that the app draws as an emoji. Only the workout's owner sees who reacted; the
--- others see their own, because the friends of a friend may not know each other.
+-- One per person and workout: a word, that the app shows as the avatar of whoever reacts acting it out. Only the
+-- workout's owner sees who reacted; the others see their own, because the friends of a friend may not know each other.
 
 create table private.friend_reactions (
   -- whose workout, and which. Not a reference to friend_workouts: sending everything again (p_restart) takes the

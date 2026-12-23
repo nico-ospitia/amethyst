@@ -21,9 +21,11 @@ export interface Piece {
   scene?: boolean
   /** only seen from its front, so it never hides the body (a wall) */
   thin?: boolean
+  /** it doesn't bend with the body (reel.ts, `warp`) */
+  stiff?: boolean
 }
 
-const hex = (h: string): V3 => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as V3
+export const hex = (h: string): V3 => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as V3
 const STEEL = hex('#c3c2d2')
 const IRON = hex('#34313f')
 const RUBBER = hex('#4a4658')
@@ -52,7 +54,7 @@ const Y: V3 = [0, 1, 0]
 const Z: V3 = [0, 0, 1]
 
 /** The turn that takes x to `axis` (and keeps y as near to `up` as it can). */
-function facing(axis: V3, up: V3 = Y): Quat {
+export function facing(axis: V3, up: V3 = Y): Quat {
   const x = unit(axis)
   let y = sub(up, mul(x, dot(up, x)))
   y = size(y) > 1e-3 ? unit(y) : unit(sub(Z, mul(x, dot(Z, x))))
@@ -78,7 +80,7 @@ function facing(axis: V3, up: V3 = Y): Quat {
 
 // ------------------------------------------------------------------ shapes
 /** A shape that doesn't change, standing at the origin. */
-interface Shape {
+export interface Shape {
   at: V3[]
   tris: number[]
   paint: number[]
@@ -86,7 +88,7 @@ interface Shape {
 const shine = (c: V3, gloss: number) => [c[0], c[1], c[2], gloss]
 
 /** Turned on a lathe around x: `profile` is [x, radius] from end to end; each stretch keeps its own edge. */
-function lathe(profile: [number, number][], color: V3, gloss = 0.3, sides = 18, soft = false): Shape {
+export function lathe(profile: [number, number][], color: V3, gloss = 0.3, sides = 18, soft = false): Shape {
   const at: V3[] = []
   const tris: number[] = []
   const paint: number[] = []
@@ -113,7 +115,7 @@ function lathe(profile: [number, number][], color: V3, gloss = 0.3, sides = 18, 
 }
 
 /** A box with soft edges. */
-function block(w: number, h: number, d: number, color: V3, gloss = 0.05, edge = 0.012): Shape {
+export function block(w: number, h: number, d: number, color: V3, gloss = 0.05, edge = 0.012): Shape {
   const at: V3[] = []
   const tris: number[] = []
   const half: V3 = [w / 2, h / 2, d / 2]
@@ -148,7 +150,7 @@ function block(w: number, h: number, d: number, color: V3, gloss = 0.05, edge = 
   return { at, tris, paint: at.flatMap(() => shine(color, gloss)) }
 }
 
-function ball(r: number, color: V3, gloss = 0.15): Shape {
+export function ball(r: number, color: V3, gloss = 0.15): Shape {
   // a big one needs more sides to look round
   const n = r > 0.2 ? 24 : 12
   return lathe(
@@ -161,7 +163,7 @@ function ball(r: number, color: V3, gloss = 0.15): Shape {
 }
 
 /** Shapes put together, each moved by `by` and turned. */
-function join(...parts: [Shape, V3?, Quat?][]): Shape {
+export function join(...parts: [Shape, V3?, Quat?][]): Shape {
   const out: Shape = { at: [], tris: [], paint: [] }
   for (const [s, by = O, turn] of parts) {
     const n = out.at.length
@@ -173,7 +175,7 @@ function join(...parts: [Shape, V3?, Quat?][]): Shape {
 }
 
 /** A shape that goes along with something. */
-function rigid(shape: Shape, where: (at: Placed, when: number) => { p: V3; q?: Quat }): Piece {
+export function rigid(shape: Shape, where: (at: Placed, when: number) => { p: V3; q?: Quat }): Piece {
   return {
     count: shape.at.length,
     tris: shape.tris,
@@ -188,7 +190,7 @@ const fixed = (shape: Shape, p: V3, q?: Quat) => rigid(shape, () => ({ p, q }))
 const scenery = (piece: Piece): Piece => ({ ...piece, scene: true })
 
 /** A round cord, rod or tube through some points, which can move and stretch. */
-function cord(points: (at: Placed, when: number) => V3[], count: number, radius: number, color: V3, gloss = 0.1, sides = 8): Piece {
+export function cord(points: (at: Placed, when: number) => V3[], count: number, radius: number, color: V3, gloss = 0.1, sides = 8): Piece {
   const tris: number[] = []
   for (let k = 0; k + 1 < count; k++)
     for (let i = 0; i < sides; i++) {
@@ -226,7 +228,7 @@ function cord(points: (at: Placed, when: number) => V3[], count: number, radius:
 }
 
 // ------------------------------------------------------------------ equipment
-const rod = (half: number, r: number, color = STEEL, gloss = 0.6): Shape =>
+export const rod = (half: number, r: number, color = STEEL, gloss = 0.6): Shape =>
   lathe(
     [
       [-half, 0.001],
@@ -238,7 +240,7 @@ const rod = (half: number, r: number, color = STEEL, gloss = 0.6): Shape =>
     gloss,
     12,
   )
-const disc = (r: number, half: number, x: number): Shape =>
+export const disc = (r: number, half: number, x: number): Shape =>
   lathe(
     [
       [x - half, 0.02],
@@ -275,13 +277,13 @@ const dumbbell = (r = 0.056): Shape =>
     ]),
   )
 /** A tube through fixed points, as a shape. */
-function tube(points: V3[], r: number, color: V3, gloss: number): Shape {
+export function tube(points: V3[], r: number, color: V3, gloss: number): Shape {
   const c = cord(() => points, points.length, r, color, gloss)
   const p = new Float32Array(c.count * 3)
   c.put(null as unknown as Placed, p, 0, 0)
   return { at: Array.from({ length: c.count }, (_, i): V3 => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]), tris: c.tris, paint: c.paint }
 }
-const ring = (r: number, thick: number, color: V3, gloss: number): Shape =>
+export const ring = (r: number, thick: number, color: V3, gloss: number): Shape =>
   tube(
     Array.from({ length: 25 }, (_, i): V3 => [0, r * Math.cos((i / 24) * Math.PI * 2), r * Math.sin((i / 24) * Math.PI * 2)]),
     thick,
@@ -299,7 +301,7 @@ function kettlebell(): Shape {
 }
 
 const SIDES = ['L', 'R'] as const
-const bothHands = (rig: Rig, at: Placed) => {
+export const bothHands = (rig: Rig, at: Placed) => {
   const [l, r] = SIDES.map((s) => gripOf(rig, at, s))
   return { l, r, p: mid(l.p, r.p), axis: unit(sub(l.p, r.p)) }
 }

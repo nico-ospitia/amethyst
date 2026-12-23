@@ -456,7 +456,8 @@ const DEPTH: Record<string, number> = { chest: 0.55, abs: 0.6, pelvis: 0.75, nec
 /**
  * Where every region ends up: each region is scaled around its centroid, then moved so its head joint
  * sits where the parent region put it. The shoulders also take the chest's scaling (a huge chest means
- * broad shoulders), and big arms and thighs move outward so they don't sink into the body.
+ * broad shoulders), and big arms and thighs move outward so they don't sink into the body. The scales go by kind of
+ * region, or by the name of one (`upperarm.R`).
  */
 export function regionTransforms(body: BodyData, sex: Sex, scales: Record<string, Scale>): Affine[] {
   const byName = new Map<string, number>()
@@ -464,7 +465,7 @@ export function regionTransforms(body: BodyData, sex: Sex, scales: Record<string
   const out: Affine[] = []
   for (const r of body.regions) {
     const g = r[sex]
-    const s = scales[kindOf(r.name)] ?? { radial: 1, axial: 1 }
+    const s = scales[r.name] ?? scales[kindOf(r.name)] ?? { radial: 1, axial: 1 }
     const d = sub(g.tail, g.head)
     const len = Math.hypot(...d) || 1
     const axis: Vec3 = [d[0] / len, d[1] / len, d[2] / len]
