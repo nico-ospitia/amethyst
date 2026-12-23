@@ -98,7 +98,7 @@ describe('friends database', () => {
 
   it('keeps the tables out of reach: only the functions, and only for the browser', async () => {
     for (const role of ['anon', 'authenticated', 'service_role'])
-      for (const t of ['friend_people', 'friend_links', 'friend_workouts', 'friend_reactions', 'backups', 'backup_owner']) {
+      for (const t of ['friend_people', 'friend_links', 'friend_workouts', 'friend_reactions', 'friend_photos', 'backups', 'backup_owner']) {
         const can = await db.query<{ ok: boolean }>(`select has_schema_privilege($1, 'private', 'usage') or has_table_privilege($1, $2, 'select, insert, update, delete') as ok`, [role, `private.${t}`])
         expect(can.rows[0].ok, `${role} on ${t}`).toBe(false)
       }
@@ -107,7 +107,7 @@ describe('friends database', () => {
          has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('service_role', p.oid, 'execute') as others
        from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%friend%'`,
     )
-    expect(fns.rows.filter((r) => r.schema === 'public')).toHaveLength(11)
+    expect(fns.rows.filter((r) => r.schema === 'public')).toHaveLength(13)
     for (const r of fns.rows) {
       expect(r.anon, r.f).toBe(r.schema === 'public')
       expect(r.definer, r.f).toBe(r.schema === 'public')
@@ -297,6 +297,63 @@ describe('friends database', () => {
     await call('edit', { secret: a.s, sharing: false })
     expect(await reactions(aId)).toBe(0)
     await call('leave', { secret: a.s })
+  })
+
+  /** Bytes that begin like a picture of that kind, in base64. */
+  const picture = (kind: 'jpeg' | 'webp' | 'png', size = 900, fill = 7) => {
+    const start = { jpeg: [0xff, 0xd8, 0xff, 0xe0], webp: [...'RIFF0000WEBP'].map((c) => c.charCodeAt(0)), png: [0x89, 0x50, 0x4e, 0x47] }[kind]
+    return Buffer.from([...start, ...Array(size - start.length).fill(fill)]).toString('base64')
+  }
+  type Photo = { person: number; v: string; photo?: string }
+
+  it('shows a photo to friends and to who was asked, never to whoever has the code', async () => {
+    const [a, b] = [await person('Pia'), await person('Quim')]
+    await call('photo', { secret: a.s, photo: picture('jpeg') })
+    await call('photo', { secret: b.s, photo: picture('webp') })
+    expect(await call<Photo[]>('photos', { secret: a.s })).toEqual([])
+    await call('ask', { secret: b.s, code: a.code })
+    const [ida, idb] = [await idOf(b, a), await idOf(a, b)]
+    // who asks shows theirs; who was asked, not until they accept
+    expect(await call<Photo[]>('photos', { secret: a.s })).toEqual([{ person: idb, v: expect.stringMatching(/^[0-9a-f]{16}$/), photo: picture('webp') }])
+    expect(await call<Photo[]>('photos', { secret: b.s })).toEqual([])
+    await call('accept', { secret: a.s, person: idb })
+    const [seen] = await call<Photo[]>('photos', { secret: b.s })
+    expect(seen).toEqual({ person: ida, v: expect.any(String), photo: picture('jpeg') })
+    // the picture comes once: again when it changes, and never after it's taken away
+    expect(await call<Photo[]>('photos', { secret: b.s, have: { [ida]: seen.v } })).toEqual([{ person: ida, v: seen.v }])
+    await call('photo', { secret: a.s, photo: picture('jpeg') })
+    expect(await call<Photo[]>('photos', { secret: b.s, have: { [ida]: seen.v } })).toEqual([{ person: ida, v: seen.v }])
+    await call('photo', { secret: a.s, photo: picture('jpeg', 38_000, 9) })
+    const [changed] = await call<Photo[]>('photos', { secret: b.s, have: { [ida]: seen.v } })
+    expect(changed.v).not.toBe(seen.v)
+    expect(changed.photo).toBe(picture('jpeg', 38_000, 9))
+    await call('photo', { secret: a.s, photo: null })
+    expect(await call<Photo[]>('photos', { secret: b.s })).toEqual([])
+    // nothing stays of who leaves
+    const before = await count('friend_photos')
+    await call('leave', { secret: b.s })
+    expect(await count('friend_photos')).toBe(before - 1)
+  })
+
+  it('takes only small JPEG and WebP photos', async () => {
+    const a = await person('Rut')
+    for (const bad of [picture('png'), picture('jpeg', 41_000), picture('jpeg', 50), 'not base64!', '', `${picture('jpeg')}A`, 'data:image/jpeg;base64,/9j/']) expect(await fails(call('photo', { secret: a.s, photo: bad })), bad.slice(0, 20)).toBe('bad_data')
+    expect(await fails(call('photo', { secret: secret(9999), photo: picture('jpeg') }))).toBe('unknown_secret')
+    await call('photo', { secret: a.s, photo: picture('jpeg', 40_960) })
+  })
+
+  it('sends 30 photos at a time, and the rest when asked again', async () => {
+    const star = await person('Star of photos')
+    for (let i = 0; i < 33; i++) {
+      const p = await person(`Face ${i}`)
+      await call('photo', { secret: p.s, photo: picture('jpeg', 300, i) })
+      await call('ask', { secret: p.s, code: star.code })
+    }
+    const first = await call<Photo[]>('photos', { secret: star.s })
+    expect([first.length, first.filter((p) => p.photo).length]).toEqual([33, 30])
+    const have = Object.fromEntries(first.filter((p) => p.photo).map((p) => [p.person, p.v]))
+    const then = await call<Photo[]>('photos', { secret: star.s, have })
+    expect(then.filter((p) => p.photo).map((p) => p.person)).toEqual(first.filter((p) => !p.photo).map((p) => p.person))
   })
 
   it('leaves without a trace', async () => {

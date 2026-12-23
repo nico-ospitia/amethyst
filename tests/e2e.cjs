@@ -974,7 +974,57 @@ async function confirmDialog(page, ok) {
   await page.locator('.sheet .menu-item', { hasText: 'Discard workout' }).click()
   await confirmDialog(page, 'Discard')
 
-  console.log('12. Settings + avatar + backup')
+  console.log('12. Settings + photo + avatar + backup')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const photoBtn = page.getByRole('button', { name: 'Profile photo' })
+  const pickPhoto = async (file) => {
+    await photoBtn.click()
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.sheet .menu-item', { hasText: 'Choose from your photos' }).click()])
+    await chooser.setFiles(file)
+  }
+  await photoBtn.click()
+  assert((await page.locator('.sheet .menu-item').allInnerTexts()).join() === 'Take a photo,Choose from your photos', 'Settings → the photo: from the camera or from the phone')
+  assert((await page.locator('input.photo-camera').getAttribute('capture')) === 'user', 'the camera opens on the side of the face')
+  await page.keyboard.press('Escape')
+  await pickPhoto({ name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') })
+  await page.locator('.toast', { hasText: "That picture can't be opened. Try another one." }).waitFor()
+  assert(true, 'a file that is not a picture says so')
+  // a tall picture, 1200×2000: red above and blue below, all noise so it weighs as much as it can
+  const picture = Buffer.from(
+    await page.evaluate(() => {
+      const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 2000 })
+      const g = c.getContext('2d')
+      const d = g.createImageData(1200, 2000)
+      for (let i = 0; i < d.data.length; i += 4) d.data.set([i / 4800 < 1000 ? 255 : 0, Math.random() * 120, i / 4800 < 1000 ? 0 : 255, 255], i)
+      g.putImageData(d, 0, 0)
+      return c.toDataURL('image/png').split(',')[1]
+    }),
+    'base64',
+  )
+  await pickPhoto({ name: 'me.png', mimeType: 'image/png', buffer: picture })
+  const crop = page.locator('.sheet .crop')
+  await crop.locator('img').waitFor()
+  await page.locator('.sheet').getByRole('slider', { name: 'Zoom' }).fill('2.4')
+  const cb = await crop.boundingBox()
+  await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height * 0.75)
+  await page.mouse.down()
+  await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height * 0.1, { steps: 6 })
+  await page.mouse.move(cb.x + cb.width / 2, cb.y - cb.height, { steps: 6 })
+  await page.mouse.up()
+  await shot(page, 'photo-crop')
+  await page.locator('.sheet').getByRole('button', { name: 'Use this photo' }).click()
+  await page.locator('.sheet').waitFor({ state: 'detached' })
+  const photo = await photoBtn.locator('.face img').evaluate(async (el) => {
+    await el.decode()
+    const g = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }).getContext('2d')
+    g.drawImage(el, 0, 0)
+    return { type: el.src.slice(0, 23), bytes: ((el.src.length - 23) * 3) / 4, size: [el.naturalWidth, el.naturalHeight], middle: [...g.getImageData(128, 128, 1, 1).data] }
+  })
+  assert(photo.type === 'data:image/jpeg;base64,' && photo.size.join() === '256,256' && photo.bytes < 40_000, `the photo is a square of 256 px that weighs ${Math.round(photo.bytes / 1000)} KB`)
+  assert(photo.middle[2] > 200 && photo.middle[0] < 60, 'and it is the part that was dragged to the circle')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  assert((await page.locator('button.avatar .face img').getAttribute('src')).startsWith('data:image/jpeg'), 'the photo is the profile button')
+  await shot(page, 'photo-home')
   await page.getByRole('button', { name: 'Settings' }).click()
   const avatarRow = page.getByRole('button', { name: /^Avatar/ })
   assert((await avatarRow.innerText()).replace(/\s+/g, ' ').includes('Short · Shorts'), 'Settings → Your body → Avatar: a man starts with short hair and shorts')
@@ -1006,8 +1056,8 @@ async function confirmDialog(page, ok) {
   await av.getByRole('radio', { name: 'Thong' }).click()
   await page.locator('.sheet').getByRole('button', { name: 'Close' }).click()
   assert((await avatarRow.innerText()).replace(/\s+/g, ' ').includes('Afro · Thong'), 'the Avatar row shows the new look')
-  await avatarRow.locator('.face img').waitFor({ timeout: 10000 })
-  assert(true, "and the avatar's head")
+  await page.waitForFunction(() => document.querySelector('.avatar-row .face img')?.src.startsWith('data:image/png'), null, { timeout: 10_000 })
+  assert(true, "and the avatar's head, not the photo")
   // the share image as a post instead of a story
   await page.getByRole('radiogroup', { name: 'Share image' }).getByRole('radio', { name: '4:5' }).click()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
@@ -1030,6 +1080,11 @@ async function confirmDialog(page, ok) {
   assert(data.app === 'amethyst' && data.sessions.length === 3 && data.routines.length === 1, 'backup contains 3 workouts and 1 routine')
   const a = data.settings.avatar
   assert(a.hair === 'afro' && a.outfit === 'tanga' && a.outfitColor === '#c8202f' && a.hairColor === '#d8b06a' && a.skinColor === '#7d4c33' && data.settings.shareBg === '#f3f0f8', 'the avatar and the share background are in the backup')
+  assert(data.settings.photo.startsWith('data:image/jpeg;base64,'), 'and the photo')
+  await photoBtn.click()
+  await page.locator('.sheet .menu-item', { hasText: 'Remove the photo' }).click()
+  await page.waitForFunction(() => document.querySelector('.photo-btn .face img')?.src.startsWith('data:image/png'), null, { timeout: 10_000 })
+  assert(true, 'taken away, the avatar takes its place again')
   const barsAre = (want) =>
     page
       .waitForFunction((w) => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content).join() === w, want, { timeout: 3000 })

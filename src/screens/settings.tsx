@@ -2,6 +2,7 @@ import { Download, FileSpreadsheet, ImageDown, Ruler, Scale, Tag, Trash2, Upload
 import { useRef, useState } from 'preact/hooks'
 import { AvatarRow } from '../components/avatar-editor'
 import { EquipmentRow } from '../components/body-state-ui'
+import { PhotoButton } from '../components/photo'
 import { CloudCard } from '../components/cloud'
 import { offerFriends } from '../components/friends-ui'
 import { Gem } from '../components/gem'
@@ -61,12 +62,13 @@ export function SettingsScreen() {
     <div>
       <TopBar large back title={tr('Settings')} />
       <div class="page">
-        <section class="card">
-          <label class="field">
+        <section class="card profile-card">
+          <PhotoButton />
+          <label class="field grow">
             <span>{tr('First name')}</span>
             <input
               value={st.name ?? ''}
-              placeholder={tr('For the greeting on the home screen')}
+              placeholder={tr('For the greeting')}
               autocomplete="given-name"
               maxLength={40}
               onInput={(e) => updateSettings({ name: e.currentTarget.value.trim() ? e.currentTarget.value : undefined })}

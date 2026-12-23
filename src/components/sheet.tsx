@@ -69,7 +69,7 @@ function usePullDown(ref: RefObject<HTMLDivElement | null>, open: boolean, onClo
       const el = e.target as Element
       first = null
       if (e.touches.length > 1) return drop(Infinity)
-      if (el.closest('input[type="range"]')) return
+      if (el.closest('input[type="range"], .own-drag')) return
       for (let n: Element | null = el; n && n !== wrap; n = n.parentElement) if (n.scrollTop > 0) return
       first = { x: e.touches[0].clientX, y: e.touches[0].clientY, grip: !!el.closest('.sheet-grip, .sheet-head') }
     }

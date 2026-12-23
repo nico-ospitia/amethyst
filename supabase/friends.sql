@@ -590,3 +590,99 @@ revoke all on function public.amethyst_friends_react(text, bigint, text, text) f
 revoke all on function public.amethyst_friends_reactions(text) from public, anon, authenticated, service_role;
 grant execute on function public.amethyst_friends_react(text, bigint, text, text) to anon;
 grant execute on function public.amethyst_friends_reactions(text) to anon;
+
+-- ------------------------------------------------------------------ photos
+-- A picture in place of the avatar, for whoever wants one. With somebody's code you see their name and avatar, never
+-- their photo: only their friends see it, and those they asked to be friends with.
+
+create table private.friend_photos (
+  person bigint primary key references private.friend_people (id) on delete cascade,
+  -- the app sends a JPEG of 256 px and less than 40 KB
+  photo bytea not null check (
+    octet_length(photo) between 100 and 40960
+    and (substr(photo, 1, 3) = '\xffd8ff'::bytea or (substr(photo, 1, 4) = '\x52494646'::bytea and substr(photo, 9, 4) = '\x57454250'::bytea))
+  ),
+  -- changes with the picture, so a phone asks for each one only once
+  v text not null,
+  at timestamptz not null default now()
+);
+
+alter table private.friend_photos enable row level security;
+revoke all on private.friend_photos from public, anon, authenticated, service_role;
+
+-- Set my photo (in base64), or take it away with null. Fails with bad_data if it isn't a small JPEG or WebP, and with
+-- full past 40 MB.
+create function public.amethyst_friends_photo(p_secret text, p_photo text default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+  v_photo bytea;
+begin
+  if p_photo is null then
+    delete from private.friend_photos where person = v_me;
+    return;
+  end if;
+  if octet_length(p_photo) > 56000 or p_photo !~ '^[A-Za-z0-9+/]+={0,2}$' or octet_length(p_photo) % 4 <> 0 then
+    raise exception 'bad_data';
+  end if;
+  if pg_total_relation_size('private.friend_photos') > 40 * 1024 * 1024 then
+    raise exception 'full';
+  end if;
+  v_photo := decode(p_photo, 'base64');
+  -- the same one again (the answer got lost) changes nothing
+  insert into private.friend_photos as f (person, photo, v)
+  values (v_me, v_photo, left(encode(sha256(v_photo), 'hex'), 16))
+  on conflict (person) do update set photo = excluded.photo, v = excluded.v, at = now() where f.v <> excluded.v;
+exception when check_violation then
+  raise exception 'bad_data';
+end;
+$$;
+
+-- The photos I can see: [{person, v, photo}]. p_have says which ones this phone already has ({person: v}): those come
+-- without the picture. So do the ones past the first 30, that come when asked again.
+create function public.amethyst_friends_photos(p_secret text, p_have jsonb default '{}')
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+begin
+  return coalesce((
+    with pals as (
+      select case when l.asker = v_me then l.asked else l.asker end as id
+      from private.friend_links l
+      where l.asked = v_me or (l.asker = v_me and l.since is not null)
+    ),
+    seen as (
+      select f.person, f.v, coalesce(p_have ->> f.person::text = f.v, false) as here
+      from private.friend_photos f
+      where f.person in (select id from pals)
+    ),
+    numbered as (
+      select s.*, row_number() over (partition by s.here order by s.person) as n from seen s
+    )
+    select jsonb_agg(
+      jsonb_build_object('person', n.person, 'v', n.v)
+        || case
+          when n.here or n.n > 30 then '{}'::jsonb
+          -- encode() breaks its lines
+          else jsonb_build_object('photo', (select replace(encode(f.photo, 'base64'), chr(10), '') from private.friend_photos f where f.person = n.person))
+        end
+      order by n.person
+    )
+    from numbered n
+  ), '[]'::jsonb);
+end;
+$$;
+
+revoke all on function public.amethyst_friends_photo(text, text) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_photos(text, jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.amethyst_friends_photo(text, text) to anon;
+grant execute on function public.amethyst_friends_photos(text, jsonb) to anon;

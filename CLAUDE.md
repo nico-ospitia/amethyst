@@ -59,7 +59,7 @@ Most files open with a comment that says what they do.
   - 3D body: `body3d.ts`, `body-gl.ts`, `components/body3d.tsx`. Its looks: `avatar.ts`, `hair.ts`, `outfit.ts`, `components/avatar-editor.tsx`. Recovery and suggested exercises: `body-state.ts`.
   - Exercises done by the 3D body: `moves.ts`, `pose.ts`, `gear.ts`, `reel.ts`, `tempo.ts`, `stills.ts`, `components/move3d.tsx`.
   - Summary: `strava.ts` (text for Strava's importer), `strava-description.ts` (text for people), `equivalents.ts` (the volume, compared), `share-card.ts`, `share-bg.ts`, `share-video.ts`.
-  - Friends: `friends.ts`, `friend-data.ts` (builds what is shared, checks what comes from others).
+  - Friends: `friends.ts`, `friend-data.ts` (builds what is shared, checks what comes from others). Profile photo: `photo.ts`, `components/photo.tsx`, `components/face.tsx` (a photo, or the avatar's head).
 - `public/data/` and `public/img/ex/` are generated: change `tools/curation/` or `tools/*.py`, not the output.
   - `python3 tools/build_exercises.py`: names and search words (`es_strava.tsv`, `es_extra.tsv`, `aliases.tsv`), closest Strava exercise (`fedb_map.txt`), added exercises (`own.tsv`), steps with their pages (`instructions.txt`) and in Spanish (`steps_es.tsv`), muscles (`tools/muscles.py`), equipment (in the script).
   - `python3 tools/build_poses.py`: the 3D exercises (`poses.txt`; its header explains the format).
@@ -72,12 +72,13 @@ One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Ne
 - **Backup**, `supabase/cloud-backup.sql`; functions `amethyst_backup_save`, `_list`, `_get`, `_delete_all`:
   - `backup_owner` (singleton, key_hash, created_at): one row; the first key that saves owns the backup.
   - `backups` (id, created_at, workouts, last_workout, bytes, format, data): `data` is the whole backup file. The newest 30 stay, plus one per month.
-- **Friends**, `supabase/friends.sql`; functions `amethyst_friends_join`, `_state`, `_edit`, `_share`, `_ask`, `_accept`, `_remove`, `_feed`, `_react`, `_reactions`, `_leave`:
+- **Friends**, `supabase/friends.sql`; functions `amethyst_friends_join`, `_state`, `_edit`, `_share`, `_ask`, `_accept`, `_remove`, `_feed`, `_react`, `_reactions`, `_photo`, `_photos`, `_leave`:
   - `friend_people` (id, secret_hash, code, name, look, sharing, board, created_at): `code` is what you hand out, `look` the avatar, `board` records, streak and this week.
   - `friend_links` (asker, asked, since, created_at): one row per pair; only a request while `since` is null.
   - `friend_workouts` (person, workout, start, data): the newest 150 per person.
   - `friend_reactions` (person, workout, who, kind, at): one per friend and workout; `kind` is a word that the app draws as an emoji.
-  - Turning sharing off deletes what was shared; leaving deletes the person. Friends stops at 200 MB, so the backup always has space.
+  - `friend_photos` (person, photo, v, at): one small JPEG per person who put one. Only their friends see it, and those they asked. A phone says which it has (`v`) and gets only the others.
+  - Turning sharing off deletes what was shared; leaving deletes the person. So that the backup always has space, people and workouts stop at 200 MB, photos at 40 and reactions at 20.
 - **Changes only add**: never touch the backup's tables, nor delete data. Apply them with the Supabase connector (`apply_migration`) and add the same SQL to its file. New functions in `public` can be called by everyone by default: revoke, then grant to `anon`.
 
 ## Rules the code relies on
@@ -101,6 +102,7 @@ One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Ne
 - **Short screens**: an explanation goes behind the (i) next to its title (`InfoHeading`). Prefer a good default to another option, and don't offer the same setting in two places.
 - **Movement**: 150 to 350 ms, `transform` and `opacity`, nothing holds up the next tap; `prefers-reduced-motion` keeps only the fades.
 - **Avatar**: a 3D man (by default) or woman, chosen at the first run and in *Settings → Your body*, with 3 outfits (shorts, thong, bodysuit), 17 hairstyles and any colour for the skin, the hair and the outfit. The same one everywhere: Home, end of a workout, Progress, sharing, Friends and the exercises without a photo. Its head is the button to Settings.
+- **Profile photo**: optional, in place of that head on the button and in Friends only; the body stays the avatar's. It's a 256 px JPEG under 40 KB in the settings (so in the backups), cut in the app; it's put, changed or removed in the circle next to the name in Settings.
 - **The body exaggerates on purpose**: trained muscles huge, the rest thin, the head small. In the body status, recovering muscles are red and swollen, and a week without training thins them; it's on by default and can be turned off.
 - **Photos**: 937 of the 1,283 exercises have two, start and end, that take turns every second; tapping one or holding its row shows them big. `t.webp` (200 px) is for lists, `0.webp` and `1.webp` (800 px) for that and the exercise's page.
 - **No photo** (346): the person's avatar does the exercise in 3D, from start to end and back, with a normal build and no muscles lit. In lists, a still picture, never WebGL per row. Exercises with photos keep them.

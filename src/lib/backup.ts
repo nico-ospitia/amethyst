@@ -6,6 +6,7 @@ import { cleanName } from './friend-data'
 import { friends } from './friends'
 import { msg, tr } from './i18n'
 import { pairFor } from './pairs'
+import { readPhoto } from './photo'
 import { body, flush, markChanged, routines, sessions, settings, updateSettings } from './state'
 import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
 import { fmtDuration } from './units'
@@ -145,7 +146,12 @@ export async function importBackupData(raw: unknown): Promise<ImportResult> {
     body.value = b
     customExercises.value = x
   })
-  if (data.settings) await updateSettings({ ...data.settings, lastBackup: settings.value.lastBackup })
+  if (data.settings)
+    await updateSettings({
+      ...data.settings,
+      lastBackup: settings.value.lastBackup,
+      photo: readPhoto(data.settings.photo) ?? settings.value.photo,
+    })
   markChanged()
   const was = data.friends
   return {

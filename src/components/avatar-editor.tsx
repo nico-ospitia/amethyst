@@ -6,7 +6,7 @@ import { HAIR_STYLES, type HairStyle } from '../lib/hair'
 import { msg, tr } from '../lib/i18n'
 import { settings, updateSettings } from '../lib/state'
 import { Body3D, hairThumbnails } from './body3d'
-import { Face } from './face'
+import { AvatarFace } from './face'
 import { Segmented, Sheet } from './ui'
 
 /*
@@ -125,7 +125,7 @@ export function AvatarRow() {
     <>
       <button class="avatar-row" onClick={() => setOpen(true)}>
         <span class="avatar-face" aria-hidden="true">
-          <Face />
+          <AvatarFace />
         </span>
         <span class="grow">
           <span class="avatar-row-title">{tr('Avatar')}</span>

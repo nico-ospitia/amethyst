@@ -5,6 +5,7 @@ import { type Look, lookOf, skinKey } from '../lib/avatar'
 import { evenWork } from '../lib/body3d'
 import * as db from '../lib/db'
 import { loadHair } from '../lib/hair'
+import { photos } from '../lib/friends'
 import { avatarFace, saveFace, settings } from '../lib/state'
 import { hairThumbnails } from './body3d'
 
@@ -18,11 +19,23 @@ async function drawHead(look: Look, onDone: (url: string) => void, signal?: Abor
   await hairThumbnails(look, [look.hair], { size: 150, work: evenWork(), amount: 0.3, angle: 0.72, signal }, (_, url) => onDone(url))
 }
 
+const Picture = ({ url }: { url: string }) => (
+  <span class="face">
+    <img src={url} alt="" />
+  </span>
+)
+
+/** What stands for you: your photo, or the head of your avatar if you didn't put one. */
+export function Face({ children }: { children?: ComponentChildren }) {
+  const { photo } = settings.value
+  return photo ? <Picture key={photo} url={photo} /> : <AvatarFace>{children}</AvatarFace>
+}
+
 /**
  * The head of your avatar. It's drawn once and kept in the phone, and drawn again when its hair or colors change.
  * `children`: what to show until there's one (or if this phone can't draw 3D).
  */
-export function Face({ children }: { children?: ComponentChildren }) {
+export function AvatarFace({ children }: { children?: ComponentChildren }) {
   const look = lookOf(settings.value)
   const key = faceKey(look)
   const face = avatarFace.value
@@ -42,13 +55,7 @@ export function Face({ children }: { children?: ComponentChildren }) {
       stop.abort()
     }
   }, [key])
-  return face ? (
-    <span key={face.key} class="face">
-      <img src={face.url} alt="" />
-    </span>
-  ) : (
-    <>{children}</>
-  )
+  return face ? <Picture key={face.key} url={face.url} /> : <>{children}</>
 }
 
 // ------------------------------------------------------------------ friends
@@ -72,17 +79,18 @@ function ask(look: Look, key: string) {
     .catch(() => {})
 }
 
-/** The head of somebody's avatar, or their initial until there's a picture. */
-export function PersonFace({ who, size = 44 }: { who: { name: string; look: Look }; size?: number }) {
+/** Somebody's photo or the head of their avatar, or their initial until there's a picture. */
+export function PersonFace({ who, size = 44 }: { who: { id: number; name: string; look: Look }; size?: number }) {
   const key = faceKey(who.look)
-  const url = heads.value[key]
-  useEffect(() => ask(who.look, key), [key])
+  const photo = photos.value[who.id]?.url
+  const url = photo ?? heads.value[key]
+  useEffect(() => {
+    if (!photo) ask(who.look, key)
+  }, [key, !photo])
   return (
     <span class="fr-head" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true">
       {url ? (
-        <span class="face">
-          <img src={url} alt="" />
-        </span>
+        <Picture url={url} />
       ) : (
         <span class="fr-initial">{([...who.name][0] ?? '').toUpperCase()}</span>
       )}

@@ -3,8 +3,9 @@ import { lookKey, lookOf } from './avatar'
 import { generateKey, isValidKey, normalizeKey } from './cloud-key'
 import * as db from './db'
 import { exById, library } from './exercises'
-import { type Friend, type FriendWorkout, makeBoard, type Person, type Reaction, type ReactionKind, readFeed, readReactions, readState, shareWorkout, SHARED_WORKOUTS, sharedLook, workoutKey } from './friend-data'
+import { type Friend, type FriendWorkout, makeBoard, type Person, type Reaction, type ReactionKind, readFeed, readPhotos, readReactions, readState, shareWorkout, SHARED_WORKOUTS, sharedLook, workoutKey } from './friend-data'
 import { msg, tr } from './i18n'
+import { photoData } from './photo'
 import { dataVersion, history, markChanged, settings } from './state'
 import { recordSets } from './stats'
 import { rpc, RpcError } from './supabase'
@@ -16,7 +17,8 @@ import { rpc, RpcError } from './supabase'
  * friend code to hand out. While sharing is on, what changed since last time is sent after every change to the data;
  * what doesn't get through goes with the next one. The last thing seen of the others is kept, to look at it offline.
  *
- * A friend's workout takes a reaction, and only whose workout it is gets to know who left which.
+ * A friend's workout takes a reaction, and only whose workout it is gets to know who left which. The photo of whoever
+ * has one goes apart from the rest: each phone asks only for those that changed.
  */
 
 export interface FriendsData {
@@ -41,12 +43,16 @@ export interface FriendsData {
   sent?: { workouts: Record<string, number>; board: number }
   /** the avatar they have of me */
   look?: string
+  /** …and the photo: a hash of it, 0 = none, -1 = no idea */
+  photo?: number
   /** the last time the server answered */
   checked?: number
 }
 const NOBODY: FriendsData = { friends: [], askedMe: [], iAsked: [], feed: [], known: [], accepted: [], toMe: [], mine: {} }
 
 export const friends = signal<FriendsData>(NOBODY)
+/** The photos of the others, by person. Kept on the phone, to see them offline. */
+export const photos = signal<Record<number, { v: string; url: string }>>({})
 export const friendsOn = computed(() => !!friends.value.secret && !!friends.value.me)
 /** asking the server now · it couldn't be reached last time */
 export const friendsStatus = signal<'idle' | 'busy' | 'offline'>('idle')
@@ -130,6 +136,8 @@ async function take(raw: unknown, patch: Partial<FriendsData> = {}) {
   const before = friends.peek()
   const ids = new Set(st.friends.map((p) => p.id))
   const waiting = new Set(before.iAsked.map((p) => p.id))
+  const faces = new Set([...st.friends, ...st.askedMe].map((p) => p.id))
+  if (Object.keys(photos.peek()).some((id) => !faces.has(Number(id)))) await savePhotos(Object.fromEntries(Object.entries(photos.peek()).filter(([id]) => faces.has(Number(id)))))
   await persist({
     ...st,
     // nothing of who is no longer a friend stays on the phone
@@ -162,10 +170,35 @@ export function refreshFriends(): Promise<void> {
       if (f.me!.sharing && f.sent && shared !== Object.keys(f.sent.workouts).length) await persist({ sent: undefined })
       friendsStatus.value = 'idle'
       schedule(500)
+      // these weigh more, so they come after the rest; without them there are the avatars
+      await loadPhotos(secret).catch(() => {})
     } catch {
       friendsStatus.value = friends.peek().secret ? 'offline' : 'idle'
     }
   })().finally(() => (refreshing = null)))
+}
+
+async function savePhotos(now: typeof photos.value) {
+  photos.value = now
+  await db.setKV('photos', now)
+}
+
+/** Ask for the photos that this phone doesn't have, and forget the ones that were taken away. */
+async function loadPhotos(secret: string) {
+  // they come 30 at a time
+  for (let turn = 0; turn < 10; turn++) {
+    const here = photos.peek()
+    const list = readPhotos(await call('photos', { p_have: Object.fromEntries(Object.entries(here).map(([id, p]) => [id, p.v])) }))
+    if (friends.peek().secret !== secret) return
+    const now: typeof here = {}
+    for (const { person, v, url } of list) {
+      if (url) now[person] = { v, url }
+      else if (here[person]?.v === v) now[person] = here[person]
+    }
+    const news = list.some((p) => p.url)
+    if (news || Object.keys(now).length < Object.keys(here).length) await savePhotos(now)
+    if (!news || list.every((p) => now[p.person])) return
+  }
 }
 
 // ------------------------------------------------------------------ sharing
@@ -222,6 +255,18 @@ async function send() {
     if (friends.peek().secret !== f.secret) return
     await persist({ look })
   }
+  const { photo } = settings.peek()
+  const face = photo ? textHash(photo) : 0
+  if ((f.photo ?? 0) !== face) {
+    try {
+      await call('photo', { p_photo: photo ? photoData(photo) : null })
+      if (friends.peek().secret !== f.secret) return
+      await persist({ photo: face })
+    } catch (e) {
+      // it isn't taken (there's no room…): the rest goes on without it
+      if (!(e instanceof RpcError && e.kind === 'refused') || friends.peek().secret !== f.secret) throw e
+    }
+  }
   let sent = f.sent ?? { workouts: {}, board: 0 }
   if (!friends.peek().me?.sharing) return
   const list = history.peek()
@@ -274,7 +319,7 @@ export async function joinFriends(name: string): Promise<void> {
 /** The person a backup says this phone was. Fails if they're no longer in Friends. */
 export async function resumeFriends(secret: string): Promise<void> {
   const st = await call('state', { p_secret: secret })
-  friends.value = { ...NOBODY, secret }
+  friends.value = { ...NOBODY, secret, photo: -1 }
   await take(st)
   await Promise.all([refreshFriends(), shareNow()])
 }
@@ -366,7 +411,7 @@ export async function forgetFriends(): Promise<void> {
   friends.value = NOBODY
   friendsStatus.value = 'idle'
   personFeed.value = new Map()
-  await db.setKV('friends', NOBODY)
+  await Promise.all([db.setKV('friends', NOBODY), savePhotos({})])
 }
 
 /** The Friends screen is open: nothing is new any more. */
@@ -412,7 +457,9 @@ let started = false
 export async function startFriends(): Promise<void> {
   if (started) return
   started = true
-  friends.value = { ...NOBODY, ...((await db.getKV<FriendsData>('friends')) ?? {}) }
+  const [was, faces] = await Promise.all([db.getKV<FriendsData>('friends'), db.getKV<typeof photos.value>('photos')])
+  photos.value = faces ?? {}
+  friends.value = { ...NOBODY, ...was }
   // after the end of a workout has played out
   effect(() => {
     if (dataVersion.value > 0 && friends.peek().secret) schedule(4000)

@@ -2,6 +2,7 @@ import { type Look, lookOf } from './avatar'
 import { EQUIPMENT_LABEL, GROUPS, MUSCLE_LABEL, norm } from './exercises'
 import { msg } from './i18n'
 import { loadFactor, pairOf } from './pairs'
+import { photoOf } from './photo'
 import { asLoad, isWorking, type RecordKind, sessionTotals, topSet, weekStreak } from './stats'
 import type { Entry, Exercise, Routine, Session, SetEntry, SetType, Settings, Tracking } from './types'
 import { addDays, localStamp, startOfWeek, uid, WEEK_START } from './util'
@@ -320,6 +321,14 @@ export function readReactions(v: unknown): { toMe: Reaction[]; mine: Record<stri
     mine: Object.fromEntries(mine),
   }
 }
+
+/** The answer of amethyst_friends_photos: who has one, and which. With the picture, if this phone didn't have that one. */
+export const readPhotos = (v: unknown): { person: number; v: string; url?: string }[] =>
+  arr(v, 300).flatMap((raw) => {
+    const p = obj(raw)
+    const version = str(p.v, 40)
+    return typeof p.person === 'number' && version ? [{ person: p.person, v: version, url: typeof p.photo === 'string' ? photoOf(p.photo) : undefined }] : []
+  })
 
 /** The answer of amethyst_friends_state. */
 export function readState(v: unknown) {

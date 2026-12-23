@@ -148,6 +148,8 @@ export interface Settings {
   onboarded?: boolean
   /** first name for the greeting on the home screen (optional) */
   name?: string
+  /** a photo in place of the avatar's head on the profile button and in Friends: a small JPEG, as a data URL (photo.ts) */
+  photo?: string
   /** seconds of rest timer after each ticked set; 0 = no timer */
   restSecs?: number
   /** a chime when the rest is over */
