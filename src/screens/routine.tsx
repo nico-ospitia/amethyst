@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Ellipsis, History, Link2, Minus, Play, Plus, Trash2, Unlink2 } from 'lucide-preact'
+import { ArrowDown, ArrowUp, Check, Ellipsis, History, LibraryBig, Link2, Minus, Play, Plus, Timer, Trash2, Unlink2 } from 'lucide-preact'
 import { Fragment } from 'preact'
 import { useState } from 'preact/hooks'
 import { ExercisePicker, Thumb } from '../components/exercise-ui'
@@ -8,11 +8,16 @@ import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { tr } from '../lib/i18n'
+import { restOf } from '../lib/plan'
+import { restLabel } from '../lib/rest'
 import { back, go } from '../lib/router'
 import { activeSession, deleteRoutine, history, routines, saveRoutine, settings } from '../lib/state'
 import type { Routine, RoutineItem } from '../lib/types'
 import { plural, uid, workoutName } from '../lib/util'
 import { blocks, fixSupersets, linkWithNext, moveItem, routineFromSession, startWorkout, suggestedSets, ungroup } from '../lib/workout'
+
+/** The rests an exercise of a routine can have, in seconds. */
+const RESTS = [45, 60, 75, 90, 120, 150, 180]
 
 export function RoutineScreen({ id }: { id: string }) {
   const existing = routines.value.find((r) => r.id === id)
@@ -107,6 +112,25 @@ export function RoutineScreen({ id }: { id: string }) {
     )
   }
 
+  /** Straight on to the next exercise of its superset, or some time after each set. */
+  const restMenu = (it: RoutineItem, i: number) => {
+    const inside = !!it.ss && draft.items[i + 1]?.ss === it.ss
+    const icon = (on: boolean) => (on ? <Check size={18} /> : <span class="menu-icon-pad" />)
+    const pick = (rest?: number) => () =>
+      set((r) => {
+        if (rest == null) delete r.items[i].rest
+        else r.items[i].rest = rest
+      })
+    openMenu(
+      [
+        { label: tr('As in Settings ({time})', { time: restLabel(restOf({})) }), icon: icon(it.rest == null), run: pick() },
+        ...(inside ? [{ label: tr('No rest'), hint: tr('Straight on to the next exercise of the superset'), icon: icon(it.rest === 0), run: pick(0) }] : []),
+        ...RESTS.map((n) => ({ label: restLabel(n), icon: icon(it.rest === n), run: pick(n) })),
+      ],
+      tr('Rest after each set'),
+    )
+  }
+
   let index = -1
   return (
     <div>
@@ -175,13 +199,18 @@ export function RoutineScreen({ id }: { id: string }) {
                       onInput={(e) => set((r) => (r.items[i].reps = e.currentTarget.value || undefined))}
                     />
                   </div>
-                  <input
-                    class="item-note"
-                    aria-label={tr('Note for {name}', { name: exName(ex, lang) })}
-                    placeholder={tr('Note: tempo, grip, drop sets… (copied into each workout)')}
-                    value={it.note ?? ''}
-                    onInput={(e) => set((r) => (r.items[i].note = e.currentTarget.value || undefined))}
-                  />
+                  <div class="row-gap">
+                    <button class={`item-rest tnum ${it.rest == null ? 'usual' : ''}`} aria-label={tr('Rest after each set: {time}. Change', { time: it.rest === 0 ? tr('No rest') : restLabel(restOf(it)) })} onClick={() => restMenu(it, i)}>
+                      <Timer size={15} aria-hidden="true" /> {it.rest === 0 ? '0:00' : restLabel(restOf(it))}
+                    </button>
+                    <input
+                      class="item-note grow"
+                      aria-label={tr('Note for {name}', { name: exName(ex, lang) })}
+                      placeholder={tr('Note: tempo, grip, drop sets… (copied into each workout)')}
+                      value={it.note ?? ''}
+                      onInput={(e) => set((r) => (r.items[i].note = e.currentTarget.value || undefined))}
+                    />
+                  </div>
                 </div>
               )
             })}
@@ -202,6 +231,11 @@ export function RoutineScreen({ id }: { id: string }) {
         {!draft.items.length && history.value.length > 0 && (
           <button class="btn btn-ghost wide" onClick={() => setPast(true)}>
             <History size={18} /> {tr('From a past workout')}
+          </button>
+        )}
+        {!draft.items.length && (
+          <button class="btn btn-ghost wide" onClick={() => go('templates')}>
+            <LibraryBig size={18} /> {tr('From the routine library')}
           </button>
         )}
         <textarea class="note-in" rows={2} placeholder={tr('Notes')} value={draft.note ?? ''} onInput={(e) => set((r) => (r.note = e.currentTarget.value || undefined))} />

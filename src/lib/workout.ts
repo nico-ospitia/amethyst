@@ -3,7 +3,7 @@ import { getEx } from './exercises'
 import { activeSession, deleteCustomExercise, deleteSession, editSession, history, routines, saveRoutine, sessions, upsertSession } from './state'
 import { lastPerformance } from './stats'
 import type { Entry, Routine, Session, SetEntry } from './types'
-import { defaultWorkoutName, uid } from './util'
+import { defaultWorkoutName, uid, workoutName } from './util'
 
 export const emptySet = (type: SetEntry['type'] = 'n'): SetEntry => ({ id: uid(), type, done: false })
 
@@ -39,23 +39,29 @@ export function suggestedSets(exId: string): number {
   return t === 'dist' || t === 'time' || t === 'wdist' ? 1 : 3
 }
 
+/** The exercises of a routine, ready to be done. */
+function entriesOf(r: Routine): Entry[] {
+  const ssMap = new Map<string, string>()
+  return r.items.map((it) => {
+    const e = newEntry(it.ex, it.sets || undefined)
+    if (it.ss) {
+      if (!ssMap.has(it.ss)) ssMap.set(it.ss, uid())
+      e.ss = ssMap.get(it.ss)
+    }
+    if (it.note) e.note = it.note
+    if (it.reps) e.target = it.reps
+    if (it.rest != null) e.rest = it.rest
+    return e
+  })
+}
+
 export function startWorkout(opts: { routine?: Routine; from?: Session } = {}): Session {
   const now = Date.now()
   let entries: Entry[] = []
   let name = defaultWorkoutName(now)
   if (opts.routine) {
     name = opts.routine.name
-    const ssMap = new Map<string, string>()
-    entries = opts.routine.items.map((it) => {
-      const e = newEntry(it.ex, it.sets || undefined)
-      if (it.ss) {
-        if (!ssMap.has(it.ss)) ssMap.set(it.ss, uid())
-        e.ss = ssMap.get(it.ss)
-      }
-      if (it.note) e.note = it.note
-      if (it.reps) e.target = it.reps
-      return e
-    })
+    entries = entriesOf(opts.routine)
     void saveRoutine({ ...opts.routine, lastUsed: now })
   } else if (opts.from) {
     name = opts.from.name
@@ -66,6 +72,8 @@ export function startWorkout(opts: { routine?: Routine; from?: Session } = {}): 
         if (!ssMap.has(src.ss)) ssMap.set(src.ss, uid())
         e.ss = ssMap.get(src.ss)
       }
+      if (src.target) e.target = src.target
+      if (src.rest != null) e.rest = src.rest
       return e
     })
   }
@@ -73,6 +81,22 @@ export function startWorkout(opts: { routine?: Routine; from?: Session } = {}): 
   const s: Session = { id: uid(), name, start: now, entries, routineId: opts.routine?.id, ...(tags?.length ? { tags: [...tags] } : {}) }
   upsertSession(s, true)
   return s
+}
+
+/** A workout just started, with nothing in it yet, takes the exercises, the name and the tags of a routine. */
+export function fillWorkout(id: string, r: Routine): void {
+  editSession(
+    id,
+    (s) => {
+      s.entries = entriesOf(r)
+      // a name written by hand stays
+      if (!s.name.trim() || workoutName(s.name) === defaultWorkoutName(s.start)) s.name = r.name
+      s.routineId = r.id
+      if (r.tags?.length) s.tags = [...new Set([...(s.tags ?? []), ...r.tags])]
+    },
+    true,
+  )
+  void saveRoutine({ ...r, lastUsed: Date.now() })
 }
 
 export function addExercises(sessionId: string, exIds: string[], asSuperset = false): void {
@@ -83,8 +107,10 @@ export function addExercises(sessionId: string, exIds: string[], asSuperset = fa
 }
 
 // ------------------------------------------------------------------ supersets
+type Linked = { ss?: string; rest?: number }
+
 /** Link item `i` with the item after it; a superset can grow to any size and two supersets merge. */
-export function linkWithNext<T extends { ss?: string }>(list: T[], i: number): void {
+export function linkWithNext<T extends Linked>(list: T[], i: number): void {
   const a = list[i]
   const b = list[i + 1]
   if (!a || !b) return
@@ -97,15 +123,29 @@ export function linkWithNext<T extends { ss?: string }>(list: T[], i: number): v
 }
 
 /** Split the whole superset that item `i` belongs to. */
-export function ungroup<T extends { ss?: string }>(list: T[], i: number): void {
+export function ungroup<T extends Linked>(list: T[], i: number): void {
   const ss = list[i]?.ss
   if (!ss) return
   for (let k = i; k >= 0 && list[k].ss === ss; k--) delete list[k].ss
   for (let k = i + 1; k < list.length && list[k].ss === ss; k++) delete list[k].ss
+  fixRests(list)
+}
+
+/** A superset without rest between its exercises rests after the last one, whichever it is now; alone, none goes without. */
+function fixRests<T extends Linked>(list: T[]): void {
+  for (const b of blocks(list)) {
+    if (!b.some((x) => x.rest === 0)) continue
+    const rest = Math.max(...b.map((x) => x.rest ?? 0))
+    b.forEach((x, i) => {
+      if (i < b.length - 1) x.rest = 0
+      else if (rest) x.rest = rest
+      else delete x.rest
+    })
+  }
 }
 
 /** Keep supersets consistent after moves and removals: no supersets of one, one id per run. */
-export function fixSupersets<T extends { ss?: string }>(list: T[]): void {
+export function fixSupersets<T extends Linked>(list: T[]): void {
   const seen = new Set<string>()
   for (let i = 0; i < list.length; ) {
     const ss = list[i].ss
@@ -120,13 +160,14 @@ export function fixSupersets<T extends { ss?: string }>(list: T[]): void {
     }
     i = j
   }
+  fixRests(list)
 }
 
 /**
  * Move item `from` so that it ends up at `to`. Dropped between two exercises of a superset it joins them; taken away
  * from its own superset it leaves it.
  */
-export function moveItem<T extends { ss?: string }>(list: T[], from: number, to: number): void {
+export function moveItem<T extends Linked>(list: T[], from: number, to: number): void {
   if (from === to || !list[from] || to < 0 || to >= list.length) return
   const [x] = list.splice(from, 1)
   list.splice(to, 0, x)
@@ -203,7 +244,14 @@ export function routineFromSession(s: Session, name: string): Routine {
     name,
     items: s.entries.map((e) => {
       if (e.ss && !ss.has(e.ss)) ss.set(e.ss, uid())
-      return { id: uid(), ex: e.ex, sets: e.sets.filter((x) => x.type !== 'w').length || e.sets.length || 3, ss: e.ss ? ss.get(e.ss) : undefined }
+      return {
+        id: uid(),
+        ex: e.ex,
+        sets: e.sets.filter((x) => x.type !== 'w').length || e.sets.length || 3,
+        ss: e.ss ? ss.get(e.ss) : undefined,
+        ...(e.target ? { reps: e.target } : {}),
+        ...(e.rest != null ? { rest: e.rest } : {}),
+      }
     }),
     created: now,
     updated: now,

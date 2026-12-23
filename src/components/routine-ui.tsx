@@ -1,7 +1,10 @@
+import { ChevronRight, LibraryBig } from 'lucide-preact'
 import { useState } from 'preact/hooks'
 import { exName, getEx } from '../lib/exercises'
 import { tr } from '../lib/i18n'
+import { go } from '../lib/router'
 import { history, saveRoutine, settings } from '../lib/state'
+import { TEMPLATES } from '../lib/templates'
 import type { Routine, Session } from '../lib/types'
 import { fmtDate, workoutName } from '../lib/util'
 import { Sheet, toast } from './ui'
@@ -47,6 +50,20 @@ function SaveForm(props: SaveProps) {
     </form>
   )
 }
+
+/** The way to the library of routines. */
+export const LibraryCard = () => (
+  <button class="card notice" onClick={() => go('templates')}>
+    <span class="tile-icon" aria-hidden="true">
+      <LibraryBig size={20} />
+    </span>
+    <span class="grow">
+      <strong>{tr('Routine library')}</strong>
+      <span class="muted block small-text">{tr('{n} ready to use: at home, with basic gear or at the gym', { n: TEMPLATES.length })}</span>
+    </span>
+    <ChevronRight size={18} class="chev" aria-hidden="true" />
+  </button>
+)
 
 /** How many show at first, and with each "Show more". */
 const PAGE = 30

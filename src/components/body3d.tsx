@@ -79,8 +79,8 @@ export async function bodyAnimator(work: Map<string, number>, look: Look, w: num
 const CARD_ANGLE = 0.5
 
 /** A still picture of the body for a card (Body3D's `poster`), as a PNG data URL. The WebGL context is freed right away. */
-export async function bodyPoster(work: Map<string, number>, look: Look, w: number, h: number, looks?: MuscleLooks): Promise<string | null> {
-  const canvas = await renderBodySnapshot(work, look, w, h, CARD_ANGLE, 1, looks, 'card')
+export async function bodyPoster(work: Map<string, number>, look: Look, w: number, h: number, o: { looks?: MuscleLooks; angle?: number; amount?: number } = {}): Promise<string | null> {
+  const canvas = await renderBodySnapshot(work, look, w, h, o.angle ?? CARD_ANGLE, o.amount, o.looks, 'card')
   if (!canvas) return null
   try {
     return canvas.toDataURL('image/png')

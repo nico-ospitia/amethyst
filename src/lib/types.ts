@@ -67,6 +67,8 @@ export interface Entry {
   note?: string
   /** target from the routine, e.g. "8–12" reps */
   target?: string
+  /** seconds of rest after each set, from the routine; unset = as in Settings, 0 = straight on to the next exercise */
+  rest?: number
   /**
    * Two-dumbbell (or kettlebell) exercises: the weights are for both together. Unset = per dumbbell,
    * so the load is twice the weight logged. See pairs.ts.
@@ -110,6 +112,8 @@ export interface RoutineItem {
   sets: number
   /** free text target, e.g. "8-12" */
   reps?: string
+  /** seconds of rest after each set; unset = as in Settings, 0 = straight on to the next exercise */
+  rest?: number
   note?: string
 }
 
@@ -120,6 +124,8 @@ export interface Routine {
   items: RoutineItem[]
   /** tags given to every workout started from this routine */
   tags?: string[]
+  /** the routine of the library it's a copy of (templates.ts) */
+  from?: string
   created: number
   updated: number
   lastUsed?: number

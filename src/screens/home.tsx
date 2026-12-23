@@ -7,6 +7,7 @@ import { Face } from '../components/face'
 import { FriendsButton } from '../components/friends-ui'
 import { StreakGeode } from '../components/geode'
 import { Glint } from '../components/glint'
+import { LibraryCard } from '../components/routine-ui'
 import { Tick } from '../components/tick'
 import { TaggedCards } from '../components/together'
 import { confirm, openMenu, toast, useScrolled } from '../components/ui'
@@ -288,6 +289,7 @@ export function HomeScreen() {
         ) : (
           list.map((r) => <RoutineCard key={r.id} r={r} />)
         )}
+        <LibraryCard />
       </div>
     </div>
   )

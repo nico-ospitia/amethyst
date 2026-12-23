@@ -7,6 +7,7 @@ import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
 import { useSorter } from '../components/sorter'
 import { SwipeRow, useLeaving } from '../components/swipe'
+import { LibraryCard } from '../components/routine-ui'
 import { TagRow } from '../components/tags'
 import { Tick } from '../components/tick'
 import { WithRow } from '../components/together'
@@ -362,10 +363,11 @@ function SetRow(props: {
     const doneSet: SetEntry = { ...set, ...filled, done: true, at: Date.now() }
     if (doneSet.type !== 'w') navigator.vibrate?.(12)
     edit((x) => Object.assign(x, doneSet))
-    const secs = settings.value.restSecs ?? DEFAULT_REST
+    const usual = settings.value.restSecs ?? DEFAULT_REST
+    const secs = usual && (e.rest ?? usual)
     const more = s.entries.some((en) => en.sets.some((x) => !x.done && x.id !== set.id))
     if (isLive(s) && secs > 0 && more) startRest(secs, { setId: set.id, sound: () => settings.value.restSound !== false })
-    else if (!more) stopRest()
+    else if (!more || !secs) stopRest()
   }
 
   const fieldFor = (key: keyof Vals, colLabel: string) => {
@@ -1055,6 +1057,7 @@ export function SessionScreen({ id }: { id: string }) {
         {s.entries.length === 0 && (
           <Empty title={tr('Add your first exercise')}>{tr('Search in English or Spanish, or filter by muscle and equipment.')}</Empty>
         )}
+        {s.entries.length === 0 && active && <LibraryCard />}
         {blocks(s.entries).map((group, gi, all) => {
           const lastIdx = s.entries.findIndex((x) => x.id === group[group.length - 1].id)
           return (

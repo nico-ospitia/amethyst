@@ -25,6 +25,7 @@ import { RoutineScreen } from './screens/routine'
 import { SessionScreen } from './screens/session'
 import { SettingsScreen } from './screens/settings'
 import { SummaryScreen } from './screens/summary'
+import { TemplatesScreen } from './screens/templates'
 
 let resumed = false
 
@@ -177,6 +178,9 @@ export function App() {
       break
     case 'friend-workout':
       screen = <FriendWorkoutScreen key={r.id} id={r.id!} />
+      break
+    case 'templates':
+      screen = <TemplatesScreen />
       break
   }
   return (

@@ -1032,6 +1032,58 @@ export const ES: Record<string, string> = {
   'Suggested exercises use only what you have. Bodyweight exercises are always in.': 'Los ejercicios sugeridos usan solo lo que tienes. Los de peso corporal siempre se incluyen.',
   'Presets': 'Opciones rápidas',
   'What you have': 'Lo que tienes',
+  // Library of routines
+  'Routine library': 'Biblioteca de rutinas',
+  '{n} ready to use: at home, with basic gear or at the gym': '{n} listas para usar: en casa, con equipo básico o en el gimnasio',
+  'From the routine library': 'Desde la biblioteca de rutinas',
+  'Home': 'Casa',
+  'Basic gear': 'Equipo básico',
+  'Gym': 'Gimnasio',
+  'Legs': 'Pierna',
+  'Push': 'Empuje',
+  'Pull': 'Jalón',
+  'Full body': 'Full body',
+  'Core': 'Core',
+  'Place': 'Lugar',
+  '{focus} {level} · {place}': '{focus} {level} · {place}',
+  '{n} each side': '{n} por lado',
+  '{n} min': '{n} min',
+  '{focus}, level {n}, about {min} minutes': '{focus}, nivel {n}, unos {min} minutos',
+  'In your routines': 'En tus rutinas',
+  'Copied to your routines': 'Copiada a tus rutinas',
+  "Without equipment: only what's in the house (a chair, a table, a wall).": 'Sin equipo: solo lo que hay en casa (una silla, una mesa, una pared).',
+  'With dumbbells, a barbell and a bench. From level 2, some ask for a rack or a pull-up bar.': 'Con mancuernas, una barra y un banco. Desde el nivel 2, algunas piden un rack o una barra de dominadas.',
+  'With machines, cables and free weights.': 'Con máquinas, poleas y peso libre.',
+  '1 to start · 2 after a few months · 3 after a year': '1 para empezar · 2 tras unos meses · 3 tras un año',
+  'Level 1: exercises that are easy to learn, 2 or 3 sets of 8 to 15 reps. Level 2: free weights or harder variants, 3 sets. Level 3: heavy sets first, with long rests, more sets and supersets.':
+    'Nivel 1: ejercicios fáciles de aprender, 2 o 3 series de 8 a 15 reps. Nivel 2: peso libre o variantes más difíciles, 3 series. Nivel 3: primero series pesadas con descansos largos, más series y superseries.',
+  "Train each muscle about twice a week, with a day or two in between: Legs, Push and Pull twice each, or Full body 2 or 3 times. You don't need to reach failure: stop when you could still do 1 to 3 more.":
+    'Entrena cada músculo unas dos veces por semana, con uno o dos días de por medio: Pierna, Empuje y Jalón dos veces cada una, o Full body 2 o 3 veces. No hace falta llegar al fallo: para cuando aún podrías hacer de 1 a 3 más.',
+  'When you do the most reps of the range in every set, add 2 to 10% of weight, or go for a harder variant. When all of it gets easy, move up a level.':
+    'Cuando hagas el máximo de reps del rango en todas las series, sube el peso de un 2 a un 10 % o pasa a una variante más difícil. Cuando toda la rutina se te haga fácil, sube de nivel.',
+  "Put the chair against a wall, so that it doesn't slide.": 'Pon la silla contra una pared para que no se deslice.',
+  'Hold on to a door frame until you can do it on your own.': 'Agárrate del marco de una puerta hasta que te salga sin ayuda.',
+  'Feet under a sofa. Lower yourself as slowly as you can and push up with your hands if you need to.': 'Pies debajo de un sofá. Baja lo más lento que puedas y ayúdate con las manos para subir si hace falta.',
+  "Feet under a heavy barbell that can't roll. Lower yourself as slowly as you can and push up with your hands if you need to.":
+    'Pies debajo de una barra pesada que no pueda rodar. Baja lo más lento que puedas y ayúdate con las manos para subir si hace falta.',
+  'Hands on a table or a sofa: the higher they are, the easier it is.': 'Manos en una mesa o un sofá: cuanto más altas, más fácil.',
+  'Too hard? Feet on a chair, hips high and your head down between your hands.': '¿Muy difícil? Pies en una silla, cadera arriba y la cabeza baja entre las manos.',
+  'The higher your feet, the harder it is.': 'Cuanto más altos los pies, más difícil.',
+  "Under a sturdy table, hands on its edge and knees bent. First check that it doesn't move or tip over.": 'Debajo de una mesa firme, manos en el borde y rodillas dobladas. Antes revisa que no se mueva ni se vuelque.',
+  "Under a sturdy table, hands on its edge and legs straight. First check that it doesn't move or tip over.": 'Debajo de una mesa firme, manos en el borde y piernas estiradas. Antes revisa que no se mueva ni se vuelque.',
+  "Under a sturdy table, hands on its edge and feet on a chair. First check that it doesn't move or tip over. Stay up for 2 seconds.":
+    'Debajo de una mesa firme, manos en el borde y pies en una silla. Antes revisa que no se mueva ni se vuelque. Quédate arriba 2 segundos.',
+  'Hold each one for 5 seconds.': 'Aguanta cada una 5 segundos.',
+  "On a stair, or on something low that doesn't move.": 'En un escalón o en algo bajo que no se mueva.',
+  'Rest your knees on the floor if you need to.': 'Apoya las rodillas en el suelo si hace falta.',
+  'Holding on to a sofa or a bed. Too hard? Only lower yourself, slowly, or bend your knees.': 'Agarrándote de un sofá o una cama. ¿Muy difícil? Haz solo la bajada, lenta, o dobla las rodillas.',
+  "Can't do 5 yet? Start from the top and lower yourself slowly.": '¿Aún no llegas a 5? Empieza desde arriba y baja despacio.',
+  // …and the rest of each exercise of a routine
+  'Rest after each set': 'Descanso después de cada serie',
+  'Rest after each set: {time}. Change': 'Descanso después de cada serie: {time}. Cambiar',
+  'As in Settings ({time})': 'Como en Ajustes ({time})',
+  'No rest': 'Sin descanso',
+  'Straight on to the next exercise of the superset': 'Directo al siguiente ejercicio de la superserie',
 }
 
 /** Spanish singular and plural of the nouns counted with plural() (util.ts). */

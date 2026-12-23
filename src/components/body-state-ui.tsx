@@ -139,7 +139,7 @@ export function BodyCard() {
     const have = thumbs.get(key)
     if (have) return setSrc(have)
     let alive = true
-    bodyPoster(NO_WORK, look, CARD_W * 2, CARD_H * 2, shown)
+    bodyPoster(NO_WORK, look, CARD_W * 2, CARD_H * 2, { looks: shown })
       .then((url) => {
         if (!url) return
         thumbs.set(key, url)

@@ -3567,6 +3567,26 @@ button.ex-name::after {
 .stepper .tnum {
   padding: 0 4px;
 }
+.item-rest {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--card-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.item-rest svg {
+  color: var(--ink-3);
+}
+/* the one of Settings: nothing set here */
+.item-rest.usual {
+  color: var(--ink-3);
+  font-weight: 500;
+}
 .reps-target {
   min-height: 36px;
   max-width: 160px;
@@ -6487,4 +6507,87 @@ button.fr-pal:active {
 }
 .picker-suggest .section-label:last-child {
   margin-top: 6px;
+}
+
+/* ------------------------------------------------------------------ library of routines */
+.tpl-about {
+  display: grid;
+  gap: 6px;
+  padding: 0 4px;
+}
+.tpl-about p {
+  margin: 0;
+}
+.tpl-about h2 {
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+.tpl-about .info-note {
+  line-height: 1.45;
+}
+.tpl-about .info-note > span {
+  display: block;
+}
+.tpl-about .info-note > span + span {
+  margin-top: 8px;
+}
+.tpl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 8px;
+}
+.tpl-body {
+  flex: none;
+}
+.tpl-body img {
+  display: block;
+  animation: fade 0.3s ease;
+}
+.tpl-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.tpl-text h2 {
+  font: 600 18px/1.25 var(--display);
+  letter-spacing: -0.02em;
+}
+.tpl-text p {
+  margin: 0;
+}
+.tpl-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.tpl-level {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 56px;
+  border-radius: 14px;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  transition: transform 0.15s var(--ease-out);
+}
+.tpl-level:active {
+  transform: scale(0.96);
+}
+.tpl-level b {
+  font: 600 20px/1.2 var(--display);
+}
+.tpl-level span {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+/* it's already in your routines */
+.tpl-level svg {
+  position: absolute;
+  top: 6px;
+  right: 6px;
 }

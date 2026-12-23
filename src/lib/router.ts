@@ -10,10 +10,11 @@ import { pageTo, pageTop } from './page'
  *   #/exercise/ID exercise detail     #/routine/ID  routine editor   #/settings
  *   #/body        how the body is doing now
  *   #/friends     friends (#/friends/CODE: an invitation)   #/friend/ID   #/friend-workout/PERSON/ID
+ *   #/templates   the library of routines
  */
 export type Tab = 'workout' | 'history' | 'exercises' | 'plates' | 'progress'
 export interface Route {
-  name: Tab | 'session' | 'summary' | 'exercise' | 'routine' | 'settings' | 'body' | 'friends' | 'friend' | 'friend-workout'
+  name: Tab | 'session' | 'summary' | 'exercise' | 'routine' | 'settings' | 'body' | 'friends' | 'friend' | 'friend-workout' | 'templates'
   id?: string
 }
 
@@ -27,6 +28,7 @@ function parse(hash: string): Route {
     case 'progress':
     case 'settings':
     case 'body':
+    case 'templates':
       return { name }
     case 'friends':
       return { name, id }
@@ -53,9 +55,10 @@ history.replaceState({ idx: idx() }, '', location.hash || '#/')
 history.scrollRestoration = 'manual'
 export const route = signal<Route>(parse(location.hash))
 
-/** The page in view, and how far down each one before it was left. */
+/** The page in view, how far down each one before it was left, and their addresses (since the app was opened). */
 let at = idx()
 const tops = new Map<number, number>()
+const trail = new Map([[at, location.hash || '#/']])
 /** The page in view was reached by going back to it. */
 export let cameBack = false
 
@@ -85,6 +88,12 @@ const change = (next: Route, back: boolean, top: number) => {
 
 addEventListener('popstate', (e) => {
   const to = idx()
+  if (leap) {
+    const then = leap
+    leap = null
+    at = to
+    return then()
+  }
   const back = to < at
   tops.set(at, pageTop())
   at = to
@@ -101,8 +110,38 @@ export function go(name: Route['name'], id?: string, replace = false): void {
   if (replace) history.replaceState({ idx: idx() }, '', hash)
   else history.pushState({ idx: idx() + 1 }, '', hash)
   at = idx()
+  trail.set(at, hash)
   cameBack = false
   change(parse(hash), false, 0)
+}
+
+/** How many pages back that one is, 0 if it isn't behind this one. */
+function stepsTo(name: Route['name'], id?: string): number {
+  const hash = hashFor(name, id)
+  for (let i = at - 1; i >= 0; i--) if (trail.get(i) === hash) return at - i
+  return 0
+}
+
+/** What to do when the browser gets back to where it was sent, instead of showing that page. */
+let leap: (() => void) | null = null
+
+/** Back to a page opened before, however many there are in between; if there's none, there in place of this one. */
+export function backTo(name: Route['name'], id?: string): void {
+  const n = stepsTo(name, id)
+  if (n) history.go(-n)
+  else go(name, id, true)
+}
+
+/** A new page that closes the ones opened since `from`: going back from it goes there. */
+export function goOver(from: Route['name'], name: Route['name'], id?: string): void {
+  const n = stepsTo(from)
+  if (!n) return go(name, id, true)
+  const [here, top] = [at - n, tops.get(at - n) ?? 0]
+  leap = () => {
+    go(name, id)
+    tops.set(here, top)
+  }
+  history.go(-n)
 }
 
 /** Back within the app; when there is nothing to go back to, replace with a tab. */
