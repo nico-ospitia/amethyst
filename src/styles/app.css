@@ -3572,7 +3572,7 @@ button.ex-name::after {
 .stepper .tnum {
   padding: 0 4px;
 }
-.item-rest {
+.item-btn {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -3584,18 +3584,17 @@ button.ex-name::after {
   font-size: 14px;
   font-weight: 600;
 }
-.item-rest svg {
+.item-btn svg {
   color: var(--ink-3);
 }
 /* the one of Settings: nothing set here */
-.item-rest.usual {
+.item-btn.usual {
   color: var(--ink-3);
   font-weight: 500;
 }
 .reps-target {
   min-height: 36px;
-  max-width: 160px;
-  flex: 1 1 120px;
+  flex: 1 1 80px;
   font-size: 14px;
   padding: 4px 10px;
 }
@@ -4853,6 +4852,10 @@ tr.clickable {
 .entry-actions {
   display: flex;
   gap: 8px;
+}
+/* the three of them fit in a row on a small phone */
+.entry-actions .btn {
+  padding: 0 12px;
 }
 .field-label {
   font-size: 13px;

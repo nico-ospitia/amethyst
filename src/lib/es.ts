@@ -699,7 +699,7 @@ export const ES: Record<string, string> = {
   'Fewer sets': 'Menos series',
   'More sets': 'Más series',
   'Target reps': 'Reps objetivo',
-  'reps, e.g. 8–12': 'reps, p. ej. 8–12',
+  '8–12 reps': '8–12 reps',
   'Note for {name}': 'Nota para {name}',
   'Note: tempo, grip, drop sets… (copied into each workout)': 'Nota: tempo, agarre, drop sets… (se copia en cada entrenamiento)',
   'Add next to this superset': 'Agregar el siguiente a esta superserie',
@@ -771,7 +771,8 @@ export const ES: Record<string, string> = {
   'Last note ({date}): {text}': 'Última nota ({date}): {text}',
   'Set': 'Serie',
   'Last': 'Anterior',
-  'Add set': 'Agregar serie',
+  'Add set': 'Serie',
+  'Add set to {name}': 'Agregar serie a {name}',
   'Edit note for {name}': 'Editar la nota de {name}',
   'Add note to {name}': 'Agregar una nota a {name}',
   'Note · {name}': 'Nota · {name}',
@@ -1118,6 +1119,19 @@ export const ES: Record<string, string> = {
   'Wall': 'Pared',
   'Door frame': 'Marco de puerta',
   'Other gear': 'Otro equipo',
+  // Replace exercise (its title is with the workout's)
+  'Replace': 'Cambiar',
+  'Replace {name}': 'Cambiar {name}',
+  'Replace with {name}': 'Cambiar por {name}',
+  'In place of {name}, with the same sets.': 'En lugar de {name}, con las mismas series.',
+  'Exercises for the same muscles': 'Ejercicios para los mismos músculos',
+  'Same muscles and equipment': 'Mismos músculos y equipo',
+  'Same muscles, other equipment': 'Mismos músculos, otro equipo',
+  'Only the sets left ({n})': 'Solo las series que faltan ({n})',
+  'What you did stays in {name}.': 'Lo que ya hiciste se queda en {name}.',
+  'All the sets ({n})': 'Todas las series ({n})',
+  'Also what you did, as you logged it.': 'También lo que ya hiciste, como lo anotaste.',
+  'Exercise replaced': 'Ejercicio cambiado',
 }
 
 /** Spanish singular and plural of the nouns counted with plural() (util.ts). */

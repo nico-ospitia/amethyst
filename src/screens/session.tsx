@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, Disc3, Dumbbell, Ellipsis, History, Link2, Plus, Replace, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
+import { ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronDown, ChevronUp, Disc3, Dumbbell, Ellipsis, History, Link2, Plus, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
 import { type ComponentChildren, Fragment } from 'preact'
 import { flushSync } from 'preact/compat'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
@@ -7,6 +7,7 @@ import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
 import { useSorter } from '../components/sorter'
 import { SwipeRow, useLeaving } from '../components/swipe'
+import { ReplacePicker } from '../components/replace'
 import { LibraryCard } from '../components/routine-ui'
 import { TagRow } from '../components/tags'
 import { Tick } from '../components/tick'
@@ -19,6 +20,7 @@ import { exAltName, exName, getEx } from '../lib/exercises'
 import { friends, passOn } from '../lib/friends'
 import { pageBy } from '../lib/page'
 import { back, go } from '../lib/router'
+import { replaceEntry, VALUES } from '../lib/replace'
 import { type UpNext, WorkoutDock } from '../components/rest-ui'
 import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
 import { deleteSession, editSession, isLive, sessions, settings } from '../lib/state'
@@ -118,8 +120,7 @@ export function columns(ex: Exercise, u: 'metric' | 'imperial'): { key: keyof Va
   }
 }
 
-const required = (ex: Exercise): (keyof Vals)[] =>
-  ex.t === 'wr' || ex.t === 'reps' || ex.t === 'assist' ? ['r'] : ex.t === 'time' ? ['t'] : ['d']
+const required = (ex: Exercise): (keyof Vals)[] => VALUES[ex.t].slice(-1)
 
 /** "80 × 8", "12 reps", "1:30"…; `unit`: "80 kg × 8". */
 export function fmtSetShort(s: Vals, ex: Exercise, u: 'metric' | 'imperial', unit = false): string {
@@ -252,6 +253,33 @@ function removeSet(sessionId: string, entryId: string, set: SetEntry, n: number)
         editSession(sessionId, (d) => {
           const e = entry(d)
           if (e && !e.sets.some((x) => x.id === set.id)) e.sets.splice(Math.min(at, e.sets.length), 0, { ...set })
+        }),
+    },
+    7000,
+  )
+}
+
+/** Another exercise for the same sets (`left`: only for the ones that aren't done), with a way back. */
+function replaceExercise(sessionId: string, entryId: string, exId: string, left = false) {
+  const old = sessions.value.find((x) => x.id === sessionId)?.entries.find((x) => x.id === entryId)
+  if (!old) return
+  const was = structuredClone(old)
+  // per dumbbell or both: as the new one was logged last time
+  const both = lastPerformance(exId, sessions.value, sessionId)?.both
+  let now: string | undefined
+  editSession(sessionId, (d) => {
+    now = replaceEntry(d.entries, entryId, exId, { both, left })
+  })
+  toast(
+    tr('Exercise replaced'),
+    'info',
+    {
+      label: tr('Undo'),
+      run: () =>
+        editSession(sessionId, (d) => {
+          if (left) d.entries = d.entries.filter((x) => x.id !== now)
+          const i = d.entries.findIndex((x) => x.id === entryId)
+          if (i >= 0) d.entries[i] = was
         }),
     },
     7000,
@@ -595,7 +623,6 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
               },
             }
           : null,
-        { label: tr('Replace exercise'), icon: <Replace size={18} />, run: () => props.onReplace(e) },
         next && (!e.ss || next.ss !== e.ss)
           ? {
               label: tr('Superset with next exercise'),
@@ -809,6 +836,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
       <div class="entry-actions">
         <button
           class="btn btn-tint add-set grow"
+          aria-label={tr('Add set to {name}', { name: exName(ex, lang) })}
           onClick={() =>
             editEntry((x) => {
               x.sets.push(emptySet())
@@ -819,6 +847,9 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
         </button>
         <button class="btn btn-ghost add-set" onClick={() => setNoteFor('entry')} aria-label={e.note ? tr('Edit note for {name}', { name: exName(ex, lang) }) : tr('Add note to {name}', { name: exName(ex, lang) })}>
           <StickyNote size={18} /> {tr('Note')}
+        </button>
+        <button class="btn btn-ghost add-set" onClick={() => props.onReplace(e)} aria-label={tr('Replace {name}', { name: exName(ex, lang) })}>
+          <ArrowLeftRight size={18} /> {tr('Replace')}
         </button>
       </div>
       </div>
@@ -884,7 +915,8 @@ const setEnd = (d: Session, t: number) => void (d.copy ? (d.copy.end = t) : (d.e
 
 export function SessionScreen({ id }: { id: string }) {
   const s = sessions.value.find((x) => x.id === id)
-  const [picker, setPicker] = useState<'add' | Entry | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [replacing, setReplacing] = useState<Entry | null>(null)
   const active = !!s && isLive(s)
   const cur = active ? currentSetId(s) : null
   const resting = active && !!rest.value
@@ -940,6 +972,31 @@ export function SessionScreen({ id }: { id: string }) {
     if (s.from) void passOn(s.from)
     justFinished.value = s.id
     go('summary', s.id, true)
+  }
+  /** With only some of its sets done, those may well be of the exercise that's leaving: it asks. */
+  const replace = (entryId: string, exId: string) => {
+    const e = s.entries.find((x) => x.id === entryId)
+    if (!e || exId === e.ex) return
+    const done = e.sets.filter((x) => x.done).length
+    const all = e.sets.length
+    if (!done || done === all) return replaceExercise(s.id, entryId, exId)
+    openMenu(
+      [
+        {
+          label: tr('Only the sets left ({n})', { n: all - done }),
+          hint: tr('What you did stays in {name}.', { name: exName(getEx(e.ex), settings.value.lang) }),
+          icon: <ArrowLeftRight size={18} />,
+          run: () => replaceExercise(s.id, entryId, exId, true),
+        },
+        {
+          label: tr('All the sets ({n})', { n: all }),
+          hint: tr('Also what you did, as you logged it.'),
+          icon: <Check size={18} />,
+          run: () => replaceExercise(s.id, entryId, exId),
+        },
+      ],
+      tr('Replace with {name}', { name: exName(getEx(exId), settings.value.lang) }),
+    )
   }
   const discard = async () => {
     if (!(await confirm(tr('Discard this copy?'), { body: tr("{name}'s workout stays as it is.", { name: whose! }), ok: tr('Discard'), danger: true }))) return
@@ -1073,11 +1130,11 @@ export function SessionScreen({ id }: { id: string }) {
                     </button>
                   </div>
                   {group.map((e, k) => (
-                    <EntryCard key={e.id} s={s} e={e} idx={k} letter={supersetLetter(s.entries, e.ss!)} pos={k + 1} cur={cur} grip={sorter.grip(e.id)} onReplace={(x) => setPicker(x)} />
+                    <EntryCard key={e.id} s={s} e={e} idx={k} letter={supersetLetter(s.entries, e.ss!)} pos={k + 1} cur={cur} grip={sorter.grip(e.id)} onReplace={setReplacing} />
                   ))}
                 </div>
               ) : (
-                <EntryCard s={s} e={group[0]} idx={0} cur={cur} grip={s.entries.length > 1 && sorter.grip(group[0].id)} onReplace={(x) => setPicker(x)} />
+                <EntryCard s={s} e={group[0]} idx={0} cur={cur} grip={s.entries.length > 1 && sorter.grip(group[0].id)} onReplace={setReplacing} />
               )}
               {gi < all.length - 1 && (
                 <button class="link-chip" onClick={() => editSession(s.id, (d) => linkWithNext(d.entries, lastIdx))}>
@@ -1115,28 +1172,25 @@ export function SessionScreen({ id }: { id: string }) {
       </div>
       {sorter.view}
       <FloatBar>
-        <WorkoutDock resting={resting} next={next} onAdd={() => setPicker('add')} />
+        <WorkoutDock resting={resting} next={next} onAdd={() => setAdding(true)} />
       </FloatBar>
       <ExercisePicker
-        open={picker !== null}
-        multi={picker === 'add'}
-        title={picker === 'add' ? tr('Add exercises') : tr('Replace exercise')}
-        suggest={picker === 'add' && active ? (pick, selected) => <PickerSuggestions sessionId={s.id} pick={pick} selected={selected} /> : undefined}
-        onClose={() => setPicker(null)}
+        open={adding}
+        multi
+        suggest={active ? (pick, selected) => <PickerSuggestions sessionId={s.id} pick={pick} selected={selected} /> : undefined}
+        onClose={() => setAdding(false)}
         onDone={(ids, asSuperset) => {
-          if (picker === 'add') addExercises(s.id, ids, asSuperset)
-          else if (picker)
-            editSession(s.id, (d) => {
-              const x = d.entries.find((y) => y.id === (picker as Entry).id)
-              if (x) {
-                x.ex = ids[0]
-                x.sets = x.sets.map((st) => ({ ...emptySet(st.type) }))
-                // per dumbbell or both: as the new exercise was logged last time
-                if (lastPerformance(ids[0], sessions.value, s.id)?.both) x.both = true
-                else delete x.both
-              }
-            })
-          setPicker(null)
+          addExercises(s.id, ids, asSuperset)
+          setAdding(false)
+        }}
+      />
+      <ReplacePicker
+        ex={replacing?.ex}
+        have={s.entries.map((e) => e.ex)}
+        onClose={() => setReplacing(null)}
+        onPick={(id) => {
+          setReplacing(null)
+          replace(replacing!.id, id)
         }}
       />
     </div>

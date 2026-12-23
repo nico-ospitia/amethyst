@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowUp, Check, Ellipsis, History, LibraryBig, Link2, Minus, Play, Plus, Timer, Trash2, Unlink2 } from 'lucide-preact'
+import { ArrowDown, ArrowLeftRight, ArrowUp, Check, Ellipsis, History, LibraryBig, Link2, Minus, Play, Plus, Timer, Trash2, Unlink2 } from 'lucide-preact'
 import { Fragment } from 'preact'
 import { useState } from 'preact/hooks'
 import { ExercisePicker, Thumb } from '../components/exercise-ui'
+import { ReplacePicker } from '../components/replace'
 import { PastWorkouts } from '../components/routine-ui'
 import { useSorter } from '../components/sorter'
 import { TagRow } from '../components/tags'
@@ -9,6 +10,7 @@ import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { tr } from '../lib/i18n'
 import { restOf } from '../lib/plan'
+import { replaceItem } from '../lib/replace'
 import { restLabel } from '../lib/rest'
 import { back, backTo, go, goOver } from '../lib/router'
 import { activeSession, deleteRoutine, history, routines, saveRoutine, settings } from '../lib/state'
@@ -26,6 +28,8 @@ export function RoutineScreen({ id }: { id: string }) {
   )
   const [picking, setPicking] = useState(false)
   const [past, setPast] = useState(false)
+  /** the id of the one being replaced */
+  const [replacing, setReplacing] = useState<string | null>(null)
   const lang = settings.value.lang
   const sorter = useSorter({
     items: draft.items.map((x) => ({ id: x.id, ex: x.ex, ss: x.ss, text: [plural(x.sets, 'set'), x.reps && (/^[\d\s–-]+$/.test(x.reps) ? tr('{n} reps', { n: x.reps }) : x.reps)].filter(Boolean).join(' · ') })),
@@ -194,15 +198,15 @@ export function RoutineScreen({ id }: { id: string }) {
                     <input
                       class="reps-target"
                       aria-label={tr('Target reps')}
-                      placeholder={tr('reps, e.g. 8–12')}
+                      placeholder={tr('8–12 reps')}
                       value={it.reps ?? ''}
                       onInput={(e) => set((r) => (r.items[i].reps = e.currentTarget.value || undefined))}
                     />
-                  </div>
-                  <div class="row-gap">
-                    <button class={`item-rest tnum ${it.rest == null ? 'usual' : ''}`} aria-label={tr('Rest after each set: {time}. Change', { time: it.rest === 0 ? tr('No rest') : restLabel(restOf(it)) })} onClick={() => restMenu(it, i)}>
+                    <button class={`item-btn tnum ${it.rest == null ? 'usual' : ''}`} aria-label={tr('Rest after each set: {time}. Change', { time: it.rest === 0 ? tr('No rest') : restLabel(restOf(it)) })} onClick={() => restMenu(it, i)}>
                       <Timer size={15} aria-hidden="true" /> {it.rest === 0 ? '0:00' : restLabel(restOf(it))}
                     </button>
+                  </div>
+                  <div class="row-gap">
                     <input
                       class="item-note grow"
                       aria-label={tr('Note for {name}', { name: exName(ex, lang) })}
@@ -210,6 +214,9 @@ export function RoutineScreen({ id }: { id: string }) {
                       value={it.note ?? ''}
                       onInput={(e) => set((r) => (r.items[i].note = e.currentTarget.value || undefined))}
                     />
+                    <button class="item-btn" aria-label={tr('Replace {name}', { name: exName(ex, lang) })} onClick={() => setReplacing(it.id)}>
+                      <ArrowLeftRight size={15} aria-hidden="true" /> {tr('Replace')}
+                    </button>
                   </div>
                 </div>
               )
@@ -289,6 +296,15 @@ export function RoutineScreen({ id }: { id: string }) {
             for (const ex of ids) r.items.push({ id: uid(), ex, sets: suggestedSets(ex), ...(ss ? { ss } : {}) })
           })
           setPicking(false)
+        }}
+      />
+      <ReplacePicker
+        ex={draft.items.find((x) => x.id === replacing)?.ex}
+        have={draft.items.map((x) => x.ex)}
+        onClose={() => setReplacing(null)}
+        onPick={(id) => {
+          set((r) => replaceItem(r.items.find((x) => x.id === replacing)!, id))
+          setReplacing(null)
         }}
       />
     </div>
