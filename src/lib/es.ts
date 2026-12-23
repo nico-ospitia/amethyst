@@ -866,6 +866,13 @@ export const ES: Record<string, string> = {
   'Muscles worked': 'Músculos trabajados',
   'The more sets a muscle got, the bigger it gets; what you skipped shrinks. Main muscles count 1 set, secondary ½.': 'Entre más series recibe un músculo, más crece; lo que no entrenaste se encoge. Los músculos principales cuentan 1 serie; los secundarios, ½.',
   'Set {n}: {note}': 'Serie {n}: {note}',
+  'Open all': 'Abrir todo',
+  'Close all': 'Cerrar todo',
+  'Notes on {name}': 'Notas de {name}',
+  'Same as last time': 'Igual que la vez anterior',
+  'First time': 'Primera vez',
+  'Up': 'Sube',
+  'Down': 'Baja',
   'Routine name': 'Nombre de la rutina',
   'Save routine': 'Guardar rutina',
   // avatar (Settings → Your body) and the share background
@@ -991,6 +998,7 @@ export const ES: Record<string, string> = {
 /** Spanish singular and plural of the nouns counted with plural() (util.ts). */
 export const ES_NOUNS: Record<string, [string, string]> = {
   set: ['serie', 'series'],
+  rep: ['rep', 'reps'],
   workout: ['entrenamiento', 'entrenamientos'],
   routine: ['rutina', 'rutinas'],
   exercise: ['ejercicio', 'ejercicios'],

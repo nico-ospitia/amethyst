@@ -1,4 +1,4 @@
-import { ChevronDown, Copy, Ellipsis, Pencil, Repeat, Save, Share, Trash2 } from 'lucide-preact'
+import { ChevronDown, Copy, Ellipsis, Pencil, Repeat, Save, Share, StickyNote, Trash2 } from 'lucide-preact'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { EquivalentScale } from '../components/balance'
@@ -9,7 +9,7 @@ import { SaveRoutine } from '../components/routine-ui'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, FloatBar, InfoHeading, openMenu, toast, TopBar } from '../components/ui'
-import { RecordsCard, SetsByExercise } from '../components/workout-parts'
+import { ExerciseCards, RecordsCard } from '../components/workout-parts'
 import { lookOf, shareBgOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
 import { cloud } from '../lib/cloud'
@@ -23,7 +23,7 @@ import { pairs } from '../lib/pairs'
 import { appAddress, type CardData, cardSizeOf } from '../lib/share-card'
 import { go } from '../lib/router'
 import { activeSession, deleteSession, editSession, history, sessions, settings } from '../lib/state'
-import { type RecordKind, recordSets, sessionTotals } from '../lib/stats'
+import { againstLast, type RecordKind, recordSets, sessionTotals } from '../lib/stats'
 import { stravaExport } from '../lib/strava'
 import { stravaDescription } from '../lib/strava-description'
 import { compact, kgTo, weightUnit } from '../lib/units'
@@ -208,6 +208,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const [saveOpen, setSaveOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
+  const before = useMemo(() => s && againstLast(s, sessions.value, exById.value), [s, sessions.value, exById.value, pairs.value])
   const work = useMemo(() => (s ? muscleWork([s], exById.value) : new Map<string, number>()), [s, exById.value])
   // a different comparison every workout: picked over the whole history so recent ones don't repeat
   const equiv = useMemo(() => workoutEquivalents(history.value).get(id), [history.value, id, pairs.value])
@@ -349,11 +350,15 @@ export function SummaryScreen({ id }: { id: string }) {
         )}
         <StravaDescriptionCard s={s} records={records} equiv={equiv} />
         <StravaCard sessionId={s.id} />
-        <section class="card">
-          <h2>{tr('Exercises')}</h2>
-          <SetsByExercise s={s} records={records} exOf={getEx} onEx={(id) => go('exercise', id)} />
-          {s.note && <p class="muted">{s.note}</p>}
-        </section>
+        <ExerciseCards s={s} records={records} exOf={getEx} before={before}>
+          {s.note && (
+            <div class="card">
+              <p class="note-line">
+                <StickyNote size={13} aria-hidden="true" /> {s.note}
+              </p>
+            </div>
+          )}
+        </ExerciseCards>
         {fresh && (
           <div class="row-gap">
             <button class="btn btn-ghost grow" onClick={() => setSaveOpen(true)}>

@@ -1,6 +1,6 @@
 import { msg } from './i18n'
 import { loadFactor } from './pairs'
-import type { Exercise, Session, SetEntry, Tracking } from './types'
+import type { Entry, Exercise, Session, SetEntry, Tracking } from './types'
 import { addDays, startOfDay, startOfWeek } from './util'
 
 /**
@@ -268,6 +268,67 @@ export function lastPerformance(exId: string, sessions: Session[], excludeId?: s
   return { date: best.start, sets, k, ...(entries[0].both ? { both: true as const } : {}) }
 }
 
+/** How a set went against the one before it: better, the same or worse, and by how much of what (kg, reps, seconds or metres). */
+export interface Change {
+  way: 'up' | 'same' | 'down'
+  of: 'w' | 'r' | 't' | 'd'
+  by: number
+}
+
+/** What decides if a set was better when the weight is the same. */
+const THEN: Record<Exclude<Tracking, 'dist'>, 'r' | 't' | 'd'> = { wr: 'r', reps: 'r', assist: 'r', time: 't', wdist: 'd' }
+
+/** Null when they can't be compared: one has a weight (or a distance) and the other doesn't. */
+export function setChange(t: Tracking, now: SetEntry, was: SetEntry): Change | null {
+  // closer than what the app shows is the same: what's typed in pounds is saved in kilos
+  const step = (of: Change['of'], a: number, b: number, less = false): Change => {
+    const by = Math.abs(a - b)
+    const near = of === 'd' && t === 'dist' ? 5 : of === 'w' || of === 'd' ? 0.05 : 0.5
+    return by < near ? { way: 'same', of, by: 0 } : { way: a > b !== less ? 'up' : 'down', of, by }
+  }
+  if (t === 'dist') {
+    const far = now.d != null && was.d != null ? step('d', now.d, was.d) : null
+    if (far && far.way !== 'same') return far
+    // the same way in less time is better; without distances, more time is
+    return now.t != null && was.t != null ? step('t', now.t, was.t, !!far) : far
+  }
+  // the weight is optional in the moves done with the body
+  if ((t === 'wr' || t === 'wdist') && (now.w == null) !== (was.w == null)) return null
+  // the weight of an assisted move is help: less of it is better
+  const heavy = step('w', now.w ?? 0, was.w ?? 0, t === 'assist')
+  if (heavy.way !== 'same') return heavy
+  const then = THEN[t]
+  const [a, b] = [now[then], was[then]]
+  return a != null && b != null ? step(then, a, b) : null
+}
+
+/**
+ * Each exercise of a workout against the last time it was done before: when that was, and how each set went against the
+ * one in its place (by id; one with none to compare isn't there), weights as this workout logs them. Warm-ups aren't
+ * compared, and drop sets only with drop sets.
+ */
+export function againstLast(s: Session, sessions: Session[], exById: Map<string, Exercise>): Map<string, { date: number; sets: Map<string, Change> }> {
+  const out = new Map<string, { date: number; sets: Map<string, Change> }>()
+  const earlier = sessions.filter((x) => x.start < s.start)
+  for (const id of new Set(s.entries.map((e) => e.ex))) {
+    const last = lastPerformance(id, earlier, s.id)
+    const ex = exById.get(id)
+    if (!last || !ex) continue
+    const drop = (x: SetEntry) => x.type === 'd'
+    const [plain, drops] = [last.sets.filter((x) => isWorking(x) && !drop(x)), last.sets.filter(drop)]
+    const sets = new Map<string, Change>()
+    for (const e of s.entries)
+      if (e.ex === id)
+        for (const x of e.sets.filter(isWorking)) {
+          const was = (drop(x) ? drops : plain).shift()
+          const change = was && setChange(ex.t, x, asLoad(was, last.k / loadFactor(e)))
+          if (change) sets.set(x.id, change)
+        }
+    out.set(id, { date: last.date, sets })
+  }
+  return out
+}
+
 /** The most recent note written for this exercise in a finished workout. */
 export function lastNote(exId: string, sessions: Session[], excludeId?: string): { date: number; text: string } | null {
   let best: { date: number; text: string } | null = null
@@ -287,26 +348,30 @@ export interface SessionTotals {
   duration: number
 }
 
-export function sessionTotals(s: Session): SessionTotals {
-  let sets = 0
-  let reps = 0
-  let volume = 0
-  for (const e of s.entries) {
-    // both dumbbells of a two-dumbbell exercise logged per dumbbell
-    const k = loadFactor(e)
-    for (const set of e.sets) {
-      if (!set.done) continue
-      // a warm-up's weight and reps count toward volume and reps, but it isn't counted as a set
-      if (set.type !== 'w') sets++
-      reps += set.r ?? 0
-      volume += setVolume(set) * k
-    }
+/** What one exercise adds to its workout. A warm-up's weight and reps count toward volume and reps, but it isn't counted as a set. */
+export function entryTotals(e: Entry): { sets: number; reps: number; volume: number; time: number; dist: number } {
+  // both dumbbells of a two-dumbbell exercise logged per dumbbell
+  const k = loadFactor(e)
+  const sum = { sets: 0, reps: 0, volume: 0, time: 0, dist: 0 }
+  for (const set of e.sets) {
+    if (!set.done) continue
+    if (set.type !== 'w') sum.sets++
+    sum.reps += set.r ?? 0
+    sum.volume += setVolume(set) * k
+    sum.time += set.t ?? 0
+    sum.dist += set.d ?? 0
   }
+  return sum
+}
+
+export function sessionTotals(s: Session): SessionTotals {
+  const each = s.entries.map(entryTotals)
+  const sum = (key: 'sets' | 'reps' | 'volume') => each.reduce((n, e) => n + e[key], 0)
   return {
-    exercises: s.entries.filter((e) => e.sets.some(isWorking)).length,
-    sets,
-    reps,
-    volume,
+    exercises: each.filter((e) => e.sets).length,
+    sets: sum('sets'),
+    reps: sum('reps'),
+    volume: sum('volume'),
     duration: (s.end ?? Date.now()) - s.start,
   }
 }

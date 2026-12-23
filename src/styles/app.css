@@ -3060,7 +3060,8 @@ body:has(.sorter) > .float-bar {
   color: var(--ink-2);
   transition: transform 0.2s ease;
 }
-.strava-fold[open] > summary .fold-chevron {
+.strava-fold[open] > summary .fold-chevron,
+[aria-expanded='true'] > .fold-chevron {
   transform: rotate(180deg);
 }
 .fold-body {
@@ -3154,14 +3155,175 @@ body:has(.sorter) > .float-bar {
 .plain-list > li:last-child {
   border-bottom: 0;
 }
-.sum-ex {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
+/* the exercises of a workout: one card each, folded into its photo, its name and what it adds up to */
+.ex-cards {
+  display: grid;
+  gap: 10px;
+}
+.ex-cards-head {
+  margin: 10px 2px 0 6px;
+}
+.btn > .fold-chevron {
+  color: inherit;
+  margin-right: -3px;
+}
+.ex-card {
+  position: relative;
+  gap: 0;
+  padding: 12px;
+}
+.ex-head {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 12px;
+}
+.ex-photo {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+.ex-photo .thumb {
+  border-radius: 12px;
+}
+.ex-name {
+  align-self: end;
+  justify-self: start;
+  font: 600 16px/1.3 var(--display);
+  letter-spacing: -0.015em;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ex-head.noted .ex-name {
+  margin-right: 28px;
+}
+/* its whole line opens the card, and so does the rest of the head: only the photo, the name and the notes are over it */
+.ex-fold {
+  align-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  text-align: left;
+}
+.ex-fold::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+.ex-photo,
+.ex-name {
+  position: relative;
+  z-index: 1;
+}
+button.ex-name::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0 0 -12px;
+}
+.ex-note {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 1;
+  margin: 0;
+  color: var(--brand-text);
+}
+.ex-note::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.ex-notes {
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: 4px;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
 }
-.sum-ex:last-child {
-  border-bottom: 0;
+.ex-notes p {
+  margin: 0;
+}
+.ex-sets {
+  min-width: 0;
+  padding-top: 8px;
+}
+/* closing: it starts under the round corners of what's left, so the card shuts in one piece */
+.ex-card.closing > .ex-sets {
+  position: absolute;
+  top: calc(100% - 24px);
+  left: 0;
+  right: 0;
+  padding: 20px 12px 12px;
+  background: var(--card);
+  clip-path: inset(0 0 100% 0);
+}
+.ex-sets [role='row'] {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.ex-sets .ex-cols {
+  min-height: 24px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.ex-sets [role='row'] > :first-child {
+  text-align: left;
+}
+.ex-sets [role='rowheader'] {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.ex-sets [role='row'] svg {
+  vertical-align: -2px;
+}
+.ex-sets .warm,
+.ex-sets .warm > :first-child {
+  color: var(--ink-3);
+}
+.ex-sets .rec,
+.ex-sets .rec > :first-child,
+.ex-sets .rec .ex-arrow {
+  font-weight: 600;
+  color: var(--gold-ink);
+}
+.ex-sets .rec {
+  margin: 1px 0;
+  background: var(--gold-row);
+}
+.rpe-tag {
+  display: inline-block;
+  min-width: 34px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--card-2);
+}
+.rpe-tag.hard {
+  color: #2a1500;
+  background: light-dark(#ff9b3d, #f4a23a);
+}
+.ex-arrow {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ex-arrow svg {
+  margin-right: 2px;
 }
 .sum-sets {
   display: flex;
@@ -3177,9 +3339,6 @@ body:has(.sorter) > .float-bar {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-}
-.sum-set.t-w {
-  opacity: 0.7;
 }
 .sum-set.rec {
   background: var(--gold-bg);

@@ -66,6 +66,14 @@ export function glide(list: () => Iterable<HTMLElement>, change: () => void, ms 
   }
 }
 
+/** A card (24px corners) that just opened unrolls from the height it had, `under` px less than now. */
+export const unroll = (card: Element, under: number) =>
+  reducedMotion() ? null : move(card, [{ clipPath: `inset(0 0 ${under}px 0 round 24px)` }, { clipPath: 'inset(0 0 0 0 round 24px)' }], 320, EASE.std)
+
+/** What was under a card's first line rolls up. Its styles already take it out of the way: under that line, over nothing. */
+export const rollUp = (body: Element | null) =>
+  move(body, [{ clipPath: 'inset(0 0 0 0 round 0 0 24px 24px)', opacity: 1 }, { clipPath: 'inset(0 0 100% 0 round 0 0 24px 24px)', opacity: 0.5 }], 320, EASE.std)
+
 /** The page shakes: somebody screamed. */
 export function quake() {
   const jolts = Array.from({ length: 12 }, (_, i): Keyframe => {

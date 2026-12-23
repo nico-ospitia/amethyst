@@ -5,7 +5,7 @@ import { Body3D } from '../components/body3d'
 import { FriendWorkoutCard, MyReaction } from '../components/friends-ui'
 import { SaveRoutine } from '../components/routine-ui'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
-import { RecordsCard, SetsByExercise } from '../components/workout-parts'
+import { ExerciseCards, RecordsCard } from '../components/workout-parts'
 import { evenWork, NORMAL_BUILD } from '../lib/body3d'
 import { exById, exName, label, MUSCLE_LABEL } from '../lib/exercises'
 import { asSession, bestSets, type Mark, type Person, sharedEx, theirRoutine, thisWeek, workoutKey } from '../lib/friend-data'
@@ -289,15 +289,13 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
         </div>
         <MyReaction f={f} />
         {recs.length > 0 && <RecordsCard recs={recs} />}
-        <section class="card">
-          <h2>{tr('Exercises')}</h2>
-          <SetsByExercise s={it.s} records={it.records} exOf={(x) => it.exercises.get(x)!} opens={(x) => exById.value.has(x)} onEx={(x) => go('exercise', x)} />
+        <ExerciseCards s={it.s} records={it.records} exOf={(x) => it.exercises.get(x)!} opens={(x) => exById.value.has(x)}>
           {left.length < f.w.entries.length && (
             <button class="btn btn-ghost wide" onClick={() => setSaving(true)}>
               <Save size={18} /> {tr('Save as routine')}
             </button>
           )}
-        </section>
+        </ExerciseCards>
         {work.size > 0 && (
           <section class="card">
             <h2>{tr('Muscles worked')}</h2>

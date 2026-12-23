@@ -10,7 +10,7 @@ import { SwipeRow, useLeaving } from '../components/swipe'
 import { TagRow } from '../components/tags'
 import { Tick } from '../components/tick'
 import { msg, tr } from '../lib/i18n'
-import { EASE, glide, move, reducedMotion, shards } from '../lib/motion'
+import { EASE, glide, move, reducedMotion, rollUp, shards, unroll } from '../lib/motion'
 import { plateTarget } from './plates'
 import { confirm, Empty, FloatBar, openMenu, Sheet, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
@@ -97,7 +97,7 @@ const TYPE_TAG: Record<Exclude<SetEntry['type'], 'n'>, string> = { w: msg('W'), 
 /** The letter on a set that isn't a normal one: W (warm-up), D (drop set), F (to failure). */
 export const typeTag = (type: Exclude<SetEntry['type'], 'n'>) => tr(TYPE_TAG[type])
 
-function columns(ex: Exercise, u: 'metric' | 'imperial'): { key: keyof Vals; label: string }[] {
+export function columns(ex: Exercise, u: 'metric' | 'imperial'): { key: keyof Vals; label: string }[] {
   const wu = weightUnit(u)
   switch (ex.t) {
     case 'wr':
@@ -533,11 +533,10 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
       if (!open) keepInSight(card)
     })
     if (open) {
-      const under = card.offsetHeight - h
-      if (!reducedMotion()) move(card, [{ clipPath: `inset(0 0 ${under}px 0 round 24px)` }, { clipPath: 'inset(0 0 0 0 round 24px)' }], 320, EASE.std)
+      unroll(card, card.offsetHeight - h)
       return
     }
-    const shut = move(card.querySelector('.entry-body'), [{ clipPath: 'inset(0 0 0 0 round 0 0 24px 24px)', opacity: 1 }, { clipPath: 'inset(0 0 100% 0 round 0 0 24px 24px)', opacity: 0.5 }], 320, EASE.std)
+    const shut = rollUp(card.querySelector('.entry-body'))
     if (shut) shut.onfinish = () => setFold((f) => (f === 'closing' ? 'folded' : f))
   }
   const wasFinished = useRef(finished)
