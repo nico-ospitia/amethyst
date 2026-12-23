@@ -482,6 +482,7 @@ export const ES: Record<string, string> = {
   'Restore from your cloud backup with your backup key.': 'Restaura tu respaldo en la nube con tu clave de respaldo.',
   'Routines': 'Rutinas',
   'New routine': 'Rutina nueva',
+  'From a past workout': 'Desde un entrenamiento pasado',
   'Save the workouts you repeat.': 'Guarda los entrenamientos que repites.',
   'A routine is a list of exercises and sets — start it with one tap and it fills in what you lifted last time.': 'Una rutina es una lista de ejercicios y series: empiézala con un toque y se llena con lo que levantaste la última vez.',
   'Create routine': 'Crear rutina',

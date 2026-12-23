@@ -1,17 +1,18 @@
-import { ArrowDown, ArrowUp, Ellipsis, Link2, Minus, Play, Plus, Trash2, Unlink2 } from 'lucide-preact'
+import { ArrowDown, ArrowUp, Ellipsis, History, Link2, Minus, Play, Plus, Trash2, Unlink2 } from 'lucide-preact'
 import { Fragment } from 'preact'
 import { useState } from 'preact/hooks'
 import { ExercisePicker, Thumb } from '../components/exercise-ui'
+import { PastWorkouts } from '../components/routine-ui'
 import { useSorter } from '../components/sorter'
 import { TagRow } from '../components/tags'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { tr } from '../lib/i18n'
 import { back, go } from '../lib/router'
-import { activeSession, deleteRoutine, routines, saveRoutine, settings } from '../lib/state'
+import { activeSession, deleteRoutine, history, routines, saveRoutine, settings } from '../lib/state'
 import type { Routine, RoutineItem } from '../lib/types'
-import { plural, uid } from '../lib/util'
-import { blocks, fixSupersets, linkWithNext, moveItem, startWorkout, suggestedSets, ungroup } from '../lib/workout'
+import { plural, uid, workoutName } from '../lib/util'
+import { blocks, fixSupersets, linkWithNext, moveItem, routineFromSession, startWorkout, suggestedSets, ungroup } from '../lib/workout'
 
 export function RoutineScreen({ id }: { id: string }) {
   const existing = routines.value.find((r) => r.id === id)
@@ -19,6 +20,7 @@ export function RoutineScreen({ id }: { id: string }) {
     existing ? structuredClone(existing) : { id: uid(), name: '', items: [], created: Date.now(), updated: Date.now() },
   )
   const [picking, setPicking] = useState(false)
+  const [past, setPast] = useState(false)
   const lang = settings.value.lang
   const sorter = useSorter({
     items: draft.items.map((x) => ({ id: x.id, ex: x.ex, ss: x.ss, text: [plural(x.sets, 'set'), x.reps && (/^[\d\s–-]+$/.test(x.reps) ? tr('{n} reps', { n: x.reps }) : x.reps)].filter(Boolean).join(' · ') })),
@@ -197,6 +199,11 @@ export function RoutineScreen({ id }: { id: string }) {
         <button class="btn btn-primary wide" onClick={() => setPicking(true)}>
           <Plus size={18} /> {tr('Add exercises')}
         </button>
+        {!draft.items.length && history.value.length > 0 && (
+          <button class="btn btn-ghost wide" onClick={() => setPast(true)}>
+            <History size={18} /> {tr('From a past workout')}
+          </button>
+        )}
         <textarea class="note-in" rows={2} placeholder={tr('Notes')} value={draft.note ?? ''} onInput={(e) => set((r) => (r.note = e.currentTarget.value || undefined))} />
         {existing && (
           <div class="row-gap">
@@ -226,6 +233,18 @@ export function RoutineScreen({ id }: { id: string }) {
         )}
       </div>
       {sorter.view}
+      <PastWorkouts
+        open={past}
+        onClose={() => setPast(false)}
+        onPick={(s) => {
+          const like = routineFromSession(s, workoutName(s.name))
+          set((r) => {
+            r.name = r.name.trim() || like.name
+            r.items = like.items
+          })
+          setPast(false)
+        }}
+      />
       <ExercisePicker
         open={picking}
         multi

@@ -6,7 +6,8 @@ import { MuscleMap } from '../components/body-map'
 import { CloudStatusText } from '../components/cloud'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
-import { confirm, Empty, FloatBar, InfoHeading, openMenu, Sheet, toast, TopBar } from '../components/ui'
+import { SaveRoutine } from '../components/routine-ui'
+import { confirm, Empty, FloatBar, InfoHeading, openMenu, toast, TopBar } from '../components/ui'
 import { RecordsCard, SetsByExercise } from '../components/workout-parts'
 import { lookOf, shareBgOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
@@ -20,7 +21,7 @@ import { muscleWork } from '../lib/muscles'
 import { pairs } from '../lib/pairs'
 import { appAddress, type CardData, cardSizeOf } from '../lib/share-card'
 import { go } from '../lib/router'
-import { activeSession, deleteSession, editSession, history, saveRoutine, sessions, settings } from '../lib/state'
+import { activeSession, deleteSession, editSession, history, sessions, settings } from '../lib/state'
 import { type RecordKind, recordSets, sessionTotals } from '../lib/stats'
 import { stravaExport } from '../lib/strava'
 import { stravaDescription } from '../lib/strava-description'
@@ -205,7 +206,6 @@ export function SummaryScreen({ id }: { id: string }) {
   const { page, waiting } = useStage(finale)
   const [saveOpen, setSaveOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
-  const [rname, setRname] = useState('')
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
   const work = useMemo(() => (s ? muscleWork([s], exById.value) : new Map<string, number>()), [s, exById.value])
   // a different comparison every workout: picked over the whole history so recent ones don't repeat
@@ -255,7 +255,7 @@ export function SummaryScreen({ id }: { id: string }) {
           go('session', n.id)
         },
       },
-      { label: tr('Save as routine'), icon: <Save size={18} />, run: () => (setRname(workoutName(s.name)), setSaveOpen(true)) },
+      { label: tr('Save as routine'), icon: <Save size={18} />, run: () => setSaveOpen(true) },
       {
         label: tr('Delete workout'),
         danger: true,
@@ -354,7 +354,7 @@ export function SummaryScreen({ id }: { id: string }) {
         </section>
         {fresh && (
           <div class="row-gap">
-            <button class="btn btn-ghost grow" onClick={() => (setRname(workoutName(s.name)), setSaveOpen(true))}>
+            <button class="btn btn-ghost grow" onClick={() => setSaveOpen(true)}>
               <Save size={18} /> {tr('Save as routine')}
             </button>
             <button class="btn btn-primary grow" onClick={() => go('workout', undefined, true)}>
@@ -371,23 +371,7 @@ export function SummaryScreen({ id }: { id: string }) {
         </FloatBar>
       )}
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} data={card} />
-      <Sheet open={saveOpen} onClose={() => setSaveOpen(false)} title={tr('Save as routine')}>
-        <label class="field">
-          <span>{tr('Routine name')}</span>
-          <input value={rname} onInput={(e) => setRname(e.currentTarget.value)} autofocus />
-        </label>
-        <button
-          class="btn btn-primary wide"
-          disabled={!rname.trim()}
-          onClick={async () => {
-            await saveRoutine(routineFromSession(s, rname.trim()))
-            setSaveOpen(false)
-            toast(tr('Routine saved'))
-          }}
-        >
-          {tr('Save routine')}
-        </button>
-      </Sheet>
+      <SaveRoutine open={saveOpen} onClose={() => setSaveOpen(false)} name={workoutName(s.name)} make={(name) => routineFromSession(s, name)} />
     </div>
   )
 }

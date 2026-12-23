@@ -1,0 +1,70 @@
+import { useState } from 'preact/hooks'
+import { exName, getEx } from '../lib/exercises'
+import { tr } from '../lib/i18n'
+import { history, saveRoutine, settings } from '../lib/state'
+import type { Routine, Session } from '../lib/types'
+import { fmtDate, workoutName } from '../lib/util'
+import { Sheet, toast } from './ui'
+
+/** Asks for a name and saves the routine `make` builds with it. `name`: the one it starts with. */
+export function SaveRoutine(props: { open: boolean; onClose: () => void; name: string; make: (name: string) => Routine | Promise<Routine> }) {
+  return (
+    <Sheet open={props.open} onClose={props.onClose} title={tr('Save as routine')}>
+      <SaveForm {...props} />
+    </Sheet>
+  )
+}
+
+function SaveForm(props: { onClose: () => void; name: string; make: (name: string) => Routine | Promise<Routine> }) {
+  const [name, setName] = useState(props.name)
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault()
+        await saveRoutine(await props.make(name.trim()))
+        props.onClose()
+        toast(tr('Routine saved'))
+      }}
+    >
+      <label class="field">
+        <span>{tr('Routine name')}</span>
+        <input value={name} onInput={(e) => setName(e.currentTarget.value)} autofocus />
+      </label>
+      <button class="btn btn-primary wide" type="submit" disabled={!name.trim()}>
+        {tr('Save routine')}
+      </button>
+    </form>
+  )
+}
+
+/** How many show at first, and with each "Show more". */
+const PAGE = 30
+
+/** The finished workouts, newest first, to make a routine from one. */
+export function PastWorkouts(props: { open: boolean; onClose: () => void; onPick: (s: Session) => void }) {
+  const [limit, setLimit] = useState(PAGE)
+  const { lang } = settings.value
+  const list = history.value
+  return (
+    <Sheet open={props.open} onClose={props.onClose} title={tr('From a past workout')}>
+      <ul class="plain-list past-list">
+        {list.slice(0, limit).map((s) => (
+          <li key={s.id}>
+            <button class="hist-row" onClick={() => props.onPick(s)}>
+              <span class="row-between">
+                <strong>{workoutName(s.name)}</strong>
+                <span class="muted small-text">{fmtDate(s.start)}</span>
+              </span>
+              <span class="muted small-text past-ex">{s.entries.map((e) => exName(getEx(e.ex), lang)).join(' · ')}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {list.length > limit && (
+        <button class="btn btn-ghost wide" onClick={() => setLimit(limit + PAGE)}>
+          {tr('Show more ({n})', { n: list.length - limit })}
+        </button>
+      )}
+    </Sheet>
+  )
+}

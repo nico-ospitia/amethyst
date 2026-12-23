@@ -3183,6 +3183,15 @@ body:has(.sorter) > .float-bar {
   width: 100%;
   padding: 2px 0;
 }
+.past-list strong {
+  font: 650 16px var(--display);
+}
+.past-ex {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 
 /* history: a month's workouts, apart like the rest of the page */
 .hist-month {

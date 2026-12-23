@@ -8,7 +8,7 @@ import { stravaDescription } from '../src/lib/strava-description'
 import { uiLang } from '../src/lib/i18n'
 import type { Exercise, Session } from '../src/lib/types'
 import { fmtDuration, parseDuration, parseNum, toKg, fmtWeight } from '../src/lib/units'
-import { moveItem } from '../src/lib/workout'
+import { moveItem, routineFromSession } from '../src/lib/workout'
 
 const data = JSON.parse(readFileSync(new URL('../public/data/exercises.json', import.meta.url), 'utf8')) as { ex: Exercise[] }
 const lib = data.ex
@@ -166,6 +166,39 @@ describe('dragging an exercise to another place', () => {
     expect(after('a:1 b:1 c', 0, 2)).toBe('b c a')
     // from one superset to another
     expect(after('a:1 b:1 c:1 d:2 e:2', 0, 3)).toBe('b:1 c:1 d:2 a:2 e:2')
+  })
+})
+
+describe('a routine from a workout', () => {
+  const set = (type: 'n' | 'w' | 'd', i: number) => ({ id: `s${i}`, type, w: 20, r: 8, done: true })
+  const workout: Session = {
+    id: 'w',
+    name: 'Push day',
+    start: 1,
+    end: 2,
+    tags: ['Personal trainer'],
+    note: 'felt heavy',
+    entries: [
+      { id: '1', ex: 'BARBELL_BENCH_PRESS', note: 'slow', sets: [set('w', 1), set('n', 2), set('n', 3), set('d', 4)] },
+      { id: '2', ex: 'LATERAL_RAISE', ss: 'x', sets: [set('n', 5), set('n', 6)] },
+      { id: '3', ex: 'PUSH_UP', ss: 'x', sets: [set('n', 7), set('n', 8)] },
+      { id: '4', ex: 'PLANK', sets: [set('w', 9)] },
+    ],
+  }
+
+  it('has its exercises in order, with the sets that counted and its supersets', () => {
+    const r = routineFromSession(workout, 'Push')
+    expect(r.name).toBe('Push')
+    expect(r.items.map((x) => `${x.ex} ${x.sets}`)).toEqual(['BARBELL_BENCH_PRESS 3', 'LATERAL_RAISE 2', 'PUSH_UP 2', 'PLANK 1'])
+    const [a, b, c, d] = r.items
+    expect(b.ss).toBeTruthy()
+    expect(c.ss).toBe(b.ss)
+    expect(a.ss ?? d.ss).toBeUndefined()
+    // a group of its own: changing one never touches the other
+    expect(b.ss).not.toBe('x')
+  })
+  it('leaves what was about that day in the workout: its notes and tags', () => {
+    expect(JSON.stringify(routineFromSession(workout, 'Push'))).not.toMatch(/slow|heavy|trainer/)
   })
 })
 
