@@ -3,19 +3,20 @@ import { buildMesh, type Mesh } from './body-gl'
 import { getKV, setKV } from './db'
 import { loadHair } from './hair'
 import { loadMoves } from './moves'
-import type { Stage } from './reel'
+import type { Move, Stage } from './reel'
 import { settings } from './state'
 
 /*
  * The still pictures of the moves, which stand in for the photo in the lists: your avatar at the moment that explains
  * the exercise best. Each one is drawn once, when it's first on the screen, and kept in the phone; it's drawn again
- * when the avatar changes. One WebGL context draws them all, one at a time and never while the page moves.
+ * when the avatar or the exercise's poses change. One WebGL context draws them all, one at a time and never while the
+ * page moves.
  */
 
 /** pixels: the lists show them about 52 points wide */
 const W = 156
 const H = 122
-/** part of the key they're kept with: a new number draws them all again */
+/** part of the key they're kept with: a new number draws them all again (after a change in how the body is drawn) */
 const VERSION = 1
 
 interface Still {
@@ -23,7 +24,12 @@ interface Still {
   url: string
 }
 const known = new Map<string, Still>()
-const keyNow = () => `${VERSION}:${lookKey(lookOf(settings.peek()))}`
+/** Says how the picture of a move is now: a different avatar or different poses give another key. */
+function keyOf(move: Move | undefined): string {
+  let mark = 5381
+  for (const c of JSON.stringify(move ?? 0)) mark = (mark * 33) ^ c.charCodeAt(0)
+  return `${VERSION}:${lookKey(lookOf(settings.peek()))}:${(mark >>> 0).toString(36)}`
+}
 
 /** The picture of this move, if it was already shown (maybe with an older avatar). */
 export const stillNow = (id: string): string | undefined => known.get(id)?.url
@@ -43,8 +49,14 @@ export function askStill(id: string, show: (url: string) => void): () => void {
   void (async () => {
     const have = await savedStill(id)
     if (!on) return
-    if (have) show(have.url)
-    if (have?.key === keyNow()) return
+    if (have) {
+      show(have.url)
+      const now = await loadMoves().then(
+        (all) => keyOf(all[id]),
+        () => have.key,
+      )
+      if (!on || have.key === now) return
+    }
     const all = wanted.get(id) ?? new Set()
     wanted.set(id, all.add(show))
     void work()
@@ -96,7 +108,7 @@ async function work() {
       while (document.hidden || performance.now() - moved < 160) await wait(60)
       const [id] = wanted.keys()
       const move = moves[id]
-      const key = keyNow()
+      const key = keyOf(move)
       const { mesh, whole } = await meshOf(lookOf(settings.peek()))
       if (!whole) break
       if (!move || !wanted.has(id)) {
