@@ -129,7 +129,7 @@ FORWARD_AND_BACKWARD_LEG_SWINGS = one onhips legR=36,180 kneeR=22 lean=6 > + leg
 SIDE_LEG_SWINGS = one legR=40,95 kneeR=4 lean=8 arm=78,8 elbow=14 palm=wall > + legR=30,-62 | cam=130 t=.7 gear=wall:front
 PENDULUM_LEG_SWING = one onhips legR=38,95 kneeR=4 > flip | cam=10 t=.6
 DIAGONAL_LEG_SWINGS = one legR=84,-26 kneeR=6 armL=80,-22 elbowL=6 armR=36,110 elbowR=10 > stand > back flip | cam=30 t=.5
-STANDING_LEG_CIRCLES = one onhips legR=32,8 kneeR=3 > + legR=32,96 > + legR=28,176 > + legR=5,90 | loop cam=35 t=.5
+STANDING_LEG_CIRCLES = one onhips legR=32,8 kneeR=3 > + legR=32,96 > + legR=28,176 > + legR=5,90 | loop cam=35 t=.5 still=.6
 STANDING_PIGEON_POSE = one arm=30,70 elbow=20 legR=40,40 kneeR=117 spinR=83 > + kneeL=72 lean=44 legR=122,46 kneeR=125 spinR=146 handR=knee,0,.06,.04 handL=xankle | hold cam=35
 
 # ------------------------------------------------------------------ squats and lunges
@@ -182,7 +182,7 @@ DIAGONAL_TOE_TAP = flat arm=170,60 elbow=6 low=0 > + rest=pelvis:0 bend=46 twist
 V_UP = flat arm=172,40 elbow=4 low=0 > + rest=pelvis:0 lean=-60 bend=34 nod=6 leg=96,0 knee=4 foot=30 arm=96,4 elbow=2 | cam=75 up=10
 THE_TEASER = flat arm=172,40 elbow=4 low=0 foot=45 > + rest=pelvis:0 lean=-50 bend=10 leg=88,0 knee=2 arm=78,6 elbow=2 | cam=75 up=10 hold
 ROLL_DOWN = rest=pelvis:0 lean=4 bend=20 leg=88,4 knee=2 lie=0 foot=-5 arm=88,6,1 elbow=2 > + lean=-64 bend=44 nod=14 arm=88,6,1 elbow=2 > \
-  flat arm=172,40 elbow=4 low=0 foot=-5 | cam=75 up=10
+  flat arm=172,40 elbow=4 low=0 foot=-5 | cam=75 up=10 still=1
 CRUNCH_AND_PRESS = lean=-90 rest=chest:0,pelvis:0 z=0 step=.14,.44 knee=any arm=20,60 elbow=132 grip=20 > \
   + rest=pelvis:0 lean=-18 bend=26 arm=16,60 elbow=136 grip=0 > + lean=-8 bend=6 arm=172,40 elbow=4 grip=90 | cam=65 gear=dumbbell:both
 WEIGHTED_DECLINE_CRUNCH = lean=-112 y=.62 z=0 leg=16,8 knee=98 barat=chest,-.02,.05 wide=.16 hands=in elbows=70,110 > + bend=48 nod=12 | \
