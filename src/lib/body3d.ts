@@ -415,9 +415,9 @@ export function pumpLevels(body: BodyData, sex: Sex, pump: Map<string, number>):
 }
 
 // ------------------------------------------------------------------ deformation
-type Affine = { a: number[]; t: Vec3 } // 3×3 row-major + translation
+export type Affine = { a: number[]; t: Vec3 } // 3×3 row-major + translation
 
-const apply = (m: Affine, x: number, y: number, z: number): Vec3 => [
+export const apply = (m: Affine, x: number, y: number, z: number): Vec3 => [
   m.a[0] * x + m.a[1] * y + m.a[2] * z + m.t[0],
   m.a[3] * x + m.a[4] * y + m.a[5] * z + m.t[1],
   m.a[6] * x + m.a[7] * y + m.a[8] * z + m.t[2],
@@ -498,18 +498,11 @@ function sub(a: Vec3, b: Vec3): Vec3 {
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
-/** Deformed vertex positions, standing on y = 0 and centred on x = z = 0. */
-export function deform(body: BodyData, sex: Sex, scales: Record<string, Scale>, out = new Float32Array(body.vertices * 3)): Float32Array {
-  const ms = regionTransforms(body, sex, scales)
+/** Every vertex moved by its body parts, each as much as it weighs on it. */
+export function blend(body: BodyData, sex: Sex, parts: Affine[], out = new Float32Array(body.vertices * 3)): Float32Array {
   const src = body.pos[sex]
   const ri = body.regionIdx
   const rw = body.regionW
-  let minY = Infinity
-  let minX = Infinity
-  let maxX = -Infinity
-  let minZ = Infinity
-  let maxZ = -Infinity
-  const core = body.core ?? body.vertices
   for (let v = 0; v < body.vertices; v++) {
     const x = src[v * 3]
     const y = src[v * 3 + 1]
@@ -520,30 +513,28 @@ export function deform(body: BodyData, sex: Sex, scales: Record<string, Scale>, 
     for (let k = 0; k < 4; k++) {
       const w = rw[v * 4 + k]
       if (!w) continue
-      const m = ms[ri[v * 4 + k]]
+      const m = parts[ri[v * 4 + k]]
       const a = m.a
       ox += w * (a[0] * x + a[1] * y + a[2] * z + m.t[0])
       oy += w * (a[3] * x + a[4] * y + a[5] * z + m.t[1])
       oz += w * (a[6] * x + a[7] * y + a[8] * z + m.t[2])
     }
-    ox /= 255
-    oy /= 255
-    oz /= 255
-    out[v * 3] = ox
-    out[v * 3 + 1] = oy
-    out[v * 3 + 2] = oz
-    if (v >= core) continue
-    if (oy < minY) minY = oy
-    if (ox < minX) minX = ox
-    if (ox > maxX) maxX = ox
-    if (oz < minZ) minZ = oz
-    if (oz > maxZ) maxZ = oz
+    out[v * 3] = ox / 255
+    out[v * 3 + 1] = oy / 255
+    out[v * 3 + 2] = oz / 255
   }
-  const cx = (minX + maxX) / 2
-  const cz = (minZ + maxZ) / 2
+  return out
+}
+
+/** Deformed vertex positions, standing on y = 0 and centred on x = z = 0. */
+export function deform(body: BodyData, sex: Sex, scales: Record<string, Scale>, out = new Float32Array(body.vertices * 3)): Float32Array {
+  blend(body, sex, regionTransforms(body, sex, scales), out)
+  const { min, max } = bounds(out.subarray(0, (body.core ?? body.vertices) * 3))
+  const cx = (min[0] + max[0]) / 2
+  const cz = (min[2] + max[2]) / 2
   for (let v = 0; v < body.vertices; v++) {
     out[v * 3] -= cx
-    out[v * 3 + 1] -= minY
+    out[v * 3 + 1] -= min[1]
     out[v * 3 + 2] -= cz
   }
   return out

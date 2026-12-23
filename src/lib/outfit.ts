@@ -136,6 +136,8 @@ function onePiece(ax: number, y: number, z: number, f: Fit): [number, number, nu
  */
 const LIMBS = ['upperarm', 'forearm', 'hand', 'head', 'neck', 'calf', 'foot']
 const NOT_TOP = [...LIMBS, 'shoulder']
+/** A top ends where the skin starts to go with the arm: raising the arms (pose.ts) doesn't pull its corners up. */
+const TOP_SHARE = 0.17
 
 /**
  * The outfit on each vertex of the body, in rest pose: four limits per vertex, kept apart so that a piece
@@ -153,9 +155,9 @@ export function outfitField(body: BodyData, sex: Sex, outfit: Outfit): { limits:
     for (let k = 0; k < 4; k++) if (parts.includes(kinds[body.regionIdx[v * 4 + k]])) w += body.regionW[v * 4 + k]
     return w / 255
   }
-  // nothing where those parts are more than half of the skin's weight; the limits decide the rest
-  const put = (v: number, at: number, limits: number[], never: string[]) => {
-    const m = (0.5 - share(v, never)) * 0.08
+  // nothing where those parts are more than `most` of the skin's weight; the limits decide the rest
+  const put = (v: number, at: number, limits: number[], never: string[], most = 0.5) => {
+    const m = (most - share(v, never)) * 0.08
     limits.forEach((l, i) => (out[v * 4 + at + i] = Math.min(l, m)))
   }
   const join = outfit === 'body' ? 1 : 0
@@ -166,10 +168,10 @@ export function outfitField(body: BodyData, sex: Sex, outfit: Outfit): { limits:
     const z = p[v * 3 + 2]
     if (outfit === 'shorts') {
       put(v, 0, [y - f.shorts.hem, f.shorts.waist - y], LIMBS)
-      if (f.top) put(v, 2, [y - f.top.low, f.top.high - y], NOT_TOP)
+      if (f.top) put(v, 2, [y - f.top.low, f.top.high - y], NOT_TOP, TOP_SHARE)
     } else if (outfit === 'tanga') {
       put(v, 0, brief(ax, y, z, f), LIMBS)
-      if (f.bandeau) put(v, 2, bandeau(ax, y, z, f), NOT_TOP)
+      if (f.bandeau) put(v, 2, bandeau(ax, y, z, f), NOT_TOP, TOP_SHARE)
     } else {
       const [legs, neck, arm] = onePiece(ax, y, z, f)
       put(v, 0, [legs, neck, arm, 1], LIMBS)
