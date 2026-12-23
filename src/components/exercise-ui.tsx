@@ -24,18 +24,21 @@ import {
 import { didYouMean } from '../lib/did-you-mean'
 import { tr, uiLang } from '../lib/i18n'
 import { EASE, glide } from '../lib/motion'
+import { moveOf } from '../lib/moves'
 import { settings, usage } from '../lib/state'
 import type { Exercise, Settings } from '../lib/types'
 import { plural } from '../lib/util'
+import { MoveStill } from './move3d'
 import { openPreview, useLongPress } from './photos'
 import { Chip, Sheet, Toggle } from './ui'
 
 /** The thumbnails already seen: they come back sharp at once. */
 const sharp = new Set<string>()
 
-/** The small photo of an exercise. The first time it comes into focus as it loads. */
+/** The small photo of an exercise, or the 3D body doing it. The first time it comes into focus as it loads. */
 export function Thumb({ ex, size = 52, h }: { ex: Exercise; size?: number; h?: number }) {
   const src = imgUrl(ex, 't')
+  const move = moveOf(ex)
   const [failed, setFailed] = useState(false)
   const initials = ex.en
     .split(' ')
@@ -43,6 +46,7 @@ export function Thumb({ ex, size = 52, h }: { ex: Exercise; size?: number; h?: n
     .slice(0, 2)
     .map((w) => w[0])
     .join('')
+  const blank = <span class="thumb-ph">{initials}</span>
   return (
     <span class="thumb" style={{ width: `${size}px`, height: `${h ?? Math.round(size * 0.78)}px` }}>
       {src && !failed ? (
@@ -59,7 +63,13 @@ export function Thumb({ ex, size = 52, h }: { ex: Exercise; size?: number; h?: n
           }}
           onError={() => setFailed(true)}
         />
-      ) : <span class="thumb-ph">{initials}</span>}
+      ) : move ? (
+        <MoveStill id={move} ex={ex}>
+          {blank}
+        </MoveStill>
+      ) : (
+        blank
+      )}
     </span>
   )
 }

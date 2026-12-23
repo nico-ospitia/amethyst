@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { LineChart, type Pt } from '../components/charts'
 import { type BrowserState, browserState, ExerciseBrowser, StravaBadge, Thumb } from '../components/exercise-ui'
+import { MovePlayer } from '../components/move3d'
 import { PhotoPlayer } from '../components/photos'
 import { Chip, confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
 import {
@@ -22,6 +23,7 @@ import {
   norm,
 } from '../lib/exercises'
 import { msg, tr } from '../lib/i18n'
+import { moveOf } from '../lib/moves'
 import { back, cameBack, go } from '../lib/router'
 import { activeSession, deleteCustomExercise, history, saveCustomExercise, sessions, settings } from '../lib/state'
 import { asLoad, exerciseHistory, recordKinds, RECORD_LABEL, recordSets } from '../lib/stats'
@@ -288,10 +290,16 @@ export function ExerciseScreen({ id }: { id: string }) {
     <div>
       <TopBar back="exercises" title={exName(ex, lang)} sub={exAltName(ex, lang)} />
       <div class="page">
-        {ex.img && (
+        {ex.img ? (
           <div class="photos">
             <PhotoPlayer ex={ex} big />
           </div>
+        ) : (
+          moveOf(ex) && (
+            <div class="photos">
+              <MovePlayer key={ex.id} ex={ex} big />
+            </div>
+          )
         )}
         <section class="card">
           <div class="row-gap wrap">

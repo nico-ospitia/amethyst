@@ -5,9 +5,11 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { EQUIPMENT_LABEL, exAltName, exName, imgUrl, label, MUSCLE_LABEL } from '../lib/exercises'
 import { tr } from '../lib/i18n'
 import { reducedMotion } from '../lib/motion'
+import { moveOf } from '../lib/moves'
 import { go } from '../lib/router'
 import { settings } from '../lib/state'
 import type { Exercise } from '../lib/types'
+import { MovePlayer } from './move3d'
 
 /**
  * The start and end photos of an exercise shown one after the other (1 s each), like a tiny animation.
@@ -76,8 +78,11 @@ export const openPreview = (p: PreviewState) => (preview.value = p)
 export function PreviewLayer() {
   const p = preview.value
   const ref = useRef<HTMLDivElement>(null)
+  /** a finger has landed on it since it opened */
+  const touched = useRef(false)
   useEffect(() => {
     if (!p) return
+    touched.current = false
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (preview.value = null)
     document.addEventListener('keydown', onKey)
     ref.current?.focus()
@@ -88,12 +93,20 @@ export function PreviewLayer() {
   const lang = settings.value.lang
   const close = () => (preview.value = null)
   return createPortal(
-    <div class="preview-wrap" onClick={(e) => e.target === e.currentTarget && close()}>
+    <div
+      class="preview-wrap"
+      onPointerDownCapture={() => (touched.current = true)}
+      onClickCapture={(e) => {
+        // letting go of the row that was held to open it isn't a tap on what's under the finger now
+        if (e.detail && !touched.current) e.stopPropagation()
+      }}
+      onClick={(e) => e.target === e.currentTarget && close()}
+    >
       <div class="preview" role="dialog" aria-modal="true" aria-label={exName(ex, lang)} tabIndex={-1} ref={ref}>
         <button class="icon-btn preview-close" aria-label={tr('Close preview')} onClick={close}>
           <X size={22} />
         </button>
-        {ex.img ? <PhotoPlayer ex={ex} /> : <div class="preview-nophoto">{tr('No photo for this exercise')}</div>}
+        {ex.img ? <PhotoPlayer ex={ex} /> : moveOf(ex) ? <MovePlayer ex={ex} /> : <div class="preview-nophoto">{tr('No photo for this exercise')}</div>}
         <div class="preview-body">
           <h2>{exName(ex, lang)}</h2>
           <p class="muted">{exAltName(ex, lang)}</p>
