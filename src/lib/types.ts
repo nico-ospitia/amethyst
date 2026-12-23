@@ -164,6 +164,8 @@ export interface Settings {
   bodyState?: boolean
   /** the avatar thins muscles left untrained for a week or more: on unless false */
   bodyThin?: boolean
+  /** the description and the text for Strava at the end of a workout's summary: shown unless false */
+  stravaCards?: boolean
   /** equipment at hand, for the suggested exercises (unset = a full gym; bodyweight is always there) */
   equipment?: string[]
 }

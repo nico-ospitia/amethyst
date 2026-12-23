@@ -348,8 +348,6 @@ export function SummaryScreen({ id }: { id: string }) {
             <MuscleMap work={work} lang={lang} body={false} />
           </section>
         )}
-        <StravaDescriptionCard s={s} records={records} equiv={equiv} />
-        <StravaCard sessionId={s.id} />
         <ExerciseCards s={s} records={records} exOf={getEx} before={before}>
           {s.note && (
             <div class="card">
@@ -359,6 +357,12 @@ export function SummaryScreen({ id }: { id: string }) {
             </div>
           )}
         </ExerciseCards>
+        {settings.value.stravaCards !== false && (
+          <>
+            <StravaDescriptionCard s={s} records={records} equiv={equiv} />
+            <StravaCard sessionId={s.id} />
+          </>
+        )}
         {fresh && (
           <div class="row-gap">
             <button class="btn btn-ghost grow" onClick={() => setSaveOpen(true)}>

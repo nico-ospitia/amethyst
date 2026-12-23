@@ -795,6 +795,8 @@ export const ES: Record<string, string> = {
   'Log effort (RPE)': 'Registrar esfuerzo (RPE)',
   'Adds an RPE column to every set': 'Agrega una columna de RPE a cada serie',
   'Keep screen on during workouts': 'Mantener la pantalla encendida al entrenar',
+  'Texts for Strava': 'Textos para Strava',
+  'The description and the text for Strava, at the end of each workout': 'La descripción y el texto para Strava, al final de cada entrenamiento',
   'Include warm-ups in the Strava text': 'Incluir calentamientos en el texto para Strava',
   'Tag workouts with who you trained with, the place or anything else, then filter your history by tag.': 'Etiqueta tus entrenamientos con quién entrenaste, el lugar o lo que quieras, y luego filtra tu historial por etiqueta.',
   'Manage tags': 'Administrar etiquetas',

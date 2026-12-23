@@ -158,7 +158,15 @@ export function SettingsScreen() {
           <RestSettings />
           <Toggle label={tr('Log effort (RPE)')} hint={tr('Adds an RPE column to every set')} checked={st.rpe} onChange={(v) => updateSettings({ rpe: v })} />
           <Toggle label={tr('Keep screen on during workouts')} checked={st.keepAwake} onChange={(v) => updateSettings({ keepAwake: v })} />
-          <Toggle label={tr('Include warm-ups in the Strava text')} checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
+          <Toggle
+            label={tr('Texts for Strava')}
+            hint={tr('The description and the text for Strava, at the end of each workout')}
+            checked={st.stravaCards !== false}
+            onChange={(v) => updateSettings({ stravaCards: v })}
+          />
+          {st.stravaCards !== false && (
+            <Toggle label={tr('Include warm-ups in the Strava text')} checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
+          )}
           <div class="setting">
             <span>
               {tr('Share image')}
