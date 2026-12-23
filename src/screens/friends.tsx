@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { Face, PersonFace } from '../components/face'
 import { AddFriend, FriendWorkoutCard, Said } from '../components/friends-ui'
 import { Glint } from '../components/glint'
+import { TaggedCards } from '../components/together'
 import { confirm, InfoHeading, openMenu, Sheet, toast, Toggle, TopBar } from '../components/ui'
 import { copyText } from '../lib/clipboard'
 import { isInstalled, onIPhone } from '../lib/device'
@@ -54,7 +55,7 @@ function Join({ invite }: { invite: string }) {
       <ul class="fr-terms">
         <li>
           <Eye size={20} aria-hidden="true" />
-          {tr('Your friends see your avatar, your finished workouts, your records and your streak.')}
+          {tr('Your friends see your avatar, your finished workouts and who was there, your records and your streak.')}
         </li>
         <li>
           <EyeOff size={20} aria-hidden="true" />
@@ -236,7 +237,8 @@ function Sharing() {
   return (
     <section class="card">
       <InfoHeading title={tr('What you share')}>
-        {tr('Your friends see your avatar, your finished workouts, your records and your streak.')} {tr('They never see your weight, your measurements, your notes or your tags.')}{' '}
+        {tr('Your friends see your avatar, your finished workouts and who was there, your records and your streak.')}{' '}
+        {tr('They never see your weight, your measurements, your notes or your tags.')} {tr('Whoever tags you in a workout shows your name and your avatar there to their friends.')}{' '}
         {tr('Turning it off deletes what you shared.')}
       </InfoHeading>
       <Toggle
@@ -351,6 +353,7 @@ export function FriendsScreen({ invite }: { invite?: string }) {
         {f.askedMe.map((p) => (
           <Request key={p.id} p={p} />
         ))}
+        <TaggedCards />
         {!f.me!.sharing && <Sharing />}
         {alone ? (
           <section class="card">

@@ -4,7 +4,7 @@ import { lookKey, lookOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
 import { exById, exName } from '../lib/exercises'
 import { asSession, type FriendWorkout, type Person, type Reaction, REACTION_KINDS, type ReactionKind, REACTIONS, workoutKey } from '../lib/friend-data'
-import { askFriend, formatCode, friendNews, friends, friendsErrorText, friendsOn, isCode, react, reactionsTo, readCode, resumeFriends } from '../lib/friends'
+import { askFriend, formatCode, friendNews, friends, friendsErrorText, friendsOn, isCode, matesAt, react, reactionsTo, readCode, resumeFriends } from '../lib/friends'
 import { tr } from '../lib/i18n'
 import { move, quake } from '../lib/motion'
 import { go } from '../lib/router'
@@ -16,6 +16,7 @@ import { PersonFace } from './face'
 import { Sheet } from './sheet'
 import { Sticker } from './sticker'
 import { Tick } from './tick'
+import { WithLine } from './together'
 import { confirm, toast } from './ui'
 
 /** Home: the way to Friends, with how much is new there. */
@@ -235,6 +236,7 @@ export function FriendWorkoutCard({ f, who, isNew }: { f: FriendWorkout; who?: P
             <span class="muted small-text">{fmtDate(f.w.start)}</span>
           </span>
         )}
+        <WithLine all={matesAt(f)} />
         <span class="hist-meta muted small-text">
           <span>
             <Clock size={14} aria-hidden="true" /> {fmtLength(f.w.end - f.w.start)}

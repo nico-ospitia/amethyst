@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals'
 import { getEx } from './exercises'
-import { activeSession, editSession, history, saveRoutine, sessions, upsertSession } from './state'
+import { activeSession, deleteCustomExercise, deleteSession, editSession, history, routines, saveRoutine, sessions, upsertSession } from './state'
 import { lastPerformance } from './stats'
 import type { Entry, Routine, Session, SetEntry } from './types'
 import { defaultWorkoutName, uid } from './util'
@@ -152,25 +152,47 @@ export function finishCheck(s: Session): { done: number; unchecked: number; empt
 }
 
 /** Mark sets that have values as done, drop empty sets and exercises, and close the workout. */
-export function finishWorkout(id: string): void {
+function close(s: Session, end: number): void {
+  for (const e of s.entries) {
+    for (const set of e.sets)
+      if (!set.done && hasValue(set)) {
+        set.done = true
+        set.at = end
+      }
+    e.sets = e.sets.filter((x) => x.done)
+  }
+  s.entries = s.entries.filter((e) => e.sets.length)
+  fixSupersets(s.entries)
+  s.end = end
+}
+
+export const finishWorkout = (id: string): void => editSession(id, (s) => close(s, Date.now()), true)
+
+// ------------------------------------------------------------------ a friend's workout, copied
+/** Deletes the exercises made for a copy that nothing uses. */
+async function dropMade(made: string[]): Promise<void> {
+  const used = new Set([...sessions.peek().flatMap((s) => s.entries), ...routines.peek().flatMap((r) => r.items)].map((e) => e.ex))
+  for (const id of made) if (!used.has(id)) await deleteCustomExercise(id)
+}
+
+/** From here on it's one of mine: in the history, the records and what I share. */
+export async function saveCopy(id: string): Promise<void> {
+  const made = sessions.peek().find((s) => s.id === id)?.copy?.made ?? []
   editSession(
     id,
     (s) => {
-      const now = Date.now()
-      for (const e of s.entries) {
-        for (const set of e.sets)
-          if (!set.done && hasValue(set)) {
-            set.done = true
-            set.at = now
-          }
-        e.sets = e.sets.filter((x) => x.done)
-      }
-      s.entries = s.entries.filter((e) => e.sets.length)
-      fixSupersets(s.entries)
-      s.end = now
+      close(s, s.copy?.end ?? s.start)
+      delete s.copy
     },
     true,
   )
+  await dropMade(made)
+}
+
+export async function discardCopy(id: string): Promise<void> {
+  const made = sessions.peek().find((s) => s.id === id)?.copy?.made ?? []
+  await deleteSession(id)
+  await dropMade(made)
 }
 
 export function routineFromSession(s: Session, name: string): Routine {

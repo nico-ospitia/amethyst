@@ -9,22 +9,24 @@ import { useSorter } from '../components/sorter'
 import { SwipeRow, useLeaving } from '../components/swipe'
 import { TagRow } from '../components/tags'
 import { Tick } from '../components/tick'
+import { WithRow } from '../components/together'
 import { msg, tr } from '../lib/i18n'
 import { EASE, glide, move, reducedMotion, rollUp, shards, unroll } from '../lib/motion'
 import { plateTarget } from './plates'
 import { confirm, Empty, FloatBar, openMenu, Sheet, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
+import { friends, passOn } from '../lib/friends'
 import { pageBy } from '../lib/page'
 import { back, go } from '../lib/router'
 import { type UpNext, WorkoutDock } from '../components/rest-ui'
 import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
-import { deleteSession, editSession, sessions, settings } from '../lib/state'
+import { deleteSession, editSession, isLive, sessions, settings } from '../lib/state'
 import { asLoad, bestsFor, lastNote, lastPerformance, RECORD_LABEL, type RecordKind, isWorking, sessionRecords, type SetRecord, topSet } from '../lib/stats'
 import { loadFactor, PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
 import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
 import { fmtShortDate, localStamp, plural, workoutName } from '../lib/util'
-import { addExercises, blocks, emptySet, finishCheck, finishWorkout, fixSupersets, justFinished, linkWithNext, moveItem, supersetLetter, ungroup } from '../lib/workout'
+import { addExercises, blocks, discardCopy, emptySet, finishCheck, finishWorkout, fixSupersets, justFinished, linkWithNext, moveItem, saveCopy, supersetLetter, ungroup } from '../lib/workout'
 
 type Vals = Pick<SetEntry, 'w' | 'r' | 't' | 'd'>
 const pickVals = (s?: Partial<SetEntry>): Vals => ({ w: s?.w, r: s?.r, t: s?.t, d: s?.d })
@@ -362,7 +364,7 @@ function SetRow(props: {
     edit((x) => Object.assign(x, doneSet))
     const secs = settings.value.restSecs ?? DEFAULT_REST
     const more = s.entries.some((en) => en.sets.some((x) => !x.done && x.id !== set.id))
-    if (!s.end && secs > 0 && more) startRest(secs, { setId: set.id, sound: () => settings.value.restSound !== false })
+    if (isLive(s) && secs > 0 && more) startRest(secs, { setId: set.id, sound: () => settings.value.restSound !== false })
     else if (!more) stopRest()
   }
 
@@ -500,7 +502,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const last = useMemo(() => lastPerformance(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length, pairs.value])
   const prevNote = useMemo(() => lastNote(e.ex, sessions.value, s.id), [e.ex, s.id, sessions.value.length])
   // what there was to beat before this workout (one from the past: only what came before it)
-  const prior = useMemo(() => bestsFor(e.ex, s.end ? sessions.value.filter((x) => x.start < s.start) : sessions.value, s.id), [e.ex, s.id, sessions.value.length, pairs.value])
+  const prior = useMemo(() => bestsFor(e.ex, isLive(s) ? sessions.value : sessions.value.filter((x) => x.start < s.start), s.id), [e.ex, s.id, sessions.value.length, pairs.value])
   const records = sessionRecords(s, e.ex, ex.t, prior.bests, prior.count > 0)
   // two dumbbells: weights per dumbbell or for both; last time's sets shown the way this entry logs them
   const pair = pairFor(e.ex)
@@ -516,7 +518,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const next = entries[i + 1]
 
   // an exercise with all its sets done folds into one line, and the next one comes up; tapping it opens it again
-  const finished = !s.end && e.sets.length > 0 && e.sets.every((x) => x.done)
+  const finished = isLive(s) && e.sets.length > 0 && e.sets.every((x) => x.done)
   const [fold, setFold] = useState<'open' | 'closing' | 'folded'>(finished ? 'folded' : 'open')
   /** opened by hand after it was finished: its title folds it back */
   const [again, setAgain] = useState(false)
@@ -874,10 +876,14 @@ function upNext(s: Session, id: string | null): UpNext | null {
   return { name: exName(ex, lang), set: e.sets[k].type === 'w' ? tr('Warm-up') : tr('Set {n}', { n: no }), load: fmtSetShort(vals, ex, units, true) }
 }
 
+/** When a workout ended. A friend's one being gone over keeps it apart until it's saved. */
+const endOf = (s: Session) => s.end ?? s.copy?.end
+const setEnd = (d: Session, t: number) => void (d.copy ? (d.copy.end = t) : (d.end = t))
+
 export function SessionScreen({ id }: { id: string }) {
   const s = sessions.value.find((x) => x.id === id)
   const [picker, setPicker] = useState<'add' | Entry | null>(null)
-  const active = !!s && !s.end
+  const active = !!s && isLive(s)
   const cur = active ? currentSetId(s) : null
   const resting = active && !!rest.value
   const next = useMemo(() => (resting ? upNext(s, cur) : null), [resting, s, cur, settings.value.units, settings.value.lang, pairs.value])
@@ -897,6 +903,13 @@ export function SessionScreen({ id }: { id: string }) {
   const done = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.done && x.type !== 'w').length, 0)
   const total = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.type !== 'w').length, 0)
 
+  /** What happens to the sets that aren't ticked. */
+  const unticked = (c: ReturnType<typeof finishCheck>) =>
+    [
+      c.unchecked && (c.unchecked === 1 ? tr('1 set with values will be marked done.') : tr('{n} sets with values will be marked done.', { n: c.unchecked })),
+      c.empty && (c.empty === 1 ? tr('1 empty set will be removed.') : tr('{n} empty sets will be removed.', { n: c.empty })),
+    ].filter(Boolean)
+
   const finish = async () => {
     const c = finishCheck(s)
     if (!c.done && !c.unchecked) {
@@ -906,14 +919,30 @@ export function SessionScreen({ id }: { id: string }) {
       }
       return
     }
-    const notes: string[] = []
-    if (c.unchecked) notes.push(c.unchecked === 1 ? tr('1 set with values will be marked done.') : tr('{n} sets with values will be marked done.', { n: c.unchecked }))
-    if (c.empty) notes.push(c.empty === 1 ? tr('1 empty set will be removed.') : tr('{n} empty sets will be removed.', { n: c.empty }))
-    if (!(await confirm(tr('Finish workout?'), { body: notes.join(' ') || tr('Great work.'), ok: tr('Finish'), tick: true }))) return
+    if (!(await confirm(tr('Finish workout?'), { body: unticked(c).join(' ') || tr('Great work.'), ok: tr('Finish'), tick: true }))) return
     stopRest()
     finishWorkout(s.id)
     justFinished.value = s.id
     go('summary', s.id, true)
+  }
+
+  // a friend's workout being changed to what you did: until it's saved it counts for nothing and nobody sees it
+  const copy = s.end ? undefined : s.copy
+  const whose = copy && (friends.value.friends.find((p) => p.id === parseInt(s.from ?? ''))?.name ?? tr('Your friend'))
+  const save = async () => {
+    const c = finishCheck(s)
+    if (!c.done && !c.unchecked) return toast(tr('There are no sets to save'))
+    const body = [...unticked(c), friends.value.me?.sharing ? tr('It goes into your history, and your friends see it.') : tr('It goes into your history.')].join(' ')
+    if (!(await confirm(tr('Save it as your workout?'), { body, ok: tr('Save'), tick: true }))) return
+    await saveCopy(s.id)
+    if (s.from) void passOn(s.from)
+    justFinished.value = s.id
+    go('summary', s.id, true)
+  }
+  const discard = async () => {
+    if (!(await confirm(tr('Discard this copy?'), { body: tr("{name}'s workout stays as it is.", { name: whose! }), ok: tr('Discard'), danger: true }))) return
+    await discardCopy(s.id)
+    go('workout', undefined, true)
   }
 
   const sessionMenu = () =>
@@ -934,7 +963,7 @@ export function SessionScreen({ id }: { id: string }) {
   return (
     <div class="session">
       <TopBar
-        back={active ? 'workout' : 'history'}
+        back={active || copy ? 'workout' : 'history'}
         title={
           <input
             class="title-in"
@@ -954,6 +983,8 @@ export function SessionScreen({ id }: { id: string }) {
               </span>{' '}
               · {done === 1 ? tr('1 set done') : tr('{n} sets done', { n: done })}
             </>
+          ) : copy ? (
+            tr('Copy, not saved yet')
           ) : (
             tr('Editing a past workout')
           )
@@ -969,8 +1000,8 @@ export function SessionScreen({ id }: { id: string }) {
               </button>
             </>
           ) : (
-            <button class="btn btn-primary btn-sm" onClick={() => back('history')}>
-              {tr('Done')}
+            <button class="btn btn-primary btn-sm" onClick={copy ? save : () => back('history')}>
+              {copy ? tr('Save') : tr('Done')}
             </button>
           )
         }
@@ -980,6 +1011,12 @@ export function SessionScreen({ id }: { id: string }) {
           <div class="progress-line" role="progressbar" aria-label={tr('Sets done')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
             <span style={{ width: `${Math.min(100, (done / total) * 100)}%` }} />
           </div>
+        )}
+        {copy && (
+          <section class="card">
+            <h2>{tr('This is what {name} did', { name: whose! })}</h2>
+            <p class="muted small-text">{tr("Change the weight, the reps or the sets to yours, and take out what you didn't do. Nobody sees it until you save it.")}</p>
+          </section>
         )}
         {!active && (
           <div class="card row-gap wrap">
@@ -991,9 +1028,9 @@ export function SessionScreen({ id }: { id: string }) {
                 onChange={(e) => {
                   const t = new Date(e.currentTarget.value).getTime()
                   if (Number.isFinite(t)) editSession(s.id, (d) => {
-                    const len = (d.end ?? t) - d.start
+                    const len = (endOf(d) ?? t) - d.start
                     d.start = t
-                    d.end = t + len
+                    setEnd(d, t + len)
                   })
                 }}
               />
@@ -1004,15 +1041,16 @@ export function SessionScreen({ id }: { id: string }) {
                 type="text"
                 inputMode="numeric"
                 class="num-in"
-                value={String(Math.round(((s.end ?? s.start) - s.start) / 60000))}
+                value={String(Math.round(((endOf(s) ?? s.start) - s.start) / 60000))}
                 onChange={(e) => {
                   const m = parseNum(e.currentTarget.value)
-                  if (m != null && m >= 0) editSession(s.id, (d) => (d.end = d.start + m * 60000))
+                  if (m != null && m >= 0) editSession(s.id, (d) => setEnd(d, d.start + m * 60000))
                 }}
               />
             </label>
           </div>
         )}
+        <WithRow s={s} />
         <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t))} hint={tr('Add tags: trainer, partner, place…')} />
         {s.entries.length === 0 && (
           <Empty title={tr('Add your first exercise')}>{tr('Search in English or Spanish, or filter by muscle and equipment.')}</Empty>
@@ -1050,6 +1088,16 @@ export function SessionScreen({ id }: { id: string }) {
           <button class="btn btn-ghost wide" onClick={finish}>
             <Trophy size={18} /> {tr('Finish workout')}
           </button>
+        )}
+        {copy && (
+          <div class="row-gap">
+            <button class="btn btn-ghost grow" onClick={discard}>
+              {tr('Discard copy')}
+            </button>
+            <button class="btn btn-primary grow" onClick={save}>
+              {tr('Save workout')}
+            </button>
+          </div>
         )}
         <textarea
           class="note-in"

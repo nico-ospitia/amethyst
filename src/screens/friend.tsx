@@ -1,15 +1,16 @@
-import { Ellipsis, EyeOff, LoaderCircle, Save, Trophy, UserMinus } from 'lucide-preact'
+import { Ellipsis, EyeOff, LoaderCircle, Save, Trophy, UserMinus, Users } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { Body3D } from '../components/body3d'
 import { FriendWorkoutCard, MyReaction } from '../components/friends-ui'
 import { SaveRoutine } from '../components/routine-ui'
+import { startCopy, TaggedCard, WithLine } from '../components/together'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { ExerciseCards, RecordsCard } from '../components/workout-parts'
 import { evenWork, NORMAL_BUILD } from '../lib/body3d'
 import { exById, exName, label, MUSCLE_LABEL } from '../lib/exercises'
 import { asSession, bestSets, type Mark, type Person, sharedEx, theirRoutine, thisWeek, workoutKey } from '../lib/friend-data'
-import { friends, friendsErrorText, loadWorkouts, personFeed, removeFriend, workoutsOf } from '../lib/friends'
+import { friends, friendsErrorText, loadWorkouts, matesAt, mineOf, personFeed, removeFriend, taggedIn, workoutsOf } from '../lib/friends'
 import { tr } from '../lib/i18n'
 import { fmtSets, muscleWork } from '../lib/muscles'
 import { PAIR_LABEL, pairOf } from '../lib/pairs'
@@ -237,7 +238,7 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
   const { lang, units: u } = settings.value
   const person = Number(id.split('/')[0])
   const p = friends.value.friends.find((x) => x.id === person)
-  const f = [...workoutsOf(person), ...friends.value.feed].find((w) => workoutKey(w) === id)
+  const f = [...workoutsOf(person), ...friends.value.feed, ...friends.value.together.toMe].find((w) => workoutKey(w) === id)
   const [asked, setAsked] = useState(!!f)
   const [saving, setSaving] = useState(false)
   useEffect(() => {
@@ -256,6 +257,9 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
         {asked && <Empty title={tr('Workout not found')}>{tr('It may have been deleted.')}</Empty>}
       </>
     )
+  // you were at it: there's a copy to make, unless you have it already
+  const asks = taggedIn.value.find((t) => workoutKey(t) === id)
+  const there = friends.value.together.toMe.some((t) => workoutKey(t) === id) && !mineOf(f).done
   const recs = it.s.entries.flatMap((e) => e.sets.filter((x) => it.records.has(x.id)).map((x) => ({ ex: it.exercises.get(e.ex)!, x, kinds: it.records.get(x.id)! })))
   const mins = Math.round((f.w.end - f.w.start) / 60_000)
   return (
@@ -287,12 +291,19 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
             <b>{recs.length}</b>
           </div>
         </div>
+        <WithLine all={matesAt(f)} />
+        {asks && <TaggedCard t={asks} />}
         <MyReaction f={f} />
         {recs.length > 0 && <RecordsCard recs={recs} />}
         <ExerciseCards s={it.s} records={it.records} exOf={(x) => it.exercises.get(x)!} opens={(x) => exById.value.has(x)}>
           {left.length < f.w.entries.length && (
             <button class="btn btn-ghost wide" onClick={() => setSaving(true)}>
               <Save size={18} /> {tr('Save as routine')}
+            </button>
+          )}
+          {there && !asks && (
+            <button class="btn btn-ghost wide" onClick={() => void startCopy(f)}>
+              <Users size={18} /> {tr('Copy it to mine')}
             </button>
           )}
         </ExerciseCards>

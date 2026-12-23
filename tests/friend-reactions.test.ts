@@ -45,7 +45,7 @@ describe('reactions', () => {
   })
   beforeEach(async () => {
     ;[there, toMe, asked, gate, fails] = [{}, [], [], undefined, undefined]
-    friends.value = { secret: 'S', me: { code: 'K7QM2XTP', name: 'Eva', sharing: false }, friends: [], askedMe: [], iAsked: [], feed: [], known: [], accepted: [], toMe: [], mine: {} }
+    friends.value = { secret: 'S', me: { code: 'K7QM2XTP', name: 'Eva', sharing: false }, friends: [], askedMe: [], iAsked: [], feed: [], known: [], accepted: [], toMe: [], mine: {}, together: { me: 0, toMe: [], theirs: {}, people: [] }, passed: [] }
     sessions.value = ['mine-1', 'mine-2'].map((id) => ({ id, name: 'Legs', start: 1, end: 2, entries: [] }))
     await refreshFriends()
   })
@@ -119,12 +119,15 @@ describe('reactions', () => {
   it('shows the ones an earlier version kept as the new ones they are most like', async () => {
     const at = Date.UTC(2026, 11, 20)
     const toMe = ['strong', 'fire', 'clap', 'wow', 'love', 'vomit', 'nonsense'].map((kind, i) => ({ who: LEO, workout: `w${i}`, kind, at }))
-    await db.setKV('friends', { ...friends.value, toMe, mine: { '7/a': 'fire', '7/b': 'egolift', '7/c': 'nonsense' } })
+    const { together: _, passed: __, ...before } = friends.value
+    await db.setKV('friends', { ...before, toMe, mine: { '7/a': 'fire', '7/b': 'egolift', '7/c': 'nonsense' } })
     vi.stubGlobal('addEventListener', () => {})
     vi.stubGlobal('document', { addEventListener: () => {} })
     await startFriends()
     expect(friends.value.toMe.map((r) => r.kind)).toEqual(['gorilla', 'melting', 'scream', 'natty', 'dead', 'vomit'])
     expect(friends.value.mine).toEqual({ '7/a': 'melting', '7/b': 'egolift' })
+    // that version didn't know who was at a workout
+    expect([friends.value.together.toMe, friends.value.passed]).toEqual([[], []])
     // the words fit what the server takes (friends.sql)
     for (const kind of REACTION_KINDS) expect(kind).toMatch(/^[a-z]{2,12}$/)
   })

@@ -75,6 +75,12 @@ export interface Entry {
   sets: SetEntry[]
 }
 
+/** A friend (Friends) who was at a workout. The name stays, for when they are no longer in your friends. */
+export interface Partner {
+  id: number
+  name: string
+}
+
 export interface Session {
   id: string
   name: string
@@ -86,6 +92,15 @@ export interface Session {
   routineId?: string
   /** free tags, e.g. "Personal trainer", the name of a training partner */
   tags?: string[]
+  /** friends who trained with you: they're told once the workout is shared */
+  with?: Partner[]
+  /** the friend's workout this one was copied from: person/workout */
+  from?: string
+  /**
+   * A friend's workout still being changed to what you did, so not one of yours yet (it has no `end`): when theirs
+   * ended, and the exercises made only for it.
+   */
+  copy?: { end: number; made: string[] }
 }
 
 export interface RoutineItem {

@@ -4,7 +4,7 @@ import { msg } from './i18n'
 import { loadFactor, pairOf } from './pairs'
 import { photoOf } from './photo'
 import { asLoad, isWorking, type RecordKind, sessionTotals, topSet, weekStreak } from './stats'
-import type { Entry, Exercise, Routine, Session, SetEntry, SetType, Settings, Tracking } from './types'
+import type { Entry, Exercise, Partner, Routine, Session, SetEntry, SetType, Settings, Tracking } from './types'
 import { addDays, localStamp, startOfWeek, uid, WEEK_START } from './util'
 import { routineFromSession } from './workout'
 
@@ -340,6 +340,48 @@ export function readReactions(v: unknown): { toMe: Reaction[]; mine: Record<stri
   }
 }
 
+// ------------------------------------------------------------------ who was there
+/** A friend's workout that I was at. */
+export interface TaggedMe extends FriendWorkout {
+  /** when they said so */
+  at: number
+}
+
+/** Who was at whose workouts, as far as this phone is told. */
+export interface Together {
+  /** who I am among them */
+  me: number
+  /** the ones I was at, the last one said first */
+  toMe: TaggedMe[]
+  /** who was at my friends' workouts, by workoutKey */
+  theirs: Record<string, number[]>
+  /** the ones of them who aren't my friends */
+  people: Person[]
+}
+
+/** The answer of amethyst_friends_tags. `off`: who took themselves off a workout of mine. */
+export function readTags(v: unknown): Together & { off: { workout: string; who: number }[] } {
+  const t = obj(v)
+  const ids = (x: unknown) => [...new Set(arr(x, 10).filter((id): id is number => typeof id === 'number'))]
+  return {
+    me: int(t.me, 9e15),
+    toMe: arr(t.to_me, 20).flatMap((raw): TaggedMe[] => readFeed([raw]).map((f) => ({ ...f, at: time(obj(raw).at) }))),
+    theirs: Object.fromEntries(
+      arr(t.theirs, 300).flatMap((raw): [string, number[]][] => {
+        const { person, workout, who } = obj(raw)
+        const [id, all] = [str(workout, 64), ids(who)]
+        return typeof person === 'number' && id && all.length ? [[workoutKey({ person, id }), all]] : []
+      }),
+    ),
+    people: people(t.people, (p) => p),
+    off: arr(t.off, 300).flatMap((raw) => {
+      const { workout, who } = obj(raw)
+      const id = str(workout, 64)
+      return id && typeof who === 'number' ? [{ workout: id, who }] : []
+    }),
+  }
+}
+
 /** The answer of amethyst_friends_photos: who has one, and which. With the picture, if this phone didn't have that one. */
 export const readPhotos = (v: unknown): { person: number; v: string; url?: string }[] =>
   arr(v, 300).flatMap((raw) => {
@@ -430,11 +472,15 @@ function adopt(o: OwnExercise): Exercise {
   }
 }
 
-/**
- * Their workout as a routine of mine. For what they made up: the exercise I have with that name, or else a new one, in
- * `made`, to save as well. `left` has what this version of the app doesn't know, which stays out.
- */
-export function theirRoutine(w: SharedWorkout, name: string, exercises: Map<string, Exercise>): { routine: Routine; made: Exercise[]; left: Exercise[] } {
+interface Adopted {
+  /** the exercises they made up that I didn't have, to save as well */
+  made: Exercise[]
+  /** what this version of the app doesn't know, which stays out */
+  left: Exercise[]
+}
+
+/** Their workout with exercises of mine. For what they made up: the one I have with that name, or else a new one. */
+function withMine(w: SharedWorkout, exercises: Map<string, Exercise>): Adopted & { s: Session } {
   const { s, exercises: theirs } = asSession(w, '', exercises)
   // a name in another alphabet has nothing left after norm()
   const key = (n: string) => norm(n) || n.trim().toLowerCase()
@@ -464,5 +510,34 @@ export function theirRoutine(w: SharedWorkout, name: string, exercises: Map<stri
     }
     return [{ ...e, ex: id }]
   })
-  return { routine: routineFromSession({ ...s, entries }, name), made, left }
+  return { s: { ...s, entries }, made, left }
+}
+
+/** Their workout as a routine of mine. */
+export function theirRoutine(w: SharedWorkout, name: string, exercises: Map<string, Exercise>): Adopted & { routine: Routine } {
+  const { s, made, left } = withMine(w, exercises)
+  return { routine: routineFromSession(s, name), made, left }
+}
+
+/**
+ * A friend's workout that I was at, to change it to what I did: their sets, at their time, with everybody who was there.
+ * It isn't a workout of mine until it's saved (saveCopy).
+ */
+export function theirWorkout(f: FriendWorkout, all: Partner[], exercises: Map<string, Exercise>): Adopted & { session: Session } {
+  const { s, made, left } = withMine(f.w, exercises)
+  const groups = new Map<string, string>()
+  const group = (ss: string) => groups.get(ss) ?? (groups.set(ss, uid()), groups.get(ss)!)
+  return {
+    session: {
+      id: uid(),
+      name: f.w.name,
+      start: f.w.start,
+      entries: s.entries.map((e) => ({ ...e, id: uid(), ...(e.ss ? { ss: group(e.ss) } : {}), sets: e.sets.map((x) => ({ ...x, id: uid() })) })),
+      ...(all.length ? { with: all } : {}),
+      from: workoutKey(f),
+      copy: { end: f.w.end, made: made.map((x) => x.id) },
+    },
+    made,
+    left,
+  }
 }

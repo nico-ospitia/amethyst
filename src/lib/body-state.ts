@@ -132,7 +132,8 @@ export function bodyState(sessions: Session[], exById: Map<string, Exercise>, no
   let first = Infinity
   for (const s of sessions) {
     const at = Math.min(s.end ?? now, now)
-    if (s.start > now) continue
+    // (a friend's workout that isn't saved as yours yet doesn't count)
+    if (s.start > now || (s.copy && !s.end)) continue
     const dose = sessionDose(s, exById)
     if (!dose.size) continue
     first = Math.min(first, s.start)

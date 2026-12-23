@@ -1,7 +1,7 @@
 /*
  * Friends on emulated phones: turning it on, an invitation, the request and the yes, seeing each other's workouts and
- * records, reactions, a workout saved as a routine, what isn't shared, news, offline, stopping, a restored phone, and
- * leaving.
+ * records, reactions, a workout saved as a routine, what isn't shared, news, offline, stopping, saying who was at a
+ * workout and copying it, a restored phone, and leaving.
  *
  *   BASE=http://127.0.0.1:4173/amethyst/ SHOTS=/tmp/shots node tests/e2e-friends.cjs
  *
@@ -59,7 +59,7 @@ async function phone(browser, errors, hash = '') {
 const btn = (page, name, exact = true) => page.getByRole('button', { name, exact })
 const toast = (page, text) => page.locator('.toast', { hasText: text }).first().waitFor()
 
-async function finishWorkout(page, exercise, w, r, tag) {
+async function finishWorkout(page, exercise, w, r, tag, mate) {
   await btn(page, 'Start empty workout').click()
   await btn(page, 'Add exercises').first().click()
   await page.getByRole('searchbox', { name: 'Search exercises in English or Spanish' }).fill(exercise)
@@ -79,6 +79,14 @@ async function finishWorkout(page, exercise, w, r, tag) {
     await search.fill(tag)
     await search.press('Enter')
     await page.locator('.sheet').getByRole('button', { name: 'Done' }).click()
+  }
+  if (mate) {
+    await btn(page, 'Tag friends who trained with you').click()
+    await page.locator('.sheet .tag-option', { hasText: mate }).click()
+    await shot(page, 'who')
+    await page.locator('.sheet').getByRole('button', { name: 'Done' }).click()
+    await btn(page, `Trained with ${mate}. Edit`).waitFor()
+    await shot(page, 'with')
   }
   await btn(page, 'Done').last().click()
   await btn(page, 'Start empty workout').waitFor()
@@ -320,6 +328,49 @@ const reactions = async () => (await server.query('select p.name, r.kind from pr
   await leo.page.locator('.toggle-row', { hasText: 'Share my workouts' }).click()
   await until(async () => (await row('Leo')).shared === 2, 'on again, it is all back')
 
+  console.log('7b. They train together')
+  await reopen(eva.page)
+  await finishWorkout(eva.page, 'Barbell Bench Press', 90, 5, undefined, 'Leo')
+  const who = async () => (await server.query('select p.name from private.friend_tags t join private.friend_people p on p.id = t.who order by t.at')).map((r) => r.name).join()
+  await until(async () => (await who()) === 'Leo', 'Eva says that Leo was there')
+  await reopen(leo.page)
+  const notice = leo.page.locator('.fr-tagged', { hasText: 'Eva tagged you in a workout' })
+  await notice.waitFor()
+  assert(await btn(leo.page, 'Friends, 1 new').isVisible(), 'Leo gets a notice on Home')
+  await shot(leo.page, 'tagged')
+  await notice.getByRole('button', { name: 'Copy it to mine' }).click()
+  await leo.page.getByText('This is what Eva did').waitFor()
+  const press = leo.page.getByRole('region', { name: 'Barbell Bench Press' }).locator('.set-row:not(.set-head)').first().locator('input.num-in')
+  assert((await press.nth(0).inputValue()) === '90' && (await press.nth(1).inputValue()) === '5', 'it opens to be changed, with what she did')
+  await shot(leo.page, 'copy')
+  await press.nth(0).fill('70')
+  await goBack(leo.page)
+  await btn(leo.page, 'Start empty workout').waitFor()
+  await leo.page.waitForTimeout(4500)
+  assert((await row('Leo')).shared === 2 && (await who()) === 'Leo', 'until he saves it, it is not shared')
+  await btn(leo.page, 'History').click()
+  assert((await leo.page.locator('.card.hist').count()) === 2, 'nor is it in his history')
+  await btn(leo.page, 'Workout').click()
+  await notice.getByRole('button', { name: 'Go on with your copy' }).click()
+  assert((await press.nth(0).inputValue()) === '70', 'he can leave it and go on later')
+  await btn(leo.page, 'Save').click()
+  await leo.page.getByText('It goes into your history, and your friends see it.').waitFor()
+  await leo.page.locator('.sheet .confirm').getByRole('button', { name: 'Save' }).click()
+  await leo.page.getByText('Workout complete', { exact: true }).waitFor()
+  assert(await btn(leo.page, 'Trained with Eva. Edit').isVisible(), 'his says that Eva was there')
+  await until(async () => (await row('Leo')).shared === 3 && (await who()) === 'Leo,Eva', 'and once saved, it is shared')
+  await btn(leo.page, 'Done').last().click()
+  await btn(leo.page, 'Friends').waitFor()
+  assert(!(await notice.count()), 'the notice is gone')
+  await openFriends(leo.page)
+  await reopen(eva.page)
+  await openFriends(eva.page)
+  await eva.page.locator('.fr-item', { hasText: 'with you' }).waitFor()
+  assert(!(await eva.page.locator('.fr-tagged').count()), 'Eva sees it with her in it, and is not asked to copy her own workout')
+  await shot(eva.page, 'with-you')
+  await btn(eva.page, 'Leo: 3 workouts this week').click()
+  await eva.page.getByRole('heading', { name: 'Leo', level: 1 }).waitFor()
+
   console.log('8. A backup keeps his place')
   await goBack(leo.page)
   await btn(leo.page, 'Settings').click()
@@ -334,7 +385,8 @@ const reactions = async () => (await server.query('select p.name, r.kind from pr
   await toast(third.page, 'You are back in Friends')
   await goBack(third.page)
   await openFriends(third.page)
-  assert(await btn(third.page, 'Eva: 1 workout this week').isVisible(), 'a restored phone is still Leo, with his friends')
+  assert(await btn(third.page, 'Eva: 2 workouts this week').isVisible(), 'a restored phone is still Leo, with his friends')
+  assert(!(await third.page.locator('.fr-tagged').count()), 'and is not asked again')
   assert((await third.page.locator('.fr-pal', { hasText: 'You' }).locator('.face img').getAttribute('src')).startsWith('data:image/jpeg') && (await photosThere()) === 'Leo true', 'and his photo')
 
   console.log('9. Eva removes Leo')

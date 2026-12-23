@@ -5587,6 +5587,46 @@ button.fr-pal:active {
   flex: 1;
   min-height: 44px;
 }
+/* a friend says you were at their workout */
+.fr-tagged-who {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: left;
+}
+.fr-tagged-who > .grow {
+  min-width: 0;
+}
+.fr-tagged > .icon-btn {
+  align-self: flex-start;
+}
+.fr-same {
+  flex: 1 1 100%;
+  margin: 0;
+}
+/* who was there: their heads, one over the other, and their names */
+.with-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.with-heads {
+  flex: none;
+  display: flex;
+}
+.with-heads > * + * {
+  margin-left: -8px;
+}
+.with-heads > .fr-head {
+  box-shadow: 0 0 0 2px var(--card);
+}
+.with-heads .fr-initial {
+  font-size: 12px;
+}
 .fr-latest {
   margin: 8px 2px -4px;
 }

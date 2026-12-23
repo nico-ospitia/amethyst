@@ -8,6 +8,7 @@ import { FriendsButton } from '../components/friends-ui'
 import { StreakGeode } from '../components/geode'
 import { Glint } from '../components/glint'
 import { Tick } from '../components/tick'
+import { TaggedCards } from '../components/together'
 import { confirm, openMenu, toast, useScrolled } from '../components/ui'
 import { cloud } from '../lib/cloud'
 import { isInstalled, onIPhone } from '../lib/device'
@@ -232,6 +233,7 @@ export function HomeScreen() {
         </button>
       </header>
       <div class="page">
+        <TaggedCards few />
         <WeekCard />
         {activeSession.value ? (
           <ActiveCard />

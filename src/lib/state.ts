@@ -33,7 +33,9 @@ effect(() => {
   globalThis.document?.documentElement?.setAttribute('lang', lang)
 })
 
-export const activeSession = computed(() => sessions.value.find((s) => !s.end))
+/** The workout in progress: not finished, and not a friend's one that you haven't saved as yours yet. */
+export const isLive = (s: Session) => !s.end && !s.copy
+export const activeSession = computed(() => sessions.value.find(isLive))
 /** Finished sessions, newest first. */
 export const history = computed(() => sessions.value.filter((s) => s.end).sort((a, b) => b.start - a.start))
 export const bodySorted = computed(() => [...body.value].sort((a, b) => a.date - b.date))

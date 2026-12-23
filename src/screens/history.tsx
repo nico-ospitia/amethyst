@@ -1,8 +1,10 @@
 import { Clock, Dumbbell, Tag, Trophy, X } from 'lucide-preact'
 import { useMemo, useState } from 'preact/hooks'
 import { ManageTags, TagChips } from '../components/tags'
+import { WithLine } from '../components/together'
 import { Chip, Empty, Segmented, Stat, TopBar } from '../components/ui'
 import { exById, exName, getEx } from '../lib/exercises'
+import { matesOf } from '../lib/friends'
 import { tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { history, settings } from '../lib/state'
@@ -131,6 +133,7 @@ export function HistoryScreen() {
                     <strong>{workoutName(s.name)}</strong>
                     <span class="muted small-text">{fmtDate(s.start)}</span>
                   </div>
+                  <WithLine all={matesOf(s)} />
                   <TagChips tags={s.tags} small />
                   <div class="hist-meta muted small-text">
                     <span>

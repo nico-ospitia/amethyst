@@ -686,3 +686,195 @@ revoke all on function public.amethyst_friends_photo(text, text) from public, an
 revoke all on function public.amethyst_friends_photos(text, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.amethyst_friends_photo(text, text) to anon;
 grant execute on function public.amethyst_friends_photos(text, jsonb) to anon;
+
+-- ------------------------------------------------------------------ who was there
+-- The friends somebody trained with, on a workout they share. Whoever is on one is told and gets the workout to copy it,
+-- and can take themselves off. The rest of the owner's friends see them by the name and the avatar they chose, never by
+-- their photo, and not at all if they aren't sharing.
+
+create table private.friend_tags (
+  -- whose workout, and which: like the reactions, not a reference to friend_workouts
+  person bigint not null references private.friend_people (id) on delete cascade,
+  workout text not null check (char_length(workout) between 1 and 64),
+  -- who was there
+  who bigint not null references private.friend_people (id) on delete cascade,
+  -- they took themselves off. It stays here until the phone of the workout's owner has taken them off too, so that it
+  -- doesn't put them back
+  off boolean not null default false,
+  at timestamptz not null default now(),
+  primary key (person, workout, who),
+  check (person <> who)
+);
+create index friend_tags_who_idx on private.friend_tags (who, at desc);
+
+alter table private.friend_tags enable row level security;
+revoke all on private.friend_tags from public, anon, authenticated, service_role;
+
+create function private.friend_pals(p_me bigint)
+returns setof bigint
+language sql
+stable
+set search_path = ''
+as $$
+  select case when l.asker = p_me then l.asked else l.asker end
+  from private.friend_links l
+  where (l.asker = p_me or l.asked = p_me) and l.since is not null
+$$;
+
+-- Sharing turned off: with the workouts goes who was there.
+create function private.friend_tags_unshared()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  delete from private.friend_tags where person = new.id;
+  return null;
+end;
+$$;
+create trigger friend_tags_unshared
+after update of sharing on private.friend_people
+for each row when (old.sharing and not new.sharing)
+execute function private.friend_tags_unshared();
+
+-- No longer friends: neither is on a workout of the other.
+create function private.friend_tags_unfriended()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  delete from private.friend_tags
+  where (person = old.asker and who = old.asked) or (person = old.asked and who = old.asker);
+  return null;
+end;
+$$;
+create trigger friend_tags_unfriended
+after delete on private.friend_links
+for each row execute function private.friend_tags_unfriended();
+
+-- Who was there, in all the workouts I share: {workout: [person, …]}, instead of what there was. Leaves out who isn't
+-- my friend and what I don't share. Fails with full past 10 MB.
+create function public.amethyst_friends_tag(p_secret text, p_tags jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+  v_sharing boolean;
+begin
+  select sharing into v_sharing from private.friend_people where id = v_me for update;
+  if not v_sharing then
+    raise exception 'not_sharing';
+  end if;
+  if jsonb_typeof(p_tags) is distinct from 'object' or octet_length(p_tags::text) > 60000
+    or jsonb_path_exists(p_tags, 'strict $.* ? (@.type() != "array" || @.size() > 10)')
+    or jsonb_path_exists(p_tags, 'strict $.*[*] ? (@.type() != "number" || @ < 1 || @ > 9000000000000000 || @.floor() != @)', '{}', true) then
+    raise exception 'bad_data';
+  end if;
+  delete from private.friend_tags t
+  where t.person = v_me and not coalesce(p_tags -> t.workout @> to_jsonb(t.who), false);
+  if p_tags = '{}' then
+    return;
+  end if;
+  if pg_total_relation_size('private.friend_tags') > 10 * 1024 * 1024 then
+    raise exception 'full';
+  end if;
+  insert into private.friend_tags (person, workout, who)
+  select v_me, w.workout, x.who::bigint
+  from private.friend_workouts w
+  cross join lateral jsonb_array_elements_text(coalesce(p_tags -> w.workout, '[]')) x(who)
+  where w.person = v_me and x.who::bigint in (select private.friend_pals(v_me))
+  on conflict do nothing;
+end;
+$$;
+
+-- Take myself off a friend's workout.
+create function public.amethyst_friends_untag(p_secret text, p_person bigint, p_workout text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+begin
+  update private.friend_tags set off = true where person = p_person and workout = p_workout and who = v_me;
+end;
+$$;
+
+-- What there is to know about who was where, only of workouts that are still shared:
+--   me      which of the people below I am
+--   to_me   my friends' workouts of the last month that I was at, with everything they have, to copy them
+--   theirs  who was at the newest workouts of my friends, [{person, workout, who: [person, …]}]
+--   people  the ones in `theirs` that aren't my friends: their name and avatar
+--   off     who took themselves off mine
+create function public.amethyst_friends_tags(p_secret text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_me bigint := private.friend_me(p_secret);
+begin
+  return (
+    with pals as (
+      select private.friend_pals(v_me) as id
+    ),
+    to_me as (
+      select t.person, t.workout, t.at, w.data
+      from private.friend_tags t
+      join private.friend_workouts w on w.person = t.person and w.workout = t.workout
+      where t.who = v_me and not t.off and t.at > now() - interval '30 days' and t.person in (select id from pals)
+      order by t.at desc, t.person, t.workout
+      limit 10
+    ),
+    theirs as (
+      select t.person, t.workout, w.start, jsonb_agg(t.who order by t.at, t.who) as who
+      from private.friend_tags t
+      join private.friend_workouts w on w.person = t.person and w.workout = t.workout
+      join private.friend_people p on p.id = t.who
+      where t.person in (select id from pals) and not t.off and (p.sharing or t.who = v_me)
+      group by t.person, t.workout, w.start
+      order by w.start desc, t.person, t.workout
+      limit 300
+    )
+    select jsonb_build_object(
+      'me', v_me,
+      'to_me', coalesce((
+        select jsonb_agg(jsonb_build_object('person', m.person, 'id', m.workout, 'at', m.at, 'data', m.data) order by m.at desc, m.person, m.workout)
+        from to_me m
+      ), '[]'::jsonb),
+      'theirs', coalesce((
+        select jsonb_agg(jsonb_build_object('person', h.person, 'workout', h.workout, 'who', h.who) order by h.start desc, h.person, h.workout)
+        from theirs h
+      ), '[]'::jsonb),
+      'people', coalesce((
+        select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'look', p.look) order by p.id)
+        from private.friend_people p
+        where p.id <> v_me and p.id not in (select id from pals)
+          and p.id in (select x::bigint from theirs h, jsonb_array_elements_text(h.who) x)
+      ), '[]'::jsonb),
+      'off', coalesce((
+        select jsonb_agg(jsonb_build_object('workout', t.workout, 'who', t.who) order by t.at, t.workout, t.who)
+        from private.friend_tags t
+        where t.person = v_me and t.off
+      ), '[]'::jsonb)
+    )
+  );
+end;
+$$;
+
+revoke all on function private.friend_pals(bigint) from public, anon, authenticated, service_role;
+revoke all on function private.friend_tags_unshared() from public, anon, authenticated, service_role;
+revoke all on function private.friend_tags_unfriended() from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_tag(text, jsonb) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_untag(text, bigint, text) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_friends_tags(text) from public, anon, authenticated, service_role;
+grant execute on function public.amethyst_friends_tag(text, jsonb) to anon;
+grant execute on function public.amethyst_friends_untag(text, bigint, text) to anon;
+grant execute on function public.amethyst_friends_tags(text) to anon;

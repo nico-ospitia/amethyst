@@ -255,7 +255,7 @@ export function ExerciseScreen({ id }: { id: string }) {
     // the most recent workout with this exercise, the one in progress included
     let latest: { start: number; e: Entry } | null = null
     for (const s of sessions.value) {
-      if (latest && s.start <= latest.start) continue
+      if (s.copy || (latest && s.start <= latest.start)) continue
       const e = s.entries.find((x) => x.ex === id)
       if (e) latest = { start: s.start, e }
     }

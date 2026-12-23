@@ -8,6 +8,7 @@ import { WhoReacted } from '../components/friends-ui'
 import { SaveRoutine } from '../components/routine-ui'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
+import { WithRow } from '../components/together'
 import { confirm, Empty, FloatBar, InfoHeading, openMenu, toast, TopBar } from '../components/ui'
 import { ExerciseCards, RecordsCard } from '../components/workout-parts'
 import { lookOf, shareBgOf } from '../lib/avatar'
@@ -334,6 +335,7 @@ export function SummaryScreen({ id }: { id: string }) {
         {equiv && (
           <EquivalentScale key={s.id} id={s.id} e={equiv} volume={`${compact(kgTo(t.volume, u))} ${weightUnit(u)}`} finale={finale} from={(recs.length ? recordAt(recs.length - 1, recs.length) : 1.5) + 0.5} />
         )}
+        <WithRow s={s} />
         <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t), true)} hint={tr('Add tags: trainer, partner, place…')} />
         {fresh && cloud.value.key && (
           <p class="cloud-summary">

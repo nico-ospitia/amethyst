@@ -1054,6 +1054,9 @@ async function confirmDialog(page, ok) {
   const crop = page.locator('.sheet .crop')
   await crop.locator('img').waitFor()
   await page.locator('.sheet').getByRole('slider', { name: 'Zoom' }).fill('2.4')
+  // the sheet may still be coming in, and that message covers part of it for a moment
+  const size = (await crop.boundingBox()).width
+  await crop.click({ trial: true, position: { x: size / 2, y: size * 0.75 } })
   const cb = await crop.boundingBox()
   await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height * 0.75)
   await page.mouse.down()

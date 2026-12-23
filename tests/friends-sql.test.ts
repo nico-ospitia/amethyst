@@ -18,6 +18,13 @@ interface State {
   person?: number
 }
 type Item = { person: number; id: string; data: { n: number } }
+interface Tags {
+  me: number
+  to_me: { person: number; id: string; at: string; data: { n: number } }[]
+  theirs: { person: number; workout: string; who: number[] }[]
+  people: { id: number; name: string; look: object }[]
+  off: { workout: string; who: number }[]
+}
 interface Reactions {
   to_me: { who: number; workout: string; kind: string; at: string }[]
   mine: { person: number; workout: string; kind: string }[]
@@ -107,7 +114,7 @@ describe('friends database', () => {
          has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('service_role', p.oid, 'execute') as others
        from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%friend%'`,
     )
-    expect(fns.rows.filter((r) => r.schema === 'public')).toHaveLength(13)
+    expect(fns.rows.filter((r) => r.schema === 'public')).toHaveLength(16)
     for (const r of fns.rows) {
       expect(r.anon, r.f).toBe(r.schema === 'public')
       expect(r.definer, r.f).toBe(r.schema === 'public')
@@ -354,6 +361,121 @@ describe('friends database', () => {
     const have = Object.fromEntries(first.filter((p) => p.photo).map((p) => [p.person, p.v]))
     const then = await call<Photo[]>('photos', { secret: star.s, have })
     expect(then.filter((p) => p.photo).map((p) => p.person)).toEqual(first.filter((p) => !p.photo).map((p) => p.person))
+  })
+
+  describe('who was there', () => {
+    const tag = (who: Person, tags: unknown) => call<null>('tag', { secret: who.s, tags })
+    const see = (who: Person) => call<Tags>('tags', { secret: who.s })
+    const NOTHING = { to_me: [], theirs: [], people: [], off: [] }
+    /** Ana trained with Beto, and Caro is her friend too. Beto and Caro don't know each other. */
+    const three = async (n: string) => {
+      const [ana, beto, caro] = [await person(`Ana ${n}`, [workout('w1', 1), workout('w2', 2, 7)]), await person(`Beto ${n}`), await person(`Caro ${n}`)]
+      await befriend(ana, beto)
+      await befriend(ana, caro)
+      return { ana, beto, caro, anaId: await idOf(beto, ana), betoId: await idOf(ana, beto), caroId: await idOf(ana, caro) }
+    }
+
+    it('tells who was there, with the workout to copy, and shows them to the other friends by name and avatar', async () => {
+      const { ana, beto, caro, anaId, betoId, caroId } = await three('1')
+      await call('photo', { secret: beto.s, photo: picture('jpeg') })
+      expect(await see(beto)).toEqual({ me: betoId, ...NOTHING })
+      await tag(ana, { w2: [betoId] })
+      const told = await see(beto)
+      expect(told.to_me).toEqual([{ person: anaId, id: 'w2', at: expect.any(String), data: { n: 7 } }])
+      expect(told.theirs).toEqual([{ person: anaId, workout: 'w2', who: [betoId] }])
+      expect(told.people).toEqual([])
+      // Caro doesn't know him: his name and his avatar, and no photo
+      const seen = await see(caro)
+      expect(seen).toEqual({ me: caroId, to_me: [], theirs: told.theirs, people: [{ id: betoId, name: 'Beto 1', look: { sex: 'f' } }], off: [] })
+      expect(await call<Photo[]>('photos', { secret: caro.s })).toEqual([])
+      expect(await see(ana)).toEqual({ me: anaId, ...NOTHING })
+      // the same again changes nothing, and what is no longer there goes
+      await tag(ana, { w2: [betoId] })
+      expect((await see(beto)).to_me).toEqual(told.to_me)
+      await tag(ana, { w1: [caroId, betoId], w2: [caroId] })
+      expect((await see(beto)).to_me.map((t) => t.id)).toEqual(['w1'])
+      expect((await see(beto)).theirs).toEqual([{ person: anaId, workout: 'w2', who: [caroId] }, { person: anaId, workout: 'w1', who: [betoId, caroId] }])
+      await tag(ana, {})
+      expect(await see(beto)).toEqual({ me: betoId, ...NOTHING })
+      // a workout that is no longer shared isn't shown; sending them all again keeps who was there
+      await tag(ana, { w1: [betoId] })
+      await call('share', { secret: ana.s, board: { v: 1 }, workouts: [workout('w1', 1, 3)], restart: true })
+      expect((await see(beto)).to_me).toMatchObject([{ id: 'w1', data: { n: 3 } }])
+      await call('share', { secret: ana.s, board: { v: 1 }, gone: ['w1'] })
+      expect(await see(beto)).toEqual({ me: betoId, ...NOTHING })
+    })
+
+    it('lets them take themselves off, and nobody puts them back by accident', async () => {
+      const { ana, beto, caro, anaId, betoId, caroId } = await three('2')
+      await tag(ana, { w1: [betoId, caroId] })
+      // only oneself
+      await call('untag', { secret: caro.s, person: anaId, workout: 'nope' })
+      expect((await see(ana)).off).toEqual([])
+      await call('untag', { secret: beto.s, person: anaId, workout: 'w1' })
+      expect((await see(ana)).off).toEqual([{ workout: 'w1', who: betoId }])
+      expect((await see(beto)).to_me).toEqual([])
+      expect((await see(caro)).theirs).toEqual([{ person: anaId, workout: 'w1', who: [caroId] }])
+      // her phone didn't know yet
+      await tag(ana, { w1: [betoId, caroId] })
+      expect((await see(beto)).to_me).toEqual([])
+      // it does now; and if she asks again, he's told again
+      await tag(ana, { w1: [caroId] })
+      expect((await see(ana)).off).toEqual([])
+      await tag(ana, { w1: [betoId, caroId] })
+      expect((await see(beto)).to_me).toHaveLength(1)
+    })
+
+    it('tells who isn’t sharing, and doesn’t show them to the others', async () => {
+      const { ana, beto, caro, anaId, betoId, caroId } = await three('5')
+      await tag(ana, { w1: [betoId, caroId] })
+      await call('edit', { secret: beto.s, sharing: false })
+      expect((await see(beto)).to_me).toHaveLength(1)
+      expect((await see(beto)).theirs).toEqual([{ person: anaId, workout: 'w1', who: [betoId, caroId] }])
+      expect(await see(caro)).toMatchObject({ theirs: [{ person: anaId, workout: 'w1', who: [caroId] }], people: [] })
+      await call('edit', { secret: beto.s, sharing: true })
+      expect((await see(caro)).theirs[0].who).toEqual([betoId, caroId])
+    })
+
+    it('takes only friends, on what is shared', async () => {
+      const { ana, beto, caro, betoId, caroId } = await three('3')
+      const stranger = await person('Stranger')
+      await call('ask', { secret: stranger.s, code: ana.code })
+      const strangerId = await idOf(ana, stranger)
+      await tag(ana, { w1: [strangerId, 999_999, (await see(ana)).me], nope: [betoId] })
+      expect(await count('friend_tags')).toBe(await countNot('Ana 3'))
+      expect((await see(stranger)).to_me).toEqual([])
+      for (const bad of [[], { w1: betoId }, { w1: ['1'] }, { w1: [1.5] }, { w1: [-1] }, { w1: [1e20] }, { w1: Array(11).fill(betoId) }, { w1: [[betoId]] }]) expect(await fails(tag(ana, bad)), JSON.stringify(bad)).toBe('bad_data')
+      expect(await fails(call('tag', { secret: secret(9999), tags: {} }))).toBe('unknown_secret')
+      expect(await fails(call('tags', { secret: secret(9999) }))).toBe('unknown_secret')
+      expect(await fails(call('untag', { secret: secret(9999), person: betoId, workout: 'w1' }))).toBe('unknown_secret')
+      const quiet = await person('Quiet', [], false)
+      expect(await fails(tag(quiet, { w1: [caroId] }))).toBe('not_sharing')
+      // it stops being news after a month
+      await tag(ana, { w1: [betoId, caroId] })
+      await db.query(`update private.friend_tags set at = now() - interval '31 days' where who = $1`, [betoId])
+      expect((await see(beto)).to_me).toEqual([])
+      expect((await see(beto)).theirs).toMatchObject([{ who: [betoId, caroId] }])
+      expect((await see(caro)).to_me).toHaveLength(1)
+    })
+    const countNot = async (name: string) => (await db.query<{ n: number }>('select count(*)::int as n from private.friend_tags t join private.friend_people p on p.id = t.person where p.name <> $1', [name])).rows[0].n
+
+    it('goes with what was shared, the friendship or the person', async () => {
+      const { ana, beto, caro, anaId, betoId, caroId } = await three('4')
+      const mine = async () => (await db.query<{ who: number }>('select who from private.friend_tags where person = $1 order by who', [anaId])).rows.map((r) => r.who)
+      await tag(ana, { w1: [betoId, caroId] })
+      expect(await mine()).toEqual([betoId, caroId])
+      await call('remove', { secret: beto.s, person: anaId })
+      expect(await mine()).toEqual([caroId])
+      expect((await see(beto)).theirs).toEqual([])
+      await call('leave', { secret: caro.s })
+      expect(await mine()).toEqual([])
+      await befriend(ana, beto)
+      await tag(ana, { w1: [betoId] })
+      await call('edit', { secret: ana.s, name: 'Ana Four' })
+      expect(await mine()).toEqual([betoId])
+      await call('edit', { secret: ana.s, sharing: false })
+      expect(await mine()).toEqual([])
+    })
   })
 
   it('leaves without a trace', async () => {
