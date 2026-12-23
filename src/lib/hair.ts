@@ -6,13 +6,15 @@ import type { Sex } from './body3d'
  */
 
 /** 'none' = bald. The rest are files in data/hair/. */
-export const HAIR_STYLES = ['none', 'buzz', 'crop', 'quiff', 'slick', 'curly', 'afro', 'mohawk', 'bob', 'long', 'ponytail', 'bun'] as const
+export const HAIR_STYLES = ['none', 'buzz', 'crop', 'undercut', 'quiff', 'slick', 'pixie', 'curly', 'afro', 'mohawk', 'bob', 'wavy', 'long', 'braids', 'locs', 'ponytail', 'bun'] as const
 export type HairStyle = (typeof HAIR_STYLES)[number]
 
 /** material numbers, after the body's (0 skin, 3 eye, 4 iris) */
 export const HAIR = 5
 /** the hair tie of the ponytail and the bun, drawn in the outfit's colour */
 export const TIE = 6
+/** shaved: hair so short that the skin shows through */
+export const STUBBLE = 7
 
 export interface HairData {
   vertices: number

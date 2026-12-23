@@ -9,7 +9,7 @@ Output (committed):
   public/data/hair.json              the styles, and for each style and body where its parts are in its file
   public/data/hair/<style>-<m|f>.bin uint16 positions, uint16 triangles, 4 regions + weights per vertex
                                      (like body.bin), the direction the hair runs (for its sheen),
-                                     ambient occlusion and a material (hair, or the hair tie)
+                                     ambient occlusion and a material (hair, the hair tie, or shaved hair)
 
 Run: python3 tools/build_hair.py [style ...]   (numpy, scipy, scikit-image, fast-simplification)
 """
@@ -34,7 +34,7 @@ HERE = Path(__file__).parent
 DATA = HERE.parent / "public" / "data"
 CACHE = HERE / ".cache" / "hair"
 STEP = 0.0025  # grid spacing (m)
-HAIR, TIE = 5, 6  # materials (body.bin uses 0 skin, 3 eye, 4 iris)
+HAIR, TIE, STUBBLE = 5, 6, 7  # materials (body.bin uses 0 skin, 3 eye, 4 iris)
 f32 = np.float32
 
 
@@ -323,6 +323,8 @@ def up(G: Grid, h: Head) -> np.ndarray:
 class Shape:
     F: np.ndarray  # signed distance-ish field of the hair (negative inside)
     tie: np.ndarray | None = None  # field of the hair tie, if any
+    stubble: np.ndarray | None = None  # negative where the hair is shaved so short that the skin shows through
+    hangs: bool = False  # long and loose: it moves with the head, the neck and the chest, never with the shoulders
     flow: Callable | None = None  # (points, normals) -> direction the hair runs
     tris: int = 6000  # target triangle count
 
@@ -576,20 +578,340 @@ def style_bun(G, h):
     return Shape(F, tie=tie, flow=flow, tris=5500)
 
 
+# ------------------------------------------------------------------ longer, made of locks
+def signed_azimuth(G: Grid, h: Head) -> np.ndarray:
+    """Degrees around the vertical axis through the skull: 0 in front, 90 at the ear on the right (+x), -90 at the other."""
+    return np.degrees(np.arctan2(G.X, G.Z - f32(h.C[2]))).astype(f32)
+
+
+def gradient_of(G: Grid):
+    """The way out of the body at any point."""
+    g = [ndimage.gaussian_filter(np.gradient(G.dB, axis=k), 1.0) for k in range(3)]
+
+    def at(p):
+        n = np.stack([G.sample(c, p) for c in g], 1)
+        return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
+
+    return at
+
+
+def smooth_path(pts, n: int) -> np.ndarray:
+    """A curve through the points (Catmull-Rom), as n points at even distances."""
+    p = np.asarray(pts, dtype=np.float64)
+    q = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    out = []
+    for i in range(1, len(q) - 2):
+        t = np.linspace(0, 1, 24, endpoint=False)[:, None]
+        a, b, c, d = q[i - 1], q[i], q[i + 1], q[i + 2]
+        out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t**2 + (3 * b - a - 3 * c + d) * t**3))
+    c = np.vstack(out + [p[-1:]])
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]
+    return np.stack([np.interp(np.linspace(0, s[-1], n), s, c[:, k]) for k in range(3)], 1)
+
+
+def off_skin(G: Grid, out, p: np.ndarray, gap, rounds=6) -> np.ndarray:
+    """The points, moved out until they are at least `gap` over the skin."""
+    p = p.copy()
+    for _ in range(rounds):
+        d = G.sample(G.dB, p)
+        p += out(p) * np.maximum(gap - d, 0)[:, None]
+    return p
+
+
+def tubes(G: Grid, chains: list, k: float) -> np.ndarray:
+    """Many tubes, each a list of points and their radii, softly merged where they touch."""
+    F = np.full(G.shape, 1.0, f32)
+    for pts, radii in chains:
+        lo = np.floor((pts.min(0) - radii.max() - 0.012 - G.origin) / STEP).astype(int)
+        hi = np.ceil((pts.max(0) + radii.max() + 0.012 - G.origin) / STEP).astype(int) + 1
+        box = tuple(slice(max(0, a), max(1, b)) for a, b in zip(lo, hi))
+        X, Y, Z = G.X[box], G.Y[box], G.Z[box]
+        q = np.stack([X.ravel(), Y.ravel(), Z.ravel()], 1)
+        # the points are close together: the nearest one and its two neighbours are enough
+        d, j = cKDTree(pts).query(q, distance_upper_bound=0.03)
+        near = np.isfinite(d)
+        best = np.full(len(q), 1.0)
+        qn, jn = q[near], j[near]
+        m = np.full(len(qn), 1.0)
+        for a, b in ((np.maximum(jn - 1, 0), jn), (jn, np.minimum(jn + 1, len(pts) - 1))):
+            ab = pts[b] - pts[a]
+            L2 = (ab * ab).sum(1) + 1e-12
+            t = np.clip(((qn - pts[a]) * ab).sum(1) / L2, 0, 1)
+            m = np.minimum(m, np.linalg.norm(qn - pts[a] - ab * t[:, None], axis=1) - (radii[a] + (radii[b] - radii[a]) * t))
+        best[near] = m
+        F[box] = smin(F[box], best.reshape(X.shape).astype(f32), k)
+    return F
+
+
+def along(chains: list):
+    """The way the nearest tube runs."""
+    pts = np.vstack([p for p, _ in chains])
+    dirs = np.vstack([np.gradient(p, axis=0) for p, _ in chains])
+    tree = cKDTree(pts)
+
+    def f(p, n):
+        return dirs[tree.query(p)[1]]
+
+    return f
+
+
+def plait(spine: np.ndarray, out: np.ndarray, wide: float, deep: float, r: float, pitch: float) -> list:
+    """Three strands woven around a spine: `out` is the way away from the body at each of its points."""
+    step = np.r_[0, np.cumsum(np.linalg.norm(np.diff(spine, axis=0), axis=1))]
+    t = np.gradient(spine, axis=0)
+    t /= np.linalg.norm(t, axis=1, keepdims=True)
+    side = np.cross(t, out)
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    up_ = np.cross(side, t)
+    # thinner toward the end
+    slim = np.interp(step / step[-1], [0, 0.13, 0.6, 1], [0.58, 1, 0.96, 0.7])
+    chains = []
+    for i in range(3):
+        a = 2 * np.pi * (step / pitch + i / 3)
+        pts = spine + side * (wide * slim * np.sin(a))[:, None] + up_ * (deep * slim * np.sin(2 * a))[:, None]
+        chains.append((pts, r * slim))
+    return chains
+
+
+def style_braids(G, h):
+    """Two braids from the forehead to the nape, tight to the head, that fall over the shoulders."""
+    out = gradient_of(G)
+    C, R = h.C, h.R
+    chains, ties, tails, ends = [], [], [], []
+    for sx in (1, -1):
+        on_head = np.array([
+            [0.026, h.hairline + 0.004, h.forehead - 0.006],
+            [0.036, h.top - 0.012, C[2] + R[2] * 0.42],
+            [0.046, h.top - 0.012, C[2] - R[2] * 0.12],
+            [0.056, C[1] + 0.018, h.back + 0.035],
+            [0.054, h.ear[1] + 0.002, h.back + 0.03],
+            [0.056, h.nape + 0.004, h.back + 0.052],
+        ])
+        falling = np.array([
+            [0.066, h.nape - 0.035, h.ear[2] - 0.022],
+            [0.078, h.shoulder + 0.045, h.ear[2] + 0.012],
+            [0.080, h.shoulder + 0.002, h.ear[2] + 0.05],
+            [0.078, h.shoulder - 0.075, h.ear[2] + 0.075],
+        ])
+        spine = smooth_path(np.vstack([on_head, falling]) * [sx, 1, 1], 190)
+        t = np.linspace(0, 1, len(spine))
+        # half sunk in the hair on the head, and lying on the body as it falls
+        gap = np.interp(t, [0, 0.42, 0.56, 1], [0.007, 0.0085, 0.0165, 0.0155])
+        for _ in range(3):
+            d = G.sample(G.dB, spine)
+            head_part = t < 0.5
+            move = np.where(head_part, gap - d, np.maximum(gap - d, 0))
+            spine = spine + out(spine) * move[:, None]
+            for k in range(3):
+                spine[:, k] = ndimage.gaussian_filter1d(spine[:, k], 3, mode="nearest")
+        braid = plait(spine, out(spine), 0.0104, 0.0052, 0.0076, 0.046)
+        chains += braid
+        # the tie, and the tuft under it
+        e, d = spine[-1], spine[-1] - spine[-6]
+        d = d / np.linalg.norm(d)
+        ties.append(torus(G.X, G.Y, G.Z, e + d * 0.003, d, 0.0052, 0.0042))
+        tuft = np.stack([e + d * x for x in np.linspace(0, 0.034, 14)])
+        tuft = off_skin(G, out, tuft, 0.011)
+        tails.append((tuft, np.interp(np.linspace(0, 1, 14), [0, 0.2, 0.55, 1], [0.006, 0.0075, 0.0098, 0.0035])))
+        ends.append(e)
+    weave = tubes(G, chains + tails, 0.0012)
+    # the rest of the hair, pulled tight toward them from a parting in the middle
+    part = smoothstep(0.0015, 0.006, np.abs(G.X))
+    pull = 0.0009 * (0.5 + 0.5 * np.sin((G.Y * 0.35 + G.Z) * f32(2 * np.pi / 0.0085)))
+    T = -0.0012 + (0.0062 - pull) * part
+    cap = smax(G.dB - T, below(G, h, hairline(h, nape_drop=0.002)), 0.0014)
+    F = smin(cap, weave, 0.0022)
+    tie = np.minimum(ties[0], ties[1])
+    F = smin(F, tie, 0.001)
+    run = along(chains + tails)
+    spines = np.vstack([p for p, _ in chains])
+    tree = cKDTree(spines)
+
+    def flow(p, n):
+        d, j = tree.query(p)
+        return np.where((d < 0.0125)[:, None], run(p, n), spines[j] - p)
+
+    return Shape(F, tie=tie, flow=flow, tris=11000, hangs=True)
+
+
+def style_locs(G, h, b=None, sex=None):
+    """Dreadlocks down to the shoulders, falling to the sides of the face and behind."""
+    out = gradient_of(G)
+    line = hairline(h, sideburn=False)
+
+    def azim(p):
+        return np.degrees(np.arctan2(np.abs(p[:, 0]), p[:, 2] - h.C[2]))
+
+    roots, nrm = scalp_points(b, sex, h, lambda p: p[:, 1] > keys(azim(p), line) + 0.004, 0.0245, 21)
+    rng = np.random.default_rng(22)
+    chains = []
+    laid = np.full(G.shape, 1.0, f32)
+    for i in np.argsort(roots[:, 1]):  # the lowest first: the ones from the top fall over them
+        p0, n0 = roots[i], nrm[i]
+        side = np.sign(p0[0]) if abs(p0[0]) > 0.004 else rng.choice([-1, 1])
+        front = float(np.clip((p0[2] - h.C[2] + 0.01) / h.R[2], 0, 1))  # 0 from the ears back, 1 at the forehead
+        r = rng.uniform(0.0066, 0.0084)
+        end = h.shoulder + rng.uniform(0.0, 0.034) - 0.03 * float(np.clip((h.C[2] - p0[2]) / h.R[2], 0, 1))
+        d = n0 * 0.5 + np.array([side * (0.05 + 0.95 * front), 0.1, -0.2 - 0.75 * front])
+        d /= np.linalg.norm(d)
+        p = p0 + n0 * 0.002
+        pts = [p0 - n0 * 0.003, p]
+        phase, sway = rng.uniform(0, 6.28), rng.uniform(0.02, 0.06)
+        for s in range(90):
+            height = float(np.clip((p[1] - h.ear_top) / (h.top - h.ear_top), 0, 1))
+            d = d + np.array([side * 0.1 * front * height, -0.36, -0.1 * front])
+            d = d + np.array([np.sin(phase + s * 0.42), 0, np.cos(phase * 1.7 + s * 0.35)]) * sway
+            # past the widest part of the head it comes in toward the neck
+            if p[1] < h.ear[1]:
+                d = d - np.array([p[0], 0, p[2] - h.C[2] + 0.02]) * 1.3
+            # out of the face: from the brows down, nothing in front of the ears
+            if p[1] < h.brow + 0.03 and p[2] > h.ear[2] + 0.018:
+                d = d + np.array([side * 0.25, 0, -0.5])
+            d /= np.linalg.norm(d)
+            p = p + d * 0.005
+            # over the skin and, a little, over the locks that are already there
+            q = p[None]
+            for _ in range(3):
+                skin = float(G.sample(G.dB, q)[0])
+                if skin < r + 0.0015:
+                    q = q + out(q) * (r + 0.0015 - skin)
+                other = float(G.sample(laid, q)[0])
+                if other < r * 0.5:
+                    away = q[0] - np.array([0, q[0][1], h.C[2] - 0.004])
+                    q = q + (away / (np.linalg.norm(away) + 1e-9))[None] * (r * 0.5 - other) * 0.7
+            d = q[0] - pts[-1]
+            d /= np.linalg.norm(d) + 1e-9
+            p = q[0]
+            pts.append(p)
+            if p[1] < end:
+                break
+        pts = np.array(pts)
+        for k in range(3):
+            pts[2:, k] = ndimage.gaussian_filter1d(pts[:, k], 1.6, mode="nearest")[2:]
+        m = len(pts)
+        knots = 1 + 0.1 * np.sin(np.arange(m) * 0.9 + phase)
+        radii = r * knots * np.interp(np.linspace(0, 1, m), [0, 0.06, 0.9, 1], [0.95, 1, 0.92, 0.62])
+        chains.append((pts, radii))
+        laid = np.minimum(laid, tubes(G, [(pts, radii)], 0.001))
+    cap = smax(G.dB - 0.0035, below(G, h, line), 0.0015)
+    F = smin(cap, tubes(G, chains, 0.0007), 0.0016)
+    F = smax(F, 0.0015 - G.dB, 0.002)
+    F = smin(F, cap, 0.001)
+    return Shape(F, flow=along(chains), tris=12000, hangs=True)
+
+
+def style_undercut(G, h):
+    """Shaved around, and long on top: parted at one side, it falls over the other."""
+    th = signed_azimuth(G, h)
+    shaved = smax(G.dB - 0.0016, below(G, h, hairline(h, nape_drop=-0.004)), 0.001)
+    # where the long hair ends: at the parting's side, high; at the other, down to the cheekbone
+    line = keys(th, [
+        (-180, h.ear_top + 0.036), (-150, h.ear_top + 0.026), (-122, h.ear_top - 0.002), (-98, h.ear[1] - 0.008), (-74, h.ear_bottom + 0.004),
+        (-56, h.eye - 0.014), (-34, h.brow - 0.004), (-10, h.brow + 0.018), (16, h.hairline - 0.01), (40, h.hairline + 0.002),
+        (62, h.ear_top + 0.05), (105, h.ear_top + 0.046), (150, h.ear_top + 0.042), (180, h.ear_top + 0.036),
+    ])
+    edge = line - G.Y
+    over = smoothstep(0.045, -0.05, G.X)  # 0 at the parting, 1 at the other side
+    rise = smoothstep(0.0, 0.016, -edge)
+    ridge = np.exp(-(((G.X - 0.016) / 0.036) ** 2)) * smoothstep(h.C[2] - 0.085, h.C[2] + 0.02, G.Z)
+    T = 0.004 + rise * (0.0095 + 0.0145 * ridge + 0.002 * over)
+    # past the widest part of the head it hangs straight down, thinner toward the ends
+    hang = curtain(G, h, line, grow=0.011, round_=0.004)
+    hang = smax(hang, G.X + f32(0.02), 0.012)
+    outer = smin(G.dB - T, hang, 0.014) + 0.0055 * smoothstep(-0.028, 0.0, edge) * over
+    # locks that run away from the parting
+    a = np.arctan2(G.Z - f32(h.C[2] - 0.01), f32(0.06) - G.X)
+    locks = np.sin(a * 17 + 4 * over)
+    shell = smax(outer + 0.0021 * (0.5 + 0.5 * locks) * rise, -(outer + 0.015), 0.004)
+    long_ = smax(shell, edge + 0.004 * locks * over, 0.003)
+    F = smin(shaved, long_, 0.0008)
+    return Shape(F, stubble=0.0009 - long_, flow=flow_from([0.06, h.top - 0.012, h.C[2] + 0.006]), tris=7000)
+
+
+def style_wavy(G, h):
+    """Down to the shoulders, in waves, with the parting at one side."""
+    cz = f32(h.C[2] - 0.004)
+    a = np.arctan2(G.X, G.Z - cz)
+    fall = smoothstep(h.C[1] + 0.02, h.chin + 0.01, G.Y)  # the waves grow as it falls
+    wave = np.sin(G.Y * f32(2 * np.pi / 0.052) + 0.9 * np.sin(a * 2 + 0.6))
+    end = h.shoulder + 0.026
+    bottom = f32(end) + 0.005 * np.sin(a * 11)
+    top = helmet(G, h, 0.0155)
+    # without its lower end, to hollow it out: otherwise it would have a floor, in front of the neck
+    tube = smin(top, curtain(G, h, f32(end - 0.2), grow=0.019), 0.024)
+    outer = smin(top, curtain(G, h, bottom, grow=0.019, round_=0.007), 0.024)
+    outer = outer - fall * 0.0052 * wave
+    # locks that go from side to side
+    locks = np.sin((a + fall * 0.13 * np.sin(G.Y * f32(2 * np.pi / 0.052) + 1.3)) * 17)
+    outer = outer + 0.0021 * (0.5 + 0.5 * locks) * (0.35 + 0.65 * fall)
+    # the parting, off the middle
+    part = 0.0042 * np.exp(-(((G.X - 0.021) / 0.0046) ** 2)) * smoothstep(h.C[2] - 0.035, h.C[2] + 0.03, G.Z) * smoothstep(h.ear_top, h.top, G.Y)
+    outer = outer + part
+    shell = smax(outer, -(tube - fall * 0.0052 * wave + 0.017), 0.004)
+    front = f32(h.ear[2] + 0.03) + 0.006 * wave * fall
+    F = smax(shell, smin(G.Z - front, below(G, h, hairline(h, front_drop=0.004, sideburn=False)), 0.014), 0.007)
+    F = smax(F, 0.002 - G.dB, 0.003)
+
+    def flow(p, n):
+        d = p - np.array([0.021, h.top + 0.008, h.C[2] + 0.02])
+        d /= np.linalg.norm(d, axis=1, keepdims=True)
+        k = np.clip((h.C[1] - p[:, 1]) / 0.08, 0, 1)
+        side = np.cross(n, [0.0, 1.0, 0.0])
+        return d + side * (0.75 * k * np.sin(p[:, 1] * 2 * np.pi / 0.052 + 0.4))[:, None]
+
+    return Shape(F, flow=flow, tris=8500, hangs=True)
+
+
+def style_pixie(G, h):
+    """Short and layered, round behind, with a long fringe to one side."""
+    th = signed_azimuth(G, h)
+    line = keys(th, [
+        (-180, h.nape - 0.002), (-140, h.nape + 0.008), (-110, h.ear[1] - 0.004), (-102, h.ear_top - 0.002), (-86, h.ear_top - 0.007),
+        (-80, h.ear[1] - 0.014), (-70, h.ear[1] - 0.004), (-54, h.eye + 0.008), (-36, h.brow - 0.002), (-14, h.brow + 0.008),
+        (12, h.hairline - 0.014), (36, h.hairline + 0.002), (54, h.hairline - 0.01), (70, h.ear[1] - 0.004), (80, h.ear[1] - 0.014),
+        (86, h.ear_top - 0.007), (102, h.ear_top - 0.002), (110, h.ear[1] - 0.004), (140, h.nape + 0.008), (180, h.nape - 0.002),
+    ])
+    edge = line - G.Y
+    # a rounder skull, fuller behind the crown, on hair that gets shorter toward the nape and the ears
+    crown_ = ellipsoid(G.X, G.Y, G.Z, h.C + [0, 0.004, -0.012], h.R + [0.0095, 0.0215, 0.006])
+    near = G.dB - (0.0042 + 0.0035 * smoothstep(h.ear[1], h.ear_top + 0.02, G.Y))
+    fringe = G.dB - (0.0062 + 0.0075 * smoothstep(h.C[2] + 0.02, h.C[2] + 0.07, G.Z) * smoothstep(0.052, -0.02, G.X))
+    outer = smin(smin(near, crown_, 0.012), fringe, 0.006)
+    # layers: locks that turn away from the crown, some longer than others
+    c = (f32(0.014), f32(h.C[2] - 0.034))
+    far = np.sqrt((G.X - c[0]) ** 2 + (G.Z - c[1]) ** 2 + (0.9 * (f32(h.top) - G.Y)) ** 2)
+    a = np.arctan2(G.X - c[0], G.Z - c[1]) + 5.5 * far + 0.22 * noise(G, 0.03, 31)
+    lock = np.sin(a * 11)
+    layer = np.sin(far * f32(2 * np.pi / 0.036) + 1.6 * np.sin(a * 5.5))
+    outer = outer + (0.0019 * (0.5 - 0.5 * lock) + 0.0013 * (0.5 - 0.5 * layer)) * smoothstep(0.012, 0.045, far)
+    F = smax(outer, edge + 0.0042 * lock, 0.0022)
+
+    def flow(p, n):
+        d = p - np.array([0.014, h.top + 0.004, h.C[2] - 0.034])
+        return d / np.linalg.norm(d, axis=1, keepdims=True) - 0.55 * np.cross(n, [0.0, 1.0, 0.0])
+
+    return Shape(F, flow=flow, tris=7000)
+
+
 STYLES: dict[str, Callable] = {
     "buzz": style_buzz,
     "crop": style_crop,
+    "undercut": style_undercut,
     "quiff": style_quiff,
     "slick": style_slick,
+    "pixie": style_pixie,
     "curly": style_curly,
     "afro": style_afro,
     "mohawk": style_mohawk,
     "bob": style_bob,
+    "wavy": style_wavy,
     "long": style_long,
+    "braids": style_braids,
+    "locs": style_locs,
     "ponytail": style_ponytail,
     "bun": style_bun,
 }
-NEEDS_BODY = {"curly", "afro"}
+NEEDS_BODY = {"curly", "afro", "locs"}
 
 
 # ------------------------------------------------------------------ mesh
@@ -660,6 +982,19 @@ def mesh(G: Grid, s: Shape, b: Body, sex: str):
         vi = skin[j[:, k]]
         for m in range(4):
             np.add.at(W, (np.arange(len(v)), b.ridx[vi, m]), w[:, k] * b.rw[vi, m])
+    if s.hangs:
+        # huge shoulders would tear it apart; and what is close together moves together
+        for i, name in enumerate(b.regions):
+            if name.startswith("shoulder"):
+                W[:, b.regions.index("chest")] += W[:, i]
+                W[:, i] = 0
+        W /= W.sum(1, keepdims=True)
+        i, j = np.r_[f[:, 0], f[:, 1], f[:, 2]], np.r_[f[:, 1], f[:, 2], f[:, 0]]
+        A = coo_matrix((np.ones(len(i)), (i, j)), shape=(len(v), len(v))).tocsr()
+        A = A + A.T
+        deg = np.asarray(A.sum(1)).ravel()[:, None]
+        for _ in range(20):
+            W = 0.5 * W + 0.5 * (A @ W) / deg
     top = np.argsort(-W, axis=1)[:, :2]
     tw = np.take_along_axis(W, top, axis=1)
     wa = np.round(tw[:, 0] / tw.sum(1) * 255).astype(np.int32)
@@ -684,6 +1019,9 @@ def mesh(G: Grid, s: Shape, b: Body, sex: str):
     if s.tie is not None:
         mat[G.sample(s.tie, v) < 0.0012] = TIE
         t[mat == TIE] = 0
+    if s.stubble is not None:
+        mat[G.sample(s.stubble, v) < 0] = STUBBLE
+        t[mat == STUBBLE] = 0
     return v, f, top.astype(np.uint8), wa.astype(np.uint8), t, ao, mat
 
 

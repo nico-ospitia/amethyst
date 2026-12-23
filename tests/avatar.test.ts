@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SHARE_BG, defaultAvatar, HAIR_COLORS, isLight, lookKey, lookOf, OUTFIT_COLORS, OUTFITS, SHARE_BACKGROUNDS, shareBgOf, SKIN_COLORS } from '../src/lib/avatar'
 import { bounds, deform, parseBody, regionScales, withHair } from '../src/lib/body3d'
-import { HAIR, HAIR_STYLES, type HairEntry, parseHair, TIE } from '../src/lib/hair'
+import { HAIR, HAIR_STYLES, type HairEntry, parseHair, STUBBLE, TIE } from '../src/lib/hair'
 import { outfitField } from '../src/lib/outfit'
 import { cardTheme } from '../src/lib/share-card'
 
@@ -17,9 +17,9 @@ const regionNamed = (name: string) => body.regions.findIndex((r) => r.name === n
 const kindOf = (v: number) => body.regions[body.regionIdx[v * 4]].name.split('.')[0]
 
 describe('hairstyles', () => {
-  it('has at least 8 styles, for the man and the woman, plus bald', () => {
+  it('has 16 styles, for the man and the woman, plus bald', () => {
     const styles = HAIR_STYLES.filter((s) => s !== 'none')
-    expect(styles.length).toBeGreaterThanOrEqual(8)
+    expect(styles.length).toBe(16)
     expect(Object.keys(index.styles).sort()).toEqual([...styles].sort())
   })
 
@@ -41,11 +41,12 @@ describe('hairstyles', () => {
           expect(allowed).toContain(h.regionA[v])
           expect(h.ao[v]).toBeGreaterThanOrEqual(0)
           expect(h.ao[v]).toBeLessThanOrEqual(1)
-          expect([HAIR, TIE]).toContain(h.material[v])
+          expect([HAIR, TIE, STUBBLE]).toContain(h.material[v])
         }
         if (h.flow) for (let v = 0; v < h.vertices; v += 37) expect(Math.hypot(h.flow[v * 3], h.flow[v * 3 + 1], h.flow[v * 3 + 2])).toBeCloseTo(1, 4)
-        // only a ponytail or a bun has a hair tie
-        if (h.material.includes(TIE)) expect(['ponytail', 'bun']).toContain(style)
+        // a hair tie only where hair is tied, and skin showing through only where it's shaved
+        if (h.material.includes(TIE)) expect(['ponytail', 'bun', 'braids']).toContain(style)
+        expect(h.material.includes(STUBBLE)).toBe(style === 'undercut')
       }
   })
 
@@ -126,7 +127,7 @@ describe('avatar settings', () => {
     expect(lookOf({})).toEqual({ sex: 'm', ...defaultAvatar('m') })
     expect(lookOf({ sex: 'female' }).hair).toBe('ponytail')
     expect(lookOf({ sex: 'female', avatar: { hair: 'afro', outfit: 'tanga', hairColor: '#ABCDEF' } })).toMatchObject({ hair: 'afro', outfit: 'tanga', hairColor: '#abcdef' })
-    const junk = lookOf({ avatar: { hair: 'dreadlocks', outfit: 'tuxedo', outfitColor: 'red', hairColor: '#12345', skinColor: 7 } as never })
+    const junk = lookOf({ avatar: { hair: 'mullet', outfit: 'tuxedo', outfitColor: 'red', hairColor: '#12345', skinColor: 7 } as never })
     expect(junk).toEqual({ sex: 'm', ...defaultAvatar('m') })
     expect(lookKey(lookOf({ avatar: { hairColor: '#000000' } }))).not.toBe(lookKey(lookOf({})))
     expect(HAIR_COLORS.length).toBeGreaterThanOrEqual(5)

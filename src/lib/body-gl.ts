@@ -6,7 +6,7 @@
 import type { Look } from './avatar'
 import { type BodyData, bounds, deform, loadBody, type MuscleLooks, pumpLevels, regionScales, type Scale, stateScales, type Vec3, vertexLevels, vertexNormals, withHair } from './body3d'
 import type { Camera } from './body-pick'
-import { HAIR, loadHair, TIE } from './hair'
+import { HAIR, loadHair, STUBBLE, TIE } from './hair'
 import { outfitField } from './outfit'
 
 const VS = `
@@ -182,8 +182,9 @@ export async function buildMesh(look: Look): Promise<Mesh> {
   const nb = base.vertices
   const hairColor = hex(look.hairColor)
   const skinColor = hex(look.skinColor)
+  const shaved = skinColor.map((c, i) => c * 0.55 + hairColor[i] * 0.45)
   const color = new Float32Array(n * 3)
-  for (let v = 0; v < n; v++) color.set(body.material[v] >= HAIR ? hairColor : (EYES[body.material[v]] ?? skinColor), v * 3)
+  for (let v = 0; v < n; v++) color.set(body.material[v] === STUBBLE ? shaved : body.material[v] >= HAIR ? hairColor : (EYES[body.material[v]] ?? skinColor), v * 3)
   const outfit = outfitField(base, look.sex, look.outfit)
   const wear = new Float32Array(n * 4)
   wear.set(outfit.limits)
