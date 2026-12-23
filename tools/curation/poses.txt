@@ -38,6 +38,16 @@
 #             cuts through, put a pose in between. An arm that crosses in front needs its elbow toward the front
 #             (elbows=60,-10) and one with a weight hanging at the side, some room (arm=12,90).
 #
+# Sources     Moves with a tutorial in Runna's help center (support.runna.com: Strength Exercise Tutorials and Mobility
+#             Exercise Tutorials) follow it. No description was found for these, so they're a reading of their name, and
+#             the first ones to look at if somebody does them differently: CALF_BIASED_HAMSTRING_SCOOP,
+#             CARDIO_CORE_CRAWL, CHOP_GENERIC, CROSS_CHOP_TO_KNEE, HALF_KNEELING_ROTATIONAL_CHOP, HAMSTRING_SCOOPS,
+#             HIP_AIRPLANE, INVERTED_HAMSTRING_STRETCH, LATERAL_DUCK_UNDER, LATERAL_LEAP_AND_HOP,
+#             LATERAL_MEDICINE_BALL_SLAM, LEG_EXTENSIONS, LOWER_LIFT, LYING_HIP_ROCKS, MEDICINE_BALL_OVERHEAD_THROWS,
+#             OPPOSITE_ARM_AND_LEG_BALANCE, PENDULUM_LEG_SWING, PRONE_HIP_INTERNAL_ROTATION, QUADRUPED_REACH_THROUGHS,
+#             QUADRUPED_ROCKING, REACH_ROLL_AND_LIFT, SKATER_LUNGE, STANDING_LEG_CIRCLES, STANDING_ROTATIONAL_CHOP,
+#             STANDING_T_ROTATION_BALANCE, THREAD_THE_NEEDLE_STRETCH.
+#
 
 [poses]
 stand = leg=3,90,1 knee=3 sole=0 toe=6 arm=5,80 elbow=10
