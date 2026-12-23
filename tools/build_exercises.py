@@ -186,6 +186,7 @@ KW_MUSCLES = [
     (r"OVERHEAD_CARRY|OVERHEAD_WALK", ["shoulders"], ["abdominals", "traps"]),
 ]
 WARMUP_KW = [
+    (r"QUADRUPED_ROCKING", ["glutes", "lower back"]), (r"QUADRUPED", ["middle back", "lower back"]),  # on hands and knees
     (r"HAMSTRING", ["hamstrings"]), (r"QUAD", ["quadriceps"]), (r"CALF|SOLEUS|HEEL|ANKLE|TOE", ["calves"]),
     (r"HIP_FLEXOR", ["quadriceps"]), (r"CHEST", ["chest"]), (r"LAT_|LAT$", ["lats"]), (r"TRICEP", ["triceps"]),
     (r"BICEP", ["biceps"]), (r"SHOULDER|ARM_CIRCLES|SLEEPER|ARM_SWING", ["shoulders"]), (r"NECK", ["neck"]),
