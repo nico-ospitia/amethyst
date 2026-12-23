@@ -217,14 +217,20 @@ function paint(cv: HTMLCanvasElement, s: Show) {
 
 // ------------------------------------------------------------------ in the lists
 const near = new Map<Element, (seen: boolean) => void>()
-let eye: IntersectionObserver | null = null
+/** one for each thing that scrolls: the page, or the sheet the list is in */
+const eyes = new WeakMap<Element, IntersectionObserver>()
 /** Tells whether an element is on the screen, or about to be. */
 function watch(el: Element, tell: (seen: boolean) => void): () => void {
-  eye ??= new IntersectionObserver((list) => list.forEach((e) => near.get(e.target)?.(e.isIntersecting)), { rootMargin: '120px' })
+  const root = el.closest('.sheet-body, .screen') ?? document.body
+  let eye = eyes.get(root)
+  if (!eye) {
+    eye = new IntersectionObserver((list) => list.forEach((e) => near.get(e.target)?.(e.isIntersecting)), { root, rootMargin: '120px' })
+    eyes.set(root, eye)
+  }
   near.set(el, tell)
   eye.observe(el)
   return () => {
-    eye!.unobserve(el)
+    eye.unobserve(el)
     near.delete(el)
   }
 }

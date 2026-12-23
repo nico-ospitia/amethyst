@@ -157,7 +157,6 @@ export function Sheet(props: {
       if (e.key === 'Escape') props.onClose()
     }
     document.addEventListener('keydown', onKey)
-    document.documentElement.classList.add('locked')
     requestAnimationFrame(() => {
       // Focus an explicit [autofocus] control, otherwise the dialog itself (no surprise keyboard on phones).
       const el = ref.current?.querySelector<HTMLElement>('[autofocus]') ?? ref.current
@@ -165,7 +164,6 @@ export function Sheet(props: {
     })
     return () => {
       document.removeEventListener('keydown', onKey)
-      if (!document.querySelector('.sheet')) document.documentElement.classList.remove('locked')
       prev?.focus?.({ preventScroll: true })
     }
   }, [props.open])

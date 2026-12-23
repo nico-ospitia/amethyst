@@ -3,6 +3,7 @@ import { createPortal, flushSync } from 'preact/compat'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { exName, getEx } from '../lib/exercises'
 import { clamp, EASE, move, reducedMotion } from '../lib/motion'
+import { pageBy, pageFrame } from '../lib/page'
 import { settings } from '../lib/state'
 import { moveItem } from '../lib/workout'
 import { Thumb } from './exercise-ui'
@@ -120,7 +121,7 @@ export function useSorter(props: { items: SortItem[]; head: (id: string) => Elem
     const slot = s.top + s.to * STEP
     if (s.to !== s.from) flushSync(() => now.current.onMove(s.from, s.to))
     // the page opens again around the one that was moved
-    scrollBy(0, headTop(s.id) - slot)
+    pageBy(headTop(s.id) - slot)
     const el = root.current!
     const calm = reducedMotion()
     for (const row of rows()) {
@@ -182,7 +183,8 @@ export function useSorter(props: { items: SortItem[]; head: (id: string) => Elem
           </div>
         ))}
       </div>,
-      document.body,
+      // under the bar at the top
+      pageFrame(),
     )
   return { grip, view }
 }

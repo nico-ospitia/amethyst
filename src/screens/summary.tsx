@@ -6,7 +6,7 @@ import { MuscleMap } from '../components/body-map'
 import { CloudStatusText } from '../components/cloud'
 import { ShareSheet } from '../components/share'
 import { TagRow } from '../components/tags'
-import { confirm, Empty, InfoHeading, openMenu, Sheet, toast, TopBar } from '../components/ui'
+import { confirm, Empty, FloatBar, InfoHeading, openMenu, Sheet, toast, TopBar } from '../components/ui'
 import { RecordsCard, SetsByExercise } from '../components/workout-parts'
 import { lookOf, shareBgOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
@@ -363,11 +363,11 @@ export function SummaryScreen({ id }: { id: string }) {
         )}
       </div>
       {fresh && (
-        <div class="float-bar">
+        <FloatBar>
           <button class="btn btn-primary big share-btn" onClick={() => setShareOpen(true)}>
             <Share size={20} /> {tr('Share workout')}
           </button>
-        </div>
+        </FloatBar>
       )}
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} data={card} />
       <Sheet open={saveOpen} onClose={() => setSaveOpen(false)} title={tr('Save as routine')}>

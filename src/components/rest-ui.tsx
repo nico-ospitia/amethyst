@@ -242,11 +242,9 @@ function RestScreen(props: { open: boolean; next: UpNext | null; bar: RefObject<
     const prev = document.activeElement as HTMLElement | null
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
     addEventListener('keydown', onKey)
-    document.documentElement.classList.add('locked')
     el.focus({ preventScroll: true })
     return () => {
       removeEventListener('keydown', onKey)
-      document.documentElement.classList.remove('locked')
       prev?.focus?.({ preventScroll: true })
     }
   }, [props.open])

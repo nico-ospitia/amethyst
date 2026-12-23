@@ -16,20 +16,55 @@ function assert(cond, msg) {
   if (!cond) throw new Error('ASSERTION FAILED: ' + msg)
   console.log('  ✓ ' + msg)
 }
+/** Each page scrolls inside `main`; the document never does. */
+const scrollPage = (page, y) => page.evaluate((y) => document.querySelector('main').scrollTo(0, y), y)
 async function shot(page, name, full = false) {
   if (!SHOTS) return
   fs.mkdirSync(SHOTS, { recursive: true })
+  const size = page.viewportSize()
   if (full) {
     // charts draw when you get to them, so go past all of them first
-    const h = await page.evaluate(() => document.documentElement.scrollHeight)
+    const h = await page.evaluate(() => document.querySelector('main').scrollHeight)
     for (let y = 0; y < h; y += 500) {
-      await page.evaluate((y) => scrollTo(0, y), y)
+      await scrollPage(page, y)
       await page.waitForTimeout(60)
     }
-    await page.evaluate(() => scrollTo(0, 0))
+    await scrollPage(page, 0)
+    // on a phone as tall as the page
+    await page.setViewportSize({ width: size.width, height: Math.max(size.height, h) })
     await page.waitForTimeout(900)
   }
-  await page.screenshot({ path: path.join(SHOTS, `${String(++step).padStart(2, '0')}-${name}.png`), fullPage: full })
+  await page.screenshot({ path: path.join(SHOTS, `${String(++step).padStart(2, '0')}-${name}.png`) })
+  if (full) await page.setViewportSize(size)
+}
+
+/**
+ * Whatever is held to the screen stays where it belongs with the page at its end: the document has nothing to scroll,
+ * the bar is at the top, the tabs and the floating button at the bottom, and a sheet covers the whole screen.
+ */
+async function staysPut(page, what) {
+  await page.evaluate(() => document.querySelector('main').scrollTo(0, 1e6))
+  await page.evaluate(() => window.scrollTo(0, 1e6))
+  await page.waitForTimeout(120)
+  const s = await page.evaluate(() => {
+    const at = (sel) => document.querySelector(sel)?.getBoundingClientRect()
+    const main = document.querySelector('main')
+    const [frame, bar, tabs, float] = [at('main'), at('.topbar'), at('.tabbar'), at('.float-bar')]
+    return {
+      moved: scrollY,
+      more: document.documentElement.scrollHeight - innerHeight,
+      far: main.scrollTop,
+      end: main.scrollHeight - main.clientHeight - main.scrollTop,
+      wrong: [
+        (frame.top || frame.bottom !== innerHeight) && 'frame',
+        bar && bar.top && 'top bar',
+        tabs && (tabs.bottom > innerHeight || tabs.top < innerHeight - 110) && 'tabs',
+        float && Math.abs(float.bottom - innerHeight) > 1 && 'floating button',
+      ].filter(Boolean),
+    }
+  })
+  await scrollPage(page, 0)
+  assert(!s.moved && s.more <= 0 && s.end < 2 && !s.wrong.length, `${what}: at the end of the page (${Math.round(s.far)} px down) everything held to the screen is in its place${s.wrong.length ? ` BUT ${s.wrong}` : ''}`)
 }
 
 async function pick(page, query, rowText) {
@@ -114,7 +149,7 @@ async function confirmDialog(page, ok) {
   watch(page)
   // going down a page draws the tabs in to one: from the top they're all there
   const tab = async (name) => {
-    await page.evaluate(() => scrollTo(0, 0))
+    await scrollPage(page, 0)
     await page.locator('nav.tabbar:not(.small)').waitFor()
     await page.locator('nav.tabbar').getByRole('button', { name }).click()
   }
@@ -460,7 +495,7 @@ async function confirmDialog(page, ok) {
       return r.top >= 0 && r.bottom <= innerHeight
     }, null, { timeout: 3000 })
     .then(() => true, () => false)
-  assert(inView && (await page.evaluate(() => scrollY)) > 300, 'Set up cloud backup opens Settings scrolled to the cloud backup card')
+  assert(inView && (await page.evaluate(() => document.querySelector('main').scrollTop)) > 300, 'Set up cloud backup opens Settings scrolled to the cloud backup card')
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   assert((await nudge.count()) === 0, 'followed: hidden until next week too')
   await page.evaluate(() => (Date.now = window.__realNow))
@@ -801,7 +836,48 @@ async function confirmDialog(page, ok) {
   assert(ph2 === '72.5', `routine workout shows last weight as placeholder (${ph2})`)
   await logSet(benchR, 0)
   await page.locator('.rest-pill').waitFor()
+
+  console.log('11a. What floats over a page stays in its place, however far down the page is')
+  const ids = await page.evaluate(async () => {
+    const wait = (r) => new Promise((ok, no) => ((r.onsuccess = () => ok(r.result)), (r.onerror = no)))
+    const db = await wait(indexedDB.open('amethyst'))
+    const all = (name) => wait(db.transaction(name).objectStore(name).getAll())
+    const [past, [routine]] = [(await all('sessions')).filter((s) => s.end), await all('routines')]
+    return { past: past[0].id, ex: past[0].entries[0].ex, routine: routine.id }
+  })
+  await staysPut(page, 'A workout, with the rest going')
+  const places = [['Home', '#/'], ['History', '#/history'], ['Exercises', '#/exercises'], ['Plates', '#/plates'], ['Progress', '#/progress'], ['Settings', '#/settings'], ['Body status', '#/body'], ['Friends', '#/friends'], ['A summary', `#/summary/${ids.past}`], ['An exercise', `#/exercise/${ids.ex}`], ['A routine', `#/routine/${ids.routine}`]]
+  for (const [what, hash] of places) {
+    await page.evaluate((h) => (location.hash = h), hash)
+    await page.waitForTimeout(250)
+    await staysPut(page, what)
+  }
+  await page.evaluate((n) => history.go(-n), places.length)
+  await benchR.waitFor()
+  // a sheet over a page that's been moved
+  await scrollPage(page, 150)
+  await page.getByRole('button', { name: 'Workout options' }).click()
+  await page.waitForTimeout(500)
+  const over = await page.evaluate(() => {
+    const [dim, sheet] = ['.sheet-dim', '.sheet'].map((s) => document.querySelector(s).getBoundingClientRect())
+    return { dim: [dim.top, dim.bottom], sheet: sheet.bottom, page: document.querySelector('main').scrollTop, tall: innerHeight }
+  })
+  assert(over.dim[0] === 0 && over.dim[1] === over.tall && Math.abs(over.sheet - over.tall) < 1 && over.page === 150, `a sheet covers the screen and ends at its bottom, with the page 150 px down (${JSON.stringify(over)})`)
+  await page.keyboard.press('Escape')
+  await page.locator('.sheet').waitFor({ state: 'detached' })
   await page.getByRole('button', { name: 'Back', exact: true }).click()
+  // and each page is found where it was left
+  await tab('Exercises')
+  const exRows = page.locator('.ex-row .ex-row-main')
+  await exRows.nth(20).waitFor()
+  await scrollPage(page, 600)
+  await exRows.nth(10).evaluate((el) => el.click())
+  await page.waitForURL(/#\/exercise\//)
+  assert((await page.evaluate(() => document.querySelector('main').scrollTop)) === 0, 'a new page starts at its top')
+  await page.goBack()
+  await page.waitForFunction(() => document.querySelector('main').scrollTop === 600, null, { timeout: 3000 })
+  assert(true, 'and going back finds the last one where it was left')
+  await tab('Workout')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('radiogroup', { name: 'Rest timer after each set' }).getByRole('radio', { name: 'Off' }).click()
   await page.getByRole('button', { name: 'Back', exact: true }).click()

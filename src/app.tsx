@@ -7,6 +7,7 @@ import { TickSwitch } from './components/tick'
 import { Dialogs, Toasts } from './components/ui'
 import { library, libraryError } from './lib/exercises'
 import { tr } from './lib/i18n'
+import { holdPage } from './lib/page'
 import { go, route } from './lib/router'
 import { stopRest } from './lib/rest'
 import { endSplash } from './lib/splash'
@@ -125,7 +126,9 @@ export function App() {
   if (!st.onboarded && !st.height && !sessions.value.length && !body.value.length)
     return (
       <>
-        <Onboarding />
+        <main class="screen" ref={holdPage}>
+          <Onboarding />
+        </main>
         <Dialogs />
       </>
     )
@@ -178,10 +181,12 @@ export function App() {
   }
   return (
     <div class={`app ${isTab ? 'has-tabs' : ''}`}>
-      <UpdateBanner />
-      {memoryOnly.value && <div class="warn-banner">{tr('This browser is blocking storage — workouts won\'t be saved after you close it.')}</div>}
-      {libraryError.value && <div class="warn-banner">{tr("Couldn't load the exercise list ({error}). Check your connection and reopen the app.", { error: libraryError.value })}</div>}
-      <main class="screen">{screen}</main>
+      <main class="screen" ref={holdPage}>
+        <UpdateBanner />
+        {memoryOnly.value && <div class="warn-banner">{tr('This browser is blocking storage — workouts won\'t be saved after you close it.')}</div>}
+        {libraryError.value && <div class="warn-banner">{tr("Couldn't load the exercise list ({error}). Check your connection and reopen the app.", { error: libraryError.value })}</div>}
+        {screen}
+      </main>
       {isTab && r.name !== 'workout' && <WorkoutIsland />}
       {isTab && <TabBar current={r.name} />}
       <Toasts />

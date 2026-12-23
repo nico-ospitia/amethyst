@@ -58,6 +58,7 @@ They can run at the same time. `SHOTS=<folder>` saves screenshots: look at them 
 - **Old data**: saved workouts, settings and backups from earlier versions must keep loading, so new fields are optional with a default.
 - **Sharing**: nothing goes to Friends unless the person turned it on, and never weight, measurements, notes or tags. Data from other people is untrusted: read it only through the readers in `friend-data.ts`.
 - **Database**: changes to Supabase only add; never touch the backup's tables or data. New functions in `public` can be called by everyone by default there: revoke, then grant to `anon`.
+- **Scrolling**: the document never scrolls. Each page does, inside `main.screen`: use `page.ts` (`pageTop`, `pageTo`, `onPageScroll`), not `window.scrollY`. What floats over a page goes outside that frame (`FloatBar`, `Sheet`). With the document scrolling, iPhones left the bars and sheets in the middle of the screen.
 - **Offline**: everything but the cloud backup and Friends works without a connection. No CDNs or remote fonts.
 
 ## Design

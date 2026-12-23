@@ -1,8 +1,10 @@
 import { signal } from '@preact/signals'
 import { ChevronLeft, Info } from 'lucide-preact'
 import type { ComponentChildren, JSX } from 'preact'
+import { createPortal } from 'preact/compat'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { tr } from '../lib/i18n'
+import { onPageScroll, pageTop } from '../lib/page'
 import { back, type Route } from '../lib/router'
 import { Glint } from './glint'
 import { Sheet } from './sheet'
@@ -162,12 +164,11 @@ export function useSeen(ref: { current: Element | null }, share = 0.35): boolean
 
 /** true once the page has scrolled past `y` pixels */
 export function useScrolled(y = 24) {
-  const [on, setOn] = useState(() => typeof window !== 'undefined' && window.scrollY > y)
+  const [on, setOn] = useState(() => pageTop() > y)
   useEffect(() => {
-    const check = () => setOn(window.scrollY > y)
+    const check = () => setOn(pageTop() > y)
     check()
-    window.addEventListener('scroll', check, { passive: true })
-    return () => window.removeEventListener('scroll', check)
+    return onPageScroll(check)
   }, [y])
   return on
 }
@@ -220,6 +221,9 @@ export function TopBar(props: {
     </header>
   )
 }
+
+/** A button that floats over the bottom of a screen without tabs. */
+export const FloatBar = (props: { children: ComponentChildren }) => createPortal(<div class="float-bar">{props.children}</div>, document.body)
 
 export function Segmented<T extends string>(props: {
   value: T

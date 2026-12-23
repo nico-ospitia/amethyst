@@ -12,8 +12,9 @@ import { Tick } from '../components/tick'
 import { msg, tr } from '../lib/i18n'
 import { EASE, glide, move, reducedMotion, shards } from '../lib/motion'
 import { plateTarget } from './plates'
-import { confirm, Empty, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
+import { confirm, Empty, FloatBar, openMenu, Sheet, toast, toasts, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
+import { pageBy } from '../lib/page'
 import { back, go } from '../lib/router'
 import { type UpNext, WorkoutDock } from '../components/rest-ui'
 import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
@@ -219,10 +220,10 @@ const pageBlocks = () => document.querySelectorAll<HTMLElement>('.session > .pag
 function keepInSight(card: HTMLElement) {
   const top = (document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0) + 10
   const above = top - card.getBoundingClientRect().top
-  if (above > 0) return scrollBy(0, -above)
+  if (above > 0) return pageBy(-above)
   const cur = document.querySelector('.set-row.cur')?.getBoundingClientRect()
   const under = cur ? cur.bottom - (innerHeight - 104) : 0
-  if (under > 0) scrollBy(0, Math.min(under, -above))
+  if (under > 0) pageBy(Math.min(under, -above))
 }
 
 /** How long a finished exercise stays open: enough to see its last tick, and longer when it was a record. */
@@ -1080,9 +1081,9 @@ export function SessionScreen({ id }: { id: string }) {
         />
       </div>
       {sorter.view}
-      <div class="float-bar">
+      <FloatBar>
         <WorkoutDock resting={resting} next={next} onAdd={() => setPicker('add')} />
-      </div>
+      </FloatBar>
       <ExercisePicker
         open={picker !== null}
         multi={picker === 'add'}

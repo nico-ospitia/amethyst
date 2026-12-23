@@ -15,6 +15,7 @@ import {
   solvePlates,
 } from '../lib/plates'
 import { tr } from '../lib/i18n'
+import { pageTo } from '../lib/page'
 import { settings, updateSettings } from '../lib/state'
 import { parseNum } from '../lib/units'
 
@@ -349,7 +350,7 @@ export function PlatesScreen() {
           onLoad={(v) => {
             setMode('target')
             setText(fmtPlate(v))
-            window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+            pageTo(0, true)
           }}
         />
         <SetupCard unit={unit} setup={setup} save={save} />

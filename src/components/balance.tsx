@@ -56,7 +56,8 @@ export function EquivalentScale({ id: workout, e, volume, finale, from = 0 }: Pr
   const box = useRef<SVGSVGElement>(null)
   const seen = useSeen(box, 0.7)
   const [still, setStill] = useState(() => played.has(workout) || reducedMotion())
-  const [text, setText] = useState(() => textAt(e, still ? 1 : 0))
+  /** the count on its way up; nothing before it begins */
+  const [text, setText] = useState('')
   useEffect(() => {
     if (still || !seen) return
     const svg = box.current!
@@ -95,7 +96,11 @@ export function EquivalentScale({ id: workout, e, volume, finale, from = 0 }: Pr
     <section class="equiv equiv-scale" aria-label={`${tr("That's the weight of")} ${e.text}`}>
       <p aria-hidden="true">
         <span class="equiv-lead">{tr("That's the weight of")}</span>
-        <strong class="equiv-text tnum">{still ? e.text : text}</strong>
+        <strong class="equiv-text tnum">
+          {/* the final one keeps the room, so the scale stays where it is */}
+          <span style={still ? undefined : { visibility: 'hidden' }}>{e.text}</span>
+          {!still && <span>{text}</span>}
+        </strong>
       </p>
       <svg ref={box} class="balance" viewBox="0 0 320 172" aria-hidden="true">
         <defs>

@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals'
 import { flushSync } from 'preact/compat'
 import { fly } from './flight'
+import { pageTo, pageTop } from './page'
 
 /**
  * Hash routes, so the app works from any sub-path (GitHub Pages) and the phone's back button works.
@@ -60,12 +61,12 @@ export let cameBack = false
 
 function show(next: Route, top: number) {
   flushSync(() => (route.value = next))
-  scrollTo(0, top)
+  pageTo(top)
   // a page that fills up in a moment gets there as it does
   let tries = 12
   const again = () => {
-    if (scrollY >= top - 1 || !tries-- || route.peek() !== next) return
-    scrollTo(0, top)
+    if (pageTop() >= top - 1 || !tries-- || route.peek() !== next) return
+    pageTo(top)
     requestAnimationFrame(again)
   }
   again()
@@ -81,7 +82,7 @@ const change = (next: Route, back: boolean, top: number) => {
 addEventListener('popstate', (e) => {
   const to = idx()
   const back = to < at
-  tops.set(at, scrollY)
+  tops.set(at, pageTop())
   at = to
   cameBack = back
   const next = parse(location.hash)
@@ -92,7 +93,7 @@ addEventListener('popstate', (e) => {
 
 export function go(name: Route['name'], id?: string, replace = false): void {
   const hash = hashFor(name, id)
-  tops.set(at, scrollY)
+  tops.set(at, pageTop())
   if (replace) history.replaceState({ idx: idx() }, '', hash)
   else history.pushState({ idx: idx() + 1 }, '', hash)
   at = idx()

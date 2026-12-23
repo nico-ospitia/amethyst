@@ -128,8 +128,12 @@ html {
   -webkit-tap-highlight-color: transparent;
   background: var(--bg);
 }
-html.locked {
+/* the document never scrolls: each page does, inside .screen (page.ts) */
+html,
+body {
+  height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 body {
   margin: 0;
@@ -138,8 +142,6 @@ body {
   font: 16px/1.45 var(--font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: clip;
-  overscroll-behavior-y: none;
 }
 button,
 input,
@@ -277,13 +279,18 @@ a {
 }
 
 /* ------------------------------------------------------------------ shell */
-.app {
-  max-width: 640px;
-  margin: 0 auto;
-  min-height: 100dvh;
-}
+/* what scrolls: as wide as the window, with the page in a column in the middle */
 .screen {
-  padding-bottom: calc(28px + var(--safe-b));
+  position: fixed;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  padding: 0 max(0px, 50% - 320px) calc(28px + var(--safe-b));
+}
+/* while you type, the phone slides everything up by the height of the keyboard: a pull past the end of the page moves
+   that too, so both ends of it can still be reached */
+.screen:has(input:focus, textarea:focus) {
+  overscroll-behavior: auto;
 }
 .app.has-tabs .screen {
   padding-bottom: calc(108px + var(--safe-b));
@@ -1355,6 +1362,30 @@ button.link-like::after {
     radial-gradient(90% 48% at -12% 12%, var(--glow-2) 0%, transparent 62%);
   pointer-events: none;
   z-index: -1;
+}
+/* there is no bar at the top here: what goes by under the phone's clock blurs away, as iOS does when a page scrolls */
+.under-clock {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 0;
+  pointer-events: none;
+}
+.under-clock::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--safe-t) * 1.35);
+  background: linear-gradient(180deg, var(--veil-1), var(--veil-2) 60%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(170%);
+  backdrop-filter: blur(8px) saturate(170%);
+  -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent);
+  mask-image: linear-gradient(180deg, #000 60%, transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.under-clock.on::before {
+  opacity: 1;
 }
 .home-head {
   display: flex;
@@ -2532,8 +2563,8 @@ div.ex-row {
   width: min(100%, 560px);
 }
 /* typing in a set (the keyboard is up) or dragging an exercise: the bar steps aside */
-.session:has(input:focus, textarea:focus) .float-bar,
-body:has(> .sorter) .float-bar {
+body:has(.session input:focus, .session textarea:focus) > .float-bar,
+body:has(.sorter) > .float-bar {
   opacity: 0;
   visibility: hidden;
   transition: none;
@@ -4149,9 +4180,12 @@ tr.clickable {
 
 
 /* ------------------------------------------------------------------ first run */
+.screen:has(> .onboarding) {
+  padding-bottom: 0;
+}
 .onboarding {
   position: relative;
-  min-height: 100dvh;
+  min-height: 100%;
   display: grid;
   align-items: center;
   padding: calc(24px + var(--safe-t)) 24px calc(24px + var(--safe-b));
@@ -4230,6 +4264,12 @@ tr.clickable {
   margin: 1px 0 3px;
   font: 600 21px/1.2 var(--display);
   letter-spacing: -0.02em;
+}
+.equiv-scale .equiv-text {
+  display: grid;
+}
+.equiv-scale .equiv-text > * {
+  grid-area: 1 / 1;
 }
 .equiv-about {
   display: block;

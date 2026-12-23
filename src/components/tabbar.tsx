@@ -3,6 +3,7 @@ import { ChartColumn, Disc3, Dumbbell, History, ListChecks } from 'lucide-preact
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { msg, tr, trIn } from '../lib/i18n'
 import { clamp, EASE, lerp, move } from '../lib/motion'
+import { onPageScroll, pageEnd, pageTop } from '../lib/page'
 import { go, type Tab } from '../lib/router'
 import { Glint } from './glint'
 
@@ -21,12 +22,12 @@ export const tabsSmall = signal(false)
 function useDrawIn(tab: string) {
   useEffect(() => {
     const opened = performance.now()
-    let last = scrollY
+    let last = pageTop()
     let turn = last
     let down = false
     const check = () => {
       // the bounce at either end of the page isn't you going back
-      const y = clamp(scrollY, 0, Math.max(0, document.documentElement.scrollHeight - innerHeight))
+      const y = clamp(pageTop(), 0, pageEnd())
       // a page that opens where you left it gets there by itself
       if (performance.now() - opened < 300) turn = last = y
       if (y === last) return
@@ -38,9 +39,9 @@ function useDrawIn(tab: string) {
       if (y < 24 || turn - y > 16) tabsSmall.value = false
       else if (y - turn > 40) tabsSmall.value = true
     }
-    addEventListener('scroll', check, { passive: true })
+    const stop = onPageScroll(check)
     return () => {
-      removeEventListener('scroll', check)
+      stop()
       tabsSmall.value = false
     }
   }, [tab])

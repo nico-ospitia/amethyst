@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'preact/hooks'
 import { reducedMotion } from '../lib/motion'
+import { onPageScroll, pageTop } from '../lib/page'
 
 /**
  * One light in the room, seen only where something shines: the glass controls and the violet card. Going down a page
@@ -12,7 +13,7 @@ function shine() {
   raf = 0
   const W = innerWidth
   const span = W + 340
-  const turn = scrollY * 0.7 + W * 0.3 + 122
+  const turn = pageTop() * 0.7 + W * 0.3 + 122
   // where the light is at the height of the violet card; it's out of every glass when it starts over
   const x = (((turn % span) + span) % span) - 122
   const boxes = [...rays].map((r) => r.parentElement!.getBoundingClientRect())
@@ -25,7 +26,7 @@ const later = () => {
   if (rays.length && !raf) raf = requestAnimationFrame(shine)
 }
 if (typeof addEventListener !== 'undefined') {
-  addEventListener('scroll', later, { passive: true })
+  onPageScroll(later)
   addEventListener('resize', later, { passive: true })
 }
 

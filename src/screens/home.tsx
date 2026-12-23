@@ -8,7 +8,7 @@ import { FriendsButton } from '../components/friends-ui'
 import { StreakGeode } from '../components/geode'
 import { Glint } from '../components/glint'
 import { Tick } from '../components/tick'
-import { confirm, openMenu, toast } from '../components/ui'
+import { confirm, openMenu, toast, useScrolled } from '../components/ui'
 import { cloud } from '../lib/cloud'
 import { isInstalled, onIPhone } from '../lib/device'
 import { getEx } from '../lib/exercises'
@@ -214,8 +214,10 @@ export function HomeScreen() {
   const first = st.name?.trim().split(/\s+/)[0]
   const list = [...routines.value].sort((a, b) => (b.lastUsed ?? b.updated) - (a.lastUsed ?? a.updated))
   const brandNew = ready.value && !cloud.value.key && !history.value.length && !routines.value.length && !activeSession.value
+  const down = useScrolled(4)
   return (
     <div class="home">
+      <div class={`under-clock ${down ? 'on' : ''}`} />
       <header class="home-head">
         <div class="grow">
           <p class="kicker">{fmtLongDay(now)}</p>
