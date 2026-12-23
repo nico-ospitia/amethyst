@@ -219,6 +219,13 @@ describe('two dumbbells: weight per dumbbell or for both', () => {
       'Alternating Kettlebell Press',
       'Kettlebell Front Racked Squat',
       'Reverse Flyes With External Rotation',
+      'Double Arm Snatch',
+      'Gorilla Row',
+      'Devil Press',
+      'Crunch and Press',
+      'Incline W Raise',
+      'Floor Seated Double Arm Shoulder Press',
+      'Weighted Toe Taps',
     ])
       expect(two.has(n), n).toBe(true)
     for (const n of [
@@ -239,10 +246,23 @@ describe('two dumbbells: weight per dumbbell or for both', () => {
       'One-Arm Kettlebell Row',
       'Turkish Get Up',
       'External Rotation',
+      'Single Arm Snatch',
+      'Floor Seated Single Arm Shoulder Press',
+      'Lunge and Press',
+      'Lopsided Squat',
+      'Step Out Swing',
+      'Side Bend',
+      'Single Leg Straight Leg Deadlift',
+      'Romanian Deadlifts',
+      'Seal Row',
+      'Chest Press',
     ])
       expect(two.has(n), n).toBe(false)
     expect(pairOf(get('DUMBBELL_BENCH_PRESS'))).toBe('dumbbell')
     expect(pairOf(get('f:Two-Arm_Kettlebell_Row'))).toBe('kettlebell')
+    // done with either: named after the one its tutorials use
+    expect(pairOf(get('GORILLA_ROW'))).toBe('kettlebell')
+    expect(pairOf(get('FARMERS_WALK'))).toBe('dumbbell')
     expect(two.size).toBeGreaterThan(110)
   })
 

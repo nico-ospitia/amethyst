@@ -10,10 +10,10 @@ import type { Entry, Exercise } from './types'
 export type Pair = 'dumbbell' | 'kettlebell'
 
 // says it uses two, even when it is also single-leg (e.g. Single Leg Double Dumbbell Romanian Deadlifts)
-const TWO = /\b(double|two[- ](arm|dumbbell|kettlebell)|alternat|see-?saw|farmer)/i
+const TWO = /\b(double|two[- ](arm|dumbbell|kettlebell)|alternat|see-?saw|farmer|rdl knee drive)/i
 // one weight: one arm at a time, or one dumbbell held with both hands
 const ONE =
-  /\b(one|single)[- ](arm|hand|leg|dumbbell|kettlebell)|goblet|pullover|concentration|turkish get|halo|figure of 8|pass between|pass through|pirate ship|windmill|swing|side bend|russian twist|suitcase|hip thrust|sumo|pistol|bent press|leg-over|bottoms-up|box jump|calf raise on a dumbbell|lying (pro|supi)nation|^external rotation$|seated triceps press|overhead dumbbell triceps extension|bayesian|^dumbbell row$/i
+  /\b(one|single)[- ](arm|hand|leg|dumbbell|kettlebell)|goblet|pullover|concentration|turkish get|halo|figure of 8|pass between|pass through|pirate ship|windmill|swing|side bend|russian twist|suitcase|hip thrust|sumo|pistol|bent press|leg-over|bottoms-up|box jump|calf raise on a dumbbell|lying (pro|supi)nation|^external rotation$|seated triceps press|overhead dumbbell triceps extension|bayesian|^dumbbell row$|^lunge and press$/i
 // most kettlebell moves use one bell; these ones use two
 const KB_TWO = /front racked|thruster|\bflyes?\b/i
 
@@ -27,7 +27,8 @@ export function pairOf(ex: Exercise): Pair | null {
   const name = ex.en
   // also done with a barbell, EZ bar or plate: only when the name says dumbbell or kettlebell
   if (ex.eq.some((q) => q !== 'dumbbell' && q !== 'kettlebell') && !/dumbbell|kettlebell/i.test(name)) return null
-  const kind: Pair = db && (!kb || !/kettlebell/i.test(name)) ? 'dumbbell' : 'kettlebell'
+  // with either of them, the one in the name, or the one listed first
+  const kind: Pair = db && !(kb && (/kettlebell/i.test(name) || ex.eq.indexOf('kettlebell') < ex.eq.indexOf('dumbbell'))) ? 'dumbbell' : 'kettlebell'
   if (TWO.test(name)) return kind
   if (ONE.test(name)) return null
   if (!db) return KB_TWO.test(name) ? kind : null

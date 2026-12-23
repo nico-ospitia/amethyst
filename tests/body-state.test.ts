@@ -259,8 +259,8 @@ describe('recommendations', () => {
     // a chin-up needs a bar even if the data calls it bodyweight
     expect(doable(exById.get('f:Chin-Up')!, [])).toBe(false)
     expect(doable(exById.get('f:Chin-Up')!, ['pull-up bar'])).toBe(true)
-    // and loaded moves the data files as bodyweight need weights
-    for (const id of ['BENT_OVER_ROW', 'SEAL_ROW', 'WRIST_ROLLER', 'LEG_EXTENSIONS', 'THRUSTER']) expect(doable(exById.get(id)!, []), id).toBe(false)
+    // and moves done with a weight, though their name doesn't say so, need it
+    for (const id of ['BENT_OVER_ROW', 'SEAL_ROW', 'WRIST_ROLLER', 'THRUSTER', 'DEVIL_PRESS', 'PLANK_PULL_THROUGH']) expect(doable(exById.get(id)!, []), id).toBe(false)
     expect(doable(exById.get('BENT_OVER_ROW')!, ['dumbbell'])).toBe(true)
     expect(doable(exById.get('INVERTED_ROW')!, [])).toBe(true)
   })

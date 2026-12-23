@@ -251,6 +251,7 @@ R: dict[str, list[tuple[str, str, str]]] = {
         (r"windmill", "OB", "GL H FD AB"),
         (r"crunch with side bends|oblique twists", "AB OB", ""),
         (r"side bend", "OB", "LB"),
+        (r"crunch and press", "AB", "OB FD TR"),
         (r"side plank leg raise", "OB ABD", "GL"),
         (r"side plank", "OB HF", "AB ABD"),
         (r"figure of 8|pass between", "OB AB", "GL H FD"),
@@ -282,6 +283,7 @@ R: dict[str, list[tuple[str, str, str]]] = {
     ],
     "Plank": [
         (r"copenhagen", "ADD", "OB AB"),
+        (r"crunch and press", "AB", "OB FD TR"),
         (r"side plank leg raise", "OB ABD", "GL"),
         (r"side plank hip flex", "OB HF", "AB"),
         (r"side plank", "OB", "AB ABD"),

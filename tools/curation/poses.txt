@@ -44,7 +44,8 @@
 #             - only one app describes them (lifttrackapp.com): CARDIO_CORE_CRAWL, CROSS_CHOP_TO_KNEE,
 #               LATERAL_LEAP_AND_HOP, STANDING_T_ROTATION_BALANCE
 #             - found under another name: LEG_EXTENSIONS (the Pilates one), LOWER_LIFT (double straight leg stretch),
-#               LYING_HIP_ROCKS (knee rocks), OPPOSITE_ARM_AND_LEG_BALANCE (bird dog)
+#               LYING_HIP_ROCKS (knee rocks), OPPOSITE_ARM_AND_LEG_BALANCE (bird dog), STEP_OUT_SWING (side stepping
+#               swing), INCLINE_L_RAISE (the L of the Y-T-W-L raises)
 #
 
 [poses]
@@ -116,12 +117,12 @@ ALTERNATING_JUMP_LUNGE = split kneeL=88 running flip > leg=16,0 knee=30 foot=40 
 
 # ------------------------------------------------------------------ core, standing
 CROSS_CHOP_TO_KNEE = stand bar=146,-36,.88 wide=.03 hands=in twist=-22 look=-20 > + knee=48 lean=44 bar=50,20,.92 twist=34 bend=26 look=10 elbowsR=60,0 > flip 0 > flip 1 | loop cam=25
-HALF_KNEELING_ROTATIONAL_CHOP = half bar=142,-40,.86 wide=.03 hands=in twist=-30 look=-24 > + bar=48,36,.88 twist=34 bend=12 look=22 elbowsR=60,-10 | cam=30
-STANDING_ROTATIONAL_CHOP = apart bar=142,-40,.86 wide=.03 hands=in twist=-34 look=-24 > + bar=48,36,.88 twist=38 bend=16 look=22 knee=22 lean=10 elbowsR=60,-10 | cam=30
-SIDE_BEND = stand handL=nape elbowsL=110,85 > + side=-34 tilt=-8 armR=5,90,1 elbowR=6 | cam=10
+HALF_KNEELING_ROTATIONAL_CHOP = half bar=142,-40,.86 wide=.03 hands=in twist=-30 look=-24 > + bar=48,36,.88 twist=34 bend=12 look=22 elbowsR=60,-10 | cam=30 gear=cable:-1.0,1.9,.75,hands
+STANDING_ROTATIONAL_CHOP = apart bar=142,-40,.86 wide=.03 hands=in twist=-34 look=-24 > + bar=48,36,.88 twist=38 bend=16 look=22 knee=22 lean=10 elbowsR=60,-10 | cam=30 gear=cable:-1.05,2,.75,hands
+SIDE_BEND = stand handL=nape elbowsL=110,85 armR=13,90,1 elbowR=5 > + side=-32 tilt=-8 armR=6,90,1 | cam=10 gear=kettlebell:R
 
 # ------------------------------------------------------------------ hips, on one leg
-SINGLE_LEG_STRAIGHT_LEG_DEADLIFT = one > + lean=80 legR=0,180 kneeR=4 arm=2,90,1 elbow=4 nod=-12 | cam=80
+SINGLE_LEG_STRAIGHT_LEG_DEADLIFT = one armR=14,34,1 elbowR=5 gripR=-80 > + lean=80 legR=0,180 kneeR=4 armR=2,90,1 elbowR=4 gripR=-80 armL=30,90 nod=-12 | cam=70 gear=kettlebell:R
 SINGLE_LEG_ROMANIAN_DEADLIFTS, SINGLE_LEG_BODYWEIGHT_ROMANIAN_DEADLIFTS = one > + kneeL=24 lean=74 legR=2,180 kneeR=10 arm=2,90,1 elbow=4 nod=-12 | cam=75
 SL_RDL_KNEE_DRIVE = one kneeL=22 lean=72 legR=2,180 kneeR=10 armL=8,20,1 armR=30,170 elbow=20 nod=-12 > \
   + kneeL=4 lean=0 nod=0 legR=94,0 kneeR=100 armL=34,0 armR=34,180 elbow=88 flip flip | cam=75
@@ -150,7 +151,6 @@ SPANISH_SQUAT = apart leg=5,90 sole=0 arm=30,0 elbow=90 > + knee=92 lean=4 z=-.4
 DUCK_WALK = stepL=.13,.2 stepR=.13,-.12 heelR=48 kneeL=118 kneeR=any lean=24 arm=50,10 elbow=90 > + stepR=.13,.56 heelR=0 heelL=48 kneeL=any kneeR=112 | cam=70
 SIDE_LUNGE, LATERAL_LUNGE = together > + stepL=.82,0 toeL=14 kneeL=96 kneeR=3 lean=36 forward | cam=20
 STATIC_LUNGE = split onhips > + kneeL=90 | cam=75
-OVERHEAD_LUNGE = split arm=174,20 elbow=3 > + kneeL=90 | cam=75
 REAR_LEG_RAISED_LUNGE = stepL=.1,.3 stepR=.1,-.52,.47 heelR=140 kneeL=12 kneeR=any onhips > + kneeL=88 lean=12 | cam=75 gear=stool:0,-.6
 FRONT_LEG_RAISED_LUNGE = split stepL=.1,.42,.2 kneeL=26 onhips > + kneeL=100 | cam=75 gear=box:.1,.45,.2,.4,.42
 LUNGE_HOLD_CALF_RAISE = split kneeL=88 onhips > + heelL=38 | cam=75
@@ -287,16 +287,16 @@ FLOOR_I_RAISE = prone arm=172,60 elbow=3 low=0 nod=-4 > + arm=162,165 elbow=3 be
 FLOOR_T_RAISE = prone arm=88,90 elbow=3 low=0 nod=-4 > + arm=90,118 elbow=3 bend=-8 | cam=30 up=18
 FLOOR_Y_RAISE = prone arm=136,90 elbow=3 low=0 nod=-4 > + arm=134,122 elbow=3 bend=-8 | cam=30 up=18
 SCAPULAR_RETRACTION = stand arm=80,10 elbow=6 reach=18 > + arm=40,150 elbow=100 reach=-18 | cam=150 crop=.8,1.9
-INCLINE_L_RAISE = lean=52 y=.72 z=0 rest=chest:.62 step=.16,-.3 heel=20 knee=12 arm=52,0,1 elbow=4 > + arm=88,96 elbow=90 rot=0 | cam=40 gear=dumbbell:both+pad:chest&abs,128,.3,.8,.07,.1
+INCLINE_L_RAISE = lean=52 y=.72 z=0 rest=chest:.62 step=.16,-.3 heel=20 knee=12 arm=52,0,1 elbow=4 > + arm=88,96 elbow=90 rot=0 > + rot=90 | cam=40 gear=dumbbell:both+pad:chest&abs,128,.3,.8,.07,.1
 INCLINE_W_RAISE = lean=52 y=.72 z=0 rest=chest:.62 step=.16,-.3 heel=20 knee=12 arm=52,0,1 elbow=4 > + arm=62,112 elbow=104 rot=70 | cam=40 gear=dumbbell:both+pad:chest&abs,128,.3,.8,.07,.1
-SEAL_ROW = lean=90 rest=chest:.78,pelvis:.78 leg=3,90 knee=3 lie=.78 arm=88,14 elbow=4 grip=90 > + arm=50,150 elbow=94 grip=30 | cam=65 gear=dumbbell:both+bench:.78,1.3,.1
+SEAL_ROW = lean=90 rest=chest:.78,pelvis:.78 leg=3,90 knee=3 lie=.78 bar=88,0,1 wide=.3 > + bar=62,0,.52 wide=.3 elbows=70,120 | cam=65 gear=barbell:.8,.17+bench:.78,1.3,.1
 
 # ------------------------------------------------------------------ with weights that the name asks for
 FLOOR_BENCH_PRESS = supine bar=88,0,1 wide=.36 > + barat=sternum,0,.09 elbows=60,100 | cam=60 up=12 gear=barbell:.8,.17
 PAUSED_BENCH_PRESS = lean=-90 y=.52 rest=chest:.42,pelvis:.42 step=.22,.5 knee=any bar=88,0,1 wide=.36 > + barat=sternum,0,.03 elbows=62,110 | hold cam=60 gear=barbell+bench:.42
-TWENTY_ONES_BICEP_CURL = stand bar=3,0,1 wide=.24 hands=under > + bar=50,0,.76 > + bar=86,0,.42 | cam=45 t=.7 gear=barbell:.55,.14
+TWENTY_ONES_BICEP_CURL = stand bar=3,0,1 wide=.24 hands=under > + bar=50,0,.76 > back > back 1 > + bar=86,0,.42 > back 1 > back 4 > back > back 4 | loop still=1 cam=45 t=.5 gear=barbell:.55,.14
 CHOP_GENERIC = apart bar=142,-40,.86 wide=.05 hands=in twist=-34 look=-24 > + bar=48,36,.88 twist=38 bend=16 look=22 knee=22 lean=10 elbowsR=60,-10 | cam=30 gear=dumbbell:across
-LUNGE_AND_PRESS = split arm=16,70 elbow=138 grip=10 > + kneeL=90 arm=172,40 elbow=4 grip=90 | cam=65 gear=dumbbell:both
+LUNGE_AND_PRESS = together armR=16,70 elbowR=138 gripR=10 armL=14,90 elbowL=12 > + stepL=.1,.84 toeL=0 kneeL=90 kneeR=any heelR=42 > back > + armR=172,40 elbowR=4 gripR=90 | loop still=1 cam=-50 gear=dumbbell:R
 LOPSIDED_SQUAT = apart armR=16,40 elbowR=140 gripR=10 armL=30,90 elbowL=10 > + knee=108 lean=30 armL=60,90 | cam=40 gear=kettlebell:R,rack
 GORILLA_ROW = step=.3,0 toe=18 knee=46 lean=72 arm=2,0,1 elbow=2 grip=0 > + armR=32,165 elbowR=134 twist=-14 > back > flip 1 | loop cam=35 gear=kettlebell:L+kettlebell:R
 FLOOR_SEATED_DOUBLE_ARM_SHOULDER_PRESS = rest=pelvis:0 lean=-2 leg=86,24 knee=3 lie=0 arm=64,72 elbow=122 rot=80 grip=90 > + arm=172,60 elbow=4 | cam=40 gear=dumbbell:both
@@ -315,7 +315,7 @@ BARBELL_SINGLE_LEG_HIP_THRUST = lean=-46 y=.17 z=-.04 stepL=.12,.46 kneeL=any le
 BARBELL_REVERSE_LUNGE = together barat=traps wide=.32 > + stepR=.1,-.66 heelR=42 kneeL=90 kneeR=any lean=8 | cam=65 gear=barbell
 BARBELL_SPLIT_SQUAT = split barat=traps wide=.32 > + kneeL=90 | cam=65 gear=barbell
 BARBELL_BULGARIAN_SPLIT_SQUAT = stepL=.1,.3 stepR=.1,-.52,.47 heelR=140 kneeL=12 kneeR=any barat=traps wide=.32 > + kneeL=88 lean=12 | cam=65 gear=barbell+stool:0,-.6
-BARBELL_OVERHEAD_LUNGE = split bar=178,0,1 wide=.42 > + kneeL=90 | cam=65 gear=barbell
+BARBELL_OVERHEAD_LUNGE, OVERHEAD_LUNGE = split bar=178,0,1 wide=.42 > + kneeL=90 | cam=65 gear=barbell
 Z_PRESS = rest=pelvis:0 lean=-1 leg=86,22 knee=3 lie=0 barat=collar,.02,.05 wide=.26 elbows=30,30 > + bar=177,0,1 wide=.26 | cam=45 gear=barbell
 SEATED_BARBELL_OVERHEAD_TRICEPS_EXTENSION = seated bar=174,0,1 wide=.1 > + barat=nape,.06,-.13 wide=.1 elbows=172,20 | cam=65 gear=barbell:.5,.12+stool:0,-.04,.45,.5,.4
 
@@ -324,7 +324,7 @@ DUMBBELL_SQUEEZE_PRESS = lean=-90 y=.52 rest=chest:.42,pelvis:.42 step=.22,.5 kn
   cam=55 gear=dumbbell:both+bench:.42
 SINGLE_ARM_DUMBBELL_FLOOR_PRESS = supine armR=90,4 elbowR=3 gripR=90 > + armR=46,96 foreR=90,0 gripR=60 | cam=-55 up=12 gear=dumbbell:R
 DUMBBELL_DOUBLE_LEG_CALF_RAISE_ON_STEP = stand step=.09,0,.14 heel=-18 lean=5 arm=11,90,1 elbow=5 > + heel=45 lean=0 | cam=70 gear=dumbbell:both+box:0,.26,.14,.6,.34
-SINGLE_LEG_DUMBBELL_STANDING_CALF_RAISE = one legR=8,180 kneeR=75 arm=13,90,1 elbow=5 > + heelL=48 | cam=65 gear=dumbbell:both
+SINGLE_LEG_DUMBBELL_STANDING_CALF_RAISE = one legR=8,180 kneeR=75 armL=13,90,1 elbowL=5 armR=76,8 elbowR=30 palmR=wall > + heelL=48 | cam=112 gear=dumbbell:L+wall:front
 BENT_KNEE_DUMBBELL_CALF_RAISE = stand knee=42 lean=12 arm=13,90,1 elbow=5 > + heel=45 | cam=65 gear=dumbbell:both
 DUMBBELL_WALKING_CALF_RAISES = stand legL=12,0 soleL=0 legR=14,180 soleR=0 heelR=38 kneeR=18 arm=11,90,1 elbow=5 > + legR=42,0 kneeR=70 heelL=48 | cam=70 gear=dumbbell:both
 SEATED_DUMBBELL_CALF_RAISE = seated step=.13,.4 lean=12 hand=knee,0,.06,.045 elbows=40,140 > + heel=42 | cam=62 gear=stool:0,-.04,.45,.5,.4+dumbbell:both
@@ -351,7 +351,7 @@ DUMBBELL_BULGARIAN_SPLIT_SQUATS = stepL=.1,.3 stepR=.1,-.52,.47 heelR=140 kneeL=
 HALF_TURKISH_GET_UP = lean=-90 rest=chest:0,pelvis:0 z=0 stepR=.16,.4 kneeR=any legL=6,60 kneeL=2 lieL=0 armR=180,0,1 elbowR=2 gripR=0 armL=50,90 elbowL=40 rotL=80 lowL=0 > \
   lean=-46 roll=22 twist=26 rest=pelvis:0 stepR=.16,.4 kneeR=any legL=60,30 kneeL=2 lieL=0 armR=180,0,1 elbowR=2 armL=28,64,1 propL=0 fingersL=66 look=-20 > \
   lean=-26 roll=14 twist=26 rest=pelvis:0 stepR=.16,.4 kneeR=any legL=72,30 kneeL=2 lieL=0 armR=180,0,1 elbowR=2 armL=42,72,1 palmL=0 fingersL=66 elbowL=2 look=-20 | cam=30 up=12 t=1.1 gear=kettlebell:R,rack
-KETTLEBELL_BICEPS_CURL = stand arm=12,90 elbow=8 grip=85 > + arm=12,20 elbow=132 grip=85 | cam=45 gear=kettlebell:two
+KETTLEBELL_BICEPS_CURL = stand bar=12,0,1 wide=.055 hands=in > + bar=88,0,.44 | cam=45 gear=kettlebell
 KB_STRAIGHT_LEG_DEADLIFT = stand bar=13,0,1,1 wide=.045 > + knee=8 lean=82 nod=-12 bar=2,0,1,1 wide=.045 | cam=70 gear=kettlebell
 KETTLEBELL_DEADLIFT = leg=11,90,1 knee=3 sole=0 toe=16 bar=13,0,1,1 wide=.045 > + knee=62 lean=56 nod=-14 bar=2,0,1,1 wide=.045 | cam=60 gear=kettlebell
 KETTLEBELL_FLYE = lean=-90 y=.52 rest=chest:.42,pelvis:.42 step=.22,.5 knee=any arm=90,4 elbow=14 grip=0 > + arm=86,86 elbow=26 grip=0 | cam=40 up=12 gear=kettlebell:two+bench:.42

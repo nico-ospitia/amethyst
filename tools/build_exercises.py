@@ -222,6 +222,30 @@ EQUIP_OVERRIDE = {
     "RUNNING": ["bodyweight"], "FARMERS_WALK": ["dumbbell", "kettlebell"], "FARMERS_CARRY": ["dumbbell", "kettlebell"],
     "SUITCASE_CARRY": ["dumbbell", "kettlebell"], "OVERHEAD_CARRY": ["dumbbell", "kettlebell", "plate"],
     "CARRY_GENERIC": ["dumbbell", "kettlebell"], "OVERHEAD_WALK": ["dumbbell", "kettlebell", "plate"],
+
+    # Done with a weight, though their Strava name doesn't say so. The equipment is the one their tutorials use
+    # (Runna's help center first; where they agree, the one named first). With both a dumbbell and a kettlebell,
+    # the first is the one the app names ("Per kettlebell").
+    "DOUBLE_ARM_SNATCH": ["kettlebell", "dumbbell"], "DOUBLE_ARM_CLEAN_AND_PRESS": ["kettlebell", "dumbbell"],
+    "SINGLE_ARM_SNATCH": ["dumbbell", "kettlebell"], "SINGLE_ARM_HANG_SNATCH": ["dumbbell", "kettlebell"],
+    "SINGLE_ARM_CLEAN_AND_PRESS": ["dumbbell", "kettlebell"], "DEVIL_PRESS": ["dumbbell"],
+    "JUMP_SHRUG": ["barbell", "dumbbell"], "THRUSTER": ["barbell", "dumbbell", "kettlebell"],
+    "LOPSIDED_SQUAT": ["kettlebell"], "STEP_OUT_SWING": ["kettlebell"],
+    "LUNGE_AND_PRESS": ["dumbbell", "kettlebell"], "OVERHEAD_LUNGE": ["barbell", "dumbbell", "kettlebell", "plate"],
+    "STRAIGHT_LEG_DEADLIFT": ["barbell", "dumbbell", "kettlebell"],
+    "ROMANIAN_DEADLIFTS": ["barbell", "dumbbell", "kettlebell"],
+    "SINGLE_LEG_STRAIGHT_LEG_DEADLIFT": ["kettlebell", "dumbbell"],
+    "BENT_OVER_ROW": ["barbell", "dumbbell", "kettlebell"], "SEAL_ROW": ["barbell", "dumbbell"],
+    "GORILLA_ROW": ["kettlebell", "dumbbell"], "CHEST_PRESS": ["machine", "cable", "dumbbell"],
+    "PAUSED_BENCH_PRESS": ["barbell"], "FLOOR_BENCH_PRESS": ["barbell", "dumbbell"],
+    "INCLINE_REVERSE_FLY": ["dumbbell"], "INCLINE_W_RAISE": ["dumbbell"], "INCLINE_L_RAISE": ["dumbbell"],
+    "FLOOR_SEATED_DOUBLE_ARM_SHOULDER_PRESS": ["dumbbell", "kettlebell"],
+    "FLOOR_SEATED_SINGLE_ARM_SHOULDER_PRESS": ["dumbbell", "kettlebell"],
+    "TWENTY_ONES_BICEP_CURL": ["barbell", "ez bar", "dumbbell"], "WRIST_ROLLER": ["other", "plate"],
+    "STANDING_ROTATIONAL_CHOP": ["cable", "band"], "HALF_KNEELING_ROTATIONAL_CHOP": ["cable", "band"],
+    "SIDE_BEND": ["dumbbell", "kettlebell"], "CRUNCH_AND_PRESS": ["dumbbell", "kettlebell"],
+    "WEIGHTED_DECLINE_CRUNCH": ["plate", "dumbbell"], "WEIGHTED_TOE_TAPS": ["dumbbell", "kettlebell"],
+    "PLANK_PULL_THROUGH": ["dumbbell", "kettlebell", "sandbag"],
 }
 
 
@@ -364,13 +388,13 @@ for group, ids in strava_groups.items():
         if sid.endswith("_GENERIC") and eq == ["bodyweight"] and group in LOADED_GROUPS:
             eq = []  # a generic "Row" or "Curl" can be done with anything
         pm, sm = strava_muscles(sid, group)
-        if f and sid not in EQUIP_OVERRIDE:
+        if f:
             fe = FEDB_EQUIP[f["equipment"]]
-            if fe not in ("bodyweight", "other") and fe not in eq:
+            if fe not in ("bodyweight", "other") and fe not in eq and sid not in EQUIP_OVERRIDE:
                 eq = [e for e in eq if e != "bodyweight"] + [fe]
             pm = [m for m in f["primaryMuscles"]] or pm
             sm = [m for m in f["secondaryMuscles"] if m not in pm]
-            if f.get("instructions"):
+            if f.get("instructions") and sid != "RUNNING":  # those are for a treadmill
                 instructions[sid] = f["instructions"]
         rec = {
             "id": sid, "en": S_NAME[sid], "g": group, "c": category_for_group(group), "eq": eq,

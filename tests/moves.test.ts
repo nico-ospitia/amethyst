@@ -5,6 +5,7 @@ import type { Mesh } from '../src/lib/body-gl'
 import { GEAR_KINDS } from '../src/lib/gear'
 import { library } from '../src/lib/exercises'
 import { moveOf } from '../src/lib/moves'
+import { pairOf } from '../src/lib/pairs'
 import { lowest, midway, place, type Placed, rigOf, rotate, type V3 } from '../src/lib/pose'
 import { frameUp, type Move, reelOf, STEPS } from '../src/lib/reel'
 import { tempoOf } from '../src/lib/tempo'
@@ -32,6 +33,20 @@ describe('the moves of the exercises without a photo', () => {
       if (Array.isArray(m.t)) expect(m.t.length, id).toBe(m.p.length - (m.loop ? 0 : 1))
       if (m.still !== undefined) expect(m.still, id).toBeLessThanOrEqual(m.p.length)
       for (const [kind] of m.g ?? []) expect(GEAR_KINDS, id).toContain(kind)
+    }
+  })
+
+  it('hold what their data says: that equipment, and one weight or two', () => {
+    const weights = ['barbell', 'dumbbell', 'kettlebell', 'plate', 'cable']
+    for (const ex of exercises) {
+      const held = (moves[ex.id]?.g ?? []).filter(([kind]) => weights.includes(kind as string))
+      // a "generic" one lists nothing: it's done with anything
+      if (ex.eq.length) for (const [kind] of held) expect(ex.eq, ex.id).toContain(kind)
+      if (moves[ex.id] && ex.eq.some((q) => weights.includes(q))) expect(moves[ex.id].g?.length, ex.id).toBeGreaterThan(0)
+      // with a barbell or a plate among the options, what's logged is all the weight
+      if (!held.length || ex.eq.some((q) => q !== 'dumbbell' && q !== 'kettlebell')) continue
+      const two = held.length > 1 || held.some(([kind, which]) => which === (kind === 'dumbbell' ? 'both' : 'two'))
+      expect(!!pairOf(ex), ex.id).toBe(two)
     }
   })
 
