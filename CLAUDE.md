@@ -1,54 +1,85 @@
 # Amethyst
 
-Offline-first PWA to log workouts, used one-handed on a phone between sets. Preact + @preact/signals, TypeScript, Vite, IndexedDB; no backend except an optional Supabase project, for the cloud backup and Friends. README.md describes every feature and how the data files are built.
+Offline-first PWA to log gym workouts, used one-handed on an iPhone between sets: sets, routines, records, progress, how the body is recovering, a text for Strava, an image or video to share and, if turned on, cloud backup and Friends. Preact + @preact/signals, TypeScript, Vite, IndexedDB; no backend but one Supabase project. Live at https://nico-ospitia.github.io/amethyst/
 
-## Working on it
+## Spend little (the owner's rules)
 
-- Reply to the owner in Spanish. Code, comments, commit messages and the README's main text are in English.
-- Pushing to `main` publishes the app (`.github/workflows/pages.yml` tests, builds and deploys to GitHub Pages). Work goes straight to `main`, with no pull requests unless asked. After a push, check that the deploy finished.
-- When a feature changes, update its bullet in README.md, and the Spanish section if it's mentioned there.
+- This file is enough to start. Read only what the change needs: `grep` for the place and read those lines. Never whole: `README.md` (one bullet per feature), `app.css` (6,200 lines), `es.ts`, `tests/e2e.cjs`, `tools/curation/*`. Never print `public/data/*.json`: one line each, up to 836 KB.
+- No reviewers or other subagents unless asked.
+- Run only the tests of what changed.
+- Answer in Spanish and short: what changed, what wasn't checked, what's pending.
+- After each change, update this file in the same commit: correct what stopped being true, add the decision or what's left pending, take out what's done. Keep it this short.
+
+## Publishing
+
+- Pushing to `main` publishes the app: `.github/workflows/pages.yml` runs every unit test, builds and deploys to GitHub Pages, and publishes nothing if one fails. Work goes straight to `main`, one commit per idea, with no pull requests unless asked.
+- After a push, check that it finished (about a minute): `gh run list -R nico-ospitia/amethyst -w pages.yml -L 1`. The site itself is blocked from the cloud container. Phones then offer *Update*.
+- Code, comments, commit messages and the README's main text are in English. When a feature changes, update its bullet in README.md, and the Spanish section if it's mentioned there.
 - The repo is public: no personal data, no keys. The Supabase publishable key in `src/lib/cloud-config.ts` is meant to be public; the secret and `service_role` keys must never appear anywhere.
 
-## Checks before pushing
+## Tests
+
+The cloud environment `amethyst` comes with the dependencies and Playwright; anywhere else, `npm ci` first.
 
 ```bash
-npm test            # unit tests (vitest)
-npm run build       # type check and production build in dist/
+npx vitest run --changed    # unit tests of what isn't committed yet
+npm run build               # if src/ changed: type check and production build in dist/
 ```
 
-For anything visible or in the workout flow, also run the end-to-end tests on the build. They need Playwright, and the app served under `/amethyst/`:
+`--changed` only follows imports: add `tests/i18n.test.ts` if a text changed and `tests/friends-sql.test.ts` if `supabase/` did, and run them all (`npm test`, 14 s) after rebuilding `public/data/`.
+
+End to end, on an emulated phone and the build, only what the change touches:
 
 ```bash
 mkdir -p /tmp/site && ln -sfn "$PWD/dist" /tmp/site/amethyst
-python3 -m http.server 4173 --bind 127.0.0.1 -d /tmp/site &
-node tests/e2e.cjs                # light; takes several minutes
-SCHEME=dark node tests/e2e.cjs    # dark
-node tests/e2e-cloud.cjs          # cloud backup, against a fake server
-node tests/e2e-friends.cjs        # Friends, two phones against supabase/friends.sql in PGlite
+python3 -m http.server 4173 --bind 127.0.0.1 -d /tmp/site >/dev/null 2>&1 &
+node tests/e2e.cjs > /tmp/e2e.txt 2>&1; tail -3 /tmp/e2e.txt              # workout, navigation, sheets, settings (3 min)
+node tests/e2e-cloud.cjs > /tmp/cloud.txt 2>&1; tail -3 /tmp/cloud.txt    # cloud backup and restoring, with a fake server
+node tests/e2e-friends.cjs > /tmp/pals.txt 2>&1; tail -3 /tmp/pals.txt    # Friends, with its database inside the test
 ```
 
-They can run at the same time. `SHOTS=<folder>` saves screenshots: look at them in light and dark after a visual change.
+After a visual change, `SHOTS=<folder>` on the first one saves a picture of each screen, and `SCHEME=dark` runs it in dark: look only at the screens that changed, in both.
 
 **Never run `LIVE=1 node tests/e2e-cloud.cjs`.** It uses the real Supabase project and deletes every cloud copy, and the backup is in use.
 
 ## Where things are
 
-- `src/screens/`: one file per screen. `src/components/`: shared UI (`ui.tsx` has sheets, dialogs, menus, toasts, toggles).
+Most files open with a comment that says what they do.
+
+- `src/app.tsx`, `src/lib/router.ts`: the pages and their addresses (`#/…`). `src/screens/`: one file per page; `session.tsx` is the workout in progress, `exercise.tsx` the library and each exercise's page.
+- `src/components/`: shared UI. `ui.tsx` (top bar, dialogs, menus, toasts, toggles), `sheet.tsx`, `tabbar.tsx`, `exercise-ui.tsx` (rows, search, picker), `charts.tsx`.
+- `src/styles/app.css`: all styles; the design tokens are its first 115 lines.
 - `src/lib/`: logic without UI, covered by `tests/*.test.ts`.
-  - `state.ts`: all app data as signals, and every write to IndexedDB (`db.ts`).
-  - `workout.ts`, `stats.ts`, `pairs.ts`: workouts, records and volume, one or two dumbbells.
-  - `body-state.ts`: recovery model and suggested exercises. `body3d.ts`, `body-gl.ts` and `components/body3d.tsx`: the 3D body in WebGL.
-  - `moves.ts`, `pose.ts`, `gear.ts`, `reel.ts`, `tempo.ts`, `stills.ts` and `components/move3d.tsx`: the exercises without a photo, done by the 3D body. Their positions are in `tools/curation/poses.txt` (its header explains the format); `python3 tools/build_poses.py` builds `public/data/poses.json`. How they are done, in words, is in `tools/curation/instructions.txt`: every step comes from a page that is linked there, never from memory, and the drawing and the text say the same.
-  - `share-card.ts`, `share-bg.ts`, `share-video.ts`: share image, its crystal background, and the video.
-  - `strava.ts`: text for Strava's importer. `strava-description.ts`: text for people.
-  - `cloud.ts`, `backup.ts`: cloud backup, backup files, CSV. The database is in `supabase/cloud-backup.sql`.
-  - `friends.ts`, `friend-data.ts`: Friends (what is shared is built, and what comes from others is checked, in `friend-data.ts`). The database is in `supabase/friends.sql`. `supabase.ts` is the only place that calls the server.
-- `src/styles/app.css`: all styles, with the design tokens at the top.
-- `public/data/` and `public/img/ex/` are generated by `tools/*.py`. Change the sources or `tools/curation/`, not the output.
+  - Data: `types.ts` (the model: a session has entries, one per exercise, with their sets), `state.ts` (all app data as signals, and every write to IndexedDB, `db.ts`), `backup.ts` (backup files, restoring, CSV), `cloud.ts`, `supabase.ts` (the only place that calls the server).
+  - Workouts: `workout.ts`, `stats.ts` (records, volume), `pairs.ts` (one or two dumbbells), `rest.ts`, `plates.ts`, `tags.ts`.
+  - Exercises: `exercises.ts` (library and search). Ids: Strava's names in capitals, `f:` open database, `a:` added by us, `c:` the person's own.
+  - 3D body: `body3d.ts`, `body-gl.ts`, `components/body3d.tsx`. Its looks: `avatar.ts`, `hair.ts`, `outfit.ts`, `components/avatar-editor.tsx`. Recovery and suggested exercises: `body-state.ts`.
+  - Exercises done by the 3D body: `moves.ts`, `pose.ts`, `gear.ts`, `reel.ts`, `tempo.ts`, `stills.ts`, `components/move3d.tsx`.
+  - Summary: `strava.ts` (text for Strava's importer), `strava-description.ts` (text for people), `equivalents.ts` (the volume, compared), `share-card.ts`, `share-bg.ts`, `share-video.ts`.
+  - Friends: `friends.ts`, `friend-data.ts` (builds what is shared, checks what comes from others).
+- `public/data/` and `public/img/ex/` are generated: change `tools/curation/` or `tools/*.py`, not the output.
+  - `python3 tools/build_exercises.py`: names and search words (`es_strava.tsv`, `es_extra.tsv`, `aliases.tsv`), closest Strava exercise (`fedb_map.txt`), added exercises (`own.tsv`), steps with their pages (`instructions.txt`), muscles (`tools/muscles.py`), equipment (in the script).
+  - `python3 tools/build_poses.py`: the 3D exercises (`poses.txt`; its header explains the format).
+
+## Supabase
+
+One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Never touch the account's other projects.
+
+- Every table is in the `private` schema, which the API doesn't expose, with RLS on and no policies. The only way in is the `security definer` functions in `public`, for `anon` only (the advisors warn about both: it's on purpose). No accounts: each call carries a secret, and only its SHA-256 is stored.
+- **Backup**, `supabase/cloud-backup.sql`; functions `amethyst_backup_save`, `_list`, `_get`, `_delete_all`:
+  - `backup_owner` (singleton, key_hash, created_at): one row; the first key that saves owns the backup.
+  - `backups` (id, created_at, workouts, last_workout, bytes, format, data): `data` is the whole backup file. The newest 30 stay, plus one per month.
+- **Friends**, `supabase/friends.sql`; functions `amethyst_friends_join`, `_state`, `_edit`, `_share`, `_ask`, `_accept`, `_remove`, `_feed`, `_react`, `_reactions`, `_leave`:
+  - `friend_people` (id, secret_hash, code, name, look, sharing, board, created_at): `code` is what you hand out, `look` the avatar, `board` records, streak and this week.
+  - `friend_links` (asker, asked, since, created_at): one row per pair; only a request while `since` is null.
+  - `friend_workouts` (person, workout, start, data): the newest 150 per person.
+  - `friend_reactions` (person, workout, who, kind, at): one per friend and workout; `kind` is a word that the app draws as an emoji.
+  - Turning sharing off deletes what was shared; leaving deletes the person. Friends stops at 200 MB, so the backup always has space.
+- **Changes only add**: never touch the backup's tables, nor delete data. Apply them with the Supabase connector (`apply_migration`) and add the same SQL to its file. New functions in `public` can be called by everyone by default: revoke, then grant to `anon`.
 
 ## Rules the code relies on
 
-- **Texts**: every text shown goes through `tr('English text')`, or `msg()` in a table, with its Spanish in `src/lib/es.ts`. Pass literals, never built strings. A test fails on missing and on leftover translations, so remove the entry when a text goes.
+- **Texts**: every text shown goes through `tr('English text')`, or `msg()` in a table, with its Spanish in `src/lib/es.ts`. Pass literals, never built strings. A test fails on missing and on leftover translations.
 - **Units**: weights are stored in kg, distances in metres, body measurements in cm, durations in seconds. Convert only to show or read input (`units.ts`).
 - **Two dumbbells**: compare and add up loads (`asLoad`, `loadFactor`), not the weight as typed.
 - **Warm-ups** add to volume and reps, but don't count as sets, records or muscle work (`isWorking`).
@@ -57,22 +88,30 @@ They can run at the same time. `SHOTS=<folder>` saves screenshots: look at them 
 - **Restoring** merges into the phone's data and must never lose logged sets: a workout still in progress in the copy doesn't replace the phone's.
 - **Old data**: saved workouts, settings and backups from earlier versions must keep loading, so new fields are optional with a default.
 - **Sharing**: nothing goes to Friends unless the person turned it on, and never weight, measurements, notes or tags. Only a workout's owner sees who reacted to it. Data from other people is untrusted: read it only through the readers in `friend-data.ts`.
-- **Database**: changes to Supabase only add; never touch the backup's tables or data. New functions in `public` can be called by everyone by default there: revoke, then grant to `anon`.
-- **Scrolling**: the document never scrolls. Each page does, inside `main.screen`: use `page.ts` (`pageTop`, `pageTo`, `onPageScroll`), not `window.scrollY`. What floats over a page goes outside that frame (`FloatBar`, `Sheet`). With the document scrolling, iPhones left the bars and sheets in the middle of the screen.
+- **Scrolling**: the document never scrolls. Each page does, inside `main.screen`: use `page.ts`, not `window.scrollY`. What floats over a page goes outside that frame (`FloatBar`, `Sheet`). Otherwise iPhones leave the bars and sheets in the middle of the screen. The price: tapping the clock may not go to the top.
 - **Offline**: everything but the cloud backup and Friends works without a connection. No CDNs or remote fonts.
+- **iPhone limits**: a page can only make it vibrate with a tap on a native switch (`components/tick.tsx`), so not when a rest ends. A web app can't write to Photos: *Save to Photos* opens the phone's menu with only the picture.
 
-## Design
+## Design and content decisions
 
-- Purple Liquid Glass: glass only on controls that float over content, solid cards underneath, one violet hero per screen, Geist type. Use the tokens in `app.css`, which cover light and dark through `light-dark()`.
-- One column, 44px touch targets, `prefers-reduced-motion` respected.
-- Keep screens short. An explanation goes behind the (i) next to its title (`InfoHeading`), not as a paragraph under it.
-- Prefer a good default to another option, and don't offer the same setting in two places.
+- **Style**: Purple Liquid Glass, after Apple's guidelines (also liked: Opal, Uber, ARQ), nothing that looks made by an AI. Glass only on controls that float over content, solid cards underneath, one violet hero per screen, Geist type, the tokens in `app.css` (light and dark through `light-dark()`). One column, 44px touch targets.
+- **Short screens**: an explanation goes behind the (i) next to its title (`InfoHeading`). Prefer a good default to another option, and don't offer the same setting in two places.
+- **Movement**: 150 to 350 ms, `transform` and `opacity`, nothing holds up the next tap; `prefers-reduced-motion` keeps only the fades.
+- **Avatar**: a 3D man (by default) or woman, chosen at the first run and in *Settings → Your body*, with 3 outfits (shorts, thong, bodysuit), 12 hairstyles and any colour. The same one everywhere: Home, end of a workout, Progress, sharing, Friends and the exercises without a photo. Its head is the button to Settings.
+- **The body exaggerates on purpose**: trained muscles huge, the rest thin, the head small. In the body status, recovering muscles are red and swollen, and a week without training thins them; it's on by default and can be turned off.
+- **Photos**: 937 of the 1,283 exercises have two, start and end, that take turns every second; tapping one or holding its row shows them big. `t.webp` (200 px) is for lists, `0.webp` and `1.webp` (800 px) for that and the exercise's page.
+- **No photo** (346): the person's avatar does the exercise in 3D, from start to end and back, with a normal build and no muscles lit. In lists, a still picture, never WebGL per row. Exercises with photos keep them.
+- **Nothing invented**: what we add about an exercise (how it moves, equipment, steps) comes from published pages, linked in the app and told in our own words (Runna's tutorials first: Strava's names are the same). Without a page, the app says so. The steps of the other 930 are the Free Exercise DB's. The drawing and the text say the same. From the cloud container only Runna's and LiftTrack's sites open; the others, through web search.
+- **Humour**: BMI and body fat levels only have joke names, the joke measurements look serious (others for women), and each workout's volume is compared with something absurd, a different one each time, whose weight is true.
+- **Language**: English by default, to practise it: going to Spanish asks first, coming back congratulates. The text for Strava is always in English, with Strava's exact names.
+- **Summary**: the description first and open, the Strava text folded under it. To share, one colour is picked and the crystal background comes out of it; the size (9:16 or 4:5) is in Settings.
 
-Decisions already made by the owner; don't bring these back:
+Don't bring back: a strip behind the phone's status bar · "Last workout" on Home · a week-start setting · "From your workouts" in Plates · the Strava badge in exercise lists (it stays on the exercise's page and in the workout) · a notes option in the Strava text · a warm-ups option outside Settings · the "Drag to turn" hint · a man/woman switch next to the body · the serious names next to the joke ones · messages between the exercises of a superset.
 
-- no strip behind the phone's status bar
-- no "Last workout" card on Home
-- no week-start setting
-- no "From your workouts" in Plates
-- no Strava badge in exercise lists (it stays on the exercise's page and in the workout)
-- no notes option in the Strava text, and no warm-ups option outside Settings
+## Pending (23 Dec 2026)
+
+- Waiting for the owner's answer: translate the steps of the 1,283 exercises into Spanish? They're only in English.
+- Tested only on emulated phones; the owner hasn't said how it goes on the iPhone: bars and sheets stay in place, *Save to Photos* offers *Save Image*, ticking a set is felt, the 3D exercises move smoothly.
+- Idea without a decision: a notification when a friend trains. Today Friends counts the new reactions when the app opens.
+- `CALF_BIASED_HAMSTRING_SCOOP` is the only exercise without a source.
+- The branches `friends` and `poses` on GitHub are left over (their work is in `main`); the owner can delete them.
