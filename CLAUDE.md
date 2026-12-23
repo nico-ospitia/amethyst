@@ -103,7 +103,7 @@ One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Ne
 ## Design and content decisions
 
 - **Style**: Purple Liquid Glass, after Apple's guidelines (also liked: Opal, Uber, ARQ), nothing that looks made by an AI. Glass only on controls that float over content, solid cards underneath, one violet hero per screen, Geist type, the tokens in `app.css` (light and dark through `light-dark()`). One column, 44px touch targets.
-- **Short screens**: an explanation goes behind the (i) next to its title (`InfoHeading`). Prefer a good default to another option, and don't offer the same setting in two places.
+- **Short screens**: an explanation goes behind the (i) next to its title (`InfoHeading`, or `info` in a `Toggle`). Prefer a good default to another option, and don't offer the same setting in two places.
 - **Movement**: 150 to 350 ms, `transform` and `opacity`, nothing holds up the next tap; `prefers-reduced-motion` keeps only the fades.
 - **Avatar**: a 3D man (by default) or woman, chosen at the first run and in *Settings → Your body*, with 3 outfits (shorts, thong, bodysuit), 17 hairstyles and any colour for the skin, the hair and the outfit. The same one everywhere: Home, end of a workout, Progress, sharing, Friends and the exercises without a photo. Its head is the button to Settings.
 - **Profile photo**: optional, in place of that head on the button and in Friends only; the body stays the avatar's. It's a 256 px JPEG under 40 KB in the settings (so in the backups), cut in the app; it's put, changed or removed in the circle next to the name in Settings.

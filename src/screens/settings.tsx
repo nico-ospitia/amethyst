@@ -160,7 +160,7 @@ export function SettingsScreen() {
           <Toggle label={tr('Keep screen on during workouts')} checked={st.keepAwake} onChange={(v) => updateSettings({ keepAwake: v })} />
           <Toggle
             label={tr('Texts for Strava')}
-            hint={tr('The description and the text for Strava, at the end of each workout')}
+            info={tr('The description and the text for Strava, at the end of each workout')}
             checked={st.stravaCards !== false}
             onChange={(v) => updateSettings({ stravaCards: v })}
           />
@@ -168,12 +168,9 @@ export function SettingsScreen() {
             <Toggle label={tr('Include warm-ups in the Strava text')} checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
           )}
           <div class="setting">
-            <span>
-              {tr('Share image')}
-              <small class="muted block">{tr('9:16 for stories, 4:5 for posts')}</small>
-            </span>
+            <span class="grow">{tr('Shared image proportions')}</span>
             <Segmented
-              label={tr('Share image')}
+              label={tr('Shared image proportions')}
               value={cardSizeOf(st)}
               options={[
                 { value: '9:16', label: '9:16' },

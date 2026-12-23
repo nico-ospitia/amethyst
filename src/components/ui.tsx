@@ -283,37 +283,70 @@ export function Chip(props: { on?: boolean; onClick?: () => void; children: Comp
 const hold = (on: boolean) => (e: PointerEvent) => void (e.currentTarget as Element).classList.toggle('held', on)
 const held = { onPointerDown: hold(true), onPointerUp: hold(false), onPointerCancel: hold(false), onPointerLeave: hold(false) }
 
-/** An iOS switch. Its box is Safari's own switch (hidden under ours), so it also gives the native tap on an iPhone. */
-export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
-  return (
-    <label class="toggle-row" {...held}>
-      <span class="grow">
-        {props.label}
-        {props.hint && <small class="muted block">{props.hint}</small>}
-      </span>
-      <input type="checkbox" role="switch" {...{ switch: true }} checked={props.checked} onChange={(e) => props.onChange(e.currentTarget.checked)} />
-      <span class="switch" aria-hidden="true" />
-    </label>
-  )
+/** The ⓘ next to a name, and the explanation it opens, which stays out of the way until asked for. */
+function useInfo(title: string, text: ComponentChildren) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return {
+    button: (
+      <button
+        type="button"
+        class={`info-btn ${open ? 'on' : ''}`}
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={tr('About “{title}”', { title })}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          // inside a switch's label, it isn't a tap on the switch
+          e.preventDefault()
+          setOpen(!open)
+        }}
+      >
+        <Info size={18} aria-hidden="true" />
+      </button>
+    ),
+    note: (
+      <p id={id} class="info-note small-text" hidden={!open}>
+        {text}
+      </p>
+    ),
+  }
 }
 
 /**
- * A card's heading with an ⓘ button: the explanation stays out of the way and opens under the heading when asked for.
+ * An iOS switch. Its box is Safari's own switch (hidden under ours), so it also gives the native tap on an iPhone.
+ * What it does goes under its name (`hint`) or behind an ⓘ (`info`).
  */
-export function InfoHeading(props: { title: string; children: ComponentChildren }) {
-  const [open, setOpen] = useState(false)
+export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; info?: string }) {
+  const info = useInfo(props.label, props.info)
+  // a label is for the first control in it, which would be the ⓘ
   const id = useId()
+  return (
+    <>
+      <label class="toggle-row" for={id} {...held}>
+        <span class="grow">
+          {props.label}
+          {props.info && info.button}
+          {props.hint && <small class="muted block">{props.hint}</small>}
+        </span>
+        <input id={id} type="checkbox" role="switch" {...{ switch: true }} aria-label={props.info && props.label} checked={props.checked} onChange={(e) => props.onChange(e.currentTarget.checked)} />
+        <span class="switch" aria-hidden="true" />
+      </label>
+      {props.info && info.note}
+    </>
+  )
+}
+
+/** A card's heading with an ⓘ: the explanation opens under it. */
+export function InfoHeading(props: { title: string; children: ComponentChildren }) {
+  const info = useInfo(props.title, props.children)
   return (
     <>
       <div class="info-head">
         <h2>{props.title}</h2>
-        <button class={`info-btn ${open ? 'on' : ''}`} aria-expanded={open} aria-controls={id} aria-label={tr('About “{title}”', { title: props.title })} onClick={() => setOpen(!open)}>
-          <Info size={18} aria-hidden="true" />
-        </button>
+        {info.button}
       </div>
-      <p id={id} class="info-note small-text" hidden={!open}>
-        {props.children}
-      </p>
+      {info.note}
     </>
   )
 }

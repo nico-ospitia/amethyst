@@ -1233,6 +1233,11 @@ button.link-like::after {
   min-height: 48px;
   cursor: pointer;
 }
+.toggle-row .info-btn {
+  display: inline-grid;
+  vertical-align: middle;
+  margin-left: 2px;
+}
 .toggle-row input {
   position: absolute;
   opacity: 0;
@@ -1293,8 +1298,8 @@ button.link-like::after {
   flex-wrap: wrap;
   min-height: 48px;
 }
-/* a name with a line under it wraps beside the choice, not over it */
-.setting > span:has(> small) {
+/* a long name wraps beside the choice, not over it */
+.setting > span.grow {
   flex: 1 1 150px;
 }
 .section-label {
