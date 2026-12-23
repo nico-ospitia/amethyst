@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { lookKey, lookOf } from '../lib/avatar'
+import { onLost } from '../lib/body-gl'
 import { exName } from '../lib/exercises'
 import { tr } from '../lib/i18n'
 import { move as play, reducedMotion } from '../lib/motion'
@@ -69,7 +70,7 @@ export function MovePlayer({ ex, big }: { ex: Exercise; big?: boolean }) {
     let raf = 0
     let stage: Stage | null = null
     let io: IntersectionObserver | null = null
-    const lost = () => alive && setRound((r) => r + 1)
+    let stop: (() => void) | undefined
     const start = async () => {
       const [{ frameUp, reelOf, stageOn, STEPS }, moves, { mesh }] = await Promise.all([import('../lib/reel'), loadMoves(), meshOf(look)])
       if (!alive) return
@@ -87,7 +88,7 @@ export function MovePlayer({ ex, big }: { ex: Exercise; big?: boolean }) {
       }
       stage = stageOn(cv)
       if (!stage) return setFailed(tr("This phone can't draw 3D right now."))
-      cv.addEventListener('webglcontextlost', lost)
+      stop = onLost(cv, () => setRound((r) => r + 1))
       const was = show.current
       const s: Show = (show.current = {
         reel,
@@ -127,6 +128,7 @@ export function MovePlayer({ ex, big }: { ex: Exercise; big?: boolean }) {
       alive = false
       cancelAnimationFrame(raf)
       io?.disconnect()
+      stop?.()
       stage?.dispose()
     }
   }, [id, lookKey(look), round])

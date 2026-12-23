@@ -71,6 +71,23 @@ async function hasFocus(loc) {
   return false
 }
 
+/** Takes the WebGL context of a 3D canvas away, as a phone does. true: a new canvas took its place and there's a body on it. */
+async function comesBack(canvas) {
+  // the picture of a canvas with nothing on it (or with a line of text) weighs much less
+  const weight = async () => (await canvas.screenshot()).length
+  await canvas.evaluate((c) => (c.style.opacity = 0))
+  const empty = await weight()
+  await canvas.evaluate((c) => {
+    c.dataset.gone = '1'
+    c.getContext('webgl').getExtension('WEBGL_lose_context').loseContext()
+  })
+  for (let i = 0; i < 40; i++) {
+    if (!(await canvas.evaluate((c) => c.dataset.gone)) && (await weight()) > empty * 3) return true
+    await canvas.page().waitForTimeout(150)
+  }
+  return false
+}
+
 async function confirmDialog(page, ok) {
   const dlg = page.locator('.sheet .confirm')
   await dlg.waitFor()
@@ -516,6 +533,7 @@ async function confirmDialog(page, ok) {
   assert((await page.locator('.muscle-tip').count()) === 0, 'a tap next to the body puts the bubble away')
   await page.emulateMedia({ reducedMotion: null })
   assert(/Body with .*Chest.* in red, still recovering/.test(await bodyCanvas.getAttribute('aria-label')), 'the 3D body shows the chest in red: ' + (await bodyCanvas.getAttribute('aria-label')))
+  assert(await comesBack(bodyCanvas), 'the body comes back when the phone takes its 3D away (after a while in the background)')
   const card = (title) => page.locator('section.card', { has: page.getByRole('heading', { name: title, exact: true }) })
   assert(/Chest\s+ready in ~\d+ (h|days)/.test(await card('Recovering').innerText()), 'Recovering: Chest, with when it will be ready')
   assert((await card('Ready to train').innerText()).includes('Quads'), 'Ready to train: the legs')
@@ -660,6 +678,7 @@ async function confirmDialog(page, ok) {
   await steps.locator('.on', { hasText: 'Start' }).waitFor()
   assert(true, 'and back')
   await shot(page, 'exercise-in-3d')
+  assert(await comesBack(page.locator('.photos .player.in-3d canvas')), 'it goes on when the phone takes its 3D away')
 
   console.log('10. Progress')
   await page.getByRole('button', { name: 'Back' }).click()

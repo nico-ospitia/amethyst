@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { type Look, lookKey } from '../lib/avatar'
 import { type MuscleLooks, regionScales, vertexLevels } from '../lib/body3d'
-import { buildMesh, cameraOf, draw, type Framing, free, type GLState, type Mesh, setup, upload, uploadShape, uploadStatic } from '../lib/body-gl'
+import { buildMesh, cameraOf, draw, type Framing, free, type GLState, type Mesh, onLost, setup, upload, uploadShape, uploadStatic } from '../lib/body-gl'
 import { type Hit, hitPoint, muscleLevels, pickMuscle, project } from '../lib/body-pick'
 import { bodyAt, type Finale } from '../lib/finale'
 import type { HairStyle } from '../lib/hair'
@@ -37,7 +37,8 @@ export async function renderBodySnapshot(
   if (!st) return null
   upload(st, mesh, work, amount, looks)
   draw(st, angle, true, framing)
-  return canvas
+  // the phone took the context away: the picture is empty
+  return st.gl.isContextLost() ? null : canvas
 }
 
 /**
@@ -116,7 +117,10 @@ export async function hairThumbnails(look: Look, styles: readonly HairStyle[], o
       if (o.signal?.aborted) return
       upload(st, mesh, o.work, o.amount)
       draw(st, o.angle ?? 0.95, true, 'head')
-      onEach(style, canvas.toDataURL('image/png'))
+      const url = canvas.toDataURL('image/png')
+      // the phone took the context away: the picture is empty
+      if (st.gl.isContextLost()) return
+      onEach(style, url)
       // let the page breathe between pictures
       await new Promise((r) => setTimeout(r, 0))
     }
@@ -177,15 +181,18 @@ export function Body3D(props: {
   const [failed, setFailed] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [shown, setShown] = useState(false)
+  /** a new canvas when the phone took the last one's context away */
+  const [round, setRound] = useState(0)
   const workKey = [...props.work].map(([k, v]) => `${k}:${v}`).join() + looksKey(props.looks)
   const key = lookKey(props.look)
 
-  // start WebGL once
+  // start WebGL
   useEffect(() => {
-    if (!live || !canvas.current) return
+    const cv = canvas.current
+    if (!live || !cv) return
     let s: GLState | null = null
     try {
-      s = setup(canvas.current)
+      s = setup(cv)
     } catch {
       s = null
     }
@@ -195,11 +202,17 @@ export function Body3D(props: {
     }
     st.current = s
     setReady(true)
+    const stop = onLost(cv, () => {
+      pick.current = { hit: null, light: 0, at: 0 }
+      setMuscle(null)
+      setRound((r) => r + 1)
+    })
     return () => {
+      stop()
       if (st.current) free(st.current.gl)
       st.current = null
     }
-  }, [live])
+  }, [live, round])
 
   const tap = (x: number, y: number) => {
     const s = st.current
@@ -261,7 +274,7 @@ export function Body3D(props: {
     return () => {
       alive = false
     }
-  }, [ready, workKey, key, props.amount])
+  }, [ready, round, workKey, key, props.amount])
 
   // drag it to turn it, tap a muscle
   useEffect(() => {
@@ -378,7 +391,7 @@ export function Body3D(props: {
   return (
     <div ref={box} class={`body3d ${card ? 'on-card' : ''}`}>
       {card && !shown && props.poster && <img src={props.poster} alt="" draggable={false} />}
-      {live && <canvas ref={canvas} role="img" aria-label={props.label} />}
+      {live && <canvas key={round} ref={canvas} role="img" aria-label={props.label} />}
       {!shown && !failed && !card && <p class="body3d-msg muted small-text">{tr('Loading the 3D body…')}</p>}
       {failed && !card && <p class="body3d-msg muted small-text">{failed}</p>}
       {muscle && props.tip && (

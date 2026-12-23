@@ -422,3 +422,19 @@ export function draw(st: GLState, angle: number, fixed = false, framing: Framing
 }
 
 export const free = (gl: WebGLRenderingContext) => gl.getExtension('WEBGL_lose_context')?.loseContext()
+
+/**
+ * Calls `again` when the phone takes a canvas's context away (there are too many, or the app spent a while in the
+ * background), once the app is on the screen. Returns how to stop watching it.
+ */
+export function onLost(canvas: HTMLCanvasElement, again: () => void): () => void {
+  const lost = () => {
+    if (document.hidden) document.addEventListener('visibilitychange', lost, { once: true })
+    else again()
+  }
+  canvas.addEventListener('webglcontextlost', lost)
+  return () => {
+    canvas.removeEventListener('webglcontextlost', lost)
+    document.removeEventListener('visibilitychange', lost)
+  }
+}
