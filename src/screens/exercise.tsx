@@ -83,7 +83,6 @@ function CustomExerciseForm(props: { open: boolean; onClose: () => void; editing
       t,
       st: s?.st ?? 'Total Body',
       sx: 0,
-      img: s?.img,
       custom: true,
     }
     await saveCustomExercise(e)

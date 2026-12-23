@@ -4,7 +4,7 @@
  * it. The kinds are at the end (KINDS); tools/curation/poses.txt says what each exercise uses.
  */
 
-import { gripOf, type Placed, type Quat, type Rig, rotate, turnBy, type V3 } from './pose'
+import { chestFront, gripOf, type Placed, type Quat, type Rig, rotate, turnBy, type V3 } from './pose'
 
 /** A piece of equipment in the data: its kind and its measures (metres, for a man; degrees). */
 export type GearSpec = [kind: string, ...params: (number | string)[]]
@@ -681,6 +681,46 @@ const KINDS: Record<string, Make> = {
   arm: (rig, poses, [from, to, r = 0.018]) => {
     const [a, b] = [placeOf(rig, poses[0], from as string), placeOf(rig, poses[0], to as string)]
     return [cord((at) => [a(at), b(at)], 2, r as number, FRAME, 0.35, 10)]
+  },
+  /**
+   * the torso rotation machine: a pad across the chest and a handle for each hand, on an arm that hangs from over the
+   * head and turns with the trunk, and behind the seat the post that holds it, with its weights
+   */
+  rotary: (rig, poses, [behind = -0.44, high = 1.43]) => {
+    const chest = rig.part.get('chest')!
+    const [first, k] = [poses[0], rig.scale]
+    const ahead = (at: Placed): V3 => {
+      const f = rotate(at.q[chest], Z)
+      return unit([f[0], 0, f[2]])
+    }
+    // it turns around the hips
+    const axis: V3 = [first.j[0][0], 0, first.j[0][2]]
+    // on the upper chest
+    const over = 0.15 * k
+    const pad = first.j[chest][1] + over
+    const out = dot(sub(first.j[chest], axis), ahead(first)) + chestFront(rig, over - 0.04, over + 0.04) + 0.05
+    const [back, top] = [(behind as number) * k, (high as number) * k]
+    const bars = (r: number, ...p: V3[]) => p.slice(1).map((b, i): [Shape] => [tube([p[i], b], r, FRAME, 0.35)])
+    const end = (at: Placed, side: number): V3 => {
+      const f = ahead(at)
+      return add(axis, add([0, pad, 0], add(mul(f, out), mul(cross(Y, f), side * 0.17))))
+    }
+    return [
+      fixed(
+        join(
+          ...bars(0.028, [0, 0.02, back], [0, top + 0.05, back], [0, top + 0.05, 0.03]),
+          [block(0.44, 0.04, 0.05, FRAME, 0.3, 0.01), [0, 0.02, back]],
+          [block(0.24, 0.62, 0.13, IRON, 0.25, 0.01), [0, 0.39, back - 0.1]],
+        ),
+        axis,
+      ),
+      rigid(join([rod(0.17, 0.05, PAD, 0.12), [0, pad, out]], ...[-1, 1].flatMap((i) => bars(0.016, [0, top, 0], [i * 0.15, top, 0.06], [i * 0.15, top, out + 0.03], [i * 0.15, pad, out + 0.03]))), (at) => ({
+        p: axis,
+        q: facing(cross(Y, ahead(at))),
+      })),
+      ...SIDES.map((s, i) => cord((at) => [end(at, i ? -1 : 1), gripOf(rig, at, s).p], 2, 0.014, FRAME, 0.35)),
+      ...KINDS.handle(rig, poses, []),
+    ]
   },
   /** a platform under the soles that goes along with them (`fixed`: it stays) */
   platform: (rig, poses, [wide = 0.5, long = 0.36, way = '']) => {

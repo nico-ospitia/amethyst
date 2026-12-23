@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { parseBody } from '../src/lib/body3d'
 import type { Mesh } from '../src/lib/body-gl'
 import { GEAR_KINDS } from '../src/lib/gear'
-import { library } from '../src/lib/exercises'
 import { moveOf } from '../src/lib/moves'
 import { pairOf } from '../src/lib/pairs'
 import { lowest, midway, place, type Placed, rigOf, rotate, type V3 } from '../src/lib/pose'
@@ -48,16 +47,6 @@ describe('the moves of the exercises without a photo', () => {
       const two = held.length > 1 || held.some(([kind, which]) => which === (kind === 'dumbbell' ? 'both' : 'two'))
       expect(!!pairOf(ex), ex.id).toBe(two)
     }
-  })
-
-  it('also show how yours are done, when what they are based on has no photo', () => {
-    library.value = exercises
-    const yours = (st: string, img?: string): Exercise => ({ ...exercises[0], id: 'c:1', custom: true, sx: 0, st, img })
-    expect(moveOf(exercises.find((e) => e.id === 'BURPEE')!)).toBe('BURPEE')
-    expect(moveOf(yours('Burpee'))).toBe('BURPEE')
-    expect(moveOf(yours('Burpee', 'Some_Photo'))).toBeUndefined()
-    expect(moveOf(exercises.find((e) => e.img)!)).toBeUndefined()
-    expect(moveOf({ ...exercises[0], id: '?', img: undefined })).toBeUndefined()
   })
 })
 

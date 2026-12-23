@@ -1,6 +1,6 @@
 import { batch, computed, effect, signal } from '@preact/signals'
 import * as db from './db'
-import { customExercises, reindex } from './exercises'
+import { allExercises, customExercises, reindex, twinOf } from './exercises'
 import { uiLang } from './i18n'
 import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
 import { DEFAULT_SETTINGS } from './types'
@@ -45,6 +45,12 @@ export const usage = computed(() => {
   const m = new Map<string, number>()
   for (const s of sessions.value) for (const e of s.entries) m.set(e.ex, (m.get(e.ex) ?? 0) + 1)
   return m
+})
+
+/** What the lists show: without the library's exercises that you had already made yourself, unless you've done those too. */
+export const listed = computed(() => {
+  const yours = new Set(customExercises.value.map((x) => twinOf(x, false)?.id))
+  return yours.size ? allExercises.value.filter((x) => !yours.has(x.id) || usage.value.has(x.id)) : allExercises.value
 })
 
 export async function loadAll(): Promise<void> {

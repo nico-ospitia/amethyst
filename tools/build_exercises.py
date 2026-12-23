@@ -6,6 +6,7 @@ Inputs (tools/sources, tools/curation):
   curation/fedb_map.txt   hand-made merge / nearest-Strava decisions
   curation/es.tsv         Spanish names and Spanish search aliases
   curation/aliases.tsv    extra English aliases
+  curation/own.tsv        exercises that neither list has
   muscles.py              primary / secondary muscles per exercise
 
 Outputs:
@@ -474,6 +475,14 @@ for x in sorted(fedb, key=lambda x: x["name"].lower()):
         instructions[rec["id"]] = x["instructions"]
     records.append(rec)
 
+# the ones that neither list has
+own = read_tsv(CUR / "own.tsv")
+for oid, (name, sid, eq, tracked) in own.items():
+    records.append({
+        "id": oid, "en": name, "g": S_GROUP[sid], "c": category_for_group(S_GROUP[sid]), "eq": eq.split(";"),
+        "pm": [], "sm": [], "t": tracked, "st": S_NAME[sid], "sx": 0, "ae": [],
+    })
+
 # translations + aliases
 missing = []
 for r in records:
@@ -508,7 +517,7 @@ payload = {"v": 1, "groups": groups, "muscles": FINE_MUSCLES, "ex": records}
 (OUT / "instructions.json").write_text(json.dumps(instructions, ensure_ascii=False, separators=(",", ":")))
 
 c = Counter(r["c"] for r in records)
-print(f"records: {len(records)} (strava {len(S_GROUP)}, extra {len(records) - len(S_GROUP)}), merged {len(merge)}, "
+print(f"records: {len(records)} (strava {len(S_GROUP)}, open database {len(records) - len(S_GROUP) - len(own)}, own {len(own)}), merged {len(merge)}, "
       f"curated near {len(near)}, auto near {near_auto}")
 print("with photos:", sum(1 for r in records if r.get("img")), "| categories:", dict(c))
 print("tracking:", dict(Counter(r["t"] for r in records)))

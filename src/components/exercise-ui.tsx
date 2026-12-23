@@ -4,7 +4,6 @@ import { flushSync } from 'preact/compat'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import {
   activeFilterCount,
-  allExercises,
   CATEGORY_LABEL,
   EMPTY_FILTERS,
   EQUIPMENT_LABEL,
@@ -25,7 +24,7 @@ import { didYouMean } from '../lib/did-you-mean'
 import { tr, uiLang } from '../lib/i18n'
 import { EASE, glide } from '../lib/motion'
 import { moveOf } from '../lib/moves'
-import { settings, usage } from '../lib/state'
+import { listed, settings, usage } from '../lib/state'
 import type { Exercise, Settings } from '../lib/types'
 import { plural } from '../lib/util'
 import { MoveStill } from './move3d'
@@ -248,8 +247,8 @@ export function ExerciseBrowser(props: {
   const { query, filters, limit } = props.state ?? own
   const [showFilters, setShowFilters] = useState(false)
   const lang = settings.value.lang
-  const results = useComputed(() => search(allExercises.value, query.value, filters.value, settings.value.lang, usage.value))
-  const options = useComputed(() => (results.value.length ? [] : didYouMean(allExercises.value, query.value, filters.value, settings.value.lang)))
+  const results = useComputed(() => search(listed.value, query.value, filters.value, settings.value.lang, usage.value))
+  const options = useComputed(() => (results.value.length ? [] : didYouMean(listed.value, query.value, filters.value, settings.value.lang)))
   // what stays in the list slides to its new place, and what's new fades in
   const box = useRef<HTMLDivElement>(null)
   const change = (fn: () => void) =>

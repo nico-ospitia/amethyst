@@ -14,11 +14,11 @@ import {
   stateIn,
   trainsFor,
 } from '../lib/body-state'
-import { allExercises, EQUIPMENT_LABEL, exById, exName, label, MUSCLE_CHIPS, MUSCLE_LABEL } from '../lib/exercises'
+import { EQUIPMENT_LABEL, exById, exName, label, MUSCLE_CHIPS, MUSCLE_LABEL } from '../lib/exercises'
 import { listAnd, msg, tr } from '../lib/i18n'
 import { fmtSets, muscleWork } from '../lib/muscles'
 import { go } from '../lib/router'
-import { sessions, settings, updateSettings, usage } from '../lib/state'
+import { listed, sessions, settings, updateSettings, usage } from '../lib/state'
 import type { Exercise } from '../lib/types'
 import { startOfWeek, WEEK_START } from '../lib/util'
 import { Body3D, bodyPoster, looksKey } from './body3d'
@@ -191,7 +191,7 @@ export function BodyCard() {
  */
 export function useSuggestions(groups: GroupState[], count: number, have?: Exercise[]) {
   const st = settings.value
-  const all = allExercises.value
+  const all = listed.value
   const used = usage.value
   const o = { equipment: st.equipment, used, count, have }
   const key =

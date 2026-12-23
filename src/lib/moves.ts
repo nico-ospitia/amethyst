@@ -1,4 +1,3 @@
-import { library } from './exercises'
 import type { Move } from './reel'
 import type { Exercise } from './types'
 
@@ -21,9 +20,8 @@ export function loadMoves(): Promise<Record<string, Move>> {
   return moves
 }
 
-/** The move that shows how an exercise without a photo is done: its own, or that of the one from Strava's list yours is based on. */
+/** The move that shows how an exercise without a photo is done: its own or, for one of yours, that of the one it's like. */
 export function moveOf(ex: Exercise): string | undefined {
   if (ex.img || ex.id === '?') return
-  if (!ex.custom) return ex.id
-  return library.value.find((x) => x.sx && x.st === ex.st && !x.img)?.id
+  return ex.custom ? ex.like : ex.id
 }

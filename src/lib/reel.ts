@@ -141,7 +141,7 @@ export function reelOf(mesh: Mesh, move: Move): Reel {
 
 /** The hands are around something: a bar, a weight, a handle. */
 const holds = (m: Move) =>
-  (m.g ?? []).some(([kind, ...of]) => /^(barbell|dumbbell|kettlebell|plate|pullbar|handle|landmine|sled|rope|skierg|bike)$/.test(kind) || (/^(band|cable|straps)$/.test(kind) && !of.some((o) => /ankle|knee|calf|foot/.test(String(o)))))
+  (m.g ?? []).some(([kind, ...of]) => /^(barbell|dumbbell|kettlebell|plate|pullbar|handle|landmine|sled|rope|skierg|bike|rotary)$/.test(kind) || (/^(band|cable|straps)$/.test(kind) && !of.some((o) => /ankle|knee|calf|foot/.test(String(o)))))
 
 /** How much of the light each cell of the floor misses: most right under what touches it. */
 function shadow(pos: Float32Array, core: number, gear: number, shown: Uint8Array, centre: [number, number]): Uint8Array {

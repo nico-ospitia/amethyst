@@ -1,0 +1,3 @@
+# Exercises that neither Strava's list nor the open database has: id|name|closest Strava id|equipment (;)|tracked as
+# (wr: weight × reps, reps, time…). Their Spanish names go in es_extra.tsv and how they are drawn in poses.txt.
+a:Torso_Rotation_Machine|Torso Rotation Machine|RUSSIAN_TWIST|machine|wr

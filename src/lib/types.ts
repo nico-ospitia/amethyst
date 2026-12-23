@@ -38,6 +38,8 @@ export interface Exercise {
   mech?: string
   lvl?: string
   custom?: boolean
+  /** one of yours: the library's exercise whose photo or drawing it shows (not saved: exercises.ts works it out) */
+  like?: string
 }
 
 export interface SetEntry {

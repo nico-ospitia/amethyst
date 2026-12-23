@@ -37,3 +37,4 @@ GLUTE_BRIDGE|hip bridge
 AB_WHEEL_ROLLOUT|ab roller
 MACHINE_HIP_ABDUCTION|abductor machine;hip abductor
 MACHINE_HIP_ADDUCTION|adductor machine;hip adductor
+a:Torso_Rotation_Machine|torso rotation;rotary torso;torso twist machine;oblique twist machine;trunk rotation

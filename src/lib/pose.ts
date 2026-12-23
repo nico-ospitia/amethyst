@@ -255,6 +255,10 @@ export interface Rig {
   outline: { front: number[]; behind: number[] }
 }
 
+/** How far the front of the trunk is from the chest's joint, between these two heights over the joint. */
+export const chestFront = (rig: Rig, low: number, high: number) =>
+  Math.max(...rig.outline.front.slice(Math.floor((low + BELOW) / SLICE), Math.floor((high + BELOW) / SLICE) + 1))
+
 /** The legs (hip to sole) of the man the poses are written for. */
 const LEGS = 0.87
 

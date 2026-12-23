@@ -414,6 +414,7 @@ MACHINE_HIP_THRUST = lean=-46 y=.17 z=-.04 step=.13,.46 knee=any bend=8 nod=14 b
 MACHINE_SINGLE_LEG_HIP_THRUST = lean=-46 y=.17 z=-.04 stepL=.12,.46 kneeL=any legR=84,0 kneeR=90 bend=8 nod=14 barat=low,.05,.1 wide=.2 elbows=60,100 > + lean=-88 y=.44 z=0 bend=0 nod=16 legR=70,0 | \
   cam=66 gear=stool:0,-.44,.42,.7,.3+roller:.low*,.07,.5,0,0,.02+arm:@.32/.34/-.62,.lowL,.02+arm:@-.32/.34/-.62,.lowR,.02
 MACHINE_ASSISTED_PULL_UP = hang leg=4,0 knee=88 foot=40 > + hold elbow=116 elbows=30,100 lean=-6 | cam=50 gear=pullbar+pad:calf,90,.46,.36,.07,0,follow+handle:both
+a:Torso_Rotation_Machine = seated arm=30,34 elbow=96 grip=0 twist=-42 > + twist=42 | cam=28 up=10 crop=.3,1.55 gear=stool:0,-.03,.45,.42,.38+roller:.knee*,.05,.42,0,-.02,-.12+rotary
 
 # ------------------------------------------------------------------ hanging from a bar
 BAR_HOLDS, DEAD_HANG = stand heel=40 arm=172,60 elbow=0 grip=-90 > + hold elbow=0 leg=6,0 knee=36 foot=40 | hold cam=35 gear=pullbar

@@ -8,7 +8,7 @@ export const customExercises = signal<Exercise[]>([])
 export const MUSCLES_ORDER = signal<string[]>([])
 export const GROUPS = signal<string[]>([])
 
-export const allExercises = computed(() => [...customExercises.value, ...library.value])
+export const allExercises = computed(() => [...customExercises.value.map(withPicture), ...library.value])
 export const exById = computed(() => {
   const m = new Map<string, Exercise>()
   for (const e of allExercises.value) m.set(e.id, e)
@@ -289,6 +289,63 @@ const tokenHit = (alts: string[], toks: string[]) => toks.some((tk) => alts.some
 export function matches(e: Exercise, words: string[][]): boolean {
   const ix = getIndex(e)
   return words.every((alts) => tokenHit(alts, ix.en) || tokenHit(alts, ix.es) || tokenHit(alts, ix.al))
+}
+
+// ------------------------------------------------------------------ what yours look like
+const SMALL_WORDS = new Set(['a', 'al', 'and', 'con', 'de', 'del', 'el', 'en', 'in', 'la', 'las', 'los', 'of', 'on', 'the', 'to', 'with', 'y'])
+/** The words of a name that matter, each with the other ways to say it, and in the singular. */
+const nameWords = (name: string) =>
+  queryTokens(name)
+    .filter(([w]) => !SMALL_WORDS.has(w))
+    .map((alts) => (alts.length > 1 ? alts : [alts[0].replace(/(ss)es$|([^s])s$/, '$1$2')]))
+/** The same for "Chest Press Machine" and "Machine chest-press". */
+const nameKey = (name: string) => [...new Set(nameWords(name).map(([w]) => w))].sort().join(' ')
+
+/** The words of a name that say what it's done with, and how the lists of equipment call it. */
+const GEAR_WORDS: Record<string, string> = {
+  dumbbell: 'dumbbell', barbell: 'barbell', ez: 'barbell', kettlebell: 'kettlebell', cable: 'machine', machine: 'machine', smith: 'machine',
+  band: 'band', plate: 'plate', landmine: 'landmine', trx: 'suspension', sandbag: 'sandbag', sled: 'sled',
+}
+/** A cable and a Smith machine are machines too. */
+const gearKind = (q: string) => (/machine|cable/.test(q) ? 'machine' : q === 'ez bar' ? 'barbell' : q)
+/** What one of yours is done with, as far as it says. */
+function gearOf(ex: Exercise): string[] {
+  const named = [ex.en, ex.es].flatMap(nameWords).flatMap(([w]) => GEAR_WORDS[w] ?? [])
+  if (named.length) return named
+  // saved without choosing any, they say bodyweight
+  return ex.t === 'wr' && ex.eq.join() === 'bodyweight' ? [] : ex.eq.map(gearKind)
+}
+const sameGear = (ex: Exercise, eq: string[]) => {
+  const own = gearOf(ex)
+  return !own.length || !eq.length || eq.some((q) => own.includes(gearKind(q)))
+}
+
+/** The library's exercise that one of yours is: with the same name in either language or (`also`) known by it. */
+export function twinOf(ex: Exercise, also = true): Exercise | undefined {
+  const find = (names: (x: Exercise) => string[]) => {
+    for (const name of [ex.en, ex.es]) {
+      const [key, words] = [nameKey(name), nameWords(name)]
+      const twin = key && library.value.find((x) => matches(x, words) && names(x).some((n) => nameKey(n) === key) && sameGear(ex, x.eq))
+      if (twin) return twin
+    }
+  }
+  return find((x) => [x.en, x.es]) ?? (also ? find((x) => [...(x.ae ?? []), ...(x.as ?? [])]) : undefined)
+}
+
+/**
+ * One of yours with the photo or the drawing of the library's exercise that it is or, if that one is done with the same
+ * equipment, of the closest from Strava's list.
+ */
+export function withPicture(ex: Exercise): Exercise {
+  let like = twinOf(ex)
+  if (!like) {
+    const near = library.value.find((x) => x.sx && x.st === ex.st)
+    // some general ones ("Row") don't say what they're done with, but their photo is another one's
+    const eq = near?.eq.length ? near.eq : ((near?.img && library.value.find((x) => x.img === near.img && x.eq.length)?.eq) || [])
+    // the ones saved without choosing any have "Total Body"
+    if (near && near.id !== 'TOTAL_BODY_GENERIC' && sameGear(ex, eq)) like = near
+  }
+  return { ...ex, img: like?.img, like: like?.id }
 }
 
 export interface Filters {

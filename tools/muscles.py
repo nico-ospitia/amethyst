@@ -258,6 +258,7 @@ R: dict[str, list[tuple[str, str, str]]] = {
         (r"pirate ship", "FD OB", "SD AB"),
         (r"stir the pot", "AB", "OB FD"),
         (r"oblique|cross-body|side jackknife|heel taps|elbow to knee|bicycle", "OB AB", "HF"),
+        (r"torso rotation", "OB", "AB LB"),
         (r"twist|landmine 180|spell caster", "OB", "AB FD"),
         (r"pallof|core press", "OB AB", ""),
         (r"rollout|ab wheel|fallout", "AB", "LA OB HF"),
