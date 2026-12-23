@@ -2,13 +2,16 @@
 
 Offline-first PWA to log gym workouts, used one-handed on an iPhone between sets: sets, routines, records, progress, how the body is recovering, a text for Strava, an image or video to share and, if turned on, cloud backup and Friends. Preact + @preact/signals, TypeScript, Vite, IndexedDB; no backend but one Supabase project. Live at https://nico-ospitia.github.io/amethyst/
 
-## Spend little (the owner's rules)
+## Gastar menos
 
-- This file is enough to start. Read only what the change needs: `grep` for the place and read those lines. Never whole: `README.md` (one bullet per feature), `app.css` (6,200 lines), `es.ts`, `tests/e2e.cjs`, `tools/curation/*`. Never print `public/data/*.json`: one line each, up to 836 KB.
-- No reviewers or other subagents unless asked.
-- Run only the tests of what changed.
-- Answer in Spanish and short: what changed, what wasn't checked, what's pending.
-- After each change, update this file in the same commit: correct what stopped being true, add the decision or what's left pending, take out what's done. Keep it this short.
+Reglas del dueño:
+
+- Lee solo los archivos que el cambio necesita; no recorras todo el repositorio. Este archivo basta para empezar: busca el sitio con `grep` y lee esas líneas. Nunca enteros: `README.md` (one bullet per feature), `app.css` (6,200 lines), `es.ts`, `tests/e2e.cjs`, `tools/curation/*`. Nunca imprimas `public/data/*.json`: una sola línea cada uno, de hasta 836 KB.
+- No lances agentes ni subagentes revisores salvo que él lo pida.
+- Antes de subir corre `npm test` y `npm run build`. Las pruebas e2e solo para lo que cambiaste (un tema, no claro y oscuro), y capturas solo si el cambio es visual.
+- Respuestas cortas y en español: qué cambió y si se publicó; también lo que no se comprobó o queda pendiente.
+- Al terminar cada cambio, anota aquí, en el mismo commit, cualquier decisión nueva; corrige lo que dejó de ser cierto y quita de *Pending* lo hecho. Que siga así de corto.
+- Cada cambio va completo (app, Supabase y lo que haga falta) y directo a `main`.
 
 ## Publishing
 
@@ -22,11 +25,11 @@ Offline-first PWA to log gym workouts, used one-handed on an iPhone between sets
 The cloud environment `amethyst` comes with the dependencies and Playwright; anywhere else, `npm ci` first.
 
 ```bash
-npx vitest run --changed    # unit tests of what isn't committed yet
-npm run build               # if src/ changed: type check and production build in dist/
+npm test                    # every unit test (14 s)
+npm run build               # type check and production build in dist/
 ```
 
-`--changed` only follows imports: add `tests/i18n.test.ts` if a text changed and `tests/friends-sql.test.ts` if `supabase/` did, and run them all (`npm test`, 14 s) after rebuilding `public/data/`.
+Both before each push. While working, `npx vitest run --changed` runs only the tests of what isn't committed yet.
 
 End to end, on an emulated phone and the build, only what the change touches:
 
@@ -38,7 +41,7 @@ node tests/e2e-cloud.cjs > /tmp/cloud.txt 2>&1; tail -3 /tmp/cloud.txt    # clou
 node tests/e2e-friends.cjs > /tmp/pals.txt 2>&1; tail -3 /tmp/pals.txt    # Friends, with its database inside the test
 ```
 
-After a visual change, `SHOTS=<folder>` on the first one saves a picture of each screen, and `SCHEME=dark` runs it in dark: look only at the screens that changed, in both.
+After a visual change, `SHOTS=<folder>` on the first one saves a picture of each screen: look only at the ones that changed. One theme is enough; `SCHEME=dark` runs it in dark.
 
 **Never run `LIVE=1 node tests/e2e-cloud.cjs`.** It uses the real Supabase project and deletes every cloud copy, and the backup is in use.
 
