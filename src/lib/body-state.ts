@@ -256,14 +256,16 @@ const GEAR: Record<string, string[]> = {
   'f:Close-Grip_Push-Up_off_of_a_Dumbbell': ['dumbbell'],
 }
 
+/** The equipment of an exercise: any of these will do. */
+export const gearOf = (ex: Exercise): string[] => GEAR[ex.id] ?? ex.eq
+
 /**
  * Whether `ex` can be done with `equipment` (undefined = a full gym). Exercises listing several pieces take any
  * of them (e.g. a dumbbell or a kettlebell); ones listing none are only assumed in a full gym.
  */
 export function doable(ex: Exercise, equipment?: string[]): boolean {
   if (equipment == null) return true
-  const eq = GEAR[ex.id] ?? ex.eq
-  return eq.some((q) => q === 'bodyweight' || equipment.includes(q))
+  return gearOf(ex).some((q) => q === 'bodyweight' || equipment.includes(q))
 }
 
 const MAIN = BODY_GROUPS.filter((g) => !g.minor)

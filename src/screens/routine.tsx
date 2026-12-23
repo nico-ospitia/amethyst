@@ -10,7 +10,7 @@ import { exAltName, exName, getEx } from '../lib/exercises'
 import { tr } from '../lib/i18n'
 import { restOf } from '../lib/plan'
 import { restLabel } from '../lib/rest'
-import { back, go } from '../lib/router'
+import { back, backTo, go, goOver } from '../lib/router'
 import { activeSession, deleteRoutine, history, routines, saveRoutine, settings } from '../lib/state'
 import type { Routine, RoutineItem } from '../lib/types'
 import { plural, uid, workoutName } from '../lib/util'
@@ -247,8 +247,7 @@ export function RoutineScreen({ id }: { id: string }) {
                 if (activeSession.value) return toast(tr('Finish or discard the current workout first'))
                 const name = draft.name.trim() || tr('My routine')
                 await saveRoutine({ ...draft, name, updated: Date.now() })
-                const s = startWorkout({ routine: { ...draft, name } })
-                go('session', s.id, true)
+                goOver('workout', 'session', startWorkout({ routine: { ...draft, name } }).id)
               }}
             >
               <Play size={18} /> {tr('Start now')}
@@ -258,7 +257,8 @@ export function RoutineScreen({ id }: { id: string }) {
               onClick={async () => {
                 if (!(await confirm(tr('Delete this routine?'), { ok: tr('Delete'), danger: true }))) return
                 await deleteRoutine(draft.id)
-                back('workout')
+                // its preview has nothing to show any more
+                backTo('workout')
               }}
             >
               <Trash2 size={18} /> {tr('Delete')}

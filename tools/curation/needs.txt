@@ -1,0 +1,135 @@
+# What an exercise needs besides its equipment, after its steps. "thing: ids", in as many lines as it takes; "a|b" is
+# either of them. `none`: the ones whose steps name a bench, a rack, a box, parallel bars or rings without needing one
+# (or needing the one that comes with their machine). An exercise that names one and is in no list stops the build.
+
+bench: BENCH_PRESS_GENERIC BARBELL_BENCH_PRESS DUMBBELL_BENCH_PRESS CLOSE_GRIP_BARBELL_BENCH_PRESS
+bench: WIDE_GRIP_BARBELL_BENCH_PRESS NEUTRAL_GRIP_DUMBBELL_BENCH_PRESS BARBELL_FEET_UP_BENCH_PRESS
+bench: DUMBBELL_SQUEEZE_PRESS SINGLE_ARM_DUMBBELL_BENCH_PRESS CLOSE_GRIP_DUMBBELL_CHEST_PRESS PAUSED_BENCH_PRESS
+bench: SEATED_DUMBBELL_CALF_RAISE DRAGON_FLAG FLUTTER_KICKS BARBELL_REVERSE_WRIST_CURL BARBELL_WRIST_CURL
+bench: DUMBBELL_REVERSE_WRIST_CURL BANDED_HAMSTRING_CURL DUMBBELL_WRIST_CURL CONCENTRATION_CURL
+bench: SEATED_PALMS_UP_WRIST_CURL BARBELL_SEATED_WRIST_EXTENSION FLYE_GENERIC DUMBBELL_FLYE KETTLEBELL_FLYE
+bench: DUMBBELL_CHEST_FLY BARBELL_HIP_THRUST_WITH_BENCH BARBELL_HIP_THRUST HIP_THRUST DUMBBELL_SINGLE_LEG_HIP_THRUST
+bench: DUMBBELL_HIP_THRUST PLATE_HIP_THRUST BARBELL_SINGLE_LEG_HIP_THRUST SEATED_DUMBBELL_LATERAL_RAISE
+bench: LYING_STRAIGHT_LEG_RAISE BARBELL_BULGARIAN_SPLIT_SQUAT SMITH_MACHINE_LUNGE DUMBBELL_ROW DUMBBELL_PULLOVER
+bench: SEAL_ROW ARNOLD_PRESS OVERHEAD_DUMBBELL_PRESS SEATED_BARBELL_PRESS SMITH_MACHINE_OVERHEAD_PRESS
+bench: SEATED_DUMBBELL_SHOULDER_PRESS DUMBBELL_BULGARIAN_SPLIT_SQUATS BELT_SQUAT SKULL_CRUSHER BENCH_DIP
+bench: SEATED_BARBELL_OVERHEAD_TRICEPS_EXTENSION SEATED_TRICEPS_PRESS DUMBBELL_SKULLCRUSHER
+bench: DUMBBELL_WIDEELBOW_TRICEPS_PRESS STRAIGHT_LEG_BENCH_DIP CHAIR_DIPS JM_PRESS DUMBBELL_STAGGERED_HIP_THRUST
+bench: f:Around_The_Worlds f:Band_Skull_Crusher f:Barbell_Guillotine_Bench_Press f:Barbell_Rollout_from_Bench
+bench: f:Barbell_Seated_Calf_Raise f:Barbell_Shoulder_Press f:Bench_Press_-_Powerlifting f:Bench_Press_-_With_Bands
+bench: f:Bench_Press_with_Chains f:Bent-Arm_Barbell_Pullover f:Board_Press f:Bradford_Rocky_Presses
+bench: f:Cable_Lying_Triceps_Extension f:Cable_Seated_Crunch f:Cable_Seated_Lateral_Raise f:Cable_Wrist_Curl
+bench: f:Chain_Handle_Extension f:Chain_Press f:Close-Grip_EZ-Bar_Press f:Dumbbell_Lying_Pronation
+bench: f:Dumbbell_Lying_Supination f:Dumbbell_Seated_Box_Jump f:Dumbbell_Seated_One-Leg_Calf_Raise
+bench: f:Dumbbell_Squat_To_A_Bench f:Dumbbell_Tricep_Extension_-Pronated_Grip f:External_Rotation
+bench: f:Flat_Bench_Cable_Flyes f:Front_Barbell_Squat_To_A_Bench f:Front_Raise_And_Pullover
+bench: f:Hyperextensions_With_No_Hyperextension_Bench f:Kneeling_Cable_Triceps_Extension f:Lying_Cambered_Barbell_Row
+bench: f:Lying_Close-Grip_Bar_Curl_On_High_Pulley f:Lying_Close-Grip_Barbell_Triceps_Extension_Behind_The_Head
+bench: f:Lying_Close-Grip_Barbell_Triceps_Press_To_Chin f:Lying_Face_Down_Plate_Neck_Resistance
+bench: f:Lying_Face_Up_Plate_Neck_Resistance f:Lying_High_Bench_Barbell_Curl f:Lying_One-Arm_Lateral_Raise
+bench: f:Lying_Rear_Delt_Raise f:Lying_Supine_Dumbbell_Curl f:Lying_Triceps_Press f:Neck_Press
+bench: f:One_Arm_Pronated_Dumbbell_Triceps_Extension f:One_Arm_Supinated_Dumbbell_Triceps_Extension
+bench: f:One_Leg_Barbell_Squat f:One-Arm_Flat_Bench_Dumbbell_Flye f:Pin_Presses f:Press_Sit-Up
+bench: f:Reverse_Band_Bench_Press f:Reverse_Triceps_Bench_Press f:Seated_Barbell_Twist
+bench: f:Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension f:Seated_Bent-Over_Rear_Delt_Raise
+bench: f:Seated_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension f:Seated_Close-Grip_Concentration_Barbell_Curl
+bench: f:Seated_Dumbbell_Curl f:Seated_Dumbbell_Inner_Biceps_Curl f:Seated_Dumbbell_Palms-Down_Wrist_Curl
+bench: f:Seated_Flat_Bench_Leg_Pull-In f:Seated_Head_Harness_Neck_Resistance f:Seated_Leg_Tucks
+bench: f:Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl f:Seated_One-Arm_Dumbbell_Palms-Up_Wrist_Curl
+bench: f:Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl f:Smith_Machine_Bench_Press
+bench: f:Smith_Machine_Close-Grip_Bench_Press f:Smith_Machine_Hip_Raise f:Smith_Single-Leg_Split_Squat
+bench: f:Straight_Bar_Bench_Mid_Rows f:Straight-Arm_Dumbbell_Pullover f:Weighted_Bench_Dip
+
+incline bench: INCLINE_DUMBBELL_BENCH_PRESS INCLINE_BARBELL_BENCH_PRESS NEUTRAL_GRIP_DUMBBELL_INCLINE_BENCH_PRESS
+incline bench: SMITH_MACHINE_INCLINE_BENCH_PRESS INCLINE_DUMBBELL_BICEPS_CURL INCLINE_DUMBBELL_FLYE
+incline bench: INCLINE_REVERSE_FLY INCLINE_CABLE_FLY DUMBBELL_REAR_DELT_FLY CHEST_SUPPORTED_ROW INCLINE_L_RAISE
+incline bench: INCLINE_W_RAISE f:Alternate_Incline_Dumbbell_Curl f:Anti-Gravity_Press
+incline bench: f:Barbell_Curls_Lying_Against_An_Incline f:Barbell_Incline_Shoulder_Raise
+incline bench: f:Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench f:Cable_Incline_Pushdown
+incline bench: f:Cable_Incline_Triceps_Extension f:Dumbbell_Incline_Shoulder_Raise
+incline bench: f:Dumbbell_Lying_One-Arm_Rear_Lateral_Raise f:Dumbbell_Lying_Rear_Lateral_Raise
+incline bench: f:Dumbbell_Prone_Incline_Curl f:Flexor_Incline_Dumbbell_Curls f:Front_Incline_Dumbbell_Raise
+incline bench: f:Incline_Barbell_Triceps_Extension f:Incline_Bench_Pull f:Incline_Dumbbell_Bench_With_Palms_Facing_In
+incline bench: f:Incline_Dumbbell_Flyes_-_With_A_Twist f:Incline_Hammer_Curls f:Incline_Inner_Biceps_Curl
+incline bench: f:Middle_Back_Shrug f:One-Arm_Incline_Lateral_Raise f:Reverse_Flyes_With_External_Rotation
+incline bench: f:Smith_Incline_Shoulder_Raise f:Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench
+incline bench: f:Straight_Raises_on_Incline_Bench
+
+decline bench: DECLINE_DUMBBELL_BENCH_PRESS DECLINE_CRUNCH WEIGHTED_DECLINE_CRUNCH f:Decline_Barbell_Bench_Press
+decline bench: f:Decline_Close-Grip_Bench_To_Skull_Crusher f:Decline_Dumbbell_Flyes
+decline bench: f:Decline_Dumbbell_Triceps_Extension f:Decline_EZ_Bar_Triceps_Extension f:Decline_Oblique_Crunch
+decline bench: f:Decline_Reverse_Crunch f:Decline_Smith_Press f:Smith_Machine_Decline_Press
+decline bench: f:Weighted_Sit-Ups_-_With_Bands f:Wide-Grip_Decline_Barbell_Bench_Press
+decline bench: f:Wide-Grip_Decline_Barbell_Pullover
+
+preacher bench: EZ_BAR_PREACHER_CURL SPIDER_CURL f:Cable_Preacher_Curl f:Preacher_Hammer_Dumbbell_Curl
+preacher bench: f:Reverse_Barbell_Preacher_Curls
+
+preacher bench|incline bench: f:One_Arm_Dumbbell_Preacher_Curl f:Two-Arm_Dumbbell_Preacher_Curl
+preacher bench|incline bench: f:Zottman_Preacher_Curl
+
+preacher bench|machine: f:Natural_Glute_Ham_Raise
+
+bench|box: STAGGERED_HIP_THRUST SL_ISO_HAMSTRING_HOLD STEP_UPS REAR_LEG_RAISED_LUNGE SL_COPENHAGEN_PLANK
+bench|box: LL_COPENHAGEN_PLANK DEPTH_JUMP DECLINE_PUSH_UP INCLINE_PUSH_UP MODIFIED_SHOULDER_FOCUSED_PRESS_UP
+bench|box: SHOULDER_FOCUSED_PRESS_UP BARBELL_STEP_UP STEP_UP STEP_UP_AND_KNEE_DRIVE f:Barbell_Squat_To_A_Bench
+bench|box: f:Bench_Jump f:Bench_Sprint f:Depth_Jump_Leap f:Dumbbell_Step_Ups f:Incline_Push-Up_Close-Grip
+bench|box: f:Incline_Push-Up_Medium f:Incline_Push-Up_Reverse_Grip f:Incline_Push-Up_Wide f:Linear_Depth_Jump
+bench|box: f:Push-Ups_With_Feet_Elevated
+
+box: DOUBLE_LEG_CALF_RAISE_ON_STEP DUMBBELL_DOUBLE_LEG_CALF_RAISE_ON_STEP HIP_DROP STEP_DOWN RAISED_LEG_HIP_THRUST
+box: PLYO_GENERIC BOX_JUMP SL_BOX_JUMP BOX_JUMP_DOWN_TUCK_JUMP SEATED_START_BOX_JUMP LATERAL_BOX_JUMP BOX_JUMP_DOWN
+box: BOX_JUMP_OVER NEGATIVE_PULL_UP ROLL_DOWN BARBELL_BOX_SQUAT f:Barbell_Seated_Calf_Raise f:Box_Skip
+box: f:Box_Squat_with_Bands f:Box_Squat_with_Chains f:Clean_from_Blocks f:Donkey_Calf_Raises f:Drop_Push
+box: f:Dumbbell_Seated_Box_Jump f:Dumbbell_Seated_One-Leg_Calf_Raise f:Elevated_Back_Lunge f:Elevated_Cable_Rows
+box: f:Front_Box_Jump f:Incline_Push-Up_Depth_Jump f:London_Bridges f:Power_Clean_from_Blocks
+box: f:Power_Snatch_from_Blocks f:Quick_Leap f:Reverse_Band_Box_Squat f:Seated_Good_Mornings
+box: f:Side_to_Side_Box_Shuffle f:Single_Leg_Push-off f:Single-Leg_High_Box_Squat f:Single-Leg_Stride_Jump
+box: f:Snatch_from_Blocks f:Speed_Box_Squat f:Stride_Jump_Crossover
+
+box|plate: SINGLE_LEG_STANDING_CALF_RAISE SINGLE_LEG_BARBELL_CALF_RAISE HEEL_ELEVATED_SQUAT
+box|plate: RAISED_LEG_BARBELL_HIP_THRUST f:Deficit_Deadlift f:Romanian_Deadlift_from_Deficit
+box|plate: f:Smith_Machine_Calf_Raise f:Smith_Machine_Reverse_Calf_Raises f:Standing_Barbell_Calf_Raise
+
+rack: BENCH_PRESS_GENERIC BARBELL_BENCH_PRESS INCLINE_BARBELL_BENCH_PRESS CLOSE_GRIP_BARBELL_BENCH_PRESS
+rack: WIDE_GRIP_BARBELL_BENCH_PRESS BARBELL_FEET_UP_BENCH_PRESS BARBELL_FLOOR_PRESS PAUSED_BENCH_PRESS RACK_PULL
+rack: GOOD_MORNING BARBELL_GOOD_MORNING BARBELL_LUNGE INVERTED_ROW OVERHEAD_BARBELL_PRESS STANDING_BARBELL_PRESS
+rack: SEATED_BARBELL_PRESS BARBELL_BEHIND_THE_HEAD_SHOULDER_PRESS Z_PRESS BARBELL_BACK_SQUAT BARBELL_FRONT_SQUAT
+rack: ZERCHER_SQUAT BARBELL_SQUAT BARBELL_BOX_SQUAT SPANISH_SQUAT f:Barbell_Guillotine_Bench_Press
+rack: f:Barbell_Incline_Shoulder_Raise f:Barbell_Shoulder_Press f:Barbell_Squat_To_A_Bench
+rack: f:Bench_Press_-_Powerlifting f:Bench_Press_with_Chains f:Board_Press f:Body_Tricep_Press f:Box_Squat_with_Bands
+rack: f:Box_Squat_with_Chains f:Bradford_Rocky_Presses f:Decline_Barbell_Bench_Press
+rack: f:Decline_Close-Grip_Bench_To_Skull_Crusher f:Decline_EZ_Bar_Triceps_Extension f:Elevated_Back_Lunge
+rack: f:Floor_Press_with_Chains f:Frankenstein_Squat f:Front_Barbell_Squat_To_A_Bench f:Front_Squat_Clean_Grip
+rack: f:Good_Morning_off_Pins f:Hanging_Bar_Good_Morning f:Hip_Lift_with_Band f:Kneeling_Jump_Squat f:Kneeling_Squat
+rack: f:Narrow_Stance_Squats f:Neck_Press f:Olympic_Squat f:Pin_Presses f:Rack_Pull_with_Bands
+rack: f:Reverse_Band_Bench_Press f:Reverse_Band_Box_Squat f:Reverse_Band_Deadlift f:Reverse_Band_Power_Squat
+rack: f:Reverse_Band_Sumo_Deadlift f:Reverse_Triceps_Bench_Press f:Rocking_Standing_Calf_Raise f:Seated_Good_Mornings
+rack: f:Single-Leg_High_Box_Squat f:Speed_Box_Squat f:Speed_Squats f:Squat_with_Bands f:Squat_with_Chains
+rack: f:Squat_with_Plate_Movers f:Standing_Barbell_Calf_Raise f:Standing_Bradford_Press
+rack: f:Stiff_Leg_Barbell_Good_Morning f:Wide_Stance_Barbell_Squat f:Wide-Grip_Decline_Barbell_Bench_Press
+
+smith machine: f:Smith_Incline_Shoulder_Raise
+
+parallel bars: LEG_RAISE_PARALLEL_BARS BODY_WEIGHT_DIP TRICEP_DIP CHEST_DIP ASSISTED_CHEST_DIP WEIGHTED_CHEST_DIP
+
+rings: MUSCLE_UP RING_DIP RING_MUSCLE_UP RING_PULL_UP RING_ROW f:Kipping_Muscle_Up
+
+ab wheel: AB_WHEEL_ROLLOUT
+
+wrist roller: WRIST_ROLLER
+
+climbing rope: ROPE_CLIMB
+
+towel: SLIDING_LEG_CURL
+
+none: FLOOR_BENCH_PRESS MACHINE_DECLINE_BENCH_PRESS DEAD_HANG CORE_GENERIC CRUNCH TOE_SCRUNCHES LEG_LIFTS
+none: BARBELL_BEHIND_THE_BACK_BICEP_WRIST_CURL HYPEREXTENSION_GENERIC BACK_EXTENSION LEG_CURL_GENERIC
+none: BARBELL_POWER_CLEAN DOUBLE_ARM_CLEAN_AND_PRESS_BARBELL SUSPENSION_LOW_ROW SMITH_MACHINE_ROW
+none: SHOULDER_PRESS_GENERIC STANDING_SINGLE_ARM_SHOULDER_PRESS SQUAT_GENERIC SMITH_MACHINE_SQUAT SISSY_SQUAT
+none: DUMBBELL_SINGLE_ARM_TRICEP_EXTENSION f:Back_Flyes_-_With_Bands f:Barbell_Rear_Delt_Row f:Cable_Internal_Rotation
+none: f:Chair_Squat f:Deadlift_with_Bands f:Flat_Bench_Leg_Pull-In f:Full_Range-Of-Motion_Lat_Pulldown
+none: f:Low_Cable_Triceps_Extension f:Lying_Leg_Curls f:Lying_T-Bar_Row f:Machine_Bench_Press f:One_Arm_Floor_Press
+none: f:One-Arm_Side_Laterals f:Power_Stairs f:Rack_Delivery f:Smith_Machine_Behind_the_Back_Shrug
+none: f:Smith_Machine_One-Arm_Upright_Row f:Smith_Machine_Pistol_Squat f:Speed_Band_Overhead_Triceps
+none: f:Standing_Palm-In_One-Arm_Dumbbell_Press f:Suspended_Push-Up f:Suspended_Reverse_Crunch f:Weighted_Crunches

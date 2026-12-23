@@ -926,10 +926,32 @@ async function confirmDialog(page, ok) {
   await page.waitForFunction(() => document.querySelectorAll('.tpl-body img').length === 5, null, { timeout: 30_000 })
   assert(true, 'each one with the body it works on')
   await shot(page, 'library')
-  // tapping one makes a copy to change
+  // tapping one shows it before anything is copied
+  const facts = async () => Object.fromEntries((await page.locator('.plan-stats .sum-stat').allInnerTexts()).map((t) => t.split(/\n+/).map((x) => x.trim())))
+  const doses = () => page.locator('.plan .plan-dose').allInnerTexts()
+  const inPlan = (name) => page.locator('.float-bar').getByRole('button', { name, exact: true })
   const copied = async () => ({ name: await page.locator('.field input').first().inputValue(), sets: await page.locator('.routine-item .stepper .tnum').allInnerTexts() })
   await page.getByRole('radio', { name: 'Home' }).click()
   await level('Push, level 3').click()
+  await inPlan('Copy').waitFor()
+  const f = await facts()
+  assert(/^~\d+min$/.test(f.Duration.replace(/\s/g, '')) && f.Exercises === '6' && f.Sets === '16' && f.Level === '3', `before copying it: ${Object.entries(f).map(([k, v]) => `${k} ${v}`).join(', ')}`)
+  const needed = await page.locator('.gear li').allInnerTexts()
+  assert(needed.join() === 'Chair,Wall' && (await page.locator('.large-title .topbar-sub').innerText()) === 'Chest, shoulders, triceps', `…the muscles it works and what it needs (${needed.join(', ')})`)
+  await shot(page, 'preview')
+  // the pictures come as they get near
+  const planRows = page.locator('.plan .ex-row')
+  for (let i = 0; i < 6; i++) {
+    await planRows.nth(i).scrollIntoViewIfNeeded()
+    await page.waitForFunction((i) => document.querySelectorAll('.plan .ex-row')[i].querySelector('.thumb img')?.naturalWidth, i, { timeout: 30_000 })
+  }
+  assert((await planRows.count()) === 6, '…and its 6 exercises, each with its photo or the avatar doing it')
+  await shot(page, 'preview-exercises')
+  await page.locator('.plan .ex-row-main').first().click()
+  await page.locator('.preview[role=dialog]').waitFor()
+  await page.getByRole('button', { name: 'Close preview' }).click()
+  await page.locator('.preview[role=dialog]').waitFor({ state: 'detached' })
+  await inPlan('Copy').click()
   await page.locator('.routine-item').first().waitFor()
   const mine = await copied()
   assert(mine.name === 'Push 3 · Home' && mine.sets.length === 6, `a copy of mine, opened to change it: ${mine.name}, ${mine.sets.join(', ')}`)
@@ -944,9 +966,21 @@ async function confirmDialog(page, ok) {
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: 'Start Push 3 · Home' }).first().waitFor()
   assert((await page.evaluate(() => location.hash)) === '#/', 'saved, it goes back to Home, where the copy is')
+  // tapping mine shows it too, with what I changed; from there, to change it or do it
+  await page.locator('.routine-main', { hasText: 'Push 3 · Home' }).click()
+  await inPlan('Edit').waitFor()
+  assert((await facts()).Sets === '17' && /rest 2:30$/.test((await doses())[0]), `mine, as I left it: ${(await doses())[0]}`)
+  await inPlan('Edit').click()
+  await page.getByRole('button', { name: 'More sets' }).first().click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await inPlan('Edit').waitFor()
+  assert((await facts()).Sets === '18', 'saving a change goes back to it')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('button', { name: 'Start Push 3 · Home' }).first().waitFor()
   // the one in the library stays as it was
   await page.getByRole('button', { name: /^Routine library/ }).click()
   await page.getByRole('button', { name: /^Push, level 3, .*In your routines/ }).click()
+  await inPlan('Copy').click()
   await page.locator('.routine-item').first().waitFor()
   const other = await copied()
   assert(other.name === 'Push 3 · Home (2)' && other.sets.join() === mine.sets.join(), `the library doesn't change with my copy: a new one has its sets (${other.sets.join(', ')})`)
@@ -955,6 +989,7 @@ async function confirmDialog(page, ok) {
   await page.getByRole('button', { name: 'Start empty workout' }).click()
   await page.getByRole('button', { name: /^Routine library/ }).click()
   await level('Core, level 1').click()
+  await inPlan('Use it now').click()
   await page.locator('.entry').first().waitFor()
   assert(page.url().includes('#/session/') && (await page.locator('.entry').count()) === 5, 'from an empty workout, the routine fills it')
   await page.locator('.entry .set-row:not(.set-head)').first().locator('input.num-in').last().fill('20')
@@ -966,7 +1001,16 @@ async function confirmDialog(page, ok) {
   await page.getByRole('button', { name: 'Workout options' }).click()
   await page.locator('.sheet .menu-item', { hasText: 'Discard workout' }).click()
   await confirmDialog(page, 'Discard')
-  for (const name of ['Push 3 · Home', 'Push 3 · Home (2)', 'Core 1 · Home']) {
+  // straight from the library: my copy, started
+  await page.getByRole('button', { name: /^Routine library/ }).click()
+  await level('Pull, level 1').click()
+  await inPlan('Start now').click()
+  await page.locator('.entry').first().waitFor()
+  assert(page.url().includes('#/session/') && (await page.locator('.entry').count()) === 5, 'from the library it can be started at once')
+  await page.getByRole('button', { name: 'Workout options' }).click()
+  await page.locator('.sheet .menu-item', { hasText: 'Discard workout' }).click()
+  await confirmDialog(page, 'Discard')
+  for (const name of ['Push 3 · Home', 'Push 3 · Home (2)', 'Core 1 · Home', 'Pull 1 · Home']) {
     await page.getByRole('button', { name: `Options for ${name}`, exact: true }).click()
     await page.locator('.sheet .menu-item', { hasText: 'Delete routine' }).click()
     await confirmDialog(page, 'Delete')
@@ -993,7 +1037,7 @@ async function confirmDialog(page, ok) {
     return { past: past[0].id, ex: past[0].entries[0].ex, routine: routine.id }
   })
   await staysPut(page, 'A workout, with the rest going')
-  const places = [['Home', '#/'], ['History', '#/history'], ['Exercises', '#/exercises'], ['Plates', '#/plates'], ['Progress', '#/progress'], ['Settings', '#/settings'], ['Body status', '#/body'], ['Friends', '#/friends'], ['The library of routines', '#/templates'], ['A summary', `#/summary/${ids.past}`], ['An exercise', `#/exercise/${ids.ex}`], ['A routine', `#/routine/${ids.routine}`]]
+  const places = [['Home', '#/'], ['History', '#/history'], ['Exercises', '#/exercises'], ['Plates', '#/plates'], ['Progress', '#/progress'], ['Settings', '#/settings'], ['Body status', '#/body'], ['Friends', '#/friends'], ['The library of routines', '#/templates'], ['A routine before doing it', '#/preview/gym-full-3'], ['A summary', `#/summary/${ids.past}`], ['An exercise', `#/exercise/${ids.ex}`], ['A routine', `#/routine/${ids.routine}`]]
   for (const [what, hash] of places) {
     await page.evaluate((h) => (location.hash = h), hash)
     await page.waitForTimeout(250)
@@ -1244,7 +1288,7 @@ async function confirmDialog(page, ok) {
   assert(controlled, 'service worker controls the page')
   await ctx.setOffline(true)
   await page.reload({ waitUntil: 'load' })
-  await page.getByRole('button', { name: 'Exercises' }).click()
+  await page.getByRole('button', { name: 'Exercises', exact: true }).click()
   await page.getByRole('searchbox', { name: 'Search exercises in English or Spanish' }).fill('remo mancuerna')
   await page.waitForTimeout(200)
   const offlineFirst = await page.locator('.ex-row .ex-row-name').first().innerText()

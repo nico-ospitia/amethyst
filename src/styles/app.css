@@ -6596,3 +6596,70 @@ button.fr-pal:active {
   top: 6px;
   right: 6px;
 }
+
+/* ------------------------------------------------------------------ a routine before doing it */
+.plan-stats {
+  grid-template-columns: 1.25fr 1fr 0.9fr 0.8fr;
+}
+/* what floats over the end of the page is taller than the page's own margin */
+.plan {
+  padding-bottom: 104px;
+}
+.plan-needs {
+  display: grid;
+  gap: 6px;
+}
+.plan-needs p {
+  margin: 0;
+}
+.plan-needs > .info-head {
+  margin-top: 10px;
+}
+.gear {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gear li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.plan-title {
+  margin: 10px 4px 0;
+}
+.plan-dose {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.plan-dose b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.plan-note {
+  display: block;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+.plan-note svg {
+  color: var(--brand-text);
+  vertical-align: -2px;
+}
+.plan-bar {
+  display: flex;
+  gap: 8px;
+}
+.plan-bar .btn {
+  min-height: 52px;
+}
+.plan-bar .btn-primary {
+  position: relative;
+  flex: 1;
+}

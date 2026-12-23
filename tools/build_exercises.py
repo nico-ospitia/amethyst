@@ -9,6 +9,7 @@ Inputs (tools/sources, tools/curation):
   curation/own.tsv        exercises that neither list has
   curation/instructions.txt   how to do the ones that the open database doesn't explain, and where that comes from
   curation/steps_es.tsv   every step in Spanish, by its English text
+  curation/needs.txt      a bench, a rack, a box… what an exercise needs besides its equipment
   muscles.py              primary / secondary muscles per exercise
 
 Outputs:
@@ -554,6 +555,26 @@ untold = [r["id"] for r in records if r["id"] not in instructions and r["id"] no
 if untold and "--partial" not in sys.argv:
     errors.append(f"{len(untold)} without instructions: {', '.join(untold[:6])}…")
 instructions |= written
+
+# ------------------------------------------------------------------ what else they need
+needs: dict[str, list[str]] = {}
+settled: set[str] = set()              # in some list, `none` too
+for ln, line in enumerate((CUR / "needs.txt").read_text().splitlines(), 1):
+    if not line.strip() or line.startswith("#"):
+        continue
+    thing, _, ids = line.partition(": ")
+    for i in ids.split():
+        if i not in known or thing in needs.get(i, []) or (thing == "none" and i in settled):
+            errors.append(f"needs.txt, line {ln}: {i} is unknown or twice")
+        settled.add(i)
+        if thing != "none":
+            needs.setdefault(i, []).append(thing)
+NAMED = re.compile(r"\bbench(es)?\b|\brack\b|\bbox(es)?\b|\bparallel bars\b|\brings\b", re.I)
+for r in records:
+    if r["id"] in needs:
+        r["nd"] = needs[r["id"]]
+    elif r["id"] not in settled and r["c"] != "stretching" and NAMED.search(" ".join([r["en"], *instructions.get(r["id"], [])])):
+        errors.append(f"needs.txt: does {r['id']} need a bench, a rack, a box…? Its steps name one")
 
 # ------------------------------------------------------------------ the steps in Spanish
 steps_es: dict[str, str] = {}          # English step -> Spanish

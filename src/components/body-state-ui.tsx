@@ -99,6 +99,12 @@ export const groupName = (key: string) => {
   return c ? (settings.value.lang === 'es' ? c.es : c.en) : key
 }
 
+/** "Quads, glutes, hamstrings" */
+export const groupNames = (keys: string[]) => {
+  const all = keys.map(groupName).join(', ')
+  return all.slice(0, 1).toUpperCase() + all.slice(1).toLowerCase()
+}
+
 /** "~20 h", "~3 days" until a group is ready. */
 export const fmtLeft = (h: number) => (h < 1 ? tr('<1 h') : h < 36 ? tr('~{n} h', { n: Math.round(h) }) : tr('~{n} days', { n: Math.round(h / 24) }))
 

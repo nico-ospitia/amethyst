@@ -182,7 +182,7 @@ function RoutineCard({ r }: { r: Routine }) {
     )
   return (
     <div class="card routine">
-      <button class="routine-main grow" onClick={start} aria-label={tr('Start {name}', { name: r.name })}>
+      <button class="routine-main grow" onClick={() => go('preview', r.id)}>
         {first && first.id !== '?' ? (
           <Thumb ex={first} size={52} h={52} />
         ) : (
@@ -195,7 +195,6 @@ function RoutineCard({ r }: { r: Routine }) {
           <span class="muted small-text">{r.items.length ? `${plural(r.items.length, 'exercise')} · ${plural(sets, 'set')}` : tr('No exercises yet')}</span>
           {r.lastUsed && <span class="muted small-text">{tr('Last done {when}', { when: relativeDay(r.lastUsed) })}</span>}
         </span>
-        <Tick leaves />
       </button>
       <div class="routine-actions">
         <button class="icon-btn" aria-label={tr('Options for {name}', { name: r.name })} onClick={menu}>

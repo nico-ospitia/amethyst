@@ -22,6 +22,7 @@ import { HomeScreen } from './screens/home'
 import { PlatesScreen } from './screens/plates'
 import { ProgressScreen } from './screens/progress'
 import { RoutineScreen } from './screens/routine'
+import { RoutinePreviewScreen } from './screens/routine-preview'
 import { SessionScreen } from './screens/session'
 import { SettingsScreen } from './screens/settings'
 import { SummaryScreen } from './screens/summary'
@@ -181,6 +182,9 @@ export function App() {
       break
     case 'templates':
       screen = <TemplatesScreen />
+      break
+    case 'preview':
+      screen = <RoutinePreviewScreen key={r.id} id={r.id!} />
       break
   }
   return (

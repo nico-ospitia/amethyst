@@ -25,6 +25,8 @@ export interface Exercise {
   /** category: strength, cardio, stretching, plyometrics, olympic, strongman, powerlifting */
   c: string
   eq: string[]
+  /** what it needs besides: a bench, a rack… ("a|b" is either of them) */
+  nd?: string[]
   /** primary / secondary muscles */
   pm: string[]
   sm: string[]

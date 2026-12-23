@@ -10,11 +10,11 @@ import { pageTo, pageTop } from './page'
  *   #/exercise/ID exercise detail     #/routine/ID  routine editor   #/settings
  *   #/body        how the body is doing now
  *   #/friends     friends (#/friends/CODE: an invitation)   #/friend/ID   #/friend-workout/PERSON/ID
- *   #/templates   the library of routines
+ *   #/templates   the library of routines   #/preview/ID   what a routine has (ID: one of mine, or one of the library)
  */
 export type Tab = 'workout' | 'history' | 'exercises' | 'plates' | 'progress'
 export interface Route {
-  name: Tab | 'session' | 'summary' | 'exercise' | 'routine' | 'settings' | 'body' | 'friends' | 'friend' | 'friend-workout' | 'templates'
+  name: Tab | 'session' | 'summary' | 'exercise' | 'routine' | 'settings' | 'body' | 'friends' | 'friend' | 'friend-workout' | 'templates' | 'preview'
   id?: string
 }
 
@@ -36,6 +36,7 @@ function parse(hash: string): Route {
     case 'summary':
     case 'exercise':
     case 'routine':
+    case 'preview':
     case 'friend':
     case 'friend-workout':
       return id ? { name, id } : { name: 'workout' }
