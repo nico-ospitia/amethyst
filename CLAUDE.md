@@ -94,7 +94,7 @@ One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Ne
 - **Sharing**: nothing goes to Friends unless the person turned it on, and never weight, measurements, notes or tags. Only a workout's owner sees who reacted to it. Data from other people is untrusted: read it only through the readers in `friend-data.ts`.
 - **Scrolling**: the document never scrolls. Each page does, inside `main.screen`: use `page.ts`, not `window.scrollY`. What floats over a page goes outside that frame (`FloatBar`, `Sheet`). Otherwise iPhones leave the bars and sheets in the middle of the screen. The price: tapping the clock may not go to the top.
 - **Offline**: everything but the cloud backup and Friends works without a connection. No CDNs or remote fonts.
-- **iPhone limits**: a page can only make it vibrate with a tap on a native switch (`components/tick.tsx`), so not when a rest ends. A web app can't write to Photos: *Save to Photos* opens the phone's menu with only the picture.
+- **iPhone limits**: a page can only make it vibrate with a tap on a native switch (`components/tick.tsx`), so not when a rest ends. A web app can't write to Photos: *Share* opens the phone's menu with only the picture, without text, so that it offers *Save Image*.
 
 ## Design and content decisions
 
@@ -109,13 +109,13 @@ One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Ne
 - **Nothing invented**: what we add about an exercise (how it moves, equipment, steps) comes from published pages, linked in the app and told in our own words (Runna's tutorials first: Strava's names are the same). Without a page, the app says so. The steps of the other 930 are the Free Exercise DB's. The drawing and the text say the same. From the cloud container only Runna's and LiftTrack's sites open; the others, through web search.
 - **Humour**: BMI and body fat levels only have joke names, the joke measurements look serious (others for women), and each workout's volume is compared with something absurd, a different one each time, whose weight is true.
 - **Language**: English by default, to practise it: going to Spanish asks first, coming back congratulates. The steps of the exercises follow it too. Their Spanish was written for the app: Latin American, "tú", in metres and kilos, shorter than the original and without its mistakes (breathing the wrong way round). It hangs on the English text: when a step changes, translate it again or the build stops. The text for Strava is always in English, with Strava's exact names.
-- **Summary**: the description first and open, the Strava text folded under it. To share, one colour is picked and the crystal background comes out of it; the size (9:16 or 4:5) is in Settings.
+- **Summary**: the description first and open, the Strava text folded under it. To share, one colour is picked and the crystal background comes out of it; the size (9:16 or 4:5) is in Settings. Where the browser has *Share*, it's the only button; the download is for the others.
 
-Don't bring back: a strip behind the phone's status bar · "Last workout" on Home · a week-start setting · "From your workouts" in Plates · the Strava badge in exercise lists (it stays on the exercise's page and in the workout) · a notes option in the Strava text · a warm-ups option outside Settings · the "Drag to turn" hint · a man/woman switch next to the body · the serious names next to the joke ones · messages between the exercises of a superset.
+Don't bring back: a save button next to *Share* · a strip behind the phone's status bar · "Last workout" on Home · a week-start setting · "From your workouts" in Plates · the Strava badge in exercise lists (it stays on the exercise's page and in the workout) · a notes option in the Strava text · a warm-ups option outside Settings · the "Drag to turn" hint · a man/woman switch next to the body · the serious names next to the joke ones · messages between the exercises of a superset.
 
 ## Pending (23 Dec 2026)
 
-- Tested only on emulated phones; the owner hasn't said how it goes on the iPhone: bars and sheets stay in place, *Save to Photos* offers *Save Image*, ticking a set is felt, the 3D exercises move smoothly.
+- Tested only on emulated phones; the owner hasn't said how it goes on the iPhone: bars and sheets stay in place, *Share* offers *Save Image*, ticking a set is felt, the 3D exercises move smoothly.
 - Idea without a decision: a notification when a friend trains. Today Friends counts the new reactions when the app opens.
 - `CALF_BIASED_HAMSTRING_SCOOP` is the only exercise without a source.
 - The branches `friends` and `poses` on GitHub are left over (their work is in `main`); the owner can delete them.

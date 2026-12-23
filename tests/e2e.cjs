@@ -432,7 +432,8 @@ async function confirmDialog(page, ok) {
   const [img] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save image' }).click()])
   const png = fs.readFileSync(await img.path())
   assert(png.readUInt32BE(16) === 1080 && png.readUInt32BE(20) === 1920 && png.length > 100_000, `share image: 1080×1920 PNG, ${Math.round(png.length / 1024)} KB`)
-  // where the phone has its own menu, that's what saves it: a download would go to Files, not to Photos
+  assert((await page.locator('.sheet .share .btn').count()) === 1, 'without a share menu in the browser, only the download')
+  // where the phone has its own menu, that's the only button: it also saves it
   const closeShare = () => page.locator('.sheet').getByRole('button', { name: 'Close' }).click().then(() => page.locator('.sheet').waitFor({ state: 'detached' }))
   await closeShare()
   await page.evaluate(() => {
@@ -440,9 +441,20 @@ async function confirmDialog(page, ok) {
     navigator.share = async (d) => void (window.__shared = { ...d, files: d.files.map((f) => f.type) })
   })
   await page.getByRole('button', { name: 'Share workout' }).click()
-  await page.getByRole('button', { name: 'Save to Photos' }).click()
+  const shareBtn = page.locator('.sheet .share .btn')
+  assert((await shareBtn.allInnerTexts()).map((t) => t.trim()).join() === 'Share', 'with one, only Share')
+  await shareBtn.click()
   const shared = await page.waitForFunction(() => window.__shared).then((h) => h.jsonValue())
-  assert(JSON.stringify(shared) === '{"files":["image/png"]}', 'on an iPhone it goes to Photos, through the menu of the phone, with nothing but the image')
+  assert(JSON.stringify(shared) === '{"files":["image/png"]}', 'on an iPhone the menu gets nothing but the image, so it offers to save it in Photos')
+  await shot(page, 'share')
+  await page.evaluate(() => {
+    navigator.share = async () => {
+      throw new DOMException('no', 'NotAllowedError')
+    }
+  })
+  await shareBtn.click()
+  await Promise.all([page.waitForEvent('download'), page.locator('.toast', { hasText: "Couldn't share." }).getByRole('button', { name: 'Download' }).click()])
+  assert(true, 'if the menu fails, it can be downloaded')
   await closeShare()
   await page.evaluate(() => {
     delete navigator.canShare

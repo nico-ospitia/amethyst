@@ -1,4 +1,4 @@
-import { Download, ImageDown, Share } from 'lucide-preact'
+import { Download, Share } from 'lucide-preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { SHARE_BACKGROUNDS } from '../lib/avatar'
 import { onIPhone } from '../lib/device'
@@ -15,7 +15,7 @@ export const canMakeVideo = () =>
   (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined') ||
   (typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype)
 
-/** Preview of the workout as an image or a short video, with Share (to other apps) and Save. */
+/** Preview of the workout as an image or a short video, with Share: the phone's menu, that also saves it. A download only where there is no such menu. */
 export function ShareSheet(props: { open: boolean; onClose: () => void; data: CardData }) {
   return (
     <Sheet open={props.open} onClose={props.onClose} title={tr('Share workout')}>
@@ -30,6 +30,13 @@ interface Made {
 }
 
 type Kind = 'image' | 'video'
+
+/** Whether the phone's menu takes this file (or one like it, while it's being made). */
+function canShare(kind: Kind, made: Made | null): boolean {
+  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
+  const file = made?.file ?? (kind === 'video' ? new File(['0'], 'a.mp4', { type: 'video/mp4' }) : new File(['0'], 'a.png', { type: 'image/png' }))
+  return !!nav.canShare?.({ files: [file] })
+}
 
 function ShareBody({ data: given }: { data: CardData }) {
   const [kind, setKind] = useState<Kind>('image')
@@ -102,18 +109,7 @@ function ShareBody({ data: given }: { data: CardData }) {
   }, [kind, bg])
 
   const cur = kind === 'video' ? video : img
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
-  const canShare = !!cur && !!nav.canShare?.({ files: [cur.file] })
-  // what an iPhone downloads goes to Files. A page can't write to Photos, only the phone's own menu can ("Save Image"),
-  // and it offers that for sure when it's given the file and nothing else
-  const toPhotos = canShare && onIPhone()
-  const save = async () => {
-    if (toPhotos)
-      try {
-        return await navigator.share({ files: [cur!.file] })
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return
-      }
+  const save = () => {
     const a = document.createElement('a')
     a.href = cur!.url
     a.download = cur!.file.name
@@ -127,6 +123,14 @@ function ShareBody({ data: given }: { data: CardData }) {
     equivalent: data.equivalent ? tr(', the weight of {thing}', { thing: data.equivalent.text }) : '',
     url: `https://${data.appUrl}/`,
   })
+  const share = async () => {
+    try {
+      // an iPhone's menu offers to put it in Photos ("Save Image") for sure only when it's given the file and nothing else
+      await navigator.share(onIPhone() ? { files: [cur!.file] } : { files: [cur!.file], text })
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast(tr("Couldn't share."), 'error', { label: tr('Download'), run: save }, 6000)
+    }
+  }
   const waiting = kind === 'video' && !video
   return (
     <div class="share">
@@ -175,37 +179,15 @@ function ShareBody({ data: given }: { data: CardData }) {
           picking.current = setTimeout(() => pickBg(color), 450)
         }}
       />
-      <div class="row-gap">
-        {canShare && (
-          <button
-            class="btn btn-primary grow"
-            onClick={async () => {
-              try {
-                await navigator.share({ files: [cur!.file], text })
-              } catch (e) {
-                if ((e as Error).name !== 'AbortError') toast(kind === 'video' ? tr("Couldn't share. Save the video instead.") : tr("Couldn't share. Save the image instead."), 'error')
-              }
-            }}
-          >
-            <Share size={18} /> {tr('Share')}
-          </button>
-        )}
-        <button
-          class={`btn ${canShare ? 'btn-ghost' : 'btn-primary'} grow`}
-          disabled={!cur}
-          onClick={save}
-        >
-          {toPhotos ? (
-            <>
-              <ImageDown size={18} /> {tr('Save to Photos')}
-            </>
-          ) : (
-            <>
-              <Download size={18} /> {kind === 'video' ? tr('Save video') : tr('Save image')}
-            </>
-          )}
+      {canShare(kind, cur) ? (
+        <button class="btn btn-primary wide" disabled={!cur} onClick={share}>
+          <Share size={18} /> {tr('Share')}
         </button>
-      </div>
+      ) : (
+        <button class="btn btn-primary wide" disabled={!cur} onClick={save}>
+          <Download size={18} /> {kind === 'video' ? tr('Save video') : tr('Save image')}
+        </button>
+      )}
     </div>
   )
 }
