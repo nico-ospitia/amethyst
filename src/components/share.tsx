@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { SHARE_BACKGROUNDS } from '../lib/avatar'
 import { onIPhone } from '../lib/device'
 import { tr } from '../lib/i18n'
-import { type CardData, cardBlob, drawWorkoutCard } from '../lib/share-card'
+import { CARD, CARD_W, type CardData, cardBlob, drawWorkoutCard } from '../lib/share-card'
 import { updateSettings } from '../lib/state'
 import { compact, kgTo, weightUnit } from '../lib/units'
 import { localStamp } from '../lib/util'
@@ -141,7 +141,7 @@ function ShareBody({ data: given }: { data: CardData }) {
           label={tr('Share as')}
         />
       )}
-      <div class="share-stage">
+      <div class="share-stage" style={{ '--shape': CARD_W / CARD[data.size].h }}>
         {kind === 'video' && video ? (
           <video class="share-preview" src={video.url} autoplay muted loop playsInline aria-label={tr('Video of the workout {name}', { name: data.name })} />
         ) : img ? (

@@ -1,9 +1,9 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { bodyAnimator } from '../components/body3d'
-import { type CardAnim, CARD_H, CARD_W, type CardData, cardFonts, cardTheme, drawCardBase, drawCardInfo, easeOutCubic, span } from './share-card'
+import { CARD, type CardAnim, CARD_W, type CardData, cardFonts, cardTheme, drawCardBase, drawCardInfo, easeOutCubic, span } from './share-card'
 
 /*
- * The share video: the workout card (share-card.ts) as an 8-second phone story. The body starts untrained
+ * The share video: the workout card (share-card.ts), in either size, for 8 seconds. The body starts untrained
  * and pumps up into the workout while the worked muscles glow and the numbers count up; then what the
  * volume weighs slides in and the records land with a gold flash and confetti. It ends on the same picture
  * as the share image, facing front after one full turn.
@@ -62,7 +62,7 @@ function mulberry32(seed: number) {
 }
 
 /** Confetti bursting out of the Records tile, as a function of time (no state, so any frame can be drawn). */
-function confetti(x0: number, y0: number, colors: string[]) {
+function confetti(x0: number, y0: number, bottom: number, colors: string[]) {
   const rnd = mulberry32(20)
   const g = 2300
   const bits = Array.from({ length: 110 }, () => {
@@ -90,7 +90,7 @@ function confetti(x0: number, y0: number, colors: string[]) {
       const e = (1 - Math.exp(-b.k * s)) / b.k
       const x = x0 + b.vx * e
       const y = y0 + (g / b.k) * s + (b.vy - g / b.k) * e
-      if (y > CARD_H + 40) continue
+      if (y > bottom + 40) continue
       ctx.save()
       ctx.globalAlpha = Math.min(1, (b.life - s) / 0.5)
       ctx.translate(x, y)
@@ -112,15 +112,15 @@ export async function makeWorkoutVideo(d: CardData, onProgress: (p: number) => v
   // what doesn't move is drawn once
   const base = document.createElement('canvas')
   base.width = CARD_W
-  base.height = CARD_H
+  base.height = CARD[d.size].h
   const at = drawCardBase(base.getContext('2d')!, d)
   const canvas = document.createElement('canvas')
   canvas.width = CARD_W
-  canvas.height = CARD_H
+  canvas.height = CARD[d.size].h
   const ctx = canvas.getContext('2d', { alpha: false })!
   const body = await bodyAnimator(d.work, d.look, at.bodyW, at.bodyH).catch(() => null)
   const tw = (CARD_W - 144 - 3 * 20) / 4
-  const burst = d.records.length ? confetti(72 + 3 * (tw + 20) + tw / 2, 1430, cardTheme(d.bg).confetti) : null
+  const burst = d.records.length ? confetti(72 + 3 * (tw + 20) + tw / 2, CARD[d.size].stats + 30, canvas.height, cardTheme(d.bg).confetti) : null
   const paint = (t: number) => {
     const s = timeline(t)
     ctx.drawImage(base, 0, 0)
@@ -130,18 +130,18 @@ export async function makeWorkoutVideo(d: CardData, onProgress: (p: number) => v
   }
   try {
     if (signal?.aborted) throw aborted()
-    const config = await h264()
+    const config = await h264(canvas)
     return config ? await encode(canvas, paint, config, onProgress, signal) : await record(canvas, paint, onProgress, signal)
   } finally {
     body?.dispose()
   }
 }
 
-/** The best H.264 profile this browser can encode at 1080 × 1920, if it has WebCodecs. */
-async function h264(): Promise<VideoEncoderConfig | null> {
+/** The best H.264 profile this browser can encode at the size of the card, if it has WebCodecs. */
+async function h264({ width, height }: HTMLCanvasElement): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null
   for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.420028']) {
-    const config: VideoEncoderConfig = { codec, width: CARD_W, height: CARD_H, bitrate: BITRATE, framerate: FPS, avc: { format: 'avc' } }
+    const config: VideoEncoderConfig = { codec, width, height, bitrate: BITRATE, framerate: FPS, avc: { format: 'avc' } }
     try {
       if ((await VideoEncoder.isConfigSupported(config)).supported) return config
     } catch {
@@ -155,7 +155,7 @@ async function h264(): Promise<VideoEncoderConfig | null> {
 async function encode(canvas: HTMLCanvasElement, paint: (t: number) => void, config: VideoEncoderConfig, onProgress: (p: number) => void, signal?: AbortSignal): Promise<WorkoutVideo> {
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
-    video: { codec: 'avc', width: CARD_W, height: CARD_H, frameRate: FPS },
+    video: { codec: 'avc', width: canvas.width, height: canvas.height, frameRate: FPS },
     fastStart: 'in-memory',
   })
   const failure: { error?: Error } = {}

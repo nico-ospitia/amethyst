@@ -18,7 +18,7 @@ import { tr } from '../lib/i18n'
 import { EASE, move, reducedMotion, shards } from '../lib/motion'
 import { muscleWork } from '../lib/muscles'
 import { pairs } from '../lib/pairs'
-import { appAddress, type CardData } from '../lib/share-card'
+import { appAddress, type CardData, cardSizeOf } from '../lib/share-card'
 import { go } from '../lib/router'
 import { activeSession, deleteSession, editSession, history, saveRoutine, sessions, settings } from '../lib/state'
 import { type RecordKind, recordSets, sessionTotals } from '../lib/stats'
@@ -233,6 +233,7 @@ export function SummaryScreen({ id }: { id: string }) {
     equivalent: equiv,
     look: lookOf(settings.value),
     bg: shareBgOf(settings.value),
+    size: cardSizeOf(settings.value),
     units: u,
     lang,
     appUrl: appAddress(),

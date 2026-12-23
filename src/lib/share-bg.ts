@@ -93,7 +93,7 @@ export function drawCrystal(ctx: CanvasRenderingContext2D, bg: string, w: number
   // a jittered grid split into triangles, each one a facet with its own shade
   const rnd = mulberry32(11)
   const cols = 7
-  const rows = 12
+  const rows = Math.round(h / 160)
   const cw = (w + 200) / cols
   const rh = (h + 200) / rows
   const pt: [number, number][][] = []

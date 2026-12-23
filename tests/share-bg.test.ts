@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { luminance, SHARE_BACKGROUNDS } from '../src/lib/avatar'
 import { drawCrystal, oklch, rgba } from '../src/lib/share-bg'
-import { cardTheme } from '../src/lib/share-card'
+import { CARD, cardSizeOf, cardTheme } from '../src/lib/share-card'
 
 const hex = (css: string) => {
   const [r, g, b] = css.match(/\d+/g)!.map(Number)
@@ -94,5 +94,23 @@ describe('share background', () => {
     const two = fakeCanvas()
     drawCrystal(two.ctx, '#5b34e0', 1080, 1920, 540, 740)
     expect(two.fills).toEqual(one.fills)
+  })
+})
+
+describe('the size of the share image', () => {
+  it('is a story unless Settings says a post', () => {
+    expect(cardSizeOf({})).toBe('9:16')
+    expect(cardSizeOf({ shareSize: '9:16' })).toBe('9:16')
+    expect(cardSizeOf({ shareSize: '4:5' })).toBe('4:5')
+    // from a backup of a later version
+    expect(cardSizeOf({ shareSize: '1:1' as never })).toBe('9:16')
+  })
+  it('has the proportions it says, with everything in order inside', () => {
+    for (const [size, at] of Object.entries(CARD)) {
+      const [w, h] = size.split(':').map(Number)
+      expect(1080 / at.h).toBeCloseTo(w / h, 5)
+      const order = [at.head ?? 0, at.name, at.stats, at.stats + at.tile, at.weigh, at.records, at.foot, at.h]
+      expect(order).toEqual([...order].sort((a, b) => a - b))
+    }
   })
 })

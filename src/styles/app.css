@@ -1290,6 +1290,10 @@ button.link-like::after {
   flex-wrap: wrap;
   min-height: 48px;
 }
+/* a name with a line under it wraps beside the choice, not over it */
+.setting > span:has(> small) {
+  flex: 1 1 150px;
+}
 .section-label {
   font-size: 13px;
   font-weight: 600;
@@ -4124,13 +4128,13 @@ tr.clickable {
 .share-stage {
   position: relative;
   /* as big as fits with the buttons still on screen (the sheet is at most 88dvh) */
-  width: min(100%, 300px, max(170px, calc((88dvh - 300px - var(--safe-b)) * 9 / 16)));
+  width: min(100%, 330px, max(170px, calc((88dvh - 300px - var(--safe-b)) * var(--shape))));
   margin: 0 auto;
 }
 .share-preview {
   display: block;
   width: 100%;
-  aspect-ratio: 9 / 16;
+  aspect-ratio: var(--shape);
   border-radius: 18px;
   box-shadow: var(--shadow);
   object-fit: cover;

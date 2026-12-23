@@ -154,6 +154,8 @@ export interface Settings {
   avatar?: Partial<Avatar>
   /** #rrggbb background of the share image and video */
   shareBg?: string
+  /** their shape: a phone story unless it says a post */
+  shareSize?: '9:16' | '4:5'
   /** how each muscle is doing (Home, its own screen) and exercises to train next: on unless false */
   bodyState?: boolean
   /** the avatar thins muscles left untrained for a week or more: on unless false */

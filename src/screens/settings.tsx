@@ -19,6 +19,7 @@ import { LANGUAGES, tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { history, latestWeight, memoryOnly, persistent, settings, updateSettings, wipeAll } from '../lib/state'
 import { allTags, historyFilter } from '../lib/tags'
+import { cardSizeOf } from '../lib/share-card'
 import { fmtWeight, weightUnit } from '../lib/units'
 import { fmtDate, localStamp, plural } from '../lib/util'
 
@@ -156,6 +157,21 @@ export function SettingsScreen() {
           <Toggle label={tr('Log effort (RPE)')} hint={tr('Adds an RPE column to every set')} checked={st.rpe} onChange={(v) => updateSettings({ rpe: v })} />
           <Toggle label={tr('Keep screen on during workouts')} checked={st.keepAwake} onChange={(v) => updateSettings({ keepAwake: v })} />
           <Toggle label={tr('Include warm-ups in the Strava text')} checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
+          <div class="setting">
+            <span>
+              {tr('Share image')}
+              <small class="muted block">{tr('9:16 for stories, 4:5 for posts')}</small>
+            </span>
+            <Segmented
+              label={tr('Share image')}
+              value={cardSizeOf(st)}
+              options={[
+                { value: '9:16', label: '9:16' },
+                { value: '4:5', label: '4:5' },
+              ]}
+              onChange={(v) => updateSettings({ shareSize: v })}
+            />
+          </div>
         </section>
 
         <section class="card">

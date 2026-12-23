@@ -248,6 +248,8 @@ export const ES: Record<string, string> = {
   "Couldn't share. Save the image instead.": 'No se pudo compartir. Mejor guarda la imagen.',
   'Save image': 'Guardar imagen',
   'Save to Photos': 'Guardar en Fotos',
+  'Share image': 'Imagen para compartir',
+  '9:16 for stories, 4:5 for posts': '9:16 para historias, 4:5 para publicaciones',
   Image: 'Imagen',
   Video: 'Video',
   'Share as': 'Compartir como',
