@@ -45,7 +45,7 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 
 Instálala desde el navegador del celular (Safari: Compartir → *Agregar a inicio*; Chrome: menú → *Instalar app*). La app viene en inglés para practicar; para verla toda en español ve a *Settings → Units & language → Language → Español* (antes te pregunta si de verdad quieres cambiar). La búsqueda encuentra los ejercicios en inglés y en español en cualquiera de los dos idiomas. Los nombres de abajo son los de la app en inglés.
 
-Al terminar un entrenamiento abre **Text for Strava** y toca **Copy**. Luego, en la app de Strava, abre tu actividad de fuerza, añade ejercicios con **Import → Text** y pega el texto. Para la descripción de la actividad copia **Description**: todo el entrenamiento serie por serie, con el calentamiento aparte, el esfuerzo (RPE) y los récords. En *Share workout* eliges **Image** (imagen) o **Video** (un video de 8 segundos del cuerpo inflándose y girando), y el color del fondo.
+Al terminar un entrenamiento abre **Text for Strava** y toca **Copy**. Luego, en la app de Strava, abre tu actividad de fuerza, añade ejercicios con **Import → Text** y pega el texto. Para la descripción de la actividad copia **Description**: todo el entrenamiento serie por serie, con el calentamiento aparte, el esfuerzo (RPE) y los récords. En *Share workout* eliges **Image** (imagen) o **Video** (un video de 8 segundos del cuerpo inflándose y girando), y el color del fondo; el tamaño, 9:16 o 4:5, está en *Settings → Workout*. En el iPhone, *Save to Photos* abre el menú del teléfono: toca ahí *Guardar imagen*.
 
 En los ejercicios con dos mancuernas, la etiqueta *Per dumbbell* / *Both dumbbells* dice si el peso que escribes es el de una mancuerna o el de las dos juntas; el volumen siempre cuenta las dos. En *Plates* está también el conversor de libras a kilos.
 
@@ -53,7 +53,7 @@ Después de cada entrenamiento verás un cuerpo en 3D que crece en los músculos
 
 Activa *Settings → Cloud backup → Turn on cloud backup* y guarda la clave que aparece (en Notas o Contraseñas). Desde ahí, cada entrenamiento terminado se sube solo a la nube. En un celular nuevo, toca *New phone? Get your data back* (o *Settings → Cloud backup → I have a backup key*), escribe la clave y restaura la copia más reciente. También puedes guardar un archivo de respaldo desde *Settings → Save backup file*.
 
-Para ver cómo entrenan tus amigos, toca el botón de las dos personas en la pantalla de inicio, escribe tu nombre y toca **Turn on and share**. Envíales tu código (o escribe el suyo): cuando uno acepta la solicitud del otro, los dos ven sus entrenamientos terminados, sus récords y su racha. Puedes reaccionar a los suyos con un emoji, y con *Guardar como rutina* uno de ellos pasa a ser una rutina tuya. Nunca se comparte tu peso, tus medidas, tus notas ni tus etiquetas, y puedes dejar de compartir cuando quieras.
+Para ver cómo entrenan tus amigos, toca el botón de las dos personas en la pantalla de inicio, escribe tu nombre y toca **Turn on and share**. Envíales tu código (o escribe el suyo): cuando uno acepta la solicitud del otro, los dos ven sus entrenamientos terminados, sus récords y su racha. Puedes reaccionar a los suyos con un emoji, y con *Save as routine* uno de ellos pasa a ser una rutina tuya. Nunca se comparte tu peso, tus medidas, tus notas ni tus etiquetas, y puedes dejar de compartir cuando quieras.
 
 ## Develop
 
