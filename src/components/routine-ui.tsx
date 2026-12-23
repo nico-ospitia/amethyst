@@ -6,8 +6,18 @@ import type { Routine, Session } from '../lib/types'
 import { fmtDate, workoutName } from '../lib/util'
 import { Sheet, toast } from './ui'
 
-/** Asks for a name and saves the routine `make` builds with it. `name`: the one it starts with. */
-export function SaveRoutine(props: { open: boolean; onClose: () => void; name: string; make: (name: string) => Routine | Promise<Routine> }) {
+interface SaveProps {
+  open: boolean
+  onClose: () => void
+  /** the name it starts with */
+  name: string
+  /** something to know before saving it */
+  hint?: string
+  make: (name: string) => Routine | Promise<Routine>
+}
+
+/** Asks for a name and saves the routine `make` builds with it. */
+export function SaveRoutine(props: SaveProps) {
   return (
     <Sheet open={props.open} onClose={props.onClose} title={tr('Save as routine')}>
       <SaveForm {...props} />
@@ -15,7 +25,7 @@ export function SaveRoutine(props: { open: boolean; onClose: () => void; name: s
   )
 }
 
-function SaveForm(props: { onClose: () => void; name: string; make: (name: string) => Routine | Promise<Routine> }) {
+function SaveForm(props: SaveProps) {
   const [name, setName] = useState(props.name)
   return (
     <form
@@ -30,6 +40,7 @@ function SaveForm(props: { onClose: () => void; name: string; make: (name: strin
         <span>{tr('Routine name')}</span>
         <input value={name} onInput={(e) => setName(e.currentTarget.value)} autofocus />
       </label>
+      {props.hint && <p class="muted small-text">{props.hint}</p>}
       <button class="btn btn-primary wide" type="submit" disabled={!name.trim()}>
         {tr('Save routine')}
       </button>

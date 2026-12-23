@@ -824,6 +824,7 @@ export const ES: Record<string, string> = {
   'Edit workout': 'Editar entrenamiento',
   'Repeat this workout': 'Repetir este entrenamiento',
   'Save as routine': 'Guardar como rutina',
+  'Without {list}: that needs a newer version of the app.': 'Sin {list}: para eso hace falta una versión más nueva de la app.',
   'Delete workout': 'Borrar entrenamiento',
   'Delete this workout?': '¿Borrar este entrenamiento?',
   'This cannot be undone.': 'Esto no se puede deshacer.',

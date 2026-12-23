@@ -1,19 +1,20 @@
-import { Ellipsis, EyeOff, LoaderCircle, Trophy, UserMinus } from 'lucide-preact'
+import { Ellipsis, EyeOff, LoaderCircle, Save, Trophy, UserMinus } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { Body3D } from '../components/body3d'
 import { FriendWorkoutCard } from '../components/friends-ui'
+import { SaveRoutine } from '../components/routine-ui'
 import { confirm, Empty, openMenu, toast, TopBar } from '../components/ui'
 import { RecordsCard, SetsByExercise } from '../components/workout-parts'
 import { evenWork, NORMAL_BUILD } from '../lib/body3d'
 import { exById, exName, label, MUSCLE_LABEL } from '../lib/exercises'
-import { asSession, bestSets, type Mark, type Person, sharedEx, thisWeek } from '../lib/friend-data'
+import { asSession, bestSets, type Mark, type Person, sharedEx, theirRoutine, thisWeek } from '../lib/friend-data'
 import { friends, friendsErrorText, loadWorkouts, personFeed, removeFriend, workoutKey, workoutsOf } from '../lib/friends'
 import { tr } from '../lib/i18n'
 import { fmtSets, muscleWork } from '../lib/muscles'
 import { PAIR_LABEL, pairOf } from '../lib/pairs'
 import { back, go } from '../lib/router'
-import { history, settings } from '../lib/state'
+import { history, saveCustomExercise, settings } from '../lib/state'
 import { asLoad, topSet } from '../lib/stats'
 import type { SetEntry } from '../lib/types'
 import { compact, kgTo, weightUnit } from '../lib/units'
@@ -238,12 +239,15 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
   const p = friends.value.friends.find((x) => x.id === person)
   const f = [...workoutsOf(person), ...friends.value.feed].find((w) => workoutKey(w) === id)
   const [asked, setAsked] = useState(!!f)
+  const [saving, setSaving] = useState(false)
   useEffect(() => {
     // opened from nowhere (the app was closed on this page)
     if (!asked) loadWorkouts(person).then(() => setAsked(true), () => setAsked(true))
   }, [])
   const it = useMemo(() => f && asSession(f.w, id, exById.value), [f, exById.value])
   const work = useMemo(() => (it ? muscleWork([it.s], it.exercises) : new Map<string, number>()), [it])
+  // what this version of the app doesn't have can't be in a routine
+  const left = useMemo(() => (f ? theirRoutine(f.w, '', exById.value).left : []), [f, exById.value])
   if (!p) return <Gone />
   if (!f || !it)
     return (
@@ -287,6 +291,11 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
         <section class="card">
           <h2>{tr('Exercises')}</h2>
           <SetsByExercise s={it.s} records={it.records} exOf={(x) => it.exercises.get(x)!} opens={(x) => exById.value.has(x)} onEx={(x) => go('exercise', x)} />
+          {left.length < f.w.entries.length && (
+            <button class="btn btn-ghost wide" onClick={() => setSaving(true)}>
+              <Save size={18} /> {tr('Save as routine')}
+            </button>
+          )}
         </section>
         {work.size > 0 && (
           <section class="card">
@@ -295,6 +304,17 @@ export function FriendWorkoutScreen({ id }: { id: string }) {
           </section>
         )}
       </div>
+      <SaveRoutine
+        open={saving}
+        onClose={() => setSaving(false)}
+        name={`${workoutName(f.w.name)} (${p.name})`}
+        hint={left.length ? tr('Without {list}: that needs a newer version of the app.', { list: left.map((x) => exName(x, lang)).join(', ') }) : undefined}
+        make={async (name) => {
+          const { routine, made } = theirRoutine(f.w, name, exById.value)
+          for (const x of made) await saveCustomExercise(x)
+          return routine
+        }}
+      />
     </div>
   )
 }

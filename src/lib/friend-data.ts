@@ -1,8 +1,10 @@
 import { type Look, lookOf } from './avatar'
+import { EQUIPMENT_LABEL, GROUPS, MUSCLE_LABEL, norm } from './exercises'
 import { loadFactor, pairOf } from './pairs'
 import { asLoad, isWorking, type RecordKind, sessionTotals, topSet, weekStreak } from './stats'
-import type { Entry, Exercise, Session, SetEntry, SetType, Settings, Tracking } from './types'
-import { addDays, localStamp, startOfWeek, WEEK_START } from './util'
+import type { Entry, Exercise, Routine, Session, SetEntry, SetType, Settings, Tracking } from './types'
+import { addDays, localStamp, startOfWeek, uid, WEEK_START } from './util'
+import { routineFromSession } from './workout'
 
 /*
  * What Friends shares, and reading what others share. What goes out is a closed list of fields, copied one by one:
@@ -339,4 +341,63 @@ export function asSession(w: SharedWorkout, id: string, exercises: Map<string, E
     }
   })
   return { s: { id, name: w.name, start: w.start, end: w.end, entries }, records, exercises: all }
+}
+
+// ------------------------------------------------------------------ keeping it
+
+/** An exercise they made up, as one of mine: only with the muscles and the equipment this app knows. */
+function adopt(o: OwnExercise): Exercise {
+  const known = (list: string[], all: object) => list.filter((x) => Object.keys(all).includes(x))
+  const [eq, pm] = [known(o.eq, EQUIPMENT_LABEL), known(o.pm, MUSCLE_LABEL)]
+  return {
+    id: `c:${uid()}`,
+    en: o.en,
+    es: o.es,
+    g: GROUPS.value.includes(o.g) ? o.g : 'Total Body',
+    c: o.t === 'dist' ? 'cardio' : 'strength',
+    eq: eq.length ? eq : ['bodyweight'],
+    pm: pm.length ? pm : ['full body'],
+    sm: known(o.sm, MUSCLE_LABEL),
+    t: o.t,
+    st: 'Total Body',
+    sx: 0,
+    custom: true,
+  }
+}
+
+/**
+ * Their workout as a routine of mine. For what they made up: the exercise I have with that name, or else a new one, in
+ * `made`, to save as well. `left` has what this version of the app doesn't know, which stays out.
+ */
+export function theirRoutine(w: SharedWorkout, name: string, exercises: Map<string, Exercise>): { routine: Routine; made: Exercise[]; left: Exercise[] } {
+  const { s, exercises: theirs } = asSession(w, '', exercises)
+  // a name in another alphabet has nothing left after norm()
+  const key = (n: string) => norm(n) || n.trim().toLowerCase()
+  const byName = new Map<string, string>()
+  const call = (n: string, id: string) => byName.has(key(n)) || byName.set(key(n), id)
+  // the ones I made come first in the list, and win
+  if (w.entries.some((e) => e.own))
+    for (const x of exercises.values()) {
+      call(x.en, x.id)
+      call(x.es, x.id)
+    }
+  const made: Exercise[] = []
+  const left: Exercise[] = []
+  const entries = s.entries.flatMap((e, i): Entry[] => {
+    if (exercises.has(e.ex)) return [e]
+    const own = w.entries[i].own
+    if (!own) {
+      left.push(theirs.get(e.ex)!)
+      return []
+    }
+    let id = byName.get(key(own.en)) ?? byName.get(key(own.es))
+    if (!id) {
+      const x = adopt(own)
+      made.push(x)
+      id = x.id
+      call(x.en, id)
+    }
+    return [{ ...e, ex: id }]
+  })
+  return { routine: routineFromSession({ ...s, entries }, name), made, left }
 }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { customExercises, exById, library } from '../src/lib/exercises'
-import { asSession, bestSets, cleanName, makeBoard, readBoard, readFeed, readState, readWorkout, shareWorkout, sharedEx, sharedPair, thisWeek } from '../src/lib/friend-data'
+import { asSession, bestSets, cleanName, makeBoard, readBoard, readFeed, readState, readWorkout, shareWorkout, sharedEx, sharedPair, theirRoutine, thisWeek } from '../src/lib/friend-data'
 import { formatCode, isCode, readCode, textHash } from '../src/lib/friends'
 import { recordSets, sessionTotals } from '../src/lib/stats'
 import type { Entry, Exercise, Session, SetEntry } from '../src/lib/types'
@@ -129,6 +129,57 @@ describe('what others share', () => {
     ])
     expect(cleanName('👩‍🔬 Zoé')).toBe('👩‍🔬 Zoé')
     expect(cleanName('x'.repeat(99))).toHaveLength(30)
+  })
+})
+
+describe("a friend's workout as a routine", () => {
+  const own = (en: string, o: object = {}) => ({ en, es: en, g: '', eq: [], pm: [], sm: [], t: 'wr', ...o })
+  const read = (entries: object[]) => readWorkout({ name: 'Pull', start: NOW, end: NOW + 5, entries })!
+
+  it('keeps the exercises, how many sets and what goes together, and none of their numbers', () => {
+    const w = read([
+      { ex: 'BENCH', ss: '1', sets: [{ w: 40, r: 10, y: 'w' }, { w: 80, r: 8, rec: ['weight'] }, { w: 80, r: 7, y: 'f' }] },
+      { ex: 'DB_CURL', ss: '1', both: true, sets: [{ w: 20, r: 10 }] },
+      { ex: 'PLANK', sets: [{ t: 60 }] },
+    ])
+    const { routine, made, left } = theirRoutine(w, 'Pull (Leo)', exById.value)
+    expect(routine).toMatchObject({ name: 'Pull (Leo)', items: [{ ex: 'BENCH', sets: 2 }, { ex: 'DB_CURL', sets: 1 }, { ex: 'PLANK', sets: 1 }] })
+    expect(routine.items[0].ss).toBeTruthy()
+    expect(routine.items.map((x) => x.ss === routine.items[0].ss)).toEqual([true, true, false])
+    expect(new Set([routine.id, ...routine.items.map((x) => x.id)]).size).toBe(4)
+    expect(JSON.stringify(routine)).not.toMatch(/80|weight|both/)
+    expect([made, left]).toEqual([[], []])
+  })
+
+  it('turns what they made up into mine: the one with that name, or a new one', () => {
+    const w = read([
+      // the same id as one of mine doesn't make it the same exercise
+      { ex: 'mine-1', own: own('Cable Y Raise', { es: 'Elevación en Y', pm: ['side delts', '<b>'], eq: ['cable', 'constructor'], g: 'nope', t: 'reps' }), sets: [{ r: 12 }] },
+      { ex: 'c:1', own: own('SECRET  curl', { pm: ['chest'] }), sets: [{ w: 10, r: 12 }] },
+      { ex: 'c:2', own: own('cable y-raise'), sets: [{ r: 10 }, { r: 9 }] },
+      { ex: 'c:3', own: own('懸垂'), sets: [{ r: 5 }] },
+      { ex: 'c:4', own: own('腕立て'), sets: [{ r: 5 }] },
+    ])
+    const { routine, made, left } = theirRoutine(w, 'x', exById.value)
+    expect(made).toMatchObject([
+      { en: 'Cable Y Raise', es: 'Elevación en Y', g: 'Total Body', c: 'strength', eq: ['cable'], pm: ['side delts'], sm: [], t: 'reps', custom: true, sx: 0 },
+      { en: '懸垂', eq: ['bodyweight'], pm: ['full body'] },
+      { en: '腕立て' },
+    ])
+    expect(made.every((x) => x.id.startsWith('c:') && !exById.value.has(x.id))).toBe(true)
+    expect(routine.items.map((x) => x.ex)).toEqual([made[0].id, 'mine-1', made[0].id, made[1].id, made[2].id])
+    expect(left).toEqual([])
+    // once they are mine, the next workout with them uses those
+    customExercises.value = [...made, ...customExercises.value]
+    const again = theirRoutine(w, 'x', exById.value)
+    expect(again.made).toEqual([])
+    expect(again.routine.items.map((x) => x.ex)).toEqual(routine.items.map((x) => x.ex))
+  })
+
+  it("leaves out what this version of the app doesn't have", () => {
+    const { routine, left } = theirRoutine(read([{ ex: 'NEW_THING', sets: [{ r: 5 }] }, { ex: 'BENCH', sets: [{ r: 5 }] }]), 'x', exById.value)
+    expect(routine.items.map((x) => x.ex)).toEqual(['BENCH'])
+    expect(left.map((x) => x.en)).toEqual(['New Thing'])
   })
 })
 
