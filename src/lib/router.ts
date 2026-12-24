@@ -9,7 +9,7 @@ import { pageTo, pageTop } from './page'
  *   #/session/ID  edit a session      #/summary/ID  after finishing
  *   #/exercise/ID exercise detail     #/routine/ID  routine editor   #/settings
  *   #/body        how the body is doing now
- *   #/friends     friends (#/friends/CODE: an invitation)   #/friend/ID   #/friend-workout/PERSON/ID
+ *   #/friends     friends (#/friends/USERNAME: an invitation)   #/friend/ID   #/friend-workout/PERSON/ID
  *   #/templates   the library of routines   #/preview/ID   what a routine has (ID: one of mine, or one of the library)
  */
 export type Tab = 'workout' | 'history' | 'exercises' | 'plates' | 'progress'

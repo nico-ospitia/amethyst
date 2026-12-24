@@ -155,6 +155,7 @@ export function FriendScreen({ id }: { id: number }) {
       <TopBar
         large
         back="friends"
+        kicker={p.username && `@${p.username}`}
         title={p.name}
         sub={p.since ? tr('In your friends since {date}', { date: fmtDate(p.since) }) : undefined}
         right={

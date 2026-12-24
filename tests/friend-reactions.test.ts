@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as db from '../src/lib/db'
 import { type FriendWorkout, REACTION_KINDS, readReactions } from '../src/lib/friend-data'
 import { friendNews, friends, friendsStatus, isNewReaction, markSeen, react, reactionsTo, refreshFriends, startFriends } from '../src/lib/friends'
-import { sessions } from '../src/lib/state'
+import { account, sessions } from '../src/lib/state'
 
 const LEO = 7
 const ANA = 8
@@ -31,7 +31,7 @@ describe('reactions', () => {
       return [204, null]
     }
     if (fn === 'reactions') return fails ? [404, { message: 'Could not find the function' }] : [200, { to_me: toMe, mine: Object.entries(seen).map(([k, kind]) => ({ person: Number(k.split('/')[0]), workout: k.split('/')[1], kind })) }]
-    if (fn === 'state') return [200, { me: { code: 'K7QM2XTP', name: 'Eva', sharing: false, shared: 0 }, friends: [person(LEO, 'Leo'), person(ANA, 'Ana')], asked_me: [], i_asked: [] }]
+    if (fn === 'state') return [200, { me: { name: 'Eva', sharing: false, shared: 0 }, friends: [person(LEO, 'Leo'), person(ANA, 'Ana')], asked_me: [], i_asked: [] }]
     return [200, []]
   }
 
@@ -45,7 +45,8 @@ describe('reactions', () => {
   })
   beforeEach(async () => {
     ;[there, toMe, asked, gate, fails] = [{}, [], [], undefined, undefined]
-    friends.value = { secret: 'S', me: { code: 'K7QM2XTP', name: 'Eva', sharing: false }, friends: [], askedMe: [], iAsked: [], feed: [], known: [], accepted: [], toMe: [], mine: {}, together: { me: 0, toMe: [], theirs: {}, people: [] }, passed: [] }
+    account.value = { secret: 'S' }
+    friends.value = { me: { name: 'Eva', sharing: false }, friends: [], askedMe: [], iAsked: [], feed: [], known: [], accepted: [], toMe: [], mine: {}, together: { me: 0, toMe: [], theirs: {}, people: [] }, passed: [] }
     sessions.value = ['mine-1', 'mine-2'].map((id) => ({ id, name: 'Legs', start: 1, end: 2, entries: [] }))
     await refreshFriends()
   })

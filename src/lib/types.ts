@@ -147,6 +147,19 @@ export interface BodyEntry {
   note?: string
 }
 
+/** The account this phone is in, or was in last. */
+export interface Account {
+  id?: string
+  username?: string
+  email?: string
+  /** what this phone says who it is with. Without it nobody is in */
+  secret?: string
+  /** the data on this phone is of this other username, and it's still to be said what happens to it */
+  whose?: string
+  /** when the server last said it was all right */
+  checked?: number
+}
+
 export interface Settings {
   units: 'metric' | 'imperial'
   lang: 'en' | 'es'
@@ -156,8 +169,6 @@ export interface Settings {
   keepAwake: boolean
   lastBackup?: number
   installDismissed?: boolean
-  /** when the weekly “back up to the cloud” banner on Home was last closed or followed */
-  cloudNudge?: number
   /** tags created by the user (also kept when no workout uses them) */
   tags?: string[]
   /** plate calculator: unit of the gym's plates and the bar/plates/collars per unit */

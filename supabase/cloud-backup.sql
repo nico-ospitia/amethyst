@@ -1,12 +1,11 @@
--- Amethyst cloud backup (Supabase project "amethyst").
+-- Amethyst cloud backup (Supabase project "amethyst"), from before accounts.
 --
--- The app keeps all data on the phone. With cloud backup turned on, it uploads a copy of
--- its backup file (the same JSON as Settings → Save backup file) after every workout.
+-- Each account now has copies of its own (accounts.sql). This one stays for a phone with an older version of the app,
+-- and the phone that has the key takes what's in it to its account: nothing here is deleted.
 --
 -- * Copies live in the `private` schema, which the Data API does not expose.
--- * There are no accounts: the app holds a random 24-character backup key (Crockford
---   base32, 120 bits) and calls the four functions below with it. Only the SHA-256 of
---   the key is stored.
+-- * The app holds a random 24-character backup key (Crockford base32, 120 bits) and calls
+--   the four functions below with it. Only the SHA-256 of the key is stored.
 -- * The first key that saves a copy owns the backup; every other key is refused.
 -- * The newest 30 copies are kept, plus the newest copy of each month.
 

@@ -1,24 +1,27 @@
-import { Download, FileSpreadsheet, ImageDown, Ruler, Scale, Tag, Trash2, Upload } from 'lucide-preact'
+import { Download, FileSpreadsheet, ImageDown, Ruler, Scale, Tag, Upload } from 'lucide-preact'
 import { useRef, useState } from 'preact/hooks'
+import { AccountCard } from '../components/account'
 import { AvatarRow } from '../components/avatar-editor'
 import { EquipmentRow } from '../components/body-state-ui'
-import { PhotoButton } from '../components/photo'
-import { CloudCard } from '../components/cloud'
+import { toastRestored } from '../components/cloud'
+import { nameRule, NameField } from '../components/fields'
 import { offerFriends } from '../components/friends-ui'
 import { Gem } from '../components/gem'
 import { fmtHeight, ProfileSheet } from '../components/health'
+import { PhotoButton } from '../components/photo'
 import { sexOptions, WeightSheet } from '../components/profile'
 import { RestSettings } from '../components/rest-ui'
 import { ManageTags } from '../components/tags'
 import { changeLanguage } from '../components/language'
-import { confirm, Segmented, toast, Toggle, TopBar } from '../components/ui'
+import { Segmented, toast, Toggle, TopBar } from '../components/ui'
+import { signedIn } from '../lib/account'
 import { backupJson, importBackup, saveFile, setsCsv } from '../lib/backup'
-import { cloud, resetCloud } from '../lib/cloud'
 import { library } from '../lib/exercises'
-import { forgetFriends, friends, friendsOn, leaveFriends } from '../lib/friends'
+import { isName, tidyName } from '../lib/friend-data'
+import { friends } from '../lib/friends'
 import { LANGUAGES, tr } from '../lib/i18n'
 import { go } from '../lib/router'
-import { history, latestWeight, memoryOnly, persistent, settings, updateSettings, wipeAll } from '../lib/state'
+import { history, latestWeight, memoryOnly, persistent, settings, updateSettings } from '../lib/state'
 import { allTags, historyFilter } from '../lib/tags'
 import { cardSizeOf } from '../lib/share-card'
 import { fmtWeight, weightUnit } from '../lib/units'
@@ -48,6 +51,29 @@ async function cachePhotos(onProgress: (done: number, total: number) => void): P
   return urls.length
 }
 
+/** Saved as it's typed, while it's a name. */
+function FirstName() {
+  const [typed, setTyped] = useState<string | null>(null)
+  const [left, setLeft] = useState(false)
+  const name = tidyName(typed ?? '')
+  const short = !!name && !isName(name)
+  return (
+    <NameField
+      label={tr('First name')}
+      placeholder={tr('For the greeting')}
+      value={typed ?? settings.value.name ?? ''}
+      onChange={(v) => {
+        setTyped(v)
+        setLeft(false)
+        const now = tidyName(v)
+        if (!now || isName(now)) void updateSettings({ name: now || undefined })
+      }}
+      onBlur={() => (short ? setLeft(true) : setTyped(null))}
+      error={short && left ? nameRule() : undefined}
+    />
+  )
+}
+
 export function SettingsScreen() {
   const st = settings.value
   const fileRef = useRef<HTMLInputElement>(null)
@@ -64,17 +90,9 @@ export function SettingsScreen() {
       <div class="page">
         <section class="card profile-card">
           <PhotoButton />
-          <label class="field grow">
-            <span>{tr('First name')}</span>
-            <input
-              value={st.name ?? ''}
-              placeholder={tr('For the greeting')}
-              autocomplete="given-name"
-              maxLength={40}
-              onInput={(e) => updateSettings({ name: e.currentTarget.value.trim() ? e.currentTarget.value : undefined })}
-            />
-          </label>
+          <FirstName />
         </section>
+        <AccountCard />
         <section class="card">
           <h2>{tr('Your body')}</h2>
           <div class="setting">
@@ -196,22 +214,20 @@ export function SettingsScreen() {
           </button>
         </section>
 
-        <CloudCard />
-
         <section class="card">
           <h2>{tr('Your data')}</h2>
           <p class="muted small-text">
             {[
               memoryOnly.value
                 ? tr('Everything is stored on this device — but this browser blocks storage, so data will be lost when the app closes.')
-                : cloud.value.key
-                  ? tr('Everything is stored on this device, with a copy in your cloud backup.')
+                : signedIn.value
+                  ? tr('Everything is stored on this device, with a copy in your account.')
                   : tr('Everything is stored on this device.'),
-              memoryOnly.value && cloud.value.key ? tr('Your cloud backup keeps a copy.') : '',
+              memoryOnly.value && signedIn.value ? tr('Your account keeps a copy.') : '',
               friends.value.me?.sharing ? tr('What you share with your friends is online too.') : '',
               persistent.value === false && !memoryOnly.value ? tr('The browser may clear it if the phone runs low on space: install the app and keep regular backups.') : '',
               history.value.length === 1 ? tr('1 workout saved.') : tr('{n} workouts saved.', { n: history.value.length }),
-              st.lastBackup ? tr('Last backup {date}.', { date: fmtDate(st.lastBackup) }) : tr('No backup yet.'),
+              st.lastBackup ? tr('Last backup file: {date}.', { date: fmtDate(st.lastBackup) }) : signedIn.value ? '' : tr('No backup yet.'),
             ]
               .filter(Boolean)
               .join(' ')}
@@ -259,7 +275,7 @@ export function SettingsScreen() {
               if (!f) return
               try {
                 const r = await importBackup(f)
-                toast(tr('Restored {workouts} and {routines}', { workouts: plural(r.sessions, 'workout'), routines: plural(r.routines, 'routine') }))
+                toastRestored(r)
                 void offerFriends(r.friends)
               } catch (err) {
                 toast((err as Error).message || tr('Could not read that file'), 'error')
@@ -268,40 +284,12 @@ export function SettingsScreen() {
           />
         </section>
 
-        <section class="card">
-          <h2>{tr('Danger zone')}</h2>
-          <button
-            class="btn btn-ghost danger wide"
-            onClick={async () => {
-              const body = cloud.value.key
-                ? tr('Workouts, routines, body stats and custom exercises will be erased from this device, and cloud backup is turned off here. Your cloud copies stay: delete them from Cloud backup → Turn off.')
-                : tr('Workouts, routines, body stats and custom exercises will be erased from this device. Save a backup first.')
-              const also = friendsOn.value ? ` ${tr('You also leave Friends, and what you shared is deleted.')}` : ''
-              if (!(await confirm(tr('Delete all data?'), { body: body + also, ok: tr('Delete everything'), danger: true }))) return
-              if (friendsOn.value)
-                try {
-                  await leaveFriends()
-                } catch {
-                  const stays = tr("There's no connection. If you go on, your friends will still see it and it can't be deleted later.")
-                  if (!(await confirm(tr("What you shared can't be deleted now"), { body: stays, ok: tr('Delete anyway'), danger: true, preferCancel: true }))) return
-                  await forgetFriends()
-                }
-              await wipeAll()
-              resetCloud()
-              toast(tr('All data deleted'))
-              go('workout', undefined, true)
-            }}
-          >
-            <Trash2 size={18} /> {tr('Delete all data')}
-          </button>
-        </section>
-
         <section class="card about">
           <div class="row-gap">
             <Gem size={36} />
             <div>
               <h2>Amethyst</h2>
-              <p class="muted small-text">{tr('Version {version} · works offline · no account, no tracking', { version: __APP_VERSION__ })}</p>
+              <p class="muted small-text">{tr('Version {version} · works offline · no ads, no tracking', { version: __APP_VERSION__ })}</p>
             </div>
           </div>
           <p class="small-text">

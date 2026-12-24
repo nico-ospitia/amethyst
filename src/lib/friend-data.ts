@@ -1,3 +1,4 @@
+import { isUsername } from '../../supabase/functions/amethyst-account/rules'
 import { type Look, lookOf } from './avatar'
 import { EQUIPMENT_LABEL, GROUPS, MUSCLE_LABEL, norm } from './exercises'
 import { msg } from './i18n'
@@ -76,6 +77,7 @@ export interface Board {
 
 export const SHARED_WORKOUTS = 100
 export const SHARED_MARKS = 40
+export const NAME_MIN = 2
 export const NAME_MAX = 30
 
 const weekOf = (ts: number) => localStamp(startOfWeek(ts, WEEK_START)).slice(0, 10)
@@ -202,6 +204,23 @@ const time = (v: unknown): number => {
 
 export const cleanName = (v: unknown): string => [...str(v, 200)].slice(0, NAME_MAX).join('').trim()
 
+// A name of mine: letters, with their accents, and numbers, and between them spaces, hyphens, apostrophes and full
+// stops. The server has the same rule (accounts.sql).
+const [L, SEP] = ['A-Za-zÀ-ÖØ-öø-ÿ', " '.-"]
+const WORDS = `[${L}][${L}0-9]*(?:[${SEP}]+[${L}0-9]+)*`
+const NAME = new RegExp(`^${WORDS}\\.?$`)
+const NAME_SO_FAR = new RegExp(`^(?:${WORDS}[${SEP}]*)?$`)
+/** As it's saved: one kind of apostrophe (phones put a curly one), no extra spaces. */
+export const tidyName = (v: string): string =>
+  v
+    .normalize('NFC')
+    .replace(/[’‘ʼ´`]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+export const isName = (v: string): boolean => v.length >= NAME_MIN && v.length <= NAME_MAX && NAME.test(v)
+/** It can't become a name any more, whatever comes after: too short, or ending in a hyphen, isn't that yet. */
+export const breaksName = (v: string): boolean => !NAME_SO_FAR.test(tidyName(v))
+
 const TRACKING: Tracking[] = ['wr', 'reps', 'time', 'dist', 'wdist', 'assist']
 const KINDS: RecordKind[] = ['e1rm', 'weight', 'reps', 'volume', 'time', 'dist', 'assist']
 
@@ -260,6 +279,8 @@ export function readBoard(v: unknown): Board | null {
 
 export interface Person {
   id: number
+  /** none for those who haven't made their account yet */
+  username?: string
   name: string
   look: Look
 }
@@ -279,7 +300,8 @@ export const workoutKey = (w: Pick<FriendWorkout, 'person' | 'id'>) => `${w.pers
 function readPerson(v: unknown): Person | null {
   const p = obj(v)
   if (typeof p.id !== 'number') return null
-  return { id: p.id, name: cleanName(p.name) || '?', look: lookOf(obj(p.look)) }
+  const username = str(p.username, 40)
+  return { id: p.id, name: cleanName(p.name) || '?', look: lookOf(obj(p.look)), ...(isUsername(username) && { username }) }
 }
 const people = <T extends Person>(v: unknown, more: (p: Person, raw: Raw) => T): T[] =>
   arr(v, 300).flatMap((raw) => {
@@ -395,7 +417,7 @@ export function readState(v: unknown) {
   const s = obj(v)
   const me = obj(s.me)
   return {
-    me: { code: str(me.code, 8), name: cleanName(me.name), sharing: me.sharing === true },
+    me: { name: cleanName(me.name), sharing: me.sharing === true },
     /** workouts of mine that are there */
     shared: int(me.shared, 1e6),
     friends: people<Friend>(s.friends, (p, raw) => ({ ...p, since: time(raw.since), sharing: raw.sharing === true, board: readBoard(raw.board) })),

@@ -3,7 +3,7 @@ import * as db from '../src/lib/db'
 import { library } from '../src/lib/exercises'
 import { forgetFriends, friends, photos, refreshFriends, resumeFriends, shareNow } from '../src/lib/friends'
 import { photoData } from '../src/lib/photo'
-import { settings } from '../src/lib/state'
+import { account, settings } from '../src/lib/state'
 import { DEFAULT_SETTINGS } from '../src/lib/types'
 
 const LEO = 7
@@ -33,7 +33,7 @@ describe('photos in Friends', () => {
       let left = 2
       return [200, Object.entries(theirs).map(([id, p]) => ({ person: Number(id), v: p.v, ...(have[id] !== p.v && left-- > 0 ? { photo: photoData(p.photo) } : {}) }))]
     }
-    if (fn === 'state' || fn === 'edit') return [200, { me: { code: 'K7QM2XTP', name: 'Eva', sharing: true, shared: 0 }, friends: pals.map((id) => person(id, `P${id}`)), asked_me: [], i_asked: [] }]
+    if (fn === 'state' || fn === 'edit') return [200, { me: { name: 'Eva', sharing: true, shared: 0 }, friends: pals.map((id) => person(id, `P${id}`)), asked_me: [], i_asked: [] }]
     if (fn === 'reactions') return [200, { to_me: [], mine: [] }]
     return [200, fn === 'share' ? 0 : []]
   }
@@ -51,7 +51,8 @@ describe('photos in Friends', () => {
     await forgetFriends()
     settings.value = { ...DEFAULT_SETTINGS }
     ;[mine, theirs, pals, calls, refuses] = [null, {}, [LEO, ANA], [], undefined]
-    friends.value = { ...friends.value, secret: 'S', me: { code: 'K7QM2XTP', name: 'Eva', sharing: true } }
+    account.value = { secret: 'S' }
+    friends.value = { ...friends.value, me: { name: 'Eva', sharing: true } }
   })
 
   it('sends mine once, again when it changes, and takes it away', async () => {
@@ -83,9 +84,10 @@ describe('photos in Friends', () => {
     expect(mine).toBe(photoData(jpeg(1)))
   })
 
-  it('on a phone that comes from a backup, friends see what this phone has', async () => {
+  it('on a phone that has just got into the account, friends see what this phone has', async () => {
     mine = 'old'
-    await resumeFriends('T')
+    await forgetFriends()
+    await resumeFriends()
     await vi.waitFor(() => expect(mine).toBeNull())
   })
 

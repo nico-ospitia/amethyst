@@ -1194,10 +1194,37 @@ button.link-like::after {
 .field + .small-text {
   margin: -2px 0 16px;
 }
-.field > span {
+.field > span,
+.field > label {
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-2);
+}
+/* under a field: what it's for, or what's wrong with it */
+.field-hint,
+.field > .form-error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.field > .form-error {
+  color: var(--bad);
+}
+.field.wrong input {
+  border-color: var(--bad);
+}
+/* a password and its eye */
+.pass {
+  position: relative;
+}
+.pass input {
+  padding-right: 50px;
+}
+.pass .icon-btn {
+  position: absolute;
+  top: 1px;
+  right: 2px;
 }
 .field input,
 .field select,
@@ -4438,6 +4465,52 @@ tr.clickable {
   margin: 0;
 }
 
+/* ------------------------------------------------------------------ getting into the account */
+.enter {
+  /* its forms start at the top, so the keyboard doesn't move them */
+  align-items: start;
+}
+.enter .ob-step {
+  padding-top: 10vh;
+}
+.enter .ob-form {
+  padding-top: 0;
+}
+.enter .ob-form h1 {
+  margin: 4px 0 2px;
+  font-size: 30px;
+}
+.enter .ob-form .ob-lead {
+  font-size: 15px;
+}
+.enter .form-error {
+  margin: 0;
+}
+.enter-back {
+  margin-left: -12px;
+}
+.enter-link {
+  justify-self: center;
+  padding: 8px;
+  color: var(--brand-text);
+}
+.enter-invite {
+  margin: 0;
+}
+.enter-code {
+  font: 600 22px/1.2 var(--display) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.24em;
+}
+.enter-wait {
+  justify-items: center;
+  text-align: center;
+  color: var(--brand-text);
+}
+.enter-wait .ob-actions {
+  width: 100%;
+}
+
 /* ------------------------------------------------------------------ volume comparisons */
 .equiv {
   display: flex;
@@ -5523,7 +5596,7 @@ tr.clickable {
 .fr-add .field-label {
   margin: 0;
 }
-.fr-add .key-box {
+.fr-add .handle {
   margin: 0;
 }
 .fr-add form {
@@ -5534,9 +5607,6 @@ tr.clickable {
 .fr-add .field,
 .fr-join .field {
   margin: 0;
-}
-.fr-add .key-input {
-  font-size: 18px;
 }
 /* everybody's week: a row of heads that scrolls sideways, edge to edge of the card */
 .fr-week {
@@ -5911,29 +5981,26 @@ button.fr-pal:active {
     animation: none;
   }
 }
-.key-box {
+/* a username to hand out */
+.handle {
   margin: 4px 0;
-  padding: 16px 12px;
+  padding: 14px 12px;
   border-radius: 14px;
   background: var(--brand-soft);
   color: var(--brand-text);
-  font: 700 22px/1.35 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  letter-spacing: 0.06em;
+  font: 650 22px/1.35 var(--display);
   text-align: center;
+  overflow-wrap: anywhere;
   user-select: all;
   -webkit-user-select: all;
 }
-.key-box span {
-  display: block;
+.account-who {
+  display: grid;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
-.key-input {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace !important;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-.key-input::placeholder {
-  text-transform: none;
-  letter-spacing: 0;
+.account-who strong {
+  font: 650 19px/1.3 var(--display);
 }
 .form-error {
   margin: 0 0 10px;
@@ -5976,9 +6043,6 @@ button.fr-pal:active {
 }
 .copy-row.on .radio-dot {
   border: 6px solid var(--brand);
-}
-.restore-empty p {
-  margin-top: 0;
 }
 
 /* ------------------------------------------------------------------ lb ↔ kg converter (Plates) */

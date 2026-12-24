@@ -14,7 +14,7 @@ import { confirm, Empty, FloatBar, InfoHeading, openMenu, toast, TopBar } from '
 import { ExerciseCards, RecordsCard } from '../components/workout-parts'
 import { lookOf, shareBgOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
-import { cloud } from '../lib/cloud'
+import { signedIn } from '../lib/account'
 import { type Equivalent, workoutEquivalents } from '../lib/equivalents'
 import { exById, exName, getEx } from '../lib/exercises'
 import { matesOf } from '../lib/friends'
@@ -351,7 +351,7 @@ export function SummaryScreen({ id }: { id: string }) {
         )}
         {!mates.length && <WhoChip onClick={() => setWhoOpen(true)} />}
         <TagRow tags={s.tags} onChange={(t) => editSession(s.id, (d) => (d.tags = t), true)} hint={tr('Add tags: trainer, partner, place…')} />
-        {fresh && cloud.value.key && (
+        {fresh && signedIn.value && (
           <p class="cloud-summary">
             <CloudStatusText />
           </p>

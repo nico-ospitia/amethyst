@@ -1,0 +1,422 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+import servers from './account-server.cjs'
+
+/* supabase/accounts.sql on a real Postgres, with the two files before it, and the Edge Function's door in front. */
+
+let server: Awaited<ReturnType<typeof servers.createServer>>
+beforeAll(async () => {
+  server = await servers.createServer()
+}, 60_000)
+afterAll(() => server.close())
+
+let made = 0
+/** The secret of a new phone. */
+const secret = () => String(++made).padStart(4, '0') + 'A'.repeat(20)
+
+interface Account {
+  id: string
+  username: string
+  email: string
+}
+/** A function of the app's, or the word it fails with. */
+const call = async <T = unknown>(fn: string, args: Record<string, unknown>): Promise<T | string> => {
+  const r = await server.rpc(`amethyst_${fn}`, Object.fromEntries(Object.entries(args).map(([k, v]) => [`p_${k}`, v])))
+  return r.status < 300 ? (r.body as T) : (r.body as { message: string }).message
+}
+const door = async (body: Record<string, unknown>, ip?: string) => {
+  const r = await server.door(body, ip)
+  return r.status === 200 ? (r.body as Account) : (r.body as { error: string }).error
+}
+const PASSWORD = 'press banca 80'
+let ips = 0
+/** Somebody new, on a phone of theirs. */
+async function person(username: string, s = secret()) {
+  const r = await door({ do: 'signup', username, email: `${username}@example.com`, password: PASSWORD, secret: s }, `ip ${++ips}`)
+  expect(r).toMatchObject({ username })
+  return { ...(r as Account), s }
+}
+const count = async (table: string, where = 'true') => Number((await server.query(`select count(*) as n from private.${table} where ${where}`))[0].n)
+const copy = (workouts: number, more = {}) => ({ app: 'amethyst', version: 1, sessions: Array.from({ length: workouts }, (_, i) => ({ id: String(i) })), ...more })
+const save = (s: string, workouts: number) => call<{ id: number }>('copy_save', { secret: s, data: copy(workouts), workouts, last_workout: null })
+/** As if there was no room left for copies. */
+const crowded = (yes: boolean) => server.exec(`create or replace function private.account_crowded() returns boolean language sql stable set search_path = '' as $$ select ${yes} $$`)
+type Copies = { id: number; workouts: number; created_at: string }[]
+
+describe('accounts: getting in', () => {
+  it('signs up, and logs in with the username or the email, in any case', async () => {
+    const s = secret()
+    const r = await door({ do: 'signup', username: ' Nico.01 ', email: 'Nico@Example.com', password: PASSWORD, secret: s })
+    expect(r).toEqual({ id: expect.any(String), username: 'nico.01', email: 'nico@example.com' })
+    expect(await call('account_me', { secret: s })).toEqual(r)
+    for (const who of ['nico.01', '@Nico.01', 'NICO@example.com '])
+      expect(await door({ do: 'login', who, password: PASSWORD, secret: secret() })).toEqual(r)
+    expect(await door({ do: 'login', who: 'nico.01', password: 'press banca 81', secret: secret() })).toBe('wrong')
+    expect(await door({ do: 'login', who: 'nobody', password: PASSWORD, secret: secret() })).toBe('wrong')
+    // neither the password nor the secret is in the database
+    const all = JSON.stringify([await server.query('select * from auth.users'), await server.query('select * from private.account_phones')])
+    expect(all).not.toContain(PASSWORD)
+    expect(all).not.toContain(s)
+  })
+
+  it('each username and each email are only one person', async () => {
+    const eva = await person('eva')
+    const other = { do: 'signup', password: PASSWORD, secret: secret() }
+    expect(await door({ ...other, username: 'EVA', email: 'eva2@example.com' })).toBe('username_taken')
+    expect(await door({ ...other, username: 'eva2', email: 'EVA@example.com' })).toBe('email_taken')
+    // the same again, from the same person: the answer got lost
+    expect(await door({ ...other, username: 'eva', email: 'eva@example.com' })).toMatchObject({ id: eva.id })
+    expect(await door({ ...other, username: 'eva', email: 'eva@example.com', password: 'press banca 81' })).toBe('email_taken')
+    expect(await count('accounts', `username like 'eva%'`)).toBe(1)
+  })
+
+  it('says what is wrong with a username, an email or a password', async () => {
+    const ask = { do: 'signup', username: 'marta', email: 'marta@example.com', password: PASSWORD, secret: secret() }
+    for (const username of ['ma', '', 'marta perez', 'márta', '1marta', '_marta', 'marta_', 'mar__ta', 'marta😀', 'a'.repeat(21), "mar'ta"])
+      expect(await door({ ...ask, username }), username).toBe('bad_username')
+    for (const email of ['', 'marta', 'marta@', '@example.com', 'marta@example', 'mar ta@example.com', 'a@b.com,c@d.com']) expect(await door({ ...ask, email }), email).toBe('bad_email')
+    for (const password of ['', 'corta1', 'sinnumeros', '1234567890', `a1${'x'.repeat(71)}`]) expect(await door({ ...ask, password }), password).toBe('weak_password')
+    expect(await door({ ...ask, secret: 'mine' })).toBe('bad_secret')
+    expect(await door({ do: 'constructor' })).toBe('bad_request')
+    expect(await door(null as never)).toBe('bad_request')
+    // the database has the username's rule too
+    for (const u of ['ma', 'márta', 'marta_', 'mar..ta']) await expect(server.query('insert into private.accounts (id, username) select id, $1 from auth.users limit 1', [u])).rejects.toThrow()
+    expect(await count('accounts', `username like 'mar%'`)).toBe(0)
+  })
+
+  it('an account that was left half done belongs to whoever signs up with that email', async () => {
+    await server.asAuth(`insert into auth.users (email, encrypted_password) values ('half@example.com', 'x')`)
+    expect(await door({ do: 'login', who: 'half@example.com', password: PASSWORD, secret: secret() })).toBe('wrong')
+    const half = await person('half')
+    expect(await door({ do: 'login', who: 'half', password: PASSWORD, secret: secret() })).toMatchObject({ id: half.id })
+    // the username was free when they asked and isn't any more: nothing is left behind
+    const before = (await server.query('select count(*)::int as n from auth.users'))[0].n
+    await server.exec(`create function private.late() returns trigger language plpgsql as $$ begin raise unique_violation; end $$;
+      create trigger late before insert on private.accounts for each row execute function private.late()`)
+    expect(await door({ do: 'signup', username: 'late', email: 'late@example.com', password: PASSWORD, secret: secret() })).toBe('username_taken')
+    await server.exec('drop trigger late on private.accounts; drop function private.late()')
+    expect((await server.query('select count(*)::int as n from auth.users'))[0].n).toBe(before)
+  })
+
+  it('stops whoever tries too much, and only them', async () => {
+    const ana = await person('ana')
+    const guess = (ip: string, who = 'ana') => door({ do: 'login', who, password: 'nope nope 1', secret: secret() }, ip)
+    for (let i = 0; i < 10; i++) expect(await guess('thief', i % 2 ? 'ana' : 'ana@example.com')).toBe('wrong')
+    expect(await guess('thief')).toBe('too_many')
+    expect(await door({ do: 'login', who: 'ana', password: PASSWORD, secret: secret() }, 'thief')).toBe('too_many')
+    // she gets in from her own connection
+    expect(await door({ do: 'login', who: 'ana', password: PASSWORD, secret: secret() }, 'home')).toMatchObject({ id: ana.id })
+    // a quarter of an hour later the other one can try again
+    await server.query(`update private.account_tries set at = at - interval '16 minutes'`)
+    expect(await guess('thief')).toBe('wrong')
+    // from many places at once: sixty an hour
+    await server.query('delete from private.account_tries')
+    for (let i = 0; i < 60; i++) await guess(`place ${i}`)
+    expect(await guess('one more')).toBe('too_many')
+    // what's kept to count them doesn't say who they are, and goes away in a day
+    expect(JSON.stringify(await server.query('select * from private.account_tries'))).not.toMatch(/ana|place/)
+    await server.query(`update private.account_tries set at = at - interval '2 days'`)
+    expect(await guess('thief')).toBe('wrong')
+    expect(await count('account_tries')).toBeLessThan(5)
+  })
+
+  it('takes twenty new people a day from one place, and none when there is no room', async () => {
+    for (let i = 0; i < 20; i++) await door({ do: 'signup', username: `crowd${i}`, email: `crowd${i}@example.com`, password: PASSWORD, secret: secret() }, 'gym')
+    expect(await door({ do: 'signup', username: 'crowd20', email: 'crowd20@example.com', password: PASSWORD, secret: secret() }, 'gym')).toBe('too_many')
+    await crowded(true)
+    expect(await door({ do: 'signup', username: 'crowd20', email: 'crowd20@example.com', password: PASSWORD, secret: secret() }, 'other')).toBe('full')
+    await crowded(false)
+  })
+})
+
+describe('accounts: the password', () => {
+  const code = () => server.letters.at(-1)!.text.match(/\b\d{8}\b/)![0]
+
+  it('sends a code to whoever forgot it, and with it a new one gets in and the old phones get out', async () => {
+    const leo = await person('leo')
+    expect(await door({ do: 'forgot', who: 'leo', lang: 'es' })).toEqual({ sent: true })
+    const mail = server.letters.at(-1)!
+    expect(mail.to).toBe('leo@example.com')
+    expect(mail.subject).toContain(code())
+    expect(mail.text).toContain('@leo')
+    expect(mail.text).toContain('Sirve durante una hora')
+    expect(mail.html).toContain(code())
+    expect(mail.text + mail.html).not.toMatch(/https?:/)
+    const [now, s] = ['sentadilla 120', secret()]
+    expect(await door({ do: 'reset', who: 'leo', code: '00000000', password: now, secret: s })).toBe('wrong_code')
+    expect(await door({ do: 'reset', who: 'leo', code: code(), password: 'corta1', secret: s })).toBe('weak_password')
+    expect(await door({ do: 'reset', who: 'leo@example.com', code: ` ${code().slice(0, 4)} ${code().slice(4)}`, password: now, secret: s })).toMatchObject({ id: leo.id })
+    expect(await call('account_me', { secret: leo.s })).toBe('unknown_secret')
+    expect(await call('account_me', { secret: s })).toMatchObject({ username: 'leo' })
+    expect(await door({ do: 'login', who: 'leo', password: PASSWORD, secret: secret() })).toBe('wrong')
+    // it was good for once
+    expect(await door({ do: 'reset', who: 'leo', code: code(), password: now, secret: s })).toBe('wrong_code')
+  })
+
+  it('a code lasts an hour and five tries, and only the last one counts', async () => {
+    await person('mia')
+    const reset = (c: string) => door({ do: 'reset', who: 'mia', code: c, password: 'peso muerto 100', secret: secret() })
+    await door({ do: 'forgot', who: 'mia' })
+    const first = code()
+    await server.query(`update private.account_codes set created_at = now() - interval '61 minutes'`)
+    expect(await reset(first)).toBe('wrong_code')
+    await door({ do: 'forgot', who: 'mia' })
+    const wrong = code() === '11111111' ? '22222222' : '11111111'
+    for (let i = 0; i < 5; i++) expect(await reset(wrong)).toBe('wrong_code')
+    expect(await reset(code())).toBe('wrong_code')
+    await door({ do: 'forgot', who: 'mia' })
+    expect(await reset(code())).toMatchObject({ username: 'mia' })
+    expect(server.letters.at(-1)!.text).toContain('It works for one hour')
+  })
+
+  it("doesn't say whether somebody exists, sends three an hour and says when there's nothing to send with", async () => {
+    await person('zoe')
+    const sent = server.letters.length
+    for (const who of ['zoe', 'nobody-here'])
+      for (let i = 0; i < 4; i++) expect(await door({ do: 'forgot', who }), who).toEqual(i < 3 ? { sent: true } : 'too_many')
+    expect(server.letters.length).toBe(sent + 3)
+    server.state.mail = false
+    expect(await door({ do: 'forgot', who: 'zoe' })).toBe('no_mail')
+    server.state.mail = true
+  })
+
+  it('changes it from inside with the one there was, and the other phones have to get in again', async () => {
+    const max = await person('max')
+    const other = secret()
+    await door({ do: 'login', who: 'max', password: PASSWORD, secret: other })
+    const change = (current: string, password: string) => door({ do: 'password', secret: max.s, current, password })
+    expect(await change('nope nope 1', 'remo 60 kilos')).toBe('wrong')
+    expect(await change(PASSWORD, 'corta1')).toBe('weak_password')
+    expect(await change(PASSWORD, PASSWORD)).toBe('same_password')
+    expect(await change(PASSWORD, 'remo 60 kilos')).toMatchObject({ username: 'max' })
+    expect(await call('account_me', { secret: max.s })).toMatchObject({ username: 'max' })
+    expect(await call('account_me', { secret: other })).toBe('unknown_secret')
+    expect(await door({ do: 'password', secret: other, current: 'remo 60 kilos', password: 'otra vez 1' })).toBe('unknown_secret')
+  })
+
+  it('changes the username and the email, never to those of somebody else', async () => {
+    const kai = await person('kai')
+    expect(await call('account_rename', { secret: kai.s, username: 'max' })).toBe('username_taken')
+    expect(await call('account_rename', { secret: kai.s, username: 'k' })).toBe('bad_username')
+    expect(await call('account_rename', { secret: kai.s, username: 'Kai-2' })).toMatchObject({ username: 'kai-2' })
+    const change = (email: string, password = PASSWORD) => door({ do: 'email', secret: kai.s, email, password })
+    expect(await change('kai')).toBe('bad_email')
+    expect(await change('new@example.com', 'nope nope 1')).toBe('wrong')
+    expect(await change('max@example.com')).toBe('email_taken')
+    expect(await change('New@example.com')).toMatchObject({ email: 'new@example.com', username: 'kai-2' })
+    expect(await call('account_me', { secret: kai.s })).toEqual({ id: kai.id, username: 'kai-2', email: 'new@example.com' })
+    // one that was left half done is nobody's
+    await server.asAuth(`insert into auth.users (email, encrypted_password) values ('halfway@example.com', 'x')`)
+    expect(await change('halfway@example.com')).toMatchObject({ id: kai.id, email: 'halfway@example.com' })
+  })
+
+  it('logs out one phone, and lets the twenty newest be in', async () => {
+    const ivy = await person('ivy')
+    const phones = Array.from({ length: 21 }, secret)
+    for (const s of phones) await server.run('service_role', 'amethyst_admin_open', { p_user: ivy.id, p_secret: s })
+    expect(await call('account_me', { secret: ivy.s })).toBe('unknown_secret')
+    expect(await count('account_phones', `account = '${ivy.id}'`)).toBe(20)
+    await call('account_close', { secret: phones[20] })
+    expect(await call('account_me', { secret: phones[20] })).toBe('unknown_secret')
+    expect(await call('account_me', { secret: phones[19] })).toMatchObject({ username: 'ivy' })
+    // a phone that goes into another account leaves the one it was in
+    const jon = await person('jon', phones[19])
+    expect(await call('account_me', { secret: phones[19] })).toMatchObject({ id: jon.id })
+    expect(await count('account_phones', `account = '${ivy.id}'`)).toBe(18)
+  })
+})
+
+describe('accounts: the backup', () => {
+  it('keeps the copies of each one apart', async () => {
+    const [ann, bob] = [await person('ann'), await person('bob')]
+    expect(await call('copy_list', { secret: ann.s })).toEqual([])
+    expect(await call('copy_get', { secret: ann.s })).toBeUndefined()
+    await save(ann.s, 1)
+    const { id } = (await save(ann.s, 2)) as { id: number }
+    await save(bob.s, 9)
+    expect((await call<Copies>('copy_list', { secret: ann.s })) as Copies).toMatchObject([{ id, workouts: 2 }, { workouts: 1 }])
+    expect(await call('copy_get', { secret: ann.s })).toMatchObject({ id, workouts: 2, data: copy(2) })
+    expect(await call('copy_get', { secret: ann.s, id: id - 1 })).toMatchObject({ workouts: 1 })
+    expect(await call('copy_get', { secret: bob.s, id })).toBeUndefined()
+    expect(await call('copy_list', { secret: secret() })).toBe('unknown_secret')
+    expect(await call('copy_save', { secret: ann.s, data: { app: 'other' }, workouts: 0, last_workout: null })).toBe('bad_data')
+    expect(await call('copy_save', { secret: ann.s, data: null, workouts: 0, last_workout: null })).toBe('bad_data')
+    expect(await call('copy_save', { secret: ann.s, data: copy(0, { pad: 'x'.repeat(10_000_000) }), workouts: 0, last_workout: null })).toBe('too_big')
+  })
+
+  it('keeps the newest 30 and one per month', async () => {
+    const cat = await person('cat')
+    await server.query(`insert into private.account_copies (account, created_at, workouts, bytes, data)
+      select '${cat.id}', timestamptz '2026-11-30' - n * interval '1 day', 200 - n, 10, '{}' from generate_series(0, 99) n`)
+    await save(cat.s, 201)
+    const list = (await call<Copies>('copy_list', { secret: cat.s })) as Copies
+    expect(list.slice(0, 30).map((c) => c.workouts)).toEqual([201, ...Array.from({ length: 29 }, (_, i) => 200 - i)])
+    // the last ones of October, September and August
+    expect(list.slice(30).map((c) => new Date(c.created_at).toISOString().slice(0, 10))).toEqual(['2026-10-31', '2026-09-30', '2026-08-31'])
+  })
+
+  it('as far as they fit in 4 MB, and always three', async () => {
+    const dan = await person('dan')
+    // text that can't be made much smaller, 2 MB each
+    const noise = `(select string_agg(md5(random()::text || g), '') from generate_series(1, 62000) g)`
+    const add = (n: number) =>
+      server.query(`insert into private.account_copies (account, created_at, workouts, bytes, data) select '${dan.id}', now() - interval '1 hour' * ${10 - n}, ${n}, 1, jsonb_build_object('t', ${noise})`)
+    for (let n = 1; n <= 5; n++) await add(n)
+    await save(dan.s, 6)
+    expect(((await call<Copies>('copy_list', { secret: dan.s })) as Copies).map((c) => c.workouts)).toEqual([6, 5, 4])
+    // with no room left for anybody, three each
+    const eli = await person('eli')
+    for (let n = 1; n <= 5; n++) await save(eli.s, n)
+    expect(await count('account_copies', `account = '${eli.id}'`)).toBe(5)
+    await crowded(true)
+    await save(eli.s, 6)
+    await crowded(false)
+    expect(((await call<Copies>('copy_list', { secret: eli.s })) as Copies).map((c) => c.workouts)).toEqual([6, 5, 4])
+  })
+})
+
+describe('accounts: what there was before them', () => {
+  const KEY = 'K7QM3XRAPZ9DH2VWT6NBEJ4C'
+
+  it('takes the copies of the backup key, without touching them, once', async () => {
+    const old = (workouts: number) => call('backup_save', { key: KEY, data: copy(workouts, { friends: { secret: 'old', name: 'Fay' } }), workouts, last_workout: '2026-12-20T10:00:00Z' })
+    await old(1)
+    await old(2)
+    const fay = await person('fay')
+    expect(await call('account_bring', { secret: fay.s, key: 'ABCDEFGHJKMNPQRSTVWXYZ01' })).toEqual({ copies: 0, friends: false })
+    expect(await call('account_bring', { secret: fay.s, key: 'mine' })).toEqual({ copies: 0, friends: false })
+    expect(await call('account_bring', { secret: secret(), key: KEY })).toBe('unknown_secret')
+    expect(await call('account_bring', { secret: fay.s, key: KEY })).toEqual({ copies: 2, friends: false })
+    const list = (await call<Copies>('copy_list', { secret: fay.s })) as Copies
+    expect(list).toMatchObject([{ workouts: 2, last_workout: '2026-12-20T10:00:00+00:00' }, { workouts: 1 }])
+    // the secret that was in them isn't there: it opens nothing now
+    expect(await call('copy_get', { secret: fay.s })).toMatchObject({ data: copy(2) })
+    // again: only what another phone, still with the old version, saved meanwhile
+    await old(3)
+    expect(await call('account_bring', { secret: fay.s, key: KEY })).toEqual({ copies: 1, friends: false })
+    expect(await count('backups')).toBe(3)
+    expect(await call('backup_list', { key: KEY })).toMatchObject({ claimed: true })
+  })
+
+  it('takes the place in Friends with everything it has, and its old secret opens nothing', async () => {
+    const [was, pal] = [secret(), secret()]
+    const me = (await call<{ me: { code: string } }>('friends_join', { secret: was, name: 'Gus', look: {}, sharing: true })) as { me: { code: string } }
+    await call('friends_share', { secret: was, board: { v: 1 }, workouts: [{ id: 'w1', start: 1_700_000_000_000, data: { n: 1 } }] })
+    await call('friends_join', { secret: pal, name: 'Hal', look: {}, sharing: true })
+    await call('friends_ask', { secret: pal, code: me.me.code })
+    const gus = await person('gus')
+    // the account isn't in Friends yet, and the phone is in the account
+    expect(await call('friends_state', { secret: gus.s })).toBe('not_in')
+    expect(await call('account_bring', { secret: gus.s, friends: 'nope' })).toEqual({ copies: 0, friends: false })
+    expect(await call('account_bring', { secret: gus.s, friends: was })).toEqual({ copies: 0, friends: true })
+    expect(await call('account_bring', { secret: gus.s, friends: was })).toEqual({ copies: 0, friends: true })
+    expect(await call('friends_state', { secret: gus.s })).toMatchObject({ me: { name: 'Gus', sharing: true, shared: 1 }, asked_me: [{ name: 'Hal', username: null }] })
+    expect(await call('friends_state', { secret: was })).toBe('unknown_secret')
+    // another account can't take it with the old secret, nor a second one of its own
+    const ian = await person('ian')
+    expect(await call('account_bring', { secret: ian.s, friends: was })).toEqual({ copies: 0, friends: false })
+    expect(await call('account_bring', { secret: gus.s, friends: pal })).toEqual({ copies: 0, friends: true })
+    // who hasn't updated the app goes on as before
+    expect(await call('friends_state', { secret: pal })).toMatchObject({ i_asked: [{ name: 'Gus', username: 'gus' }] })
+  })
+})
+
+describe('accounts: Friends', () => {
+  type State = { me: { name: string }; friends: { id: number; name: string; username: string | null }[]; asked_me: { id: number; username: string }[]; i_asked: { username: string }[]; person?: number }
+
+  it('is for whoever turns it on, and friends are found by their username', async () => {
+    const [kim, lou, moe] = [await person('kim'), await person('lou'), await person('moe')]
+    const join = (s: string, name: string) => call<State>('friends_join', { secret: s, name, look: {}, sharing: true })
+    expect(await join(kim.s, 'Kim')).toMatchObject({ me: { name: 'Kim', sharing: true } })
+    // from another phone of the same account it's the same person, as they left it
+    const second = secret()
+    await door({ do: 'login', who: 'kim', password: PASSWORD, secret: second })
+    expect(await join(second, 'Kimberly')).toMatchObject({ me: { name: 'Kim' } })
+    expect(await call('friends_ask', { secret: kim.s, code: 'lou' })).toBe('not_in_friends')
+    expect(await call('friends_ask', { secret: kim.s, code: 'nobody' })).toBe('no_such_code')
+    expect(await call('friends_ask', { secret: kim.s, code: 'Kim' })).toBe('own_code')
+    await join(lou.s, 'Lou')
+    const asked = (await call<State>('friends_ask', { secret: kim.s, code: ' LOU ' })) as State
+    expect(asked.i_asked).toMatchObject([{ username: 'lou' }])
+    const st = (await call<State>('friends_state', { secret: lou.s })) as State
+    expect(st.asked_me).toMatchObject([{ username: 'kim' }])
+    expect(await call('friends_accept', { secret: lou.s, person: st.asked_me[0].id })).toMatchObject({ friends: [{ name: 'Kim', username: 'kim' }] })
+    // a code from before, in an old invitation, still finds its owner; a username that looks like one, too
+    await server.query(`update private.friend_people set code = 'ABCDEFGH' where account = '${moe.id}'`)
+    await join(moe.s, 'Moe')
+    await server.query(`update private.friend_people set code = 'ABCDEFGH' where account = '${moe.id}'`)
+    const twin = await person('abcdefgh')
+    await join(twin.s, 'Twin')
+    expect(((await call<State>('friends_ask', { secret: kim.s, code: 'ABCDEFGH' })) as State).i_asked).toMatchObject([{ username: 'moe' }])
+    expect(((await call<State>('friends_ask', { secret: kim.s, code: 'abcdefgh' })) as State).i_asked).toMatchObject([{ username: 'abcdefgh' }, { username: 'moe' }])
+    expect(((await call<State>('friends_ask', { secret: lou.s, code: 'TW1NTW1N' })) as unknown) as string).toBe('no_such_code')
+  })
+
+  it('takes only names of letters, as the app does', async () => {
+    const nat = await person('nat')
+    const join = (name: string) => call<State>('friends_join', { secret: nat.s, name, look: {} })
+    for (const name of ['N', '', '  ', '😀 Nat', 'Nat!', '1Nat', '-Nat', 'Nat_', 'N'.repeat(31), 'Nat@home', '<b>Nat']) expect(await join(name), name).toBe('bad_name')
+    expect(await join('  Ñusta  O’Neil-Ríos Jr. ')).toMatchObject({ me: { name: "Ñusta O'Neil-Ríos Jr." } })
+    expect(await call('friends_edit', { secret: nat.s, name: 'Nat 2' })).toMatchObject({ me: { name: 'Nat 2' } })
+  })
+
+  it('leaving it keeps the account; deleting the account takes everything', async () => {
+    const [ora, pam] = [await person('ora'), await person('pam')]
+    for (const [p, name] of [[ora, 'Ora'], [pam, 'Pam']] as const) {
+      await call('friends_join', { secret: p.s, name, look: {}, sharing: true })
+      await call('friends_share', { secret: p.s, board: { v: 1 }, workouts: [{ id: 'w', start: 1_700_000_000_000, data: { n: 1 } }] })
+      await save(p.s, 3)
+    }
+    const { person: pid } = (await call<State>('friends_ask', { secret: ora.s, code: 'pam' })) as State
+    const oid = ((await call<State>('friends_state', { secret: pam.s })) as State).asked_me[0].id
+    await call('friends_accept', { secret: pam.s, person: oid })
+    await call('friends_react', { secret: ora.s, person: pid, workout: 'w', kind: 'horse' })
+    await call('friends_react', { secret: pam.s, person: oid, workout: 'w', kind: 'horse' })
+    await call('friends_tag', { secret: ora.s, tags: { w: [pid] } })
+    await call('friends_photo', { secret: ora.s, photo: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(120)]).toString('base64') })
+
+    await call('friends_leave', { secret: pam.s })
+    expect(await call('friends_state', { secret: pam.s })).toBe('not_in')
+    expect(await call('account_me', { secret: pam.s })).toMatchObject({ username: 'pam' })
+    expect(await call('copy_list', { secret: pam.s })).toHaveLength(1)
+    // friends again, to see that nothing of the other stays
+    await call('friends_join', { secret: pam.s, name: 'Pam', look: {}, sharing: true })
+    await call('friends_ask', { secret: pam.s, code: 'ora' })
+    await call('friends_accept', { secret: ora.s, person: ((await call<State>('friends_state', { secret: ora.s })) as State).asked_me[0].id })
+    await call('friends_react', { secret: pam.s, person: oid, workout: 'w', kind: 'horse' })
+
+    expect(await door({ do: 'delete', secret: ora.s, password: 'nope nope 1' })).toBe('wrong')
+    expect(await door({ do: 'delete', secret: ora.s, password: PASSWORD })).toEqual({ deleted: true })
+    expect(await call('account_me', { secret: ora.s })).toBe('unknown_secret')
+    expect(await server.query(`select 1 from auth.users where email = 'ora@example.com'`)).toEqual([])
+    for (const t of ['account_copies', 'account_phones']) expect(await count(t, `account = '${ora.id}'`), t).toBe(0)
+    for (const t of ['friend_workouts', 'friend_reactions', 'friend_photos', 'friend_tags']) expect(await count(t, `person = ${oid}`), t).toBe(0)
+    expect(await call('friends_state', { secret: pam.s })).toMatchObject({ friends: [] })
+    // the username is free again
+    expect(await person('ora')).toMatchObject({ username: 'ora' })
+  })
+})
+
+describe('accounts: who can do what', () => {
+  it('the tables are out of reach, the app has its functions and only the server has the others', async () => {
+    const tables = await server.query(`select c.relname as t, c.relrowsecurity as rls from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'private' and c.relkind = 'r'`)
+    expect(tables.length).toBeGreaterThan(12)
+    for (const { t, rls } of tables) {
+      expect(rls, t).toBe(true)
+      for (const role of ['anon', 'authenticated', 'service_role'])
+        expect((await server.query(`select has_table_privilege($1, $2, 'select, insert, update, delete') as ok`, [role, `private.${t}`]))[0].ok, `${role} on ${t}`).toBe(false)
+    }
+    const fns = await server.query(`select p.proname as f, n.nspname as schema, p.prosecdef as definer, p.proconfig as path,
+        has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as authenticated,
+        has_function_privilege('service_role', p.oid, 'execute') as server
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private')`)
+    for (const r of fns) {
+      const admin = String(r.f).startsWith('amethyst_admin_')
+      expect([r.anon, r.authenticated, r.server], String(r.f)).toEqual([r.schema === 'public' && !admin, false, admin])
+      // the two of `private` that run as their owner do it when Supabase Auth deletes somebody (up to Postgres 17)
+      expect(r.definer, String(r.f)).toBe(r.schema === 'public' || /_unfriended$/.test(String(r.f)))
+      expect(r.path, String(r.f)).toEqual(['search_path=""'])
+    }
+    expect(fns.filter((r) => String(r.f).startsWith('amethyst_admin_'))).toHaveLength(7)
+  })
+})

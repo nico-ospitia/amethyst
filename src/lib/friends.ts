@@ -1,6 +1,7 @@
 import { computed, effect, signal } from '@preact/signals'
+import { cleanUsername, isUsername } from '../../supabase/functions/amethyst-account/rules'
+import { accountClosed } from './account'
 import { lookKey, lookOf } from './avatar'
-import { generateKey, isValidKey, normalizeKey } from './cloud-key'
 import * as db from './db'
 import { exById, library } from './exercises'
 import {
@@ -26,17 +27,18 @@ import {
 } from './friend-data'
 import { msg, tr } from './i18n'
 import { photoData } from './photo'
-import { dataVersion, editSession, history, markChanged, saveCustomExercise, sessions, settings, upsertSession } from './state'
+import { account, dataVersion, editSession, history, saveCustomExercise, sessions, settings, upsertSession } from './state'
 import { recordSets } from './stats'
 import { rpc, RpcError } from './supabase'
 import type { Exercise, Partner, Session } from './types'
 
 /*
- * Friends: seeing each other's finished workouts and records (the server's side is in supabase/friends.sql).
+ * Friends: seeing each other's finished workouts and records (the server's side is in supabase/friends.sql, and what
+ * accounts changed of it in accounts.sql).
  *
- * There are no accounts. Turning it on makes a secret that stays on this phone (and in its backups), and gives a
- * friend code to hand out. While sharing is on, what changed since last time is sent after every change to the data;
- * what doesn't get through goes with the next one. The last thing seen of the others is kept, to look at it offline.
+ * It's for whoever turns it on in their account, and friends find each other by their usernames. While sharing is on,
+ * what changed since last time is sent after every change to the data; what doesn't get through goes with the next one.
+ * The last thing seen of the others is kept, to look at it offline.
  *
  * A friend's workout takes a reaction, and only whose workout it is gets to know who left which. The photo of whoever
  * has one goes apart from the rest: each phone asks only for those that changed.
@@ -45,8 +47,9 @@ import type { Exercise, Partner, Session } from './types'
  */
 
 export interface FriendsData {
+  /** from before accounts: what this phone was here with, until the account has its place (enter.ts) */
   secret?: string
-  me?: { code: string; name: string; sharing: boolean }
+  me?: { name: string; sharing: boolean }
   friends: Friend[]
   askedMe: Person[]
   iAsked: Person[]
@@ -83,7 +86,7 @@ const NOBODY: FriendsData = { friends: [], askedMe: [], iAsked: [], feed: [], kn
 export const friends = signal<FriendsData>(NOBODY)
 /** The photos of the others, by person. Kept on the phone, to see them offline. */
 export const photos = signal<Record<number, { v: string; url: string }>>({})
-export const friendsOn = computed(() => !!friends.value.secret && !!friends.value.me)
+export const friendsOn = computed(() => !!friends.value.me)
 /** asking the server now · it couldn't be reached last time */
 export const friendsStatus = signal<'idle' | 'busy' | 'offline'>('idle')
 
@@ -170,10 +173,12 @@ export const friendNews = computed(() => {
 // ------------------------------------------------------------------ errors
 /** English; shown with tr() */
 const SAYS: Record<string, string> = {
-  no_such_code: msg('Nobody has that code. Check it with your friend.'),
-  own_code: msg("That's your own code. Your friend has to enter it."),
+  no_such_code: msg('Nobody has that username. Check it with your friend.'),
+  own_code: msg("That's your own username. Your friend has to enter it."),
+  not_in_friends: msg("They have an account, but Friends isn't on. Ask them to turn it on."),
   too_many: msg('Too many requests waiting. Try again later.'),
-  bad_name: msg('Write a name, up to 30 letters.'),
+  bad_name: msg('Only letters, numbers, spaces, hyphens and apostrophes, and it starts with a letter.'),
+  unknown_secret: msg('Log in to your account first.'),
   full: msg("There's no more room right now. Try again tomorrow."),
   no_such_workout: msg('That workout is no longer shared.'),
 }
@@ -188,14 +193,27 @@ export function friendsErrorText(e: unknown): string {
 }
 
 // ------------------------------------------------------------------ the server
-async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const secret = friends.peek().secret
+/** Goes up when this phone starts or stops being somebody here: an answer from before it is no longer for who it is now. */
+let turn = 0
+
+function nextTurn() {
+  turn++
+  refreshing = null
+  clearTimeout(timer)
+}
+
+/** Asks as who this phone was here before accounts, while that hasn't gone to one, or else as the account. */
+async function call<T>(fn: string, args: Record<string, unknown> = {}, secret = friends.peek().secret ?? account.peek().secret): Promise<T> {
+  if (!secret) throw new RpcError('refused', 0, 'unknown_secret')
+  const now = turn
   try {
     return await rpc<T>(`amethyst_friends_${fn}`, { p_secret: secret, ...args }, 20_000)
   } catch (e) {
-    if (e instanceof RpcError && friends.peek().secret === secret) {
-      // left from another phone with this same profile
-      if (e.code === 'unknown_secret') await forgetFriends()
+    if (e instanceof RpcError && now === turn) {
+      const { secret: mine } = account.peek()
+      if (e.code === 'unknown_secret' && secret === mine) await accountClosed(secret)
+      // turned off from another phone (with an account, what it was before may have just gone to it)
+      else if (e.code === 'not_in' || (e.code === 'unknown_secret' && !mine)) await forgetFriends()
       if (e.code === 'not_sharing') await persist({ me: { ...friends.peek().me!, sharing: false }, sent: undefined })
     }
     throw e
@@ -236,8 +254,8 @@ async function take(raw: unknown, patch: Partial<FriendsData> = {}) {
 let refreshing: Promise<void> | null = null
 /** Ask for what's new: friends, requests, the newest workouts, who was at them and the reactions. */
 export function refreshFriends(): Promise<void> {
-  const secret = friends.peek().secret
-  if (!secret || !friends.peek().me) return Promise.resolve()
+  if (!friends.peek().me) return Promise.resolve()
+  const now = turn
   return (refreshing ??= (async () => {
     friendsStatus.value = 'busy'
     // a reaction of mine on its way, or left meanwhile: the answer may be from before it, so what's here stays
@@ -245,7 +263,7 @@ export function refreshFriends(): Promise<void> {
     try {
       // without the reactions or who was there the rest goes on: they come next time
       const [st, feed, reactions, tags] = await Promise.all([call('state'), call('feed'), call('reactions').then(readReactions, () => null), call('tags').then(readTags, () => null)])
-      if (friends.peek().secret !== secret) return
+      if (now !== turn) return
       const { off, ...together } = tags ?? { off: [] }
       const shared = await take(st, {
         feed: readFeed(feed),
@@ -260,9 +278,9 @@ export function refreshFriends(): Promise<void> {
       friendsStatus.value = 'idle'
       schedule(500)
       // these weigh more, so they come after the rest; without them there are the avatars
-      await loadPhotos(secret).catch(() => {})
+      await loadPhotos().catch(() => {})
     } catch {
-      friendsStatus.value = friends.peek().secret ? 'offline' : 'idle'
+      friendsStatus.value = friends.peek().me ? 'offline' : 'idle'
     }
   })().finally(() => (refreshing = null)))
 }
@@ -279,20 +297,21 @@ async function savePhotos(now: typeof photos.value) {
 }
 
 /** Ask for the photos that this phone doesn't have, and forget the ones that were taken away. */
-async function loadPhotos(secret: string) {
+async function loadPhotos() {
+  const now = turn
   // they come 30 at a time
-  for (let turn = 0; turn < 10; turn++) {
+  for (let page = 0; page < 10; page++) {
     const here = photos.peek()
     const list = readPhotos(await call('photos', { p_have: Object.fromEntries(Object.entries(here).map(([id, p]) => [id, p.v])) }))
-    if (friends.peek().secret !== secret) return
-    const now: typeof here = {}
+    if (now !== turn) return
+    const all: typeof here = {}
     for (const { person, v, url } of list) {
-      if (url) now[person] = { v, url }
-      else if (here[person]?.v === v) now[person] = here[person]
+      if (url) all[person] = { v, url }
+      else if (here[person]?.v === v) all[person] = here[person]
     }
     const news = list.some((p) => p.url)
-    if (news || Object.keys(now).length < Object.keys(here).length) await savePhotos(now)
-    if (!news || list.every((p) => now[p.person])) return
+    if (news || Object.keys(all).length < Object.keys(here).length) await savePhotos(all)
+    if (!news || list.every((p) => all[p.person])) return
   }
 }
 
@@ -342,12 +361,13 @@ const myLook = () => lookKey(lookOf(settings.peek()))
 
 async function send() {
   const f = friends.peek()
+  const now = turn
   // the exercises say what's a record
-  if (!f.secret || !f.me || !library.peek().length) return
+  if (!f.me || !library.peek().length) return
   const look = myLook()
   if (f.look !== look) {
     await call('edit', { p_look: sharedLook(settings.peek()) })
-    if (friends.peek().secret !== f.secret) return
+    if (now !== turn) return
     await persist({ look })
   }
   const { photo } = settings.peek()
@@ -355,11 +375,11 @@ async function send() {
   if ((f.photo ?? 0) !== face) {
     try {
       await call('photo', { p_photo: photo ? photoData(photo) : null })
-      if (friends.peek().secret !== f.secret) return
+      if (now !== turn) return
       await persist({ photo: face })
     } catch (e) {
       // it isn't taken (there's no room…): the rest goes on without it
-      if (!(e instanceof RpcError && e.kind === 'refused') || friends.peek().secret !== f.secret) throw e
+      if (!(e instanceof RpcError && e.kind === 'refused') || now !== turn) throw e
     }
   }
   let sent: NonNullable<FriendsData['sent']> = f.sent ?? { workouts: {}, board: 0, tags: -1 }
@@ -374,8 +394,8 @@ async function send() {
   const boardHash = textHash(JSON.stringify(board))
   const restart = !f.sent
   const changed = all.filter((w) => sent.workouts[w.id] !== w.hash)
-  const now = new Set(all.map((w) => w.id))
-  const gone = Object.keys(sent.workouts).filter((id) => !now.has(id))
+  const here = new Set(all.map((w) => w.id))
+  const gone = Object.keys(sent.workouts).filter((id) => !here.has(id))
   const news = restart || changed.length || gone.length || sent.board !== boardHash
   for (let i = 0; news && (i === 0 || i < changed.length); i += BATCH) {
     const part = changed.slice(i, i + BATCH)
@@ -385,7 +405,7 @@ async function send() {
       p_gone: i === 0 ? gone : [],
       p_restart: restart && i === 0,
     })
-    if (friends.peek().secret !== f.secret || !friends.peek().me?.sharing) return
+    if (now !== turn || !friends.peek().me?.sharing) return
     const workouts = { ...sent.workouts }
     if (i === 0) for (const id of gone) delete workouts[id]
     for (const w of part) workouts[w.id] = w.hash
@@ -405,31 +425,30 @@ async function send() {
   await call('tag', { p_tags: tags })
   // (unset meanwhile: everything goes again, this too)
   const after = friends.peek()
-  if (after.secret === f.secret && after.me?.sharing && after.sent) await persist({ sent: { ...after.sent, tags: tagsHash } })
+  if (now === turn && after.me?.sharing && after.sent) await persist({ sent: { ...after.sent, tags: tagsHash } })
 }
 
 // ------------------------------------------------------------------ actions
-/** kept until it works: if only the answer got lost, trying again is the same person */
-let trying: string | undefined
-
-/** Turn Friends on, sharing. */
+/** Turn Friends on, sharing. If the account already had it on from another phone, it stays as it was there. */
 export async function joinFriends(name: string): Promise<void> {
-  const secret = (trying ??= generateKey())
   const look = myLook()
-  const st = await call('join', { p_secret: secret, p_name: name, p_look: sharedLook(settings.peek()), p_sharing: true })
-  trying = undefined
-  friends.value = { ...NOBODY, secret, look }
+  const st = await call('join', { p_name: name, p_look: sharedLook(settings.peek()), p_sharing: true })
+  nextTurn()
+  friends.value = { ...NOBODY, look }
   await take(st)
-  // the backups keep who I am here
-  markChanged()
   await shareNow()
 }
 
-/** The person a backup says this phone was. Fails if they're no longer in Friends. */
-export async function resumeFriends(secret: string): Promise<void> {
-  const st = await call('state', { p_secret: secret })
-  friends.value = { ...NOBODY, secret, photo: -1 }
-  await take(st)
+/** Goes on as who the account is in Friends. Fails with not_in if it isn't on there. */
+export async function resumeFriends(): Promise<void> {
+  const was = friends.peek()
+  if (!was.me || was.secret) {
+    const st = await call('state', {}, account.peek().secret)
+    nextTurn()
+    // what this phone had seen is seen; what it had sent may have been as somebody else
+    friends.value = { ...NOBODY, known: was.known, passed: was.passed, reactionsSeen: was.reactionsSeen, photo: -1 }
+    await take(st)
+  }
   await Promise.all([refreshFriends(), shareNow()])
 }
 
@@ -438,15 +457,11 @@ export async function setSharing(on: boolean): Promise<void> {
   if (on) await shareNow()
 }
 
-export async function renameMe(name: string): Promise<void> {
-  await take(await call('edit', { p_name: name }))
-  markChanged()
-}
-export const newCode = async (): Promise<void> => void (await take(await call('edit', { p_new_code: true })))
+export const renameMe = async (name: string): Promise<void> => void (await take(await call('edit', { p_name: name })))
 
-/** Ask somebody by their code. Friends already if they had asked first. */
-export async function askFriend(code: string): Promise<{ person: Person; friends: boolean }> {
-  const st = await call<{ person?: number }>('ask', { p_code: code })
+/** Ask somebody by their username, or by a code of theirs from before accounts. Friends already if they had asked first. */
+export async function askFriend(who: string): Promise<{ person: Person; friends: boolean }> {
+  const st = await call<{ person?: number }>('ask', { p_code: who })
   // it was me who said yes: no news
   await persist({ iAsked: friends.peek().iAsked.filter((p) => p.id !== st.person) })
   await take(st)
@@ -484,7 +499,8 @@ const putMine = (key: string, kind: ReactionKind | undefined) => {
 
 /** React to a friend's workout; the reaction it already has takes it back. Shown at once, and undone if it doesn't get through. */
 export async function react({ person, id }: Pick<FriendWorkout, 'person' | 'id'>, kind: ReactionKind): Promise<void> {
-  const { secret, mine } = friends.peek()
+  const { mine } = friends.peek()
+  const era = turn
   const key = workoutKey({ person, id })
   const now = mine[key] === kind ? undefined : kind
   const way = reacting.get(key) ?? { last: Promise.resolve(), there: mine[key] }
@@ -502,7 +518,7 @@ export async function react({ person, id }: Pick<FriendWorkout, 'person' | 'id'>
   } finally {
     if (way.last === settled) {
       reacting.delete(key)
-      if (friends.peek().secret === secret && friends.peek().mine[key] !== way.there) await putMine(key, way.there)
+      if (era === turn && friends.peek().mine[key] !== way.there) await putMine(key, way.there)
     }
   }
 }
@@ -543,20 +559,16 @@ export async function untagMe(f: FriendWorkout): Promise<void> {
 
 /** Turn Friends off: everything of mine is deleted from the server. */
 export async function leaveFriends(): Promise<void> {
-  try {
-    await call('leave')
-  } catch (e) {
-    // already gone
-    if (!(e instanceof RpcError && e.code === 'unknown_secret')) throw e
-  }
+  await call('leave').catch((e) => {
+    // (it was already gone, and forgotten)
+    if (friends.peek().me) throw e
+  })
   await forgetFriends()
-  markChanged()
 }
 
 /** Forget it on this phone only. */
 export async function forgetFriends(): Promise<void> {
-  clearTimeout(timer)
-  trying = undefined
+  nextTurn()
   friends.value = NOBODY
   friendsStatus.value = 'idle'
   personFeed.value = new Map()
@@ -588,18 +600,20 @@ export async function loadWorkouts(id: number, more = false): Promise<boolean> {
   return page.length >= 40
 }
 
-// ------------------------------------------------------------------ friend codes
-export const CODE_LENGTH = 8
-/** What a person types or pastes → a bare code: alone, in a message (“…with my code K7QM-2XTP”) or in an invitation link. */
-export function readCode(text: string): string {
-  const alone = normalizeKey(text)
-  if (alone.length <= CODE_LENGTH) return alone
-  // (no lookbehind: Safari before iOS 16.4 can't read a page that has one)
-  const inside = text.match(/friends\/([0-9a-z]{8})(?![0-9a-z])/i) ?? text.match(/(?:^|[^0-9a-z-])([0-9a-z]{4}-[0-9a-z]{4})(?![0-9a-z-])/i)
-  return normalizeKey(inside ? inside[1] : text)
+// ------------------------------------------------------------------ usernames
+/** The codes from before accounts, still in some invitations: 8 letters and numbers, in capitals. */
+const isOldCode = (v: string) => /^[0-9A-HJKMNP-TV-Z]{8}$/.test(v)
+
+/** What a person types or pastes → a username, or an old code: alone, in a message (“Add me on Amethyst: @nico…”) or in an invitation link. */
+export function readFriend(text: string): string {
+  const inside = text.match(/friends\/([^\s/?#]+)/i) ?? text.match(/(?:^|[^\w.-])@([\w.-]+)/) ?? text.match(/(?:^|[^\w-])([0-9A-Z]{4}-[0-9A-Z]{4})(?![\w-])/)
+  // what ends the sentence isn't part of it
+  const word = (inside ? inside[1] : text).trim().replace(/[.,:;!?)]+$/, '')
+  return isOldCode(word.replace('-', '')) ? word.replace('-', '') : cleanUsername(word)
 }
-export const isCode = (code: string) => code.length === CODE_LENGTH && isValidKey(code.repeat(3))
-export const formatCode = (code: string) => code.replace(/(.{4})(?=.)/g, '$1-')
+export const isFriendName = (v: string) => isOldCode(v) || isUsername(v)
+/** How it's shown. */
+export const at = (who: string) => (isOldCode(who) ? who.replace(/(.{4})(?=.)/, '$1-') : `@${who}`)
 
 // ------------------------------------------------------------------ start
 let started = false
@@ -611,7 +625,7 @@ export async function startFriends(): Promise<void> {
   friends.value = { ...NOBODY, ...was, ...nowadays(was ?? {}) }
   // after the end of a workout has played out
   effect(() => {
-    if (dataVersion.value > 0 && friends.peek().secret) schedule(4000)
+    if (dataVersion.value > 0 && friends.peek().me) schedule(4000)
   })
   const wake = () => {
     if (!friendsOn.peek()) return

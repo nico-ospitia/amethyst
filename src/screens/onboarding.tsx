@@ -1,53 +1,23 @@
-import { ArrowRight, KeyRound } from 'lucide-preact'
 import { useState } from 'preact/hooks'
-import { cloudRestoreRequested } from '../components/cloud'
-import { Gem } from '../components/gem'
-import { changeLanguage } from '../components/language'
+import { nameRule, NameField } from '../components/fields'
 import { sexOptions, useHeightInput } from '../components/profile'
 import { Segmented } from '../components/ui'
-import { LANGUAGES, tr } from '../lib/i18n'
-import { go } from '../lib/router'
+import { isName, tidyName } from '../lib/friend-data'
+import { tr } from '../lib/i18n'
 import { saveBody, settings, updateSettings } from '../lib/state'
 import type { Settings } from '../lib/types'
 import { parseNum, toKg, weightUnit } from '../lib/units'
 import { uid } from '../lib/util'
 
-/** First run: a welcome, then units, body, height and weight. Every step can be skipped. */
+/** First run, once in the account: name, units, body, height and weight. It can be skipped. */
 export function Onboarding() {
-  const [step, setStep] = useState<'hello' | 'you'>('hello')
   const done = () => updateSettings({ onboarded: true })
   return (
     <div class="onboarding" role="dialog" aria-modal="true" aria-labelledby="ob-title">
       <button class="link-like ob-skip" onClick={done}>
         {tr('Skip')}
       </button>
-      {step === 'hello' ? (
-        <div class="ob-step">
-          <Gem size={64} />
-          <h1 id="ob-title">Amethyst</h1>
-          <p class="ob-lead">{tr('Log every set, watch your body grow where you train, and paste your workouts into Strava.')}</p>
-          <div class="ob-lang">
-            <Segmented small label={tr('Language')} value={settings.value.lang} options={LANGUAGES} onChange={changeLanguage} />
-          </div>
-          <div class="ob-actions">
-            <button class="btn btn-primary wide" onClick={() => setStep('you')}>
-              {tr('Get started')} <ArrowRight size={18} />
-            </button>
-            <button
-              class="btn btn-ghost wide"
-              onClick={async () => {
-                cloudRestoreRequested.value = true
-                await done()
-                go('settings')
-              }}
-            >
-              <KeyRound size={18} /> {tr('I have a backup key')}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <AboutYou onDone={done} />
-      )}
+      <AboutYou onDone={done} />
     </div>
   )
 }
@@ -59,6 +29,7 @@ function AboutYou({ onDone }: { onDone: () => void }) {
   const height = useHeightInput(units, st.height)
   const [weight, setWeight] = useState('')
   const [name, setName] = useState(st.name ?? '')
+  const [short, setShort] = useState(false)
   const w = parseNum(weight)
   const ok = (height.empty || height.valid) && (weight.trim() === '' || (w != null && w > 0))
   return (
@@ -67,17 +38,15 @@ function AboutYou({ onDone }: { onDone: () => void }) {
       onSubmit={async (e) => {
         e.preventDefault()
         if (!ok) return
-        await updateSettings({ units, sex, name: name.trim() || undefined, ...(height.valid ? { height: Math.round(height.value * 10) / 10 } : {}) })
+        if (name.trim() && !isName(tidyName(name))) return setShort(true)
+        await updateSettings({ units, sex, name: tidyName(name) || undefined, ...(height.valid ? { height: Math.round(height.value * 10) / 10 } : {}) })
         if (w && w > 0) await saveBody({ id: uid(), date: Date.now(), weight: toKg(w, units), m: {} })
         onDone()
       }}
     >
       <h1 id="ob-title">{tr('About you')}</h1>
       <p class="ob-lead">{tr('So the 3D body and your healthy ranges fit you. Change it any time in Settings.')}</p>
-      <label class="field">
-        <span>{tr('First name (optional)')}</span>
-        <input value={name} autocomplete="given-name" maxLength={40} onInput={(e) => setName(e.currentTarget.value)} />
-      </label>
+      <NameField label={tr('First name (optional)')} value={name} onChange={(v) => (setName(v), setShort(false))} error={short ? nameRule() : undefined} />
       <div class="field">
         <span>{tr('Units')}</span>
         <Segmented

@@ -2,7 +2,7 @@ import { batch, computed, effect, signal } from '@preact/signals'
 import * as db from './db'
 import { allExercises, customExercises, reindex, twinOf } from './exercises'
 import { uiLang } from './i18n'
-import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
+import type { Account, BodyEntry, Exercise, Routine, Session, Settings } from './types'
 import { DEFAULT_SETTINGS } from './types'
 import { clone } from './util'
 
@@ -14,6 +14,8 @@ export const settings = signal<Settings>({ ...DEFAULT_SETTINGS })
 export const sessions = signal<Session[]>([])
 export const routines = signal<Routine[]>([])
 export const body = signal<BodyEntry[]>([])
+/** Who this phone is (account.ts). Never in the backups. */
+export const account = signal<Account>({})
 /** The picture of the avatar's head and what it shows (components/face.tsx). Made on this phone, so it isn't in the backups. */
 export const avatarFace = signal<{ key: string; url: string } | undefined>(undefined)
 /** Weeks of the geode already shown on Home, so only a new point is seen growing (this phone's, not in backups). */
@@ -58,12 +60,13 @@ export const listed = computed(() => {
 export async function loadAll(): Promise<void> {
   const ok = await db.initStorage()
   memoryOnly.value = !ok
-  const [s, r, b, x, st, face, grown] = await Promise.all([
+  const [s, r, b, x, st, who, face, grown] = await Promise.all([
     db.getAll<Session>('sessions'),
     db.getAll<Routine>('routines'),
     db.getAll<BodyEntry>('body'),
     db.getAll<Exercise>('exercises'),
     db.getKV<Settings>('settings'),
+    db.getKV<Account>('account'),
     db.getKV<typeof avatarFace.value>('face'),
     db.getKV<number>('geode'),
   ])
@@ -74,6 +77,7 @@ export async function loadAll(): Promise<void> {
     body.value = b
     customExercises.value = x
     settings.value = { ...DEFAULT_SETTINGS, ...(st ?? {}) }
+    account.value = who ?? {}
     avatarFace.value = face
     geodeSeen.value = grown ?? 0
     ready.value = true
@@ -198,12 +202,17 @@ export async function deleteCustomExercise(id: string): Promise<void> {
 }
 
 /** Settings that change on their own and aren't worth a cloud backup. */
-const VOLATILE_SETTINGS = new Set<keyof Settings>(['lastBackup', 'installDismissed', 'onboarded', 'cloudNudge'])
+const VOLATILE_SETTINGS = new Set<keyof Settings>(['lastBackup', 'installDismissed', 'onboarded'])
 
 export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   settings.value = { ...settings.value, ...patch }
   if ((Object.keys(patch) as (keyof Settings)[]).some((k) => !VOLATILE_SETTINGS.has(k))) markChanged()
   await db.setKV('settings', settings.value)
+}
+
+export async function saveAccount(who: Account): Promise<void> {
+  account.value = who
+  await db.setKV('account', who)
 }
 
 export function saveFace(face: { key: string; url: string }): void {
@@ -216,15 +225,24 @@ export function saveGeodeSeen(weeks: number): void {
   void db.setKV('geode', weeks)
 }
 
+/** Everything of the person goes; the language and the theme are the phone's. */
 export async function wipeAll(): Promise<void> {
   pending.clear()
+  const { lang, theme } = settings.value
+  const fresh = { ...DEFAULT_SETTINGS, lang, theme }
   await db.clearAll()
+  await db.setKV('settings', fresh)
   batch(() => {
     sessions.value = []
     routines.value = []
     body.value = []
     customExercises.value = []
-    settings.value = { ...DEFAULT_SETTINGS }
+    settings.value = fresh
+    account.value = {}
+    avatarFace.value = undefined
     geodeSeen.value = 0
   })
 }
+
+/** Whether there's something on this phone that somebody made. */
+export const hasData = (): boolean => [sessions, routines, body, customExercises].some((list) => list.peek().length > 0)

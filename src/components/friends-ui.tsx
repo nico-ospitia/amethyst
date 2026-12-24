@@ -1,18 +1,21 @@
 import { ChevronRight, Clock, Copy, LoaderCircle, Share, SmilePlus, Trophy, UserPlus, Users } from 'lucide-preact'
+import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { bring, signedIn } from '../lib/account'
 import { lookKey, lookOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
 import { exById, exName } from '../lib/exercises'
 import { asSession, type FriendWorkout, type Person, type Reaction, REACTION_KINDS, type ReactionKind, REACTIONS, workoutKey } from '../lib/friend-data'
-import { askFriend, formatCode, friendNews, friends, friendsErrorText, friendsOn, isCode, matesAt, react, reactionsTo, readCode, resumeFriends } from '../lib/friends'
+import { askFriend, at, friendNews, friends, friendsErrorText, friendsOn, isFriendName, matesAt, react, reactionsTo, readFriend, resumeFriends } from '../lib/friends'
 import { tr } from '../lib/i18n'
 import { move, quake } from '../lib/motion'
 import { go } from '../lib/router'
-import { settings } from '../lib/state'
+import { account, settings } from '../lib/state'
 import { drawAhead } from '../lib/stickers'
 import { compact, kgTo, weightUnit } from '../lib/units'
 import { capitalize, fmtDate, fmtLength, plural, relativeDay, workoutName } from '../lib/util'
 import { PersonFace } from './face'
+import { Field, PLAIN } from './fields'
 import { Sheet } from './sheet'
 import { Sticker } from './sticker'
 import { Tick } from './tick'
@@ -30,21 +33,53 @@ export function FriendsButton() {
   )
 }
 
-/** Your code to hand out, and the field for somebody else's. `code`: the one an invitation came with. */
-export function AddFriend({ code = '', onDone }: { code?: string; onDone?: () => void }) {
-  const [input, setInput] = useState(code && formatCode(code))
+/** A username to read aloud, to copy and to send. */
+export function Handle({ who, children }: { who: string; children?: ComponentChildren }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <>
+      <p class="handle">{at(who)}</p>
+      <div class="row-gap">
+        <button
+          class="btn btn-ghost grow"
+          onClick={async () => {
+            const ok = await copyText(at(who))
+            setCopied(ok)
+            toast(ok ? tr('Copied') : tr("Couldn't copy — write it down instead"), ok ? 'info' : 'error')
+          }}
+        >
+          <Copy size={18} /> {copied ? tr('Copied') : tr('Copy')}
+        </button>
+        {children}
+      </div>
+    </>
+  )
+}
+
+/** An invitation opened on an iPhone goes to Safari, which knows nothing of the app on the home screen. */
+export function OpenInApp({ who }: { who: string }) {
+  return (
+    <section class="card">
+      <h2>{tr('Is Amethyst on your home screen?')}</h2>
+      <p class="muted small-text">{tr('Links open here, in Safari, apart from the app. Open the app, go to Friends and add:')}</p>
+      <Handle who={who} />
+    </section>
+  )
+}
+
+/** Your username to hand out, and the field for somebody else's. `who`: whose invitation it came with. */
+export function AddFriend({ who = '', onDone }: { who?: string; onDone?: () => void }) {
+  const [input, setInput] = useState(who && at(who))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [copied, setCopied] = useState(false)
-  const mine = friends.value.me?.code ?? ''
-  const pretty = formatCode(mine)
+  const mine = account.value.username
   const invite = async () => {
     const link = `${new URL('.', location.href.split('#')[0]).href}#/friends/${mine}`
-    await navigator.share({ text: `${tr('Add me on Amethyst with my code {code}', { code: pretty })}: ${link}` }).catch(() => {})
+    await navigator.share({ text: `${tr("Add me on Amethyst, I'm {who}", { who: at(mine!) })}: ${link}` }).catch(() => {})
   }
   const send = async () => {
-    const theirs = readCode(input)
-    if (!isCode(theirs)) return setErr(tr('A friend code has 8 letters and numbers, like K7QM-2XTP.'))
+    const theirs = readFriend(input)
+    if (!isFriendName(theirs)) return setErr(tr("That isn't a username. It has letters, numbers, dots, hyphens and underscores."))
     setBusy(true)
     setErr('')
     try {
@@ -60,49 +95,27 @@ export function AddFriend({ code = '', onDone }: { code?: string; onDone?: () =>
   }
   return (
     <div class="fr-add">
-      <p class="field-label">{tr('Your code')}</p>
-      <p class="key-box">{pretty}</p>
-      <div class="row-gap">
-        <button
-          class="btn btn-ghost grow"
-          onClick={async () => {
-            const ok = await copyText(pretty)
-            setCopied(ok)
-            toast(ok ? tr('Code copied') : tr("Couldn't copy — write it down instead"), ok ? 'info' : 'error')
-          }}
-        >
-          <Copy size={18} /> {copied ? tr('Copied') : tr('Copy')}
-        </button>
-        {'share' in navigator && (
-          <button class="btn btn-ghost grow" onClick={invite}>
-            <Share size={18} /> {tr('Invite')}
-          </button>
-        )}
-      </div>
+      {mine && (
+        <>
+          <p class="field-label">{tr('Your username')}</p>
+          <Handle who={mine}>
+            {'share' in navigator && (
+              <button class="btn btn-ghost grow" onClick={invite}>
+                <Share size={18} /> {tr('Invite')}
+              </button>
+            )}
+          </Handle>
+        </>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault()
           void send()
         }}
       >
-        <label class="field">
-          <span>{tr("Your friend's code")}</span>
-          <input
-            class="key-input"
-            value={input}
-            onInput={(e) => (setInput(e.currentTarget.value), setErr(''))}
-            placeholder="K7QM-2XTP"
-            autocapitalize="characters"
-            autocomplete="off"
-            autocorrect="off"
-            spellcheck={false}
-          />
-        </label>
-        {err && (
-          <p class="form-error" role="alert">
-            {err}
-          </p>
-        )}
+        <Field label={tr("Your friend's username")} error={err}>
+          {(a) => <input {...a} {...PLAIN} value={input} autocomplete="off" onInput={(e) => (setInput(e.currentTarget.value), setErr(''))} />}
+        </Field>
         <button class="btn btn-primary wide" type="submit" disabled={busy || !input.trim()}>
           {busy ? <LoaderCircle size={18} class="spin" /> : <UserPlus size={18} />} {tr('Send request')}
         </button>
@@ -267,9 +280,9 @@ export function FriendWorkoutCard({ f, who, isNew }: { f: FriendWorkout; who?: P
   )
 }
 
-/** After restoring a backup made while Friends was on: go on as that person, if this phone isn't anybody yet. */
+/** After restoring a file from before accounts, made while Friends was on: go on as that person, if this account isn't anybody there yet. */
 export async function offerFriends(saved: { secret: string; name: string } | undefined): Promise<void> {
-  if (!saved || friendsOn.peek()) return
+  if (!saved || friendsOn.peek() || !signedIn.peek()) return
   const yes = await confirm(tr('Stay in Friends as {name}?', { name: saved.name }), {
     body: tr('That backup has your place in Friends: your friends, and what you share with them.'),
     ok: tr('Stay'),
@@ -277,7 +290,8 @@ export async function offerFriends(saved: { secret: string; name: string } | und
   })
   if (!yes) return
   try {
-    await resumeFriends(saved.secret)
+    await bring({ friends: saved.secret })
+    await resumeFriends()
     toast(tr('You are back in Friends'))
   } catch (e) {
     toast(friendsErrorText(e), 'error')

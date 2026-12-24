@@ -1,7 +1,6 @@
-import { ChevronRight, CloudDownload, Copy, Download, Ellipsis, Pencil, Play, Plus, Smartphone, Trash2, UserRound, X } from 'lucide-preact'
+import { ChevronRight, Copy, Download, Ellipsis, Pencil, Play, Plus, Smartphone, Trash2, UserRound, X } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
 import { BodyCard, bodyOn } from '../components/body-state-ui'
-import { CloudNudge, cloudRestoreRequested } from '../components/cloud'
 import { Thumb } from '../components/exercise-ui'
 import { Face } from '../components/face'
 import { FriendsButton } from '../components/friends-ui'
@@ -11,12 +10,11 @@ import { LibraryCard } from '../components/routine-ui'
 import { Tick } from '../components/tick'
 import { TaggedCards } from '../components/together'
 import { confirm, openMenu, toast, useScrolled } from '../components/ui'
-import { cloud } from '../lib/cloud'
 import { isInstalled, onIPhone } from '../lib/device'
 import { getEx } from '../lib/exercises'
 import { listAnd, tr } from '../lib/i18n'
 import { go } from '../lib/router'
-import { activeSession, deleteRoutine, history, ready, routines, saveRoutine, settings, updateSettings } from '../lib/state'
+import { activeSession, deleteRoutine, history, routines, saveRoutine, settings, updateSettings } from '../lib/state'
 import { sessionTotals } from '../lib/stats'
 import type { Routine } from '../lib/types'
 import { fmtDuration } from '../lib/units'
@@ -48,7 +46,7 @@ function InstallCard() {
       <div class="grow">
         <h2>{tr('Install on your phone')}</h2>
         {ios ? (
-          <p class="muted small-text">{tr('In Safari, tap Share, then “Add to Home Screen”. It then opens like an app and works without internet.')}</p>
+          <p class="muted small-text">{tr('In Safari, tap Share, then “Add to Home Screen”. It then opens like an app and works without internet: log in there with your account.')}</p>
         ) : deferredPrompt ? (
           <p class="muted small-text">{tr('Add Amethyst to your home screen. It works without internet.')}</p>
         ) : (
@@ -214,7 +212,6 @@ export function HomeScreen() {
   const now = Date.now()
   const first = st.name?.trim().split(/\s+/)[0]
   const list = [...routines.value].sort((a, b) => (b.lastUsed ?? b.updated) - (a.lastUsed ?? a.updated))
-  const brandNew = ready.value && !cloud.value.key && !history.value.length && !routines.value.length && !activeSession.value
   const down = useScrolled(4)
   return (
     <div class="home">
@@ -251,24 +248,6 @@ export function HomeScreen() {
         )}
         {bodyOn.value && <BodyCard />}
         <InstallCard />
-        <CloudNudge />
-        {brandNew && (
-          <button
-            class="card notice"
-            onClick={() => {
-              cloudRestoreRequested.value = true
-              go('settings')
-            }}
-          >
-            <span class="tile-icon" aria-hidden="true">
-              <CloudDownload size={20} />
-            </span>
-            <span class="grow">
-              <strong>{tr('New phone? Get your data back')}</strong>
-              <span class="muted block small-text">{tr('Restore from your cloud backup with your backup key.')}</span>
-            </span>
-          </button>
-        )}
         <div class="row-between section-head">
           <h2>{tr('Routines')}</h2>
           <button class="btn btn-text" onClick={() => go('routine', 'new')}>

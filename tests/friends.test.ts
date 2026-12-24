@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { customExercises, exById, library } from '../src/lib/exercises'
-import { asSession, bestSets, cleanName, makeBoard, readBoard, readFeed, readState, readWorkout, shareWorkout, sharedEx, sharedPair, theirRoutine, thisWeek } from '../src/lib/friend-data'
-import { formatCode, isCode, readCode, textHash } from '../src/lib/friends'
+import { asSession, bestSets, breaksName, cleanName, isName, makeBoard, readBoard, readFeed, readState, readWorkout, shareWorkout, sharedEx, sharedPair, theirRoutine, thisWeek, tidyName } from '../src/lib/friend-data'
+import { at, isFriendName, readFriend, textHash } from '../src/lib/friends'
 import { recordSets, sessionTotals } from '../src/lib/stats'
 import type { Entry, Exercise, Session, SetEntry } from '../src/lib/types'
 
@@ -120,10 +120,11 @@ describe('what others share', () => {
     const st = readState({
       me: { code: 'K7QM2XTP', name: 'Eva', sharing: true, shared: 12 },
       friends: [{ id: 3, name: ' Leo\u202E \n x ', look: { sex: 'female', avatar: { hair: 'nope', hairColor: 'red;x', outfitColor: '#ABCDEF' } }, since: '2026-01-02T03:04:05Z', sharing: true, board: null }, { name: 'no id' }],
-      asked_me: 'x',
+      asked_me: [{ id: 4, username: 'zoe', name: 'Zoe', at: '2026-01-02T03:04:05Z' }, { id: 5, username: '<img>', name: 'Sam', at: '2026-01-02T03:04:05Z' }],
+      i_asked: 'x',
     })
-    expect(st.me).toEqual({ code: 'K7QM2XTP', name: 'Eva', sharing: true })
-    expect([st.shared, st.askedMe, st.iAsked]).toEqual([12, [], []])
+    expect(st.me).toEqual({ name: 'Eva', sharing: true })
+    expect([st.shared, st.askedMe.map((p) => p.username), st.iAsked]).toEqual([12, ['zoe', undefined], []])
     expect(st.friends).toEqual([
       { id: 3, name: 'Leo x', since: Date.UTC(2026, 0, 2, 3, 4, 5), sharing: true, board: null, look: { sex: 'f', skinColor: '#c8977a', outfit: 'shorts', outfitColor: '#abcdef', hair: 'ponytail', hairColor: '#3d2618' } },
     ])
@@ -184,15 +185,25 @@ describe("a friend's workout as a routine", () => {
   })
 })
 
-describe('friend codes', () => {
-  it('reads a code however it comes', () => {
-    for (const t of ['K7QM2XTP', 'k7qm-2xtp', ' K7QM 2XTP ', 'Add me on Amethyst with my code K7QM-2XTP', 'Agrégame: K7QM-2XTP.', 'https://nico-ospitia.github.io/amethyst/#/friends/K7QM2XTP', 'Add me with my code K7QM-2XTP: https://nico-ospitia.github.io/amethyst/#/friends/K7QM2XTP'])
-      expect(readCode(t), t).toBe('K7QM2XTP')
-    // O for 0, I and L for 1
-    expect(readCode('koqm-ilxp')).toBe('K0QM11XP')
-    expect(readCode('K7QM')).toBe('K7QM')
-    expect(formatCode('K7QM2XTP')).toBe('K7QM-2XTP')
-    expect(['K7QM2XTP', 'K7QM2XT', 'K7QM2XTPA', 'K7QM2XTU', ''].map(isCode)).toEqual([true, false, false, false, false])
+describe('usernames and names', () => {
+  it('reads a username however it comes', () => {
+    const link = 'https://nico-ospitia.github.io/amethyst/#/friends/'
+    for (const t of ['ana.p', '@ana.p', ' Ana.P ', "Add me on Amethyst, I'm @ana.p", 'Agrégame en Amethyst, soy @ana.p.', `${link}ana.p`, `Add me on Amethyst, I'm @ana.p: ${link}ana.p`]) expect(readFriend(t), t).toBe('ana.p')
+    expect(['ana.p', 'a_1-b', 'ab', 'ana..p', '1ana', 'ana!', ''].map(isFriendName)).toEqual([true, true, false, false, false, false, false])
+    expect(at('ana.p')).toBe('@ana.p')
+  })
+  it('still reads the codes of the invitations from before', () => {
+    for (const t of ['K7QM2XTP', 'K7QM-2XTP', 'https://nico-ospitia.github.io/amethyst/#/friends/K7QM2XTP', 'Add me on Amethyst with my code K7QM-2XTP: https://nico-ospitia.github.io/amethyst/#/friends/K7QM2XTP'])
+      expect(readFriend(t), t).toBe('K7QM2XTP')
+    expect(isFriendName('K7QM2XTP')).toBe(true)
+    expect(at('K7QM2XTP')).toBe('K7QM-2XTP')
+  })
+  it('takes names, not anything', () => {
+    for (const v of ['Ana', 'José María', 'Ana-Lu', "D'Angelo", 'Zoë 2', 'Leo F.', 'Ñu']) expect([v, isName(v), breaksName(v)]).toEqual([v, true, false])
+    // it isn't one yet, but it can still be
+    for (const v of ['', 'A', 'Ana-', 'Ana ']) expect([v, isName(v), breaksName(v)]).toEqual([v, false, false])
+    for (const v of ['Ana 💪', '<b>', '2pac', '-Ana', 'Ana_', '安娜']) expect([v, isName(v), breaksName(v)]).toEqual([v, false, true])
+    expect(tidyName('  D’Angelo \n  Jose\u0301 ')).toBe("D'Angelo José")
   })
   it('tells texts apart', () => {
     expect(new Set(Array.from({ length: 5000 }, (_, i) => textHash(`{"w":${i}}`))).size).toBe(5000)

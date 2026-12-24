@@ -1,11 +1,14 @@
 /*
  * End-to-end run-through on an emulated phone.
  *   BASE=http://127.0.0.1:4173/amethyst/ SHOTS=/tmp/shots DPR=1 node tests/e2e.cjs
- * Uses the globally installed Playwright (require('playwright')).
+ * Uses the globally installed Playwright (require('playwright')). Its account is on the server inside this process
+ * (tests/account-server.cjs): never the real one.
  */
 const { chromium, devices } = require('playwright')
 const fs = require('fs')
 const path = require('path')
+const { createServer } = require('./account-server.cjs')
+const { complaint, serve, signUp } = require('./phone.cjs')
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/amethyst/'
 const SHOTS = process.env.SHOTS || ''
@@ -130,9 +133,11 @@ async function confirmDialog(page, ok) {
 }
 
 ;(async () => {
+  const server = await createServer()
   const browser = await chromium.launch()
   const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR, colorScheme: process.env.SCHEME || 'light', acceptDownloads: true })
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin })
+  await serve(ctx, server)
   // tests can make the exercise list arrive late (sessionStorage flag), as on a slow connection
   await ctx.addInitScript(() => {
     if (!sessionStorage.getItem('e2e-slow-list')) return
@@ -144,7 +149,7 @@ async function confirmDialog(page, ok) {
   const errors = []
   const watch = (pg) => {
     pg.on('pageerror', (e) => errors.push(e.message))
-    pg.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+    pg.on('console', (m) => complaint(m) && errors.push(complaint(m)))
   }
   watch(page)
   // going down a page draws the tabs in to one: from the top they're all there
@@ -157,7 +162,9 @@ async function confirmDialog(page, ok) {
   console.log('1. Home')
   await page.goto(BASE, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Amethyst' }).waitFor()
-  assert(await page.getByRole('button', { name: 'Get started' }).isVisible(), 'first run: the welcome screen asks the basics')
+  await signUp(page, 'eva')
+  await page.getByRole('heading', { name: 'About you' }).waitFor()
+  assert(true, 'first run: an account, and then it asks the basics')
   await page.getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Start empty workout' }).waitFor()
   await shot(page, 'home-empty')
@@ -512,39 +519,6 @@ async function confirmDialog(page, ok) {
   await shot(page, 'share-video')
   await page.locator('.sheet').getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-
-  console.log('5b. Weekly reminder that the progress can be backed up to the cloud')
-  const nudge = page.locator('.cloud-nudge')
-  await nudge.waitFor()
-  assert((await nudge.locator('h2').innerText()) === 'Back up your progress', 'after the first workout, Home offers cloud backup')
-  await shot(page, 'home-cloud-nudge')
-  await nudge.getByRole('button', { name: 'Remind me next week' }).click()
-  await nudge.waitFor({ state: 'detached' })
-  // a week later it is back: move the clock on and leave Home and come back
-  const later = async (days) => {
-    await page.evaluate((d) => {
-      const real = (window.__realNow ??= Date.now)
-      Date.now = () => real() + d * 86_400_000
-    }, days)
-    await tab('History')
-    await tab('Workout')
-  }
-  await later(6)
-  assert((await nudge.count()) === 0, 'closed: not back after 6 days')
-  await later(7.01)
-  await nudge.waitFor()
-  await nudge.getByRole('button', { name: 'Set up cloud backup' }).click()
-  await page.locator('.cloud-card').waitFor()
-  const inView = await page
-    .waitForFunction(() => {
-      const r = document.querySelector('.cloud-card').getBoundingClientRect()
-      return r.top >= 0 && r.bottom <= innerHeight
-    }, null, { timeout: 3000 })
-    .then(() => true, () => false)
-  assert(inView && (await page.evaluate(() => document.querySelector('main').scrollTop)) > 300, 'Set up cloud backup opens Settings scrolled to the cloud backup card')
-  await page.getByRole('button', { name: 'Back', exact: true }).click()
-  assert((await nudge.count()) === 0, 'followed: hidden until next week too')
-  await page.evaluate(() => (Date.now = window.__realNow))
 
   console.log('6. Second workout: a personal record')
   await page.getByRole('button', { name: 'Start empty workout' }).click()
@@ -1334,20 +1308,21 @@ async function confirmDialog(page, ok) {
 
   console.log('14. First run on a new phone: units, body, height, weight')
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR, colorScheme: process.env.SCHEME || 'light' })
+  await serve(ctx2, server)
   const p2 = await ctx2.newPage()
   watch(p2)
   await p2.goto(BASE, { waitUntil: 'networkidle' })
-  // the welcome screen's language switch asks and congratulates, like the one in Settings
+  // the first screen's language switch asks and congratulates, like the one in Settings
   const obLang = p2.getByRole('radiogroup', { name: /^(Language|Idioma)$/ })
   await obLang.getByRole('radio', { name: 'Español' }).click()
   await p2.locator('.sheet .confirm').getByRole('button', { name: 'Cambiar a español', exact: true }).click()
-  await p2.getByRole('button', { name: 'Empezar', exact: true }).waitFor()
+  await p2.getByRole('button', { name: 'Crear mi cuenta', exact: true }).waitFor()
   await obLang.getByRole('radio', { name: 'English' }).click()
   const congrats = p2.locator('.sheet .confirm')
   await congrats.getByText('Great choice!').waitFor()
   await congrats.getByRole('button', { name: 'Thanks!', exact: true }).click()
-  assert(await p2.getByRole('button', { name: 'Get started' }).isVisible(), 'the welcome screen asks before Spanish and congratulates on English too')
-  await p2.getByRole('button', { name: 'Get started' }).click()
+  assert(await p2.getByRole('button', { name: 'Create my account' }).isVisible(), 'the first screen asks before Spanish and congratulates on English too')
+  await signUp(p2, 'ana')
   await p2.getByRole('heading', { name: 'About you' }).waitFor()
   await p2.getByLabel('First name (optional)').fill('Ana')
   await p2.getByRole('radio', { name: 'Woman' }).click()
@@ -1364,7 +1339,7 @@ async function confirmDialog(page, ok) {
   assert(bodyText.includes('165 cm') && bodyText.includes('61.5 kg'), `answers saved: ${bodyText.slice(0, 120)}`)
   assert((await bodyCard.getByRole('radio', { name: 'Woman' }).getAttribute('aria-checked')) === 'true', 'body set to Woman in Settings')
   await p2.reload({ waitUntil: 'networkidle' })
-  assert(await p2.getByRole('heading', { name: 'Your body' }).isVisible(), 'the welcome screen is not shown again')
+  assert(await p2.getByRole('heading', { name: 'Your body' }).isVisible(), 'neither of the two is asked again')
   await p2.getByRole('button', { name: 'Back', exact: true }).click()
   await p2.locator('.tabbar').getByRole('button', { name: 'Progress' }).click()
   await p2.getByRole('radio', { name: 'Body', exact: true }).click()
@@ -1381,6 +1356,7 @@ async function confirmDialog(page, ok) {
 
   assert(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''))
   await browser.close()
+  await server.close()
   console.log('\nALL STEPS PASSED')
 })().catch((e) => {
   console.error(e)

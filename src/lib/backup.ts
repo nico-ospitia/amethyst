@@ -1,13 +1,13 @@
 import { batch } from '@preact/signals'
-import { isValidKey } from './cloud-key'
 import * as db from './db'
 import { customExercises, getEx, reindex } from './exercises'
 import { cleanName } from './friend-data'
-import { friends } from './friends'
+import { friendsOn } from './friends'
 import { msg, tr } from './i18n'
 import { pairFor } from './pairs'
 import { readPhoto } from './photo'
-import { body, flush, markChanged, routines, sessions, settings, updateSettings } from './state'
+import { isSecret } from './secret'
+import { body, flush, hasData, markChanged, routines, sessions, settings, updateSettings } from './state'
 import type { BodyEntry, Exercise, Routine, Session, Settings } from './types'
 import { fmtDuration } from './units'
 import { localStamp } from './util'
@@ -21,10 +21,10 @@ export interface BackupFile {
   routines: Routine[]
   body: BodyEntry[]
   customExercises: Exercise[]
-  /** who this phone is in Friends, to go on being them after restoring */
-  friends?: FriendsKey
+  /** only in those from before accounts: the place that phone had in Friends */
+  friends?: FriendsPlace
 }
-export interface FriendsKey {
+export interface FriendsPlace {
   secret: string
   name: string
 }
@@ -32,7 +32,6 @@ export interface FriendsKey {
 /** Everything the user created, as saved in backup files and cloud copies. */
 export async function backupData(): Promise<BackupFile> {
   await flush()
-  const { secret, me } = friends.value
   return {
     app: 'amethyst',
     version: 1,
@@ -42,7 +41,6 @@ export async function backupData(): Promise<BackupFile> {
     routines: routines.value,
     body: body.value,
     customExercises: customExercises.value,
-    ...(secret && me ? { friends: { secret, name: me.name } } : {}),
   }
 }
 
@@ -97,13 +95,14 @@ export async function saveFile(blob: Blob, name: string): Promise<'shared' | 'do
   return 'downloaded'
 }
 
+/** What the copy had or, keeping what's on the phone, what was new of it. */
 export interface ImportResult {
   sessions: number
   routines: number
   body: number
   exercises: number
-  /** the copy says who the phone was in Friends, and this one isn't anybody there yet */
-  friends?: FriendsKey
+  /** the copy is from before accounts and has a place in Friends, and this phone isn't anybody there yet */
+  friends?: FriendsPlace
 }
 
 const NOT_A_BACKUP = msg('This is not an Amethyst backup file.')
@@ -121,13 +120,15 @@ export async function importBackup(file: File): Promise<ImportResult> {
 /**
  * Merge a backup into the current data. Items with the same id are replaced by the backup's copy, except a workout
  * that was still in progress when the backup was made: the one on this phone has everything logged since then.
+ * `keep`: what's on this phone stays as it is, its settings too, and only what it doesn't have comes.
  */
-export async function importBackupData(raw: unknown): Promise<ImportResult> {
+export async function importBackupData(raw: unknown, keep = false): Promise<ImportResult> {
   const data = (raw ?? {}) as Partial<BackupFile>
   if (data.app !== 'amethyst' || !Array.isArray(data.sessions)) throw new Error(tr(NOT_A_BACKUP))
+  const used = keep && hasData()
   const merge = <T extends { id: string }>(cur: T[], inc: T[] = []) => {
     const m = new Map(cur.map((x) => [x.id, x]))
-    for (const x of inc) if (x && typeof x.id === 'string') m.set(x.id, x)
+    for (const x of inc) if (x && typeof x.id === 'string' && !(keep && m.has(x.id))) m.set(x.id, x)
     return [...m.values()]
   }
   const here = new Set(sessions.value.map((x) => x.id))
@@ -138,6 +139,13 @@ export async function importBackupData(raw: unknown): Promise<ImportResult> {
   const r = merge(routines.value, data.routines)
   const b = merge(body.value, data.body)
   const x = merge(customExercises.value, data.customExercises)
+  const count = (inc: unknown[] | undefined, all: unknown[], before: unknown[]) => (keep ? all.length - before.length : (inc?.length ?? 0))
+  const came = {
+    sessions: count(data.sessions, s, sessions.value),
+    routines: count(data.routines, r, routines.value),
+    body: count(data.body, b, body.value),
+    exercises: count(data.customExercises, x, customExercises.value),
+  }
   await Promise.all([db.putMany('sessions', s), db.putMany('routines', r), db.putMany('body', b), db.putMany('exercises', x)])
   x.forEach(reindex)
   batch(() => {
@@ -149,16 +157,14 @@ export async function importBackupData(raw: unknown): Promise<ImportResult> {
   if (data.settings)
     await updateSettings({
       ...data.settings,
+      ...(used && settings.value),
       lastBackup: settings.value.lastBackup,
-      photo: readPhoto(data.settings.photo) ?? settings.value.photo,
+      photo: (used && settings.value.photo) || (readPhoto(data.settings.photo) ?? settings.value.photo),
     })
   markChanged()
   const was = data.friends
   return {
-    ...(typeof was?.secret === 'string' && isValidKey(was.secret) && !friends.value.secret ? { friends: { secret: was.secret, name: cleanName(was.name) || '?' } } : {}),
-    sessions: data.sessions.length,
-    routines: data.routines?.length ?? 0,
-    body: data.body?.length ?? 0,
-    exercises: data.customExercises?.length ?? 0,
+    ...(isSecret(was?.secret) && !friendsOn.value ? { friends: { secret: was.secret, name: cleanName(was.name) || '?' } } : {}),
+    ...came,
   }
 }

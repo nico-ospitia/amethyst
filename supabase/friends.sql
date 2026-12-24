@@ -1,6 +1,7 @@
 -- Amethyst friends (Supabase project "amethyst"): seeing each other's finished workouts and records.
 --
--- There are no accounts:
+-- This is how it was before accounts. accounts.sql runs after it and hangs each person from their account: the secret is
+-- the phone's, and what's handed out is the username. Until somebody updates the app, theirs goes on like this:
 -- * Turning Friends on makes a random secret on the phone (24 characters, Crockford base32, 120 bits) and every
 --   function below takes it. Only its SHA-256 is stored: whoever has the secret is that person.
 -- * Each person gets a friend code (8 characters) to hand out. With somebody's code you can only ask to be friends,

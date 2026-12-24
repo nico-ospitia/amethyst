@@ -1,16 +1,19 @@
-import { CloudOff, Copy, Dumbbell, Ellipsis, Eye, EyeOff, LoaderCircle, LogOut, Pencil, RefreshCw, UserCheck, UserPlus, UserRound, Users } from 'lucide-preact'
+import { CloudOff, Dumbbell, Ellipsis, Eye, EyeOff, LoaderCircle, LogIn, LogOut, Pencil, UserCheck, UserPlus, UserRound, Users } from 'lucide-preact'
+import type { JSX } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Face, PersonFace } from '../components/face'
-import { AddFriend, FriendWorkoutCard, Said } from '../components/friends-ui'
+import { nameRule, NameField } from '../components/fields'
+import { AddFriend, FriendWorkoutCard, OpenInApp, Said } from '../components/friends-ui'
 import { Glint } from '../components/glint'
 import { TaggedCards } from '../components/together'
 import { confirm, InfoHeading, openMenu, Sheet, toast, Toggle, TopBar } from '../components/ui'
-import { copyText } from '../lib/clipboard'
+import { signedIn } from '../lib/account'
 import { isInstalled, onIPhone } from '../lib/device'
-import { cleanName, NAME_MAX, type Person, thisWeek, workoutKey } from '../lib/friend-data'
+import { gate } from '../lib/enter'
+import { isName, type Person, thisWeek, tidyName, workoutKey } from '../lib/friend-data'
 import {
   acceptFriend,
-  formatCode,
+  at,
   friends,
   type FriendsData,
   friendsErrorText,
@@ -20,18 +23,18 @@ import {
   joinFriends,
   leaveFriends,
   markSeen,
-  newCode,
   newIn,
   reactionsTo,
-  readCode,
+  readFriend,
   refreshFriends,
   removeFriend,
   renameMe,
+  resumeFriends,
   setSharing,
 } from '../lib/friends'
 import { tr } from '../lib/i18n'
 import { go } from '../lib/router'
-import { history, settings } from '../lib/state'
+import { account, history, settings } from '../lib/state'
 import { fmtDate, fmtTime, relativeDay, startOfWeek, WEEK_START, workoutName } from '../lib/util'
 
 /** Something that asks the server: true if it worked, and says what went wrong if not. */
@@ -45,13 +48,52 @@ async function attempt(run: () => Promise<unknown>): Promise<boolean> {
   }
 }
 
+/** Their name for me. It's said that it's too short only when it's sent. */
+function MyName({ start, label, icon, onSend }: { start: string; label: string; icon?: JSX.Element; onSend: (name: string) => Promise<unknown> }) {
+  const [name, setName] = useState(start)
+  const [busy, setBusy] = useState(false)
+  const [short, setShort] = useState(false)
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (!isName(tidyName(name))) return setShort(true)
+        setBusy(true)
+        await attempt(() => onSend(tidyName(name)))
+        setBusy(false)
+      }}
+    >
+      <NameField
+        label={tr('Your name for your friends')}
+        value={name}
+        onChange={(v) => (setName(v), setShort(false))}
+        error={short ? nameRule() : undefined}
+      />
+      <button class="btn btn-primary wide" type="submit" disabled={busy || !name.trim()}>
+        {busy ? <LoaderCircle size={18} class="spin" /> : icon} {label}
+      </button>
+    </form>
+  )
+}
+
+/** Friends goes with the account. */
+function LogInFirst() {
+  return (
+    <section class="card">
+      <h2>{tr('See how your friends train')}</h2>
+      <p class="muted small-text">{account.value.username ? tr('Log in to your account to see them.') : tr('Your friends find you by the username of your account.')}</p>
+      <button class="btn btn-primary wide" onClick={() => (gate.value = true)}>
+        <LogIn size={18} /> {account.value.username ? tr('Log in') : tr('Create my account')}
+      </button>
+    </section>
+  )
+}
+
 /** Before turning it on: what it is, what they'll see and what they won't. */
 function Join({ invite }: { invite: string }) {
-  const [name, setName] = useState(() => cleanName(settings.value.name?.trim().split(/\s+/)[0] ?? ''))
-  const [busy, setBusy] = useState(false)
   return (
     <section class="card fr-join">
-      <InfoHeading title={tr('See how your friends train')}>{tr("There's no account: your place in Friends is kept on this phone and in its backups.")}</InfoHeading>
+      <InfoHeading title={tr('See how your friends train')}>{tr('Friends goes with your account: it will be there on any phone you log in to. Your friends find you as @{username}.', { username: account.value.username ?? '' })}</InfoHeading>
       <ul class="fr-terms">
         <li>
           <Eye size={20} aria-hidden="true" />
@@ -66,37 +108,8 @@ function Join({ invite }: { invite: string }) {
           {tr('Only the people you accept. You can stop at any time, and what you shared is deleted.')}
         </li>
       </ul>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault()
-          setBusy(true)
-          await attempt(() => joinFriends(cleanName(name)))
-          setBusy(false)
-        }}
-      >
-        <label class="field">
-          <span>{tr('Your name for your friends')}</span>
-          <input value={name} maxLength={NAME_MAX} autocomplete="given-name" onInput={(e) => setName(e.currentTarget.value)} />
-        </label>
-        {invite && <p class="muted small-text">{tr('Then you can send your request to {code}.', { code: formatCode(invite) })}</p>}
-        <button class="btn btn-primary wide" type="submit" disabled={busy || !cleanName(name)}>
-          {busy ? <LoaderCircle size={18} class="spin" /> : <Users size={18} />} {tr('Turn on and share')}
-        </button>
-      </form>
-    </section>
-  )
-}
-
-/** An invitation opened on an iPhone goes to Safari, which knows nothing of the app on the home screen. */
-function OpenInApp({ code }: { code: string }) {
-  return (
-    <section class="card">
-      <h2>{tr('Is Amethyst on your home screen?')}</h2>
-      <p class="muted small-text">{tr('Links open here, in Safari, apart from the app. Open the app, go to Friends and add this code:')}</p>
-      <p class="key-box">{formatCode(code)}</p>
-      <button class="btn btn-ghost" onClick={async () => toast((await copyText(formatCode(code))) ? tr('Code copied') : tr("Couldn't copy — write it down instead"))}>
-        <Copy size={18} /> {tr('Copy')}
-      </button>
+      {invite && <p class="muted small-text">{tr('Then you can send your request to {who}.', { who: at(invite) })}</p>}
+      <MyName start={tidyName(settings.value.name ?? '').split(' ')[0]} label={tr('Turn on and share')} icon={<Users size={18} />} onSend={joinFriends} />
     </section>
   )
 }
@@ -185,6 +198,7 @@ function Request({ p }: { p: Person }) {
       <PersonFace who={p} size={48} />
       <div class="grow">
         <strong>{p.name}</strong>
+        {p.username && <span class="muted block small-text">@{p.username}</span>}
         <span class="muted block small-text">{tr('Wants to be your friend')}</span>
       </div>
       <div class="row-gap fr-answer">
@@ -263,26 +277,27 @@ const isAlone = (f: FriendsData) => !f.friends.length && !f.iAsked.length
 export function FriendsScreen({ invite }: { invite?: string }) {
   const f = friends.value
   const on = friendsOn.value
-  const [code, setCode] = useState('')
+  // who an invitation is from: waits in the form
+  const [from, setFrom] = useState('')
   const [adding, setAdding] = useState(false)
   const [renaming, setRenaming] = useState(false)
-  const [name, setName] = useState('')
   const [all, setAll] = useState(false)
   // what had been seen before coming here: the rest is marked while the screen is open
   const [known, setKnown] = useState(() => new Set(friends.peek().known))
   const news = newIn(f, known)
   const [seen] = useState(() => friends.peek().reactionsSeen)
 
-  // an invitation: its code waits in the form
   useEffect(() => {
     if (!invite) return
     window.history.replaceState(window.history.state, '', '#/friends')
-    setCode(readCode(invite))
+    setFrom(readFriend(invite))
     if (friendsOn.peek() && !isAlone(friends.peek())) setAdding(true)
   }, [invite])
   useEffect(() => {
-    if (!on) return setKnown(new Set())
-    void refreshFriends()
+    if (on) return void refreshFriends()
+    setKnown(new Set())
+    // it may be on in the account, from another phone
+    if (signedIn.peek()) resumeFriends().catch(() => {})
   }, [on])
   useEffect(() => {
     if (!on) return
@@ -295,23 +310,15 @@ export function FriendsScreen({ invite }: { invite?: string }) {
       <div>
         <TopBar large back title={tr('Friends')} />
         <div class="page">
-          {code && onIPhone() && !isInstalled() && <OpenInApp code={code} />}
-          <Join invite={code} />
+          {from && onIPhone() && !isInstalled() && <OpenInApp who={from} />}
+          {signedIn.value ? <Join invite={from} /> : <LogInFirst />}
         </div>
       </div>
     )
 
   const menu = () =>
     openMenu([
-      { label: tr('Change my name'), icon: <Pencil size={18} />, run: () => (setName(f.me!.name), setRenaming(true)) },
-      {
-        label: tr('Get a new code'),
-        hint: tr('The old one stops working. Your friends stay.'),
-        icon: <RefreshCw size={18} />,
-        run: async () => {
-          if ((await attempt(newCode)) && !isAlone(friends.peek())) setAdding(true)
-        },
-      },
+      { label: tr('Change my name'), icon: <Pencil size={18} />, run: () => setRenaming(true) },
       {
         label: tr('Turn off Friends'),
         danger: true,
@@ -333,7 +340,7 @@ export function FriendsScreen({ invite }: { invite?: string }) {
         right={
           <>
             {!alone && (
-              <button class="icon-btn" aria-label={tr('Add a friend')} onClick={() => (setCode(''), setAdding(true))}>
+              <button class="icon-btn" aria-label={tr('Add a friend')} onClick={() => (setFrom(''), setAdding(true))}>
                 <UserPlus size={20} />
               </button>
             )}
@@ -344,7 +351,8 @@ export function FriendsScreen({ invite }: { invite?: string }) {
         }
       />
       <div class="page">
-        {friendsStatus.value === 'offline' && (
+        {!signedIn.value && !f.secret && <LogInFirst />}
+        {signedIn.value && friendsStatus.value === 'offline' && (
           <p class="cloud-line warn fr-offline">
             <CloudOff size={16} aria-hidden="true" />
             {f.checked ? tr('No connection. This is from {when}.', { when: `${relativeDay(f.checked)}, ${fmtTime(f.checked)}` }) : tr("Can't reach the server right now. Try again in a while.")}
@@ -358,8 +366,8 @@ export function FriendsScreen({ invite }: { invite?: string }) {
         {alone ? (
           <section class="card">
             <h2>{tr('Add your first friend')}</h2>
-            <p class="muted small-text">{tr('Send them your code, or enter theirs. You see each other once one accepts the other.')}</p>
-            <AddFriend key={code} code={code} />
+            <p class="muted small-text">{tr('Send them your username, or enter theirs. You see each other once one accepts the other.')}</p>
+            <AddFriend key={from} who={from} />
           </section>
         ) : (
           <>
@@ -381,23 +389,10 @@ export function FriendsScreen({ invite }: { invite?: string }) {
         {f.me!.sharing && <Sharing />}
       </div>
       <Sheet open={adding} onClose={() => setAdding(false)} title={tr('Add a friend')}>
-        <AddFriend key={code} code={code} onDone={() => setAdding(false)} />
+        <AddFriend key={from} who={from} onDone={() => setAdding(false)} />
       </Sheet>
       <Sheet open={renaming} onClose={() => setRenaming(false)} title={tr('Change my name')}>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault()
-            if (await attempt(() => renameMe(cleanName(name)))) setRenaming(false)
-          }}
-        >
-          <label class="field">
-            <span>{tr('Your name for your friends')}</span>
-            <input value={name} maxLength={NAME_MAX} autocomplete="given-name" onInput={(e) => setName(e.currentTarget.value)} />
-          </label>
-          <button class="btn btn-primary wide" type="submit" disabled={!cleanName(name)}>
-            {tr('Save')}
-          </button>
-        </form>
+        <MyName start={f.me!.name} label={tr('Save')} onSend={(name) => renameMe(name).then(() => setRenaming(false))} />
       </Sheet>
     </div>
   )

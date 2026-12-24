@@ -1,21 +1,21 @@
 /*
  * Friends on emulated phones: turning it on, an invitation, the request and the yes, seeing each other's workouts and
  * records, reactions, a workout saved as a routine, what isn't shared, news, offline, stopping, saying who was at a
- * workout and copying it, a restored phone, and leaving.
+ * workout and copying it, the same account on another phone, an old invitation and an old backup file, and leaving.
  *
  *   BASE=http://127.0.0.1:4173/amethyst/ SHOTS=/tmp/shots node tests/e2e-friends.cjs
  *
- * The server is supabase/friends.sql on a Postgres inside this process (tests/friends-server.cjs): never the real one.
+ * The server is the one inside this process (tests/account-server.cjs): never the real one.
  */
 const { chromium, devices } = require('playwright')
 const fs = require('fs')
 const path = require('path')
-const { createFriendsServer } = require('./friends-server.cjs')
+const { createServer } = require('./account-server.cjs')
+const { field, logIn, PASSWORD, serve, signUp } = require('./phone.cjs')
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/amethyst/'
 const SHOTS = process.env.SHOTS || ''
 const DPR = Number(process.env.DPR || 1)
-const API = 'https://hqbixzagwbttxqropqgr.supabase.co/rest/v1/rpc/'
 
 let step = 0
 function assert(cond, msg) {
@@ -35,24 +35,17 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(SHOTS, `friends-${String(++step).padStart(2, '0')}-${name}.png`) })
 }
 
-const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'apikey,content-type', 'access-control-allow-methods': 'POST,OPTIONS' }
 let server
 
 async function phone(browser, errors, hash = '') {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR, colorScheme: process.env.SCHEME || 'light' })
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin })
-  await ctx.route(API + '*', async (route) => {
-    const req = route.request()
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
-    const r = await server.handle(req.url().slice(API.length), JSON.parse(req.postData() || '{}'))
-    await route.fulfill({ status: r.status, headers: { ...cors, 'content-type': 'application/json' }, body: r.body === undefined ? '' : JSON.stringify(r.body) })
-  })
+  await serve(ctx, server)
   const page = await ctx.newPage()
   page.setDefaultTimeout(10_000)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(m.text()) && errors.push(m.text()))
   await page.goto(BASE + hash, { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'Skip' }).click()
   return { ctx, page }
 }
 
@@ -113,45 +106,59 @@ const row = async (name) => (await server.query(`select p.*, (select count(*)::i
 const reactions = async () => (await server.query('select p.name, r.kind from private.friend_reactions r join private.friend_people p on p.id = r.who order by r.at')).map((r) => `${r.name} ${r.kind}`).join()
 
 ;(async () => {
-  server = await createFriendsServer()
+  server = await createServer()
   const browser = await chromium.launch()
   const errors = []
 
   console.log('1. Eva turns it on')
   const eva = await phone(browser, errors)
+  await signUp(eva.page, 'eva')
+  await btn(eva.page, 'Skip').click()
   await finishWorkout(eva.page, 'Barbell Bench Press', 80, 5)
   await openFriends(eva.page)
   assert(await eva.page.getByText('They never see your weight, your measurements, your notes or your tags.').isVisible(), 'it says what is shared and what never is')
   await shot(eva.page, 'off')
   await eva.page.waitForTimeout(1500)
-  assert(server.calls.length === 0, 'nothing is sent before turning it on')
+  assert(!server.calls.some((c) => /^amethyst_friends_(?!state)/.test(c.fn)), 'nothing is sent before turning it on')
+  const name = field(eva.page, 'Your name for your friends')
   assert(await btn(eva.page, 'Turn on and share').isDisabled(), 'it asks for a name')
-  await eva.page.getByRole('textbox', { name: 'Your name for your friends' }).fill('Eva')
+  await name.fill('Eva 💪')
+  await eva.page.getByText('Only letters, numbers, spaces, hyphens and apostrophes, and it starts with a letter.').waitFor()
+  assert(true, 'without odd characters')
+  await name.fill('E')
   await btn(eva.page, 'Turn on and share').click()
-  const box = eva.page.locator('.key-box')
+  await eva.page.getByText('Between 2 and 30 characters, ending in a letter or a number.').waitFor()
+  await name.fill('Eva')
+  await btn(eva.page, 'Turn on and share').click()
+  const box = eva.page.locator('.handle')
   await box.waitFor()
-  const code = (await box.innerText()).trim()
-  assert(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(code), `Eva has a code (${code})`)
+  assert((await box.innerText()) === '@eva', 'she is found by her username')
   await until(async () => (await row('Eva')).shared === 1, 'and her workout is shared')
   await shot(eva.page, 'alone')
   await btn(eva.page, 'Copy').click()
-  assert((await eva.page.evaluate(() => navigator.clipboard.readText())) === code, 'Copy puts the code on the clipboard')
-  await eva.page.getByRole('textbox', { name: "Your friend's code" }).fill('zzzz zzzz')
+  assert((await eva.page.evaluate(() => navigator.clipboard.readText())) === '@eva', 'Copy puts it on the clipboard')
+  const friend = (page) => field(page, "Your friend's username")
+  await friend(eva.page).fill('nobody')
   await btn(eva.page, 'Send request').click()
-  await eva.page.getByText('Nobody has that code. Check it with your friend.').waitFor()
-  assert(true, 'a code nobody has says so')
+  await eva.page.getByText('Nobody has that username. Check it with your friend.').waitFor()
+  assert(true, 'a username nobody has says so')
 
   console.log('2. Leo comes with an invitation')
-  const leo = await phone(browser, errors, `#/friends/${code.replace('-', '')}`)
+  const leo = await phone(browser, errors, '#/friends/eva')
   await leo.page.getByText('Is Amethyst on your home screen?').waitFor()
-  assert(true, 'in Safari, it says how to use the code in the app')
-  assert(await leo.page.getByText(`Then you can send your request to ${code}.`).isVisible(), 'the code of the invitation waits')
+  assert(await leo.page.locator('.handle', { hasText: '@eva' }).isVisible(), 'in Safari, it says how to use it in the app')
   await shot(leo.page, 'invited')
-  await leo.page.getByRole('textbox', { name: 'Your name for your friends' }).fill('Leo')
+  await signUp(leo.page, 'leo')
+  await btn(leo.page, 'Skip').click()
+  assert(await leo.page.getByText('Then you can send your request to @eva.').isVisible(), 'the invitation waits for his account')
+  await friend(eva.page).fill('leo')
+  await btn(eva.page, 'Send request').click()
+  await eva.page.getByText("They have an account, but Friends isn't on. Ask them to turn it on.").waitFor()
+  assert(true, 'and he cannot be asked before he turns it on')
+  await field(leo.page, 'Your name for your friends').fill('Leo')
   await btn(leo.page, 'Turn on and share').click()
-  const field = leo.page.getByRole('textbox', { name: "Your friend's code" })
-  await field.waitFor()
-  assert((await field.inputValue()) === code, 'then it is in the form')
+  await friend(leo.page).waitFor()
+  assert((await friend(leo.page).inputValue()) === '@eva', 'then it is in the form')
   await btn(leo.page, 'Send request').click()
   await toast(leo.page, 'Request sent to Eva')
   assert(await btn(leo.page, 'Waiting for Eva').isVisible(), 'Leo waits for Eva')
@@ -165,6 +172,7 @@ const reactions = async () => (await server.query('select p.name, r.kind from pr
   await shot(eva.page, 'home')
   await openFriends(eva.page)
   await eva.page.getByText('Wants to be your friend').waitFor()
+  assert(await eva.page.locator('.fr-ask', { hasText: '@leo' }).isVisible(), 'with his username, to know who it is')
   await shot(eva.page, 'request')
   await btn(eva.page, 'Accept').click()
   await toast(eva.page, 'Leo is now in your friends')
@@ -382,21 +390,11 @@ const reactions = async () => (await server.query('select p.name, r.kind from pr
   await btn(eva.page, 'Leo: 3 workouts this week').click()
   await eva.page.getByRole('heading', { name: 'Leo', level: 1 }).waitFor()
 
-  console.log('8. A backup keeps his place')
-  await goBack(leo.page)
-  await btn(leo.page, 'Settings').click()
-  const [file] = await Promise.all([leo.page.waitForEvent('download'), btn(leo.page, 'Save backup file').click()])
-  const backup = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'amethyst-')), 'backup.json')
-  await file.saveAs(backup)
+  console.log('8. The same account on another phone')
   const third = await phone(browser, errors)
-  await btn(third.page, 'Settings').click()
-  await third.page.locator('input[type=file][accept*=json]').setInputFiles(backup)
-  await third.page.getByText('Stay in Friends as Leo?').waitFor()
-  await btn(third.page, 'Stay').click()
-  await toast(third.page, 'You are back in Friends')
-  await goBack(third.page)
+  await logIn(third.page, 'leo')
   await openFriends(third.page)
-  assert(await btn(third.page, 'Eva: 2 workouts this week').isVisible(), 'a restored phone is still Leo, with his friends')
+  assert(await btn(third.page, 'Eva: 2 workouts this week').isVisible(), 'he is still Leo there, with his friends')
   assert(!(await third.page.locator('.fr-tagged').count()), 'and is not asked again')
   assert((await third.page.locator('.fr-pal', { hasText: 'You' }).locator('.face img').getAttribute('src')).startsWith('data:image/jpeg') && (await photosThere()) === 'Leo true', 'and his photo')
 
@@ -412,25 +410,49 @@ const reactions = async () => (await server.query('select p.name, r.kind from pr
   assert(!(await leo.page.getByText('Eva').count()), 'they no longer see each other')
   assert((await reactions()) === '', 'and nothing is left of what they said')
 
-  console.log('10. Leaving')
-  await btn(eva.page, 'Friends options').click()
-  await btn(eva.page, 'Get a new code', false).click()
-  await until(async () => (await box.innerText()).trim() !== code, 'a new code')
+  console.log('10. From before accounts: an invitation with a code, and a backup file')
+  const [place, letters] = ['K7QM3XRAPZ9DH2VWT6NBEJ4C', 'ZZZM3XRAPZ9DH2VWT6NBEJ4C']
+  const { body: ana } = await server.rpc('amethyst_friends_join', { p_secret: place, p_name: 'Ana', p_look: {}, p_sharing: true })
+  await server.rpc('amethyst_friends_join', { p_secret: letters, p_name: 'Bea', p_look: {}, p_sharing: true })
+  await server.rpc('amethyst_friends_ask', { p_secret: letters, p_code: ana.me.code })
+  await friend(eva.page).fill(`${ana.me.code.slice(0, 4)}-${ana.me.code.slice(4)}`)
+  await btn(eva.page, 'Send request').click()
+  await toast(eva.page, 'Request sent to Ana')
+  assert(true, 'the code of an old invitation still works')
+  const backup = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'amethyst-')), 'backup.json')
+  fs.writeFileSync(backup, JSON.stringify({ app: 'amethyst', version: 1, exportedAt: '2026-01-01', settings: {}, sessions: [], routines: [], body: [], customExercises: [], friends: { secret: place, name: 'Ana' } }))
+  const old = await phone(browser, errors)
+  await signUp(old.page, 'ana')
+  await btn(old.page, 'Skip').click()
+  await btn(old.page, 'Settings').click()
+  await old.page.locator('input[type=file][accept*=json]').setInputFiles(backup)
+  await old.page.getByText('Stay in Friends as Ana?').waitFor()
+  await shot(old.page, 'stay')
+  await btn(old.page, 'Stay').click()
+  await toast(old.page, 'You are back in Friends')
+  await goBack(old.page)
+  await openFriends(old.page)
+  assert((await old.page.getByText('Wants to be your friend').count()) === 2, 'and an old file brings that place in Friends to the account')
+  assert((await server.query("select a.username from private.friend_people p join private.accounts a on a.id = p.account where p.name = 'Ana'"))[0].username === 'ana', 'which is now found by its username')
+
+  console.log('11. Leaving')
   await btn(eva.page, 'Friends options').click()
   await btn(eva.page, 'Turn off Friends').click()
   await btn(eva.page, 'Turn off').click()
   await btn(eva.page, 'Turn on and share').waitFor()
-  assert(!(await row('Eva')), 'Eva is gone from the server')
+  assert(!(await row('Eva')), 'Eva is gone from the server, though not her account')
   await goBack(leo.page)
   await btn(leo.page, 'Settings').click()
-  await btn(leo.page, 'Delete all data').click()
-  assert(await leo.page.getByText('You also leave Friends, and what you shared is deleted.').isVisible(), 'deleting all data says it leaves Friends')
-  await btn(leo.page, 'Delete everything').click()
-  await btn(leo.page, 'Get started').waitFor()
-  assert((await server.query('select count(*)::int as n from private.friend_people'))[0].n === 0 && (await photosThere()) === '', 'and nothing is left on the server')
+  await btn(leo.page, 'Account options').click()
+  await btn(leo.page, 'Delete my account').click()
+  await field(leo.page, 'Your password').fill(PASSWORD)
+  await field(leo.page, 'Type DELETE to confirm').fill('DELETE')
+  await leo.page.locator('.sheet').getByRole('button', { name: 'Delete my account' }).click()
+  await btn(leo.page, 'I already have an account').waitFor()
+  assert(!(await row('Leo')) && (await photosThere()) === '', 'deleting the account takes his place in Friends too')
   await reopen(third.page)
   await openFriends(third.page)
-  await btn(third.page, 'Turn on and share').waitFor()
+  await third.page.getByText('Log in to your account to see them.').waitFor()
   assert(true, 'his other phone is out too')
 
   if (errors.length) throw new Error('Errors on the page:\n' + errors.join('\n'))

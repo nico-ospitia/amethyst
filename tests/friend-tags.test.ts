@@ -4,7 +4,7 @@ import * as db from '../src/lib/db'
 import { customExercises, exById, library } from '../src/lib/exercises'
 import { type FriendWorkout, readTags, type SharedWorkout } from '../src/lib/friend-data'
 import { copyWorkout, friendNews, friends, matesAt, matesOf, mineOf, passOn, refreshFriends, shareNow, taggedIn, tagPartners, untagMe } from '../src/lib/friends'
-import { activeSession, editSession, history, routines, sessions } from '../src/lib/state'
+import { account, activeSession, editSession, history, routines, sessions } from '../src/lib/state'
 import type { Exercise, Session } from '../src/lib/types'
 import { discardCopy, saveCopy } from '../src/lib/workout'
 
@@ -52,7 +52,7 @@ describe('who was there', () => {
       calls.push([fn, args])
       if (fn === during?.[0]) during[1]()
       if (fn === refuses) return new Response(JSON.stringify({ message: 'nope' }), { status: 400 })
-      if (fn === 'state') return new Response(JSON.stringify({ me: { code: 'K7QM2XTP', name: 'Eva', sharing, shared: Object.keys(friends.value.sent?.workouts ?? {}).length }, friends: pals, asked_me: [], i_asked: [] }))
+      if (fn === 'state') return new Response(JSON.stringify({ me: { name: 'Eva', sharing, shared: Object.keys(friends.value.sent?.workouts ?? {}).length }, friends: pals, asked_me: [], i_asked: [] }))
       if (fn === 'tags') return new Response(JSON.stringify({ me: ME, to_me: [], theirs: [], people: [], off: [], ...answer }))
       if (fn === 'reactions') return new Response(JSON.stringify({ to_me: [], mine: [] }))
       if (fn === 'feed' || fn === 'photos') return new Response('[]')
@@ -66,7 +66,8 @@ describe('who was there', () => {
     customExercises.value = []
     sessions.value = []
     routines.value = []
-    friends.value = { secret: 'S', me: { code: 'K7QM2XTP', name: 'Eva', sharing: true }, friends: [], askedMe: [], iAsked: [], feed: [], known: [], accepted: [], toMe: [], mine: {}, together: { me: 0, toMe: [], theirs: {}, people: [] }, passed: [] }
+    account.value = { secret: 'S' }
+    friends.value = { me: { name: 'Eva', sharing: true }, friends: [], askedMe: [], iAsked: [], feed: [], known: [], accepted: [], toMe: [], mine: {}, together: { me: 0, toMe: [], theirs: {}, people: [] }, passed: [] }
     await refreshFriends()
     calls = []
   })

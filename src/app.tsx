@@ -1,10 +1,12 @@
+import { signal } from '@preact/signals'
 import { useEffect, useLayoutEffect } from 'preact/hooks'
-import { useRegisterSW } from 'virtual:pwa-register/preact'
+import { registerSW } from 'virtual:pwa-register'
 import { WorkoutIsland } from './components/island'
 import { PreviewLayer } from './components/photos'
 import { TabBar } from './components/tabbar'
 import { TickSwitch } from './components/tick'
 import { Dialogs, Toasts } from './components/ui'
+import { gate } from './lib/enter'
 import { library, libraryError } from './lib/exercises'
 import { tr } from './lib/i18n'
 import { holdPage } from './lib/page'
@@ -12,13 +14,14 @@ import { go, route } from './lib/router'
 import { stopRest } from './lib/rest'
 import { endSplash } from './lib/splash'
 import { activeSession, body, memoryOnly, ready, sessions, settings } from './lib/state'
-import { Onboarding } from './screens/onboarding'
 import { BodyScreen } from './screens/body'
+import { EnterScreen } from './screens/enter'
 import { ExerciseScreen, LibraryScreen } from './screens/exercise'
 import { FriendScreen, FriendWorkoutScreen } from './screens/friend'
 import { FriendsScreen } from './screens/friends'
 import { HistoryScreen } from './screens/history'
 import { HomeScreen } from './screens/home'
+import { Onboarding } from './screens/onboarding'
 import { PlatesScreen } from './screens/plates'
 import { ProgressScreen } from './screens/progress'
 import { RoutineScreen } from './screens/routine'
@@ -30,12 +33,15 @@ import { TemplatesScreen } from './screens/templates'
 
 let resumed = false
 
-function UpdateBanner() {
-  const {
-    needRefresh: [needRefresh, setNeedRefresh],
-    updateServiceWorker,
-  } = useRegisterSW({
+/** There's a new version, waiting for a yes. */
+const newVersion = signal(false)
+let update: (() => Promise<void>) | undefined
+
+/** Once: the banner is drawn again in each frame of the app. */
+function watchVersions() {
+  update ??= registerSW({
     immediate: true,
+    onNeedRefresh: () => (newVersion.value = true),
     onRegisteredSW(_url, reg) {
       if (!reg) return
       // look for a new version every hour and whenever the app comes back to the foreground
@@ -45,14 +51,18 @@ function UpdateBanner() {
       })
     },
   })
-  if (!needRefresh) return null
+}
+
+function UpdateBanner() {
+  useEffect(watchVersions, [])
+  if (!newVersion.value) return null
   return (
     <div class="update-banner" role="status">
       <span class="grow">{tr('A new version of Amethyst is ready.')}</span>
-      <button class="btn btn-light btn-sm" onClick={() => updateServiceWorker(true)}>
+      <button class="btn btn-light btn-sm" onClick={() => update?.()}>
         {tr('Update')}
       </button>
-      <button class="btn-text on-band" onClick={() => setNeedRefresh(false)}>
+      <button class="btn-text on-band" onClick={() => (newVersion.value = false)}>
         {tr('Later')}
       </button>
     </div>
@@ -124,13 +134,18 @@ export function App() {
   }, [loaded])
   if (!loaded) return null
 
-  // first run on this phone: ask the basics (never shown once there is any data)
-  if (!st.onboarded && !st.height && !sessions.value.length && !body.value.length)
+  const memory = memoryOnly.value && <div class="warn-banner">{tr('This browser is blocking storage — workouts won\'t be saved after you close it.')}</div>
+  // not in an account; then, the first time and with nothing here yet, the basics
+  const first = !st.onboarded && !st.height && !sessions.value.length && !body.value.length
+  if (gate.value || first)
     return (
       <>
-        <main class="screen" ref={holdPage}>
-          <Onboarding />
+        <main key={gate.value ? 'enter' : 'first'} class="screen" ref={holdPage}>
+          <UpdateBanner />
+          {memory}
+          {gate.value ? <EnterScreen /> : <Onboarding />}
         </main>
+        <Toasts />
         <Dialogs />
       </>
     )
@@ -191,7 +206,7 @@ export function App() {
     <div class={`app ${isTab ? 'has-tabs' : ''}`}>
       <main class="screen" ref={holdPage}>
         <UpdateBanner />
-        {memoryOnly.value && <div class="warn-banner">{tr('This browser is blocking storage — workouts won\'t be saved after you close it.')}</div>}
+        {memory}
         {libraryError.value && <div class="warn-banner">{tr("Couldn't load the exercise list ({error}). Check your connection and reopen the app.", { error: libraryError.value })}</div>}
         {screen}
       </main>

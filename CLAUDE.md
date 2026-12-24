@@ -1,12 +1,12 @@
 # Amethyst
 
-Offline-first PWA to log gym workouts, used one-handed on an iPhone between sets: sets, routines, records, progress, how the body is recovering, a text for Strava, an image or video to share and, if turned on, cloud backup and Friends. Preact + @preact/signals, TypeScript, Vite, IndexedDB; no backend but one Supabase project. Live at https://nico-ospitia.github.io/amethyst/
+Offline-first PWA to log gym workouts, used one-handed on an iPhone between sets: sets, routines, records, progress, how the body is recovering, a text for Strava, an image or video to share, an account that keeps a copy of everything and, if turned on, Friends. Preact + @preact/signals, TypeScript, Vite, IndexedDB; no backend but one Supabase project. Live at https://nico-ospitia.github.io/amethyst/
 
 ## Gastar menos
 
 Reglas del dueño:
 
-- Lee solo los archivos que el cambio necesita; no recorras todo el repositorio. Este archivo basta para empezar: busca el sitio con `grep` y lee esas líneas. Nunca enteros: `README.md` (one bullet per feature), `app.css` (6,200 lines), `es.ts`, `tests/e2e.cjs`, `tools/curation/*`. Nunca imprimas `public/data/*.json`: una sola línea cada uno, de hasta 836 KB.
+- Lee solo los archivos que el cambio necesita; no recorras todo el repositorio. Este archivo basta para empezar: busca el sitio con `grep` y lee esas líneas. Nunca enteros: `README.md` (one bullet per feature), `app.css` (6,700 lines), `es.ts`, `tests/e2e.cjs`, `tools/curation/*`. Nunca imprimas `public/data/*.json`: una sola línea cada uno, de hasta 836 KB.
 - No lances agentes ni subagentes revisores salvo que él lo pida.
 - Antes de subir corre `npm test` y `npm run build`. Las pruebas e2e solo para lo que cambiaste (un tema, no claro y oscuro), y capturas solo si el cambio es visual.
 - Respuestas cortas y en español: qué cambió y si se publicó; también lo que no se comprobó o queda pendiente.
@@ -37,13 +37,13 @@ End to end, on an emulated phone and the build, only what the change touches:
 mkdir -p /tmp/site && ln -sfn "$PWD/dist" /tmp/site/amethyst
 python3 -m http.server 4173 --bind 127.0.0.1 -d /tmp/site >/dev/null 2>&1 &
 node tests/e2e.cjs > /tmp/e2e.txt 2>&1; tail -3 /tmp/e2e.txt              # workout, navigation, sheets, settings (3 min)
-node tests/e2e-cloud.cjs > /tmp/cloud.txt 2>&1; tail -3 /tmp/cloud.txt    # cloud backup and restoring, with a fake server
-node tests/e2e-friends.cjs > /tmp/pals.txt 2>&1; tail -3 /tmp/pals.txt    # Friends, with its database inside the test
+node tests/e2e-account.cjs > /tmp/acc.txt 2>&1; tail -3 /tmp/acc.txt      # the account and its copies (1 min)
+node tests/e2e-friends.cjs > /tmp/pals.txt 2>&1; tail -3 /tmp/pals.txt    # Friends
 ```
 
 After a visual change, `SHOTS=<folder>` on the first one saves a picture of each screen: look only at the ones that changed. One theme is enough; `SCHEME=dark` runs it in dark.
 
-**Never run `LIVE=1 node tests/e2e-cloud.cjs`.** It uses the real Supabase project and deletes every cloud copy, and the backup is in use.
+The whole server is inside the tests (`tests/account-server.cjs`: the SQL on a real Postgres, and the Edge Function's code). **The real project is in use, with people's only copies**: on it, only accounts made for the test, deleted afterwards.
 
 ## Where things are
 
@@ -53,7 +53,8 @@ Most files open with a comment that says what they do.
 - `src/components/`: shared UI. `ui.tsx` (top bar, dialogs, menus, toasts, toggles), `sheet.tsx`, `tabbar.tsx`, `exercise-ui.tsx` (rows, search, picker), `charts.tsx`.
 - `src/styles/app.css`: all styles; the design tokens are its first 115 lines.
 - `src/lib/`: logic without UI, covered by `tests/*.test.ts`.
-  - Data: `types.ts` (the model: a session has entries, one per exercise, with their sets), `state.ts` (all app data as signals, and every write to IndexedDB, `db.ts`), `backup.ts` (backup files, restoring, CSV), `cloud.ts`, `supabase.ts` (the only place that calls the server).
+  - Data: `types.ts` (the model: a session has entries, one per exercise, with their sets), `state.ts` (all app data as signals, and every write to IndexedDB, `db.ts`), `backup.ts` (backup files, restoring, CSV), `supabase.ts` (the only place that calls the server).
+  - Account: `account.ts` (what's asked of it), `enter.ts` (getting in and out, and what that does to the data on the phone), `cloud.ts` (its copies), `secret.ts`. `screens/enter.tsx` is the screen it's asked for on, `components/account.tsx` its card in Settings, `components/fields.tsx` the fields of every form, with their rules.
   - Workouts: `workout.ts`, `stats.ts` (records, volume, each set against the last time), `pairs.ts` (one or two dumbbells), `rest.ts`, `plates.ts`, `tags.ts`.
   - Routines: `templates.ts` (the library: its 45 routines and how they're made), `plan.ts` (my copy of one, goals, and how long a routine takes, what it works, what it needs and its level). Pages: `screens/templates.tsx`, `screens/routine-preview.tsx` (one before doing it).
   - Replacing an exercise: `replace.ts` (what's suggested, and what happens to its sets), `components/replace.tsx`.
@@ -70,18 +71,22 @@ Most files open with a comment that says what they do.
 
 One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Never touch the account's other projects.
 
-- Every table is in the `private` schema, which the API doesn't expose, with RLS on and no policies. The only way in is the `security definer` functions in `public`, for `anon` only (the advisors warn about both: it's on purpose). No accounts: each call carries a secret, and only its SHA-256 is stored.
-- **Backup**, `supabase/cloud-backup.sql`; functions `amethyst_backup_save`, `_list`, `_get`, `_delete_all`:
-  - `backup_owner` (singleton, key_hash, created_at): one row; the first key that saves owns the backup.
-  - `backups` (id, created_at, workouts, last_workout, bytes, format, data): `data` is the whole backup file. The newest 30 stay, plus one per month.
+- Every table is in the `private` schema, which the API doesn't expose, with RLS on and no policies. The only way in is the `security definer` functions in `public`, for `anon` only (the advisors warn about both: it's on purpose). Each call carries the phone's secret, and only its SHA-256 is stored.
+- **Accounts**, `supabase/accounts.sql`; functions `amethyst_account_me`, `_rename`, `_close`, `_bring` and `amethyst_copy_save`, `_list`, `_get`. The emails and passwords are in Supabase Auth, and only the Edge Function `amethyst-account` sees them; its `amethyst_admin_*` functions are for `service_role` only.
+  - `accounts` (id, username, created_at): `id` is the one in `auth.users`; deleting it there takes everything of theirs.
+  - `account_phones` (secret_hash, account, created_at): the phones that are in, up to 20. Logging out deletes one; a new password, all the others.
+  - `account_copies` (id, account, created_at, workouts, last_workout, bytes, format, data, old_id): `data` is the whole backup file. Each account keeps the newest 30 and one per month, in 4 MB. With 150 MB in all, only three each and no new accounts; with 200 MB nothing is saved.
+  - `account_codes` (the code for whoever forgot the password: one hour, five tries) and `account_tries` (what was tried in the last day, to stop whoever tries too much).
+- **Edge Function**, `supabase/functions/amethyst-account/`: `door.ts` says what it does with each request, `rules.ts` what a username, an email and a password have to be (the app reads it too), `letter.ts` the email, `index.ts` the rest. To publish it, `deploy_edge_function` with the four files, `index.ts` as the entrypoint and `verify_jwt: false`. Its secrets, which the owner puts in the dashboard: `MAIL_USER` and `MAIL_PASSWORD` (a Gmail and its app password), and `MAIL_HOST` if it isn't Gmail. Mail goes out on port 465: the usual ones are closed.
+- **Backup from before accounts**, `supabase/cloud-backup.sql` (`backup_owner`, `backups`, functions `amethyst_backup_*`): the phone that has its key takes a copy of it to its account. It stays as it is.
 - **Friends**, `supabase/friends.sql`; functions `amethyst_friends_join`, `_state`, `_edit`, `_share`, `_ask`, `_accept`, `_remove`, `_feed`, `_react`, `_reactions`, `_photo`, `_photos`, `_tag`, `_untag`, `_tags`, `_leave`:
-  - `friend_people` (id, secret_hash, code, name, look, sharing, board, created_at): `code` is what you hand out, `look` the avatar, `board` records, streak and this week.
+  - `friend_people` (id, secret_hash, code, name, look, sharing, board, created_at, account): `look` is the avatar, `board` records, streak and this week. Without `account`, somebody who hasn't updated the app: they go on with their own secret, and their `code` still works.
   - `friend_links` (asker, asked, since, created_at): one row per pair; only a request while `since` is null.
   - `friend_workouts` (person, workout, start, data): the newest 150 per person.
   - `friend_reactions` (person, workout, who, kind, at): one per friend and workout; `kind` is any word of 2 to 12 letters; the ones the app knows are in `friend-data.ts`.
   - `friend_photos` (person, photo, v, at): one small JPEG per person who put one. Only their friends see it, and those they asked. A phone says which it has (`v`) and gets only the others.
   - `friend_tags` (person, workout, who, off, at): the friends who were at a workout. `_tag` sends them all, for every workout shared, and replaces what there was. `off`: they took themselves off; it stays until the owner's phone has taken them off too.
-  - Turning sharing off deletes what was shared; leaving deletes the person. So that the backup always has space, people and workouts stop at 200 MB, photos at 40, reactions at 20 and tags at 10.
+  - Who's in it hangs from the account, and is found by the username. Turning sharing off deletes what was shared; leaving deletes the person. So that the backup always has space, people and workouts stop at 200 MB, photos at 40, reactions at 20 and tags at 10.
 - **Changes only add**: never touch the backup's tables, nor delete data. Apply them with the Supabase connector (`apply_migration`) and add the same SQL to its file. New functions in `public` can be called by everyone by default: revoke, then grant to `anon`.
 
 ## Rules the code relies on
@@ -98,7 +103,8 @@ One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Ne
 - **Copies**: a friend's workout being changed before it's saved is a session with `copy` and no `end`. It isn't the workout in progress (`isLive`) and counts for nothing: whatever looks at sessions without an `end` must leave it out.
 - **Sharing**: nothing goes to Friends unless the person turned it on, and never weight, measurements, notes or tags (who was there does). Only a workout's owner sees who reacted to it. Data from other people is untrusted: read it only through the readers in `friend-data.ts`.
 - **Scrolling**: the document never scrolls. Each page does, inside `main.screen`: use `page.ts`, not `window.scrollY`. What floats over a page goes outside that frame (`FloatBar`, `Sheet`). Otherwise iPhones leave the bars and sheets in the middle of the screen. The price: tapping the clock may not go to the top.
-- **Offline**: everything but the cloud backup and Friends works without a connection. No CDNs or remote fonts.
+- **Whose data it is**: until an account's newest copy has come to the phone (`behind`), nothing is saved over it. Getting into another account asks what happens to the data that was there (`whose`), and until it's said nothing goes up. Logging out empties the phone, but only once everything is saved.
+- **Offline**: everything but getting into the account, its copies and Friends works without a connection. No CDNs or remote fonts.
 - **iPhone limits**: a page can only make it vibrate with a tap on a native switch (`components/tick.tsx`), so not when a rest ends. A web app can't write to Photos: *Share* opens the phone's menu with only the picture, without text, so that it offers *Save Image*.
 
 ## Design and content decisions
@@ -106,6 +112,7 @@ One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Ne
 - **Style**: Purple Liquid Glass, after Apple's guidelines (also liked: Opal, Uber, ARQ), nothing that looks made by an AI. Glass only on controls that float over content, solid cards underneath, one violet hero per screen, Geist type, the tokens in `app.css` (light and dark through `light-dark()`). One column, 44px touch targets.
 - **Short screens**: an explanation goes behind the (i) next to its title (`InfoHeading`, or `info` in a `Toggle`). Prefer a good default to another option, and don't offer the same setting in two places.
 - **Movement**: 150 to 350 ms, `transform` and `opacity`, nothing holds up the next tap; `prefers-reduced-motion` keeps only the fades.
+- **Account**: nobody uses the app without one, but it never gets in the way of training: it's asked for when the app opens or comes back, not with a workout in progress, without a connection or while the server is down (*Continue without it for now*). Anybody can make one. The username is unique, 3 to 20 letters without accents, numbers and single `.` `-` `_`, starting with a letter; the name in Friends, 2 to 30 letters with accents, numbers and spaces; the password, 8 or more with letters and numbers. Whoever forgets it gets an 8-digit code by email, never a link. The copies aren't encrypted (the owner's decision) and the app says so. Logging in brings what the phone doesn't have and keeps what it does. What was there from before accounts goes to the account by itself.
 - **Avatar**: a 3D man (by default) or woman, chosen at the first run and in *Settings → Your body*, with 3 outfits (shorts, thong, bodysuit), 17 hairstyles and any colour for the skin, the hair and the outfit. The same one everywhere: Home, end of a workout, Progress, sharing, Friends and the exercises without a photo. Its head is the button to Settings.
 - **Profile photo**: optional, in place of that head on the button and in Friends only; the body stays the avatar's. It's a 256 px JPEG under 40 KB in the settings (so in the backups), cut in the app; it's put, changed or removed in the circle next to the name in Settings.
 - **The body exaggerates on purpose**: trained muscles huge, the rest thin, the head small. In the body status, recovering muscles are red and swollen, and a week without training thins them; it's on by default and can be turned off.
@@ -124,11 +131,12 @@ One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Ne
 - **A past workout's exercises**: a folded card each (photo, name, sets, volume) that opens into a table; its photo and its name go to the exercise's page instead. The columns line up from card to card, so one that isn't used stays blank. The arrow of each working set is against the one in its place the time before: the weight decides, and the reps when it's the same (`againstLast`); drop sets only against drop sets. A friend's workout has the same cards, without arrows or effort.
 - **Summary**: the texts for Strava go last, after the exercises: the description, open, and the text for its importer, folded; a switch in Settings, on by default, takes both away. To share, one colour is picked and the crystal background comes out of it; the size (9:16 or 4:5) is in Settings. Where the browser has *Share*, it's the only button; the download is for the others.
 
-Don't bring back: a save button next to *Share* · a strip behind the phone's status bar · "Last workout" on Home · a week-start setting · "From your workouts" in Plates · the Strava badge in exercise lists (it stays on the exercise's page and in the workout) · a notes option in the Strava text · a warm-ups option outside Settings · the "Drag to turn" hint · a man/woman switch next to the body · the serious names next to the joke ones · messages between the exercises of a superset.
+Don't bring back: a save button next to *Share* · a strip behind the phone's status bar · "Last workout" on Home · a week-start setting · "From your workouts" in Plates · the Strava badge in exercise lists (it stays on the exercise's page and in the workout) · a notes option in the Strava text · a warm-ups option outside Settings · the "Drag to turn" hint · a man/woman switch next to the body · the serious names next to the joke ones · messages between the exercises of a superset · backup keys, the weekly reminder to back up and *Delete all data* (now *Log out* and *Delete my account*) · friend codes.
 
-## Pending (23 Dec 2026)
+## Pending (24 Dec 2026)
 
-- Tested only on emulated phones; the owner hasn't said how it goes on the iPhone: bars and sheets stay in place, *Share* offers *Save Image*, ticking a set is felt, the 3D exercises, the reactions and everybody's avatars together move smoothly, a profile photo from the camera comes in upright.
+- Tested only on emulated phones; the owner hasn't said how it goes on the iPhone: bars and sheets stay in place, *Share* offers *Save Image*, ticking a set is felt, the 3D exercises, the reactions and everybody's avatars together move smoothly, a profile photo from the camera comes in upright, the phone offers to save the password.
+- The codes for whoever forgot the password don't go out until the owner puts `MAIL_USER` and `MAIL_PASSWORD` in Supabase: the app says that emails can't be sent yet.
+- For later, by the owner's decision: two phones in use at once. Each one's copy is of what it has: what's logged on the other comes only when logging in or restoring a copy.
 - Idea without a decision: a notification when a friend trains or tags you. Today Friends counts the new reactions when the app opens.
 - `CALF_BIASED_HAMSTRING_SCOOP` is the only exercise without a source.
-- The branches `friends` and `poses` on GitHub are left over (their work is in `main`); the owner can delete them.
