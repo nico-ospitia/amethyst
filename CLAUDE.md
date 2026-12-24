@@ -135,8 +135,7 @@ Don't bring back: a save button next to *Share* · a strip behind the phone's st
 
 ## Pending (24 Dec 2026)
 
-- Tested only on emulated phones; the owner hasn't said how it goes on the iPhone: bars and sheets stay in place, *Share* offers *Save Image*, ticking a set is felt, the 3D exercises, the reactions and everybody's avatars together move smoothly, a profile photo from the camera comes in upright, the phone offers to save the password.
-- The codes for whoever forgot the password don't go out until the owner puts `MAIL_USER` and `MAIL_PASSWORD` in Supabase: the app says that emails can't be sent yet.
+- Tested only on emulated phones; the owner hasn't said how it goes on the iPhone: bars and sheets stay in place, *Share* offers *Save Image*, ticking a set is felt, the 3D exercises, the reactions and everybody's avatars together move smoothly, a profile photo from the camera comes in upright, the phone offers to save the password, the email with the code gets to the inbox and not to spam (Gmail takes it and sends it).
 - For later, by the owner's decision: two phones in use at once. Each one's copy is of what it has: what's logged on the other comes only when logging in or restoring a copy.
 - Idea without a decision: a notification when a friend trains or tags you. Today Friends counts the new reactions when the app opens.
 - `CALF_BIASED_HAMSTRING_SCOOP` is the only exercise without a source.
