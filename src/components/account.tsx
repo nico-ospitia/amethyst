@@ -5,14 +5,11 @@ import { cleanEmail, isEmail, isUsername } from '../../supabase/functions/amethy
 import { changeEmail, changePassword, changeUsername, signedIn } from '../lib/account'
 import { cloudMessage, cloudStatus } from '../lib/cloud'
 import { deleteAccount, gate, logOut, saveNow } from '../lib/enter'
-import { msg, tr } from '../lib/i18n'
+import { tr } from '../lib/i18n'
 import { account } from '../lib/state'
 import { CloudStatusText, RestoreCopy } from './cloud'
 import { EmailField, Field, PasswordField, PLAIN, Submit, useForm, useNewPassword, UsernameField } from './fields'
 import { confirm, InfoHeading, openMenu, Sheet, toast } from './ui'
-
-/** To know before trusting it with anything. */
-export const PRIVACY = msg("It isn't encrypted: whoever runs Amethyst could read it. Your friends only see what you share with them.")
 
 const notMine = () => tr("That's not your password.")
 
@@ -176,7 +173,7 @@ export function AccountCard() {
   return (
     <section class="card account-card">
       <InfoHeading title={tr('Your account')}>
-        {tr('A copy of all your data is saved in it after every workout and whenever you change something. The newest 30 copies are kept, plus one per month.')} {tr(PRIVACY)}
+        {tr('A copy of all your data is saved in it after every workout and whenever you change something. The newest 30 copies are kept, plus one per month.')} {tr("It isn't encrypted: whoever runs Amethyst could read it. Your friends only see what you share with them.")}
       </InfoHeading>
       <p class="account-who">
         <strong>@{username}</strong>

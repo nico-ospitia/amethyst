@@ -86,11 +86,9 @@ export const ES: Record<string, string> = {
   'Create my account': 'Crear mi cuenta',
   'I already have an account': 'Ya tengo una cuenta',
   'Log in': 'Iniciar sesión',
-  'Amethyst now has accounts: a username and a password instead of a backup key. What is on this phone goes to yours by itself.': 'Amethyst ahora tiene cuentas: un usuario y una contraseña en vez de la clave de respaldo. Lo que hay en este teléfono pasa solo a la tuya.',
+  'Amethyst now has accounts': 'Amethyst ahora tiene cuentas',
   '{who} invited you to Friends. Make your account and you can send them your request.': '{who} te invitó a Amigos. Crea tu cuenta y podrás enviarle tu solicitud.',
-  'What your friends add you with.': 'Con él te agregan tus amigos.',
   'Only to get back in if you forget your password.': 'Solo para volver a entrar si olvidas tu contraseña.',
-  'A copy of your workouts, your measurements and your settings is saved in your account.': 'En tu cuenta se guarda una copia de tus entrenamientos, tus medidas y tu configuración.',
   "It isn't encrypted: whoever runs Amethyst could read it. Your friends only see what you share with them.": 'No está cifrada: quien administra Amethyst podría leerla. Tus amigos solo ven lo que compartes con ellos.',
   'Continue without it for now': 'Seguir sin cuenta por ahora',
   'This phone is no longer in the account of @{username}: its password was changed on another phone, or the account was deleted. Your workouts are still here.': 'Este teléfono ya no está en la cuenta de @{username}: se cambió la contraseña en otro teléfono o se borró la cuenta. Tus entrenamientos siguen aquí.',
@@ -1098,10 +1096,6 @@ export const ES: Record<string, string> = {
   'With dumbbells, a barbell and a bench. From level 2, some ask for a rack or a pull-up bar.': 'Con mancuernas, una barra y un banco. Desde el nivel 2, algunas piden un rack o una barra de dominadas.',
   'With machines, cables and free weights.': 'Con máquinas, poleas y peso libre.',
   '1 to start · 2 after a few months · 3 after a year': '1 para empezar · 2 tras unos meses · 3 tras un año',
-  'Level 1: exercises that are easy to learn, 2 or 3 sets of 8 to 15 reps. Level 2: free weights or harder variants, 3 sets. Level 3: heavy sets first, with long rests, more sets and supersets.':
-    'Nivel 1: ejercicios fáciles de aprender, 2 o 3 series de 8 a 15 reps. Nivel 2: peso libre o variantes más difíciles, 3 series. Nivel 3: primero series pesadas con descansos largos, más series y superseries.',
-  "Train each muscle about twice a week, with a day or two in between: Legs, Push and Pull twice each, or Full body 2 or 3 times. You don't need to reach failure: stop when you could still do 1 to 3 more.":
-    'Entrena cada músculo unas dos veces por semana, con uno o dos días de por medio: Pierna, Empuje y Jalón dos veces cada una, o Full body 2 o 3 veces. No hace falta llegar al fallo: para cuando aún podrías hacer de 1 a 3 más.',
   'When you do the most reps of the range in every set, add 2 to 10% of weight, or go for a harder variant. When all of it gets easy, move up a level.':
     'Cuando hagas el máximo de reps del rango en todas las series, sube el peso de un 2 a un 10 % o pasa a una variante más difícil. Cuando toda la rutina se te haga fácil, sube de nivel.',
   "Put the chair against a wall, so that it doesn't slide.": 'Pon la silla contra una pared para que no se deslice.',

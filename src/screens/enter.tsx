@@ -2,7 +2,7 @@ import { ArrowRight, ChevronLeft, LoaderCircle, LogIn, Mail, Trash2 } from 'luci
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { cleanCode, cleanEmail, CODE_LENGTH, isEmail, isPassword, isUsername } from '../../supabase/functions/amethyst-account/rules'
-import { PRIVACY, usernameRule } from '../components/account'
+import { usernameRule } from '../components/account'
 import { toastRestored } from '../components/cloud'
 import { EmailField, Field, type Form, PasswordField, passwordRule, PLAIN, Submit, useForm, useNewPassword, UsernameField, WhoField } from '../components/fields'
 import { OpenInApp } from '../components/friends-ui'
@@ -83,7 +83,7 @@ function Hello({ go }: { go: (s: Step) => void }) {
       <h1>Amethyst</h1>
       <p class="ob-lead">
         {old
-          ? tr('Amethyst now has accounts: a username and a password instead of a backup key. What is on this phone goes to yours by itself.')
+          ? tr('Amethyst now has accounts')
           : tr('Log every set, watch your body grow where you train, and paste your workouts into Strava.')}
       </p>
       {invite && (onIPhone() && !isInstalled() ? <OpenInApp who={invite} /> : <p class="card enter-invite">{tr('{who} invited you to Friends. Make your account and you can send them your request.', { who: at(invite) })}</p>)}
@@ -120,12 +120,9 @@ function Create({ go, onDone }: { go: (s: Step) => void; onDone: () => void }) {
       }}
     >
       <Head title={tr('Create my account')} back={() => go('hello')} />
-      <UsernameField value={username} onChange={form.typed(setUsername)} error={form.at('username')} hint={tr('What your friends add you with.')} />
+      <UsernameField value={username} onChange={form.typed(setUsername)} error={form.at('username')} />
       <EmailField value={email} onChange={form.typed(setEmail)} error={form.at('email')} hint={tr('Only to get back in if you forget your password.')} />
       <PasswordField fresh label={tr('Password')} value={password} onChange={form.typed(setPassword)} error={form.at('password')} hint={passwordRule()} />
-      <p class="muted small-text">
-        {tr('A copy of your workouts, your measurements and your settings is saved in your account.')} {tr(PRIVACY)}
-      </p>
       <Submit form={form} disabled={!username || !email || !password}>
         {tr('Create my account')}
       </Submit>

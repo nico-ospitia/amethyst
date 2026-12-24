@@ -37,13 +37,7 @@ export function TemplatesScreen() {
         <div class="tpl-about">
           <p class="muted small-text">{tr(NEEDS[place])}</p>
           <InfoHeading title={tr('1 to start · 2 after a few months · 3 after a year')}>
-            <span>
-              {tr('Level 1: exercises that are easy to learn, 2 or 3 sets of 8 to 15 reps. Level 2: free weights or harder variants, 3 sets. Level 3: heavy sets first, with long rests, more sets and supersets.')}
-            </span>
-            <span>
-              {tr("Train each muscle about twice a week, with a day or two in between: Legs, Push and Pull twice each, or Full body 2 or 3 times. You don't need to reach failure: stop when you could still do 1 to 3 more.")}
-            </span>
-            <span>{tr('When you do the most reps of the range in every set, add 2 to 10% of weight, or go for a harder variant. When all of it gets easy, move up a level.')}</span>
+            {tr('When you do the most reps of the range in every set, add 2 to 10% of weight, or go for a harder variant. When all of it gets easy, move up a level.')}
           </InfoHeading>
         </div>
         {FOCUSES.map((focus) => (
