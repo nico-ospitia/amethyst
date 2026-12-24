@@ -117,21 +117,24 @@ export function WhoField({ value, onChange, error }: FieldProps) {
   )
 }
 
-const SHAKE: Keyframe[] = [0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` }))
+/** As on a locked iPhone. With reduced motion they only blink. */
+const SHAKE: Keyframe[] = [0, -9, 9, -8, 7, -5, 3, 0].map((x) => ({ transform: `translateX(${x}px)`, easing: 'ease-in-out' }))
+const BLINK: Keyframe[] = [1, 0.25, 1].map((opacity) => ({ opacity }))
 
-/** With an eye to see it. `fresh`: a new one, so the phone can suggest it. When it's wrong, it shakes. */
+/** With an eye to see it. `fresh`: a new one, so the phone can suggest it. When it's wrong, its dots shake. */
 export function PasswordField({ label, value, onChange, error, hint, fresh }: FieldProps & { label: string; fresh?: boolean }) {
   const [shown, setShown] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
+  const dots = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => {
-    if (error) move(box.current, SHAKE, 340)
+    if (error) move(dots.current, SHAKE, 350, 'linear') ?? move(dots.current, BLINK, 350)
   }, [error])
   return (
     <Field label={label} hint={hint} error={error}>
       {(a) => (
-        <div class="pass" ref={box}>
+        <div class="pass">
           <input
             {...a}
+            ref={dots}
             {...PLAIN}
             type={(shown ? 'text' : 'password') as 'password'}
             value={value}

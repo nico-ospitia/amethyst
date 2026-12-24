@@ -181,8 +181,20 @@ async function finishWorkout(page, exercise, w, r) {
   await press(b.page, 'I already have an account')
   await field(b.page, 'Username or email').fill('EVA@example.com')
   await field(b.page, 'Password').fill('nope1234')
+  // the character iPhones hide it behind, and everybody else's
+  const ours = await b.page.evaluate(() => Promise.all(['●', '•'].map(async (c) => (await document.fonts.load('16px Dots', c)).length)))
+  assert(ours.join() === '1,1', "the password's dots are ours, on iPhones too")
+  await b.page.evaluate(() => {
+    const play = Element.prototype.animate
+    window.moved = []
+    Element.prototype.animate = function (...how) {
+      window.moved.push(this.type || this.className)
+      return play.apply(this, how)
+    }
+  })
   await press(b.page, 'Log in')
   await says(b.page, "That username and password don't match.")
+  assert((await b.page.evaluate(() => window.moved.join())) === 'password', 'and when it is wrong they shake, but not their box')
   await shot(b.page, 'login-wrong')
   await logIn(b.page, 'EVA@example.com')
   await toast(b.page, 'Restored 2 workouts')

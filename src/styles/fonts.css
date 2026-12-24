@@ -1,3 +1,10 @@
+/* The dots a password is hidden behind, made by tools/build_dots.py: Geist doesn't have the one iPhones use. */
+@font-face {
+  font-family: Dots;
+  font-display: block;
+  src: url(../assets/fonts/dots.woff2) format('woff2');
+  unicode-range: U+2022, U+25CF;
+}
 /* Geist (SIL Open Font License 1.1, see ../assets/fonts/geist-OFL.txt).
    Latin subsets only (English + Spanish), bundled so the app works offline. */
 @font-face {
