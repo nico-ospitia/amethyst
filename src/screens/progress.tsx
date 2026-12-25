@@ -9,7 +9,7 @@ import { fmtHeight, ProfileSheet, RangeBar } from '../components/health'
 import { confirm, Empty, InfoHeading, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
 import { pickEquivalent } from '../lib/equivalents'
 import { exById, exName, getEx, label, MUSCLE_LABEL } from '../lib/exercises'
-import { bmi, BMI_ZONES, bodyFatZones, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, type Zone, zoneFrom, zoneOf } from '../lib/health'
+import { bmi, BMI_ZONES, bodyFatZones, isMuscle, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, type Zone, zoneFrom, zoneOf } from '../lib/health'
 import { msg, tr } from '../lib/i18n'
 import { move } from '../lib/motion'
 import { go } from '../lib/router'
@@ -243,7 +243,7 @@ function HealthyRanges({ all, onProfile }: { all: BodyEntry[]; onProfile: () => 
   const fat = latest(all, (b) => b.fat)
   const waist = latest(all, (b) => b.m.waist)
   const fatZones = bodyFatZones(sex)
-  const muscleNotFat = w != null && fat != null && bmi(w, h) >= 25 && fatZones.indexOf(zoneOf(fatZones, fat)) <= 3
+  const muscleNotFat = w != null && fat != null && isMuscle(sex, w, h, fat)
   return (
     <>
       {w == null && fat == null && waist == null && <p class="muted">{tr('Log your weight, body fat or waist to see where you are.')}</p>}

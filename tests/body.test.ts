@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { bmi, BMI_ZONES, bodyFatZones, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, zoneFrom, zoneOf } from '../src/lib/health'
+import { bmi, BMI_ZONES, bodyFatZones, isFat, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, zoneFrom, zoneOf } from '../src/lib/health'
 import { fmtSets, MUSCLE_ORDER, muscleLevel, muscleShare, muscleWork } from '../src/lib/muscles'
 import type { Exercise, Session } from '../src/lib/types'
 
@@ -32,6 +32,20 @@ describe('healthy ranges', () => {
     expect(zoneFrom(men, zoneOf(men, 16))).toBe(14)
     expect(zoneFrom(men, men[0])).toBe(-Infinity)
   })
+  it('fat from a BMI of 25, unless the body fat says that it is muscle; thin when it is not known', () => {
+    const at = (value: number) => weightAtBmi(value, 178)
+    expect(isFat('male', at(24.9), 178)).toBe(false)
+    expect(isFat('male', at(25.1), 178)).toBe(true)
+    expect(isFat('male', at(27), 178, 17)).toBe(false)
+    expect(isFat('male', at(27), 178, 18)).toBe(true)
+    expect(isFat('female', at(27), 178, 18)).toBe(false)
+    expect(isFat('female', at(27), 178, 26)).toBe(true)
+    // little weight is never fat, whatever the body fat
+    expect(isFat('male', at(22), 178, 30)).toBe(false)
+    expect(isFat('male', undefined, 178, 30)).toBe(false)
+    expect(isFat('male', 120)).toBe(false)
+  })
+
   it('waist-to-height: under half your height is healthy', () => {
     expect(zoneOf(WAIST_HEIGHT_ZONES, 86.5 / 178).label).toBe('Healthy')
     expect(zoneOf(WAIST_HEIGHT_ZONES, 0.55).label).toBe('Increased risk')

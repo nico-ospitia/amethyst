@@ -15,10 +15,11 @@ import {
   trainsFor,
 } from '../lib/body-state'
 import { EQUIPMENT_LABEL, exById, exName, label, MUSCLE_CHIPS, MUSCLE_LABEL } from '../lib/exercises'
+import { isFat } from '../lib/health'
 import { listAnd, msg, tr } from '../lib/i18n'
 import { fmtSets, muscleWork } from '../lib/muscles'
 import { go } from '../lib/router'
-import { listed, sessions, settings, updateSettings, usage } from '../lib/state'
+import { latestFat, latestWeight, listed, sessions, settings, updateSettings, usage } from '../lib/state'
 import type { Exercise } from '../lib/types'
 import { startOfWeek, WEEK_START } from '../lib/util'
 import { Body3D, bodyPoster, looksKey } from './body3d'
@@ -46,11 +47,14 @@ function startClock() {
 /** Body status is on (Settings). */
 export const bodyOn = computed(() => settings.value.bodyState !== false)
 
+/** The muscles left alone get fat on the avatar instead of thin, from the weight, the height and the body fat logged. */
+const fat = computed(() => isFat(settings.value.sex ?? 'male', latestWeight.value, settings.value.height, latestFat.value))
+
 /** Every muscle now, from every workout logged (the one in progress counts as of now), by groups and for the 3D body. */
 export const bodyNow = computed(() => {
   const all = sessions.value
-  const state = bodyState(all, exById.value, clock.value, { thin: settings.value.bodyThin !== false })
-  return { state, groups: groupStates(state, all, exById.value), looks: looksOf(state) }
+  const state = bodyState(all, exById.value, clock.value, { idle: settings.value.bodyThin !== false })
+  return { state, groups: groupStates(state, all, exById.value), looks: looksOf(state, fat.value) }
 })
 
 export function useBodyNow() {
@@ -63,8 +67,8 @@ export function useBodyIn(hours: number) {
   const now = useBodyNow()
   return useMemo(() => {
     if (!hours) return now
-    const state = stateIn(now.state, hours, { thin: settings.value.bodyThin !== false })
-    return { state, groups: groupStates(state, sessions.value, exById.value), looks: looksOf(state) }
+    const state = stateIn(now.state, hours, { idle: settings.value.bodyThin !== false })
+    return { state, groups: groupStates(state, sessions.value, exById.value), looks: looksOf(state, now.looks.fat) }
   }, [now, hours])
 }
 
@@ -138,7 +142,7 @@ export function BodyCard() {
   const look = lookOf(settings.value)
   // the picture changes in steps, not every few minutes
   const step = (m: Map<string, number>) => new Map([...m].map(([k, v]) => [k, Math.round(v * 8) / 8]))
-  const shown = useMemo(() => ({ pump: step(looks.pump), thin: step(looks.thin) }), [looksKey(looks)])
+  const shown = useMemo(() => ({ ...looks, pump: step(looks.pump), idle: step(looks.idle) }), [looksKey(looks)])
   const key = `${lookKey(look)}|${looksKey(shown)}`
   const [src, setSrc] = useState(() => thumbs.get(key) ?? null)
   useEffect(() => {
@@ -179,7 +183,7 @@ export function BodyCard() {
           )}
           {due.length > 0 && (
             <span class="small-text body-due">
-              <i class="dot dot-thin" aria-hidden="true" />
+              <i class="dot dot-idle" aria-hidden="true" />
               {tr('7+ days without training: {groups}', { groups: someNames(due.map((g) => g.key), 2) })}
             </span>
           )}

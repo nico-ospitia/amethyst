@@ -7,7 +7,7 @@ const meta = JSON.parse(readFileSync(new URL('../public/data/body.json', import.
 const bin = readFileSync(new URL('../public/data/body.bin', import.meta.url))
 const body = parseBody(meta, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength))
 
-const rested = stateScales({ pump: new Map(), thin: new Map() })
+const rested = stateScales({ pump: new Map(), idle: new Map() })
 /** Looking at the body from `angle` (0 = its front), as the app does. */
 function camera(pos: Float32Array, angle: number): Camera {
   const height = bounds(pos).max[1]

@@ -11,8 +11,8 @@ const NO_WORK = new Map<string, number>()
 
 /**
  * How the body is doing now: the avatar with the muscles still recovering in red (and swollen), the ones left alone
- * for a week or more thinner; which groups are ready and when the rest will be; and exercises to do next. The slider
- * under the body moves all of it up to three days ahead.
+ * for a week or more thinner (or fatter); which groups are ready and when the rest will be; and exercises to do next.
+ * The slider under the body moves all of it up to three days ahead.
  */
 export function BodyScreen() {
   const st = settings.value
@@ -41,12 +41,16 @@ export function BodyScreen() {
     )
   const ready = readyGroups(groups)
   const recovering = recoveringGroups(groups)
-  const thinOn = st.bodyThin !== false
+  const idleOn = st.bodyThin !== false
   const red = recovering.filter((g) => !g.minor).map((g) => groupName(g.key))
-  const thin = ready.filter((g) => g.status === 'due').map((g) => groupName(g.key))
+  const due = ready.filter((g) => g.status === 'due').map((g) => groupName(g.key))
   const label = [
     red.length ? tr('Body with {muscles} in red, still recovering', { muscles: listAnd(red) }) : tr('Body with every muscle rested'),
-    thinOn && thin.length ? tr('{muscles} thinner, 7+ days without training', { muscles: listAnd(thin) }) : '',
+    idleOn && due.length
+      ? looks.fat
+        ? tr('{muscles} fatter, 7+ days without training', { muscles: listAnd(due) })
+        : tr('{muscles} thinner, 7+ days without training', { muscles: listAnd(due) })
+      : '',
   ]
     .filter(Boolean)
     .join('. ')
@@ -65,9 +69,9 @@ export function BodyScreen() {
             <li>
               <i class="dot dot-ready" aria-hidden="true" /> {tr('Normal: ready to train')}
             </li>
-            {thinOn && (
+            {idleOn && (
               <li>
-                <i class="dot dot-thin" aria-hidden="true" /> {tr('Thinner: 7+ days without training')}
+                <i class="dot dot-idle" aria-hidden="true" /> {looks.fat ? tr('Fatter: 7+ days without training') : tr('Thinner: 7+ days without training')}
               </li>
             )}
           </ul>
@@ -83,7 +87,7 @@ export function BodyScreen() {
             <ul class="group-list">
               {ready.map((g) => (
                 <li key={g.key} class={g.status === 'due' ? 'due' : ''}>
-                  <i class={`dot ${g.status === 'due' ? 'dot-thin' : 'dot-ready'}`} aria-hidden="true" />
+                  <i class={`dot ${g.status === 'due' ? 'dot-idle' : 'dot-ready'}`} aria-hidden="true" />
                   <span class="grow">{groupName(g.key)}</span>
                   <span class="group-when">{state.first == null ? '' : fmtSince(g)}</span>
                 </li>

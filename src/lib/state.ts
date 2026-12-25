@@ -43,6 +43,8 @@ export const history = computed(() => sessions.value.filter((s) => s.end).sort((
 export const bodySorted = computed(() => [...body.value].sort((a, b) => a.date - b.date))
 /** Latest logged body weight (kg). */
 export const latestWeight = computed(() => [...bodySorted.value].reverse().find((b) => b.weight != null)?.weight)
+/** Latest logged body fat (%). */
+export const latestFat = computed(() => [...bodySorted.value].reverse().find((b) => b.fat != null)?.fat)
 
 /** How often each exercise was used — boosts search ranking. */
 export const usage = computed(() => {

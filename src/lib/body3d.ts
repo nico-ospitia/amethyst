@@ -39,6 +39,8 @@ export interface BodyData {
   /** rest heights (m) where the shorts and the top start and end */
   clothes: Record<Sex, { shorts: [number, number]; top: [number, number] }>
   regions: Region[]
+  /** how far each vertex goes (m) when its part of the body gets fat (body-fat.ts) */
+  fat?: Record<Sex, Float32Array>
   /**
    * With a hairstyle (withHair): the first `core` vertices are the body, the hair comes after them.
    * Only the body decides where it stands and its centre, so long hair doesn't move it off the turntable's axis.
@@ -73,10 +75,28 @@ export function parseBody(meta: Meta, buf: ArrayBuffer): BodyData {
   }
 }
 
+/** Unpacks fat.bin (tools/build_fat.py): only the vertices that move are in it. */
+export function parseFat(buf: ArrayBuffer, vertices: number): Record<Sex, Float32Array> {
+  const top = new DataView(buf)
+  let at = 16
+  const next = (i: number) => {
+    const n = top.getUint32(i * 8, true)
+    const step = top.getFloat32(i * 8 + 4, true)
+    const which = new Uint16Array(buf, at, n)
+    const far = new Int16Array(buf, at + n * 2, n * 3)
+    at += n * 8
+    const out = new Float32Array(vertices * 3)
+    for (let v = 0; v < n; v++) for (let k = 0; k < 3; k++) out[which[v] * 3 + k] = far[v * 3 + k] * step
+    return out
+  }
+  return { m: next(0), f: next(1) }
+}
+
 let loading: Promise<BodyData> | null = null
 export function loadBody(base = ''): Promise<BodyData> {
-  loading ??= Promise.all([fetch(`${base}data/body.json`).then((r) => r.json()), fetch(`${base}data/body.bin`).then((r) => r.arrayBuffer())])
-    .then(([meta, buf]) => parseBody(meta as Meta, buf))
+  const get = (file: string) => fetch(`${base}data/${file}`)
+  loading ??= Promise.all([get('body.json').then((r) => r.json()), get('body.bin').then((r) => r.arrayBuffer()), get('fat.bin').then((r) => r.arrayBuffer())])
+    .then(([meta, buf, fat]) => ({ ...parseBody(meta as Meta, buf), fat: parseFat(fat, (meta as Meta).vertices) }))
     .catch((e) => {
       loading = null
       throw e
@@ -173,7 +193,7 @@ export function regionScales(work: Map<string, number>, amount = 1): Record<stri
   return out
 }
 
-const kindOf = (region: string) => region.split('.')[0]
+export const kindOf = (region: string) => region.split('.')[0]
 
 /** Every muscle worked the same: an evenly trained body (with regionScales' `amount`), for previews of the avatar. */
 export const evenWork = (): Map<string, number> => new Map(Object.values(FEEDS).flatMap((f) => Object.keys(f).map((m) => [m, 1] as [string, number])))
@@ -195,16 +215,29 @@ export function vertexLevels(body: BodyData, work: Map<string, number>): Float32
 /** The avatar's usual build: an evenly trained body at this regionScales `amount`, as in its previews. */
 export const NORMAL_BUILD = 0.3
 
-/** How the muscles look now: pumped 0–1 while they recover (red and swollen), thin 0–1 after long without training. */
+/** How the muscles look now: pumped 0–1 while they recover (red and swollen), idle 0–1 after long without training. */
 export interface MuscleLooks {
   pump: Map<string, number>
-  /** only the muscles that thin (a missing one doesn't count toward its body part) */
-  thin: Map<string, number>
+  /** only the muscles it shows on (a missing one doesn't count toward its body part) */
+  idle: Map<string, number>
+  /** the idle ones get fat (body-fat.ts) instead of thin */
+  fat?: boolean
 }
 
-/** How much thicker a fully pumped part gets, and how much thinner a fully neglected one. */
+/** How much thicker a fully pumped part gets, and how much thinner a fully idle one. */
 const PUMP = 0.42
 const THIN = 0.45
+
+/** 0–1 for each kind of region: how idle the muscles that feed it are, all together. */
+export function idleParts(idle: Map<string, number>): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const [kind, feeds] of Object.entries(FEEDS)) {
+    const own = Object.entries(feeds).filter(([m, f]) => idle.has(m) && f >= 0.5)
+    const n = own.reduce((a, [, f]) => a + f, 0)
+    out[kind] = n && own.reduce((a, [m, f]) => a + idle.get(m)! * f, 0) / n
+  }
+  return out
+}
 
 /**
  * The body as its muscles are now: the usual build, swollen where muscles recover and thin (on purpose, too thin)
@@ -212,19 +245,11 @@ const THIN = 0.45
  */
 export function stateScales(looks: MuscleLooks): Record<string, Scale> {
   const out = regionScales(evenWork(), NORMAL_BUILD)
+  const idle = idleParts(looks.idle)
   for (const [kind, feeds] of Object.entries(FEEDS)) {
-    let pump = 0
-    let thin = 0
-    let n = 0
-    for (const [m, f] of Object.entries(feeds)) {
-      pump = Math.max(pump, (looks.pump.get(m) ?? 0) * f)
-      const t = looks.thin.get(m)
-      if (t == null || f < 0.5) continue
-      thin += t * f
-      n += f
-    }
-    if (n) thin /= n
-    out[kind] = { radial: out[kind].radial * (1 + PUMP * pump) * (1 - THIN * thin * (1 - pump)), axial: out[kind].axial }
+    const pump = Math.max(...Object.entries(feeds).map(([m, f]) => (looks.pump.get(m) ?? 0) * f))
+    const thin = looks.fat ? 0 : idle[kind] * (1 - pump)
+    out[kind] = { radial: out[kind].radial * (1 + PUMP * pump) * (1 - THIN * thin), axial: out[kind].axial }
   }
   return out
 }
@@ -527,9 +552,10 @@ export function blend(body: BodyData, sex: Sex, parts: Affine[], out = new Float
   return out
 }
 
-/** Deformed vertex positions, standing on y = 0 and centred on x = z = 0. */
-export function deform(body: BodyData, sex: Sex, scales: Record<string, Scale>, out = new Float32Array(body.vertices * 3)): Float32Array {
+/** Deformed vertex positions, each moved by its `shift` too (body-fat.ts), standing on y = 0 and centred on x = z = 0. */
+export function deform(body: BodyData, sex: Sex, scales: Record<string, Scale>, out = new Float32Array(body.vertices * 3), shift?: Float32Array | null): Float32Array {
   blend(body, sex, regionTransforms(body, sex, scales), out)
+  if (shift) for (let i = 0; i < out.length; i++) out[i] += shift[i]
   const { min, max } = bounds(out.subarray(0, (body.core ?? body.vertices) * 3))
   const cx = (min[0] + max[0]) / 2
   const cz = (min[2] + max[2]) / 2

@@ -7,7 +7,7 @@ import { msg } from './i18n'
  *   Body fat: American Council on Exercise chart (men / women): essential 2–5 / 10–13 %,
  *        athletes 6–13 / 14–20 %, fitness 14–17 / 21–24 %, average 18–24 / 25–31 %, obese 25+ / 32+ %.
  *   Waist-to-height ratio: NICE (2022): 0.4–0.49 healthy, 0.5–0.59 increased risk, 0.6+ high risk.
- * BMI can't tell muscle from fat, so a muscular lifter can read "overweight"; body fat settles it.
+ * BMI can't tell muscle from fat, so a muscular lifter can read "overweight"; body fat settles it (isMuscle).
  */
 export type Tone = 'good' | 'fair' | 'warn' | 'bad'
 export type Sex = 'male' | 'female'
@@ -63,6 +63,19 @@ export const zoneFrom = (zones: Zone[], z: Zone): number => {
 /** kg / m² */
 export const bmi = (kg: number, heightCm: number) => kg / (heightCm / 100) ** 2
 export const weightAtBmi = (value: number, heightCm: number) => value * (heightCm / 100) ** 2
+
+/** From this BMI on there's weight to spare: where "Big Boy" starts. */
+export const FAT_BMI = 25
+
+/** With that BMI, what's to spare is muscle: the body fat is no more than "Beach Ready". */
+export function isMuscle(sex: Sex, kg: number, heightCm: number, fat: number): boolean {
+  const zones = bodyFatZones(sex)
+  return bmi(kg, heightCm) >= FAT_BMI && zones.indexOf(zoneOf(zones, fat)) <= 3
+}
+
+/** Fat or thin, for what the avatar does with the muscles left alone: a BMI of 25 or more, unless it's muscle. Thin when it isn't known. */
+export const isFat = (sex: Sex, kg?: number, heightCm?: number, fat?: number): boolean =>
+  kg != null && !!heightCm && bmi(kg, heightCm) >= FAT_BMI && !(fat != null && isMuscle(sex, kg, heightCm, fat))
 
 /**
  * U.S. Navy body fat estimate (Hodgdon & Beckett), from tape measurements in cm.

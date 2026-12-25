@@ -125,8 +125,8 @@ export function SettingsScreen() {
           {st.bodyState !== false && (
             <>
               <Toggle
-                label={tr('Thin out muscles you skip')}
-                hint={tr('After 7 days without training a muscle, the avatar shows it thinner (a bit too thin, on purpose).')}
+                label={tr('Show the muscles you skip')}
+                hint={tr('After 7 days, the avatar shows them thinner, or fatter if your BMI is 25 or more.')}
                 checked={st.bodyThin !== false}
                 onChange={(v) => updateSettings({ bodyThin: v })}
               />

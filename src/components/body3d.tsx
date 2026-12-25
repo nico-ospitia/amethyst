@@ -131,7 +131,7 @@ export async function hairThumbnails(look: Look, styles: readonly HairStyle[], o
 
 /** A short key that changes when the looks do. */
 export const looksKey = (l?: MuscleLooks) =>
-  l ? [...l.pump, ...[...l.thin].map(([m, v]) => [`~${m}`, v] as const)].map(([m, v]) => `${m}:${v.toFixed(2)}`).join() : ''
+  l ? [...l.pump, ...[...l.idle].map(([m, v]) => [`${l.fat ? '+' : '-'}${m}`, v] as const)].map(([m, v]) => `${m}:${v.toFixed(2)}`).join() : ''
 
 /** How long a touch can last and still be a tap (ms), and how far it can go (px). */
 const TAP = 500

@@ -1,3 +1,4 @@
+import type { MuscleLooks } from './body3d'
 import { EQUIPMENT_ORDER } from './exercises'
 import { MUSCLE_ORDER, muscleShare, muscleWork } from './muscles'
 import { isWorking } from './stats'
@@ -6,7 +7,7 @@ import { startOfDay } from './util'
 
 /*
  * How each muscle is doing right now, from the workouts logged: recovering (red and pumped on the 3D body),
- * ready to train again, or left alone for a week or more (it thins, exaggerated, as a nudge).
+ * ready to train again, or left alone for a week or more (it thins, or gets fat, exaggerated, as a nudge).
  *
  * Recovery. Every working set adds fatigue to the muscles it trains (primary 1, secondary ½), more for sets near
  * failure, and the fatigue fades exponentially. A muscle is ready once what's left falls under a threshold. The
@@ -23,8 +24,9 @@ import { startOfDay } from './util'
  * day (calves, abs, forearms) are given a slightly faster pace and the big muscles of squats and deadlifts a
  * slightly slower one.
  *
- * Thinning. Real muscle loss is small in the first 2–3 weeks without training; here a muscle starts to look
- * thinner after 7 days and is at its thinnest after 28, on purpose, as a reminder.
+ * Idle. Real muscle loss is small in the first 2–3 weeks without training; here a muscle starts to look thinner after
+ * 7 days and is at its thinnest after 28, on purpose, as a reminder. On who has a BMI of 25 or more (isFat in
+ * health.ts), it gets fatter instead, at the same pace.
  */
 
 const HOUR = 3_600_000
@@ -56,10 +58,10 @@ const PACE: Record<string, number> = {
 
 const tauOf = (m: string) => TAU * (PACE[m] ?? 1)
 
-/** Starts thinning after this many days without training… */
-export const THIN_FROM = 7
-/** …and is at its thinnest after this many. */
-export const THIN_FULL = 28
+/** It starts to show after this many days without training… */
+export const IDLE_FROM = 7
+/** …and as much as it will after this many. */
+export const IDLE_FULL = 28
 
 /**
  * How tiring a set is: one to failure (or RPE 10) counts almost double, an easy one less. The RPE, when given,
@@ -97,8 +99,8 @@ export interface MuscleState {
   last: number | null
   /** days without training it (counted from the first workout logged if it never was) */
   days: number
-  /** 0–1: how thin it shows (0 until day 7, 1 from day 28) */
-  thin: number
+  /** 0–1: how much it shows that it's been left alone (0 until day 7, 1 from day 28) */
+  idle: number
 }
 
 export interface BodyState {
@@ -108,25 +110,25 @@ export interface BodyState {
   muscles: Map<string, MuscleState>
 }
 
-/** Minor muscles: shown while they recover, but they don't thin and aren't asked for. */
+/** Minor muscles: shown while they recover, but leaving them alone doesn't show and they aren't asked for. */
 export const MINOR = new Set(['neck', 'shins', 'hip flexors', 'adductors', 'abductors'])
 
 /** How a muscle with this much fatigue is at `now`, last trained at `last` (`first`: the first workout logged). */
-function muscleState(m: string, fatigue: number, last: number | null, first: number | null, now: number, canThin: boolean): MuscleState {
+function muscleState(m: string, fatigue: number, last: number | null, first: number | null, now: number, shows: boolean): MuscleState {
   const tired = fatigue > READY
   const hoursLeft = tired ? tauOf(m) * Math.log(fatigue / READY) : 0
   const pump = tired ? Math.min(1, Math.log(fatigue / READY) / Math.log(FULL / READY)) : 0
   const days = Math.max(0, (now - (last ?? first ?? now)) / DAY)
-  const t = Math.min(1, Math.max(0, (days - THIN_FROM) / (THIN_FULL - THIN_FROM)))
-  const thin = !canThin || MINOR.has(m) || tired ? 0 : 1 - (1 - t) * (1 - t)
-  return { fatigue, hoursLeft, pump, last, days, thin }
+  const t = Math.min(1, Math.max(0, (days - IDLE_FROM) / (IDLE_FULL - IDLE_FROM)))
+  const idle = !shows || MINOR.has(m) || tired ? 0 : 1 - (1 - t) * (1 - t)
+  return { fatigue, hoursLeft, pump, last, days, idle }
 }
 
 /**
  * The state of every muscle at `now`: finished workouts count from when they ended, the one in progress as of now.
- * `thin: false` keeps untrained muscles at their normal size.
+ * `idle: false` keeps untrained muscles at their normal size.
  */
-export function bodyState(sessions: Session[], exById: Map<string, Exercise>, now = Date.now(), opts: { thin?: boolean } = {}): BodyState {
+export function bodyState(sessions: Session[], exById: Map<string, Exercise>, now = Date.now(), opts: { idle?: boolean } = {}): BodyState {
   const fatigue = new Map<string, number>()
   const last = new Map<string, number>()
   let first = Infinity
@@ -143,28 +145,28 @@ export function bodyState(sessions: Session[], exById: Map<string, Exercise>, no
     }
   }
   const since = first < Infinity ? first : null
-  const muscles = new Map(MUSCLE_ORDER.map((m) => [m as string, muscleState(m, fatigue.get(m) ?? 0, last.get(m) ?? null, since, now, opts.thin !== false)]))
+  const muscles = new Map(MUSCLE_ORDER.map((m) => [m as string, muscleState(m, fatigue.get(m) ?? 0, last.get(m) ?? null, since, now, opts.idle !== false)]))
   return { now, first: since, muscles }
 }
 
 /** The same body `hours` later if it only rests: its fatigue goes on fading at each muscle's pace. */
-export function stateIn(state: BodyState, hours: number, opts: { thin?: boolean } = {}): BodyState {
+export function stateIn(state: BodyState, hours: number, opts: { idle?: boolean } = {}): BodyState {
   const now = state.now + hours * HOUR
   const muscles = new Map(
-    [...state.muscles].map(([m, s]) => [m, muscleState(m, s.fatigue * Math.exp(-hours / tauOf(m)), s.last, state.first, now, opts.thin !== false)]),
+    [...state.muscles].map(([m, s]) => [m, muscleState(m, s.fatigue * Math.exp(-hours / tauOf(m)), s.last, state.first, now, opts.idle !== false)]),
   )
   return { now, first: state.first, muscles }
 }
 
-/** How the 3D body shows it: each muscle's pump (red, swollen) and, for those that thin, how thin. */
-export function looksOf(state: BodyState): { pump: Map<string, number>; thin: Map<string, number> } {
+/** How the 3D body shows it: each muscle's pump (red, swollen) and, for those it shows on, how idle: thin, or fat. */
+export function looksOf(state: BodyState, fat = false): MuscleLooks {
   const pump = new Map<string, number>()
-  const thin = new Map<string, number>()
+  const idle = new Map<string, number>()
   for (const [m, s] of state.muscles) {
     if (s.pump > 0) pump.set(m, s.pump)
-    if (!MINOR.has(m)) thin.set(m, s.thin)
+    if (!MINOR.has(m)) idle.set(m, s.idle)
   }
-  return { pump, thin }
+  return { pump, idle, fat }
 }
 
 // ------------------------------------------------------------------ muscle groups, as people talk about them
@@ -201,7 +203,7 @@ export type Status = 'recovering' | 'ready' | 'due'
 export interface GroupState {
   key: string
   minor: boolean
-  /** recovering; ready; or due: not trained for THIN_FROM calendar days or more */
+  /** recovering; ready; or due: not trained for IDLE_FROM calendar days or more */
   status: Status
   /** until all its muscles are ready */
   hoursLeft: number
@@ -225,7 +227,7 @@ export function groupStates(state: BodyState, sessions: Session[], exById: Map<s
     const since = Math.max(...ms.map((m) => m.last ?? 0)) || (state.first ?? state.now)
     const ago = Math.max(0, Math.round((startOfDay(state.now) - startOfDay(since)) / DAY))
     const sets14 = Math.max(...g.muscles.map((m) => recent.get(m) ?? 0))
-    const status: Status = hoursLeft > 0 ? 'recovering' : !g.minor && state.first != null && ago >= THIN_FROM ? 'due' : 'ready'
+    const status: Status = hoursLeft > 0 ? 'recovering' : !g.minor && state.first != null && ago >= IDLE_FROM ? 'due' : 'ready'
     return { key: g.key, minor: !!g.minor, status, hoursLeft, days, ago, never, sets14 }
   })
 }
@@ -443,7 +445,7 @@ export function needs(groups: GroupState[]): Map<string, number> {
   const out = new Map<string, number>()
   for (const g of groups) {
     if (g.minor) continue
-    out.set(g.key, g.status === 'recovering' ? 0 : 1 + Math.min(g.days, THIN_FULL) / 7 + Math.max(0, 1 - g.sets14 / 10))
+    out.set(g.key, g.status === 'recovering' ? 0 : 1 + Math.min(g.days, IDLE_FULL) / 7 + Math.max(0, 1 - g.sets14 / 10))
   }
   return out
 }

@@ -55,7 +55,7 @@ describe('the body in the next days', () => {
       expect(ahead.now).toBe(then.now)
       for (const [m, s] of then.muscles) {
         const a = ahead.muscles.get(m)!
-        for (const k of ['fatigue', 'hoursLeft', 'pump', 'days', 'thin'] as const) expect(a[k], `${m} ${k} +${h} h`).toBeCloseTo(s[k], 6)
+        for (const k of ['fatigue', 'hoursLeft', 'pump', 'days', 'idle'] as const) expect(a[k], `${m} ${k} +${h} h`).toBeCloseTo(s[k], 6)
         expect(a.last).toBe(s.last)
       }
     }
@@ -72,9 +72,9 @@ describe('the body in the next days', () => {
     expect(now.muscles.get('chest')!.hoursLeft).toBeGreaterThan(40)
     expect(stateIn(now, 60).muscles.get('chest')!.hoursLeft).toBe(0)
   })
-  it('keeps every muscle at its size when thinning is off', () => {
-    const now = bodyState(list, exById, NOW, { thin: false })
-    expect([...stateIn(now, 72, { thin: false }).muscles.values()].every((s) => s.thin === 0)).toBe(true)
+  it('keeps every muscle at its size with the switch off', () => {
+    const now = bodyState(list, exById, NOW, { idle: false })
+    expect([...stateIn(now, 72, { idle: false }).muscles.values()].every((s) => s.idle === 0)).toBe(true)
   })
 })
 
@@ -134,39 +134,39 @@ describe('recovery', () => {
   })
 })
 
-describe('thinning', () => {
+describe('muscles left alone', () => {
   const legDay = (daysAgo: number) => workout(daysAgo * 24, [['BARBELL_SQUAT', sets(4)], ['BARBELL_BENCH_PRESS', sets(4)]])
 
-  it('starts after a week without training and is full after four', () => {
+  it('show after a week without training, and as much as they will after four', () => {
     const now = (days: number) => bodyState([legDay(days)], exById, NOW).muscles
-    expect(now(6).get('chest')!.thin).toBe(0)
-    expect(now(7).get('chest')!.thin).toBe(0)
-    expect(now(17.5).get('chest')!.thin).toBeCloseTo(0.75, 5)
-    expect(now(28).get('chest')!.thin).toBe(1)
-    expect(now(60).get('chest')!.thin).toBe(1)
+    expect(now(6).get('chest')!.idle).toBe(0)
+    expect(now(7).get('chest')!.idle).toBe(0)
+    expect(now(17.5).get('chest')!.idle).toBeCloseTo(0.75, 5)
+    expect(now(28).get('chest')!.idle).toBe(1)
+    expect(now(60).get('chest')!.idle).toBe(1)
   })
 
-  it('counts muscles never trained from the first workout', () => {
+  it('count from the first workout if they were never trained', () => {
     const m = bodyState([legDay(10)], exById, NOW).muscles.get('biceps')!
     expect(m.last).toBeNull()
     expect(m.days).toBeCloseTo(10 + 1 / 24, 3)
-    expect(m.thin).toBeGreaterThan(0)
+    expect(m.idle).toBeGreaterThan(0)
   })
 
-  it('needs at least one hard set: a half set as a secondary muscle is not training it', () => {
+  it('need at least one hard set: a half set as a secondary muscle is not training them', () => {
     // one set of bench press: triceps get ½
     const s = [workout(10 * 24, [['BARBELL_BENCH_PRESS', sets(1)]])]
     expect(bodyState(s, exById, NOW).muscles.get('triceps')!.last).toBeNull()
   })
 
-  it('never thins small muscles, nor anything with the switch off or before the first workout', () => {
+  it('show in no small muscle, nor in any with the switch off or before the first workout', () => {
     const s = [legDay(20)]
-    expect(bodyState(s, exById, NOW).muscles.get('neck')!.thin).toBe(0)
-    expect(bodyState(s, exById, NOW).muscles.get('shins')!.thin).toBe(0)
-    expect(bodyState(s, exById, NOW, { thin: false }).muscles.get('chest')!.thin).toBe(0)
+    expect(bodyState(s, exById, NOW).muscles.get('neck')!.idle).toBe(0)
+    expect(bodyState(s, exById, NOW).muscles.get('shins')!.idle).toBe(0)
+    expect(bodyState(s, exById, NOW, { idle: false }).muscles.get('chest')!.idle).toBe(0)
     const empty = bodyState([], exById, NOW)
     expect(empty.first).toBeNull()
-    for (const m of empty.muscles.values()) expect(m.thin).toBe(0)
+    for (const m of empty.muscles.values()) expect(m.idle).toBe(0)
   })
 })
 

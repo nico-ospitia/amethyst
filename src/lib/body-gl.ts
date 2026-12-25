@@ -4,6 +4,7 @@
  */
 
 import type { Look } from './avatar'
+import { fatShift } from './body-fat'
 import { type BodyData, bounds, deform, loadBody, type MuscleLooks, pumpLevels, regionScales, type Scale, stateScales, type Vec3, vertexLevels, vertexNormals, withHair } from './body3d'
 import type { Camera } from './body-pick'
 import { HAIR, loadHair, STUBBLE, TIE } from './hair'
@@ -299,8 +300,8 @@ export function uploadStatic(st: GLState, mesh: Mesh, levels: Float32Array) {
   }
 }
 
-/** The body's shape for these scales, in the same memory as the last one. */
-export function uploadShape(st: GLState, scales: Record<string, Scale>) {
+/** The body's shape for these scales, and how far each vertex goes from there (body-fat.ts), in the same memory as the last one. */
+export function uploadShape(st: GLState, scales: Record<string, Scale>, shift?: Float32Array | null) {
   const { gl } = st
   const mesh = st.mesh!
   const n = mesh.body.vertices * 3
@@ -308,7 +309,7 @@ export function uploadShape(st: GLState, scales: Record<string, Scale>) {
     st.shape = new Float32Array(n)
     st.normals = new Float32Array(n)
   }
-  const pos = deform(mesh.body, mesh.look.sex, scales, st.shape)
+  const pos = deform(mesh.body, mesh.look.sex, scales, st.shape, shift)
   for (const [buf, data] of [
     [st.pos, pos],
     [st.nrm, vertexNormals(pos, mesh.body.tris, st.normals)],
@@ -337,7 +338,7 @@ export function uploadShape(st: GLState, scales: Record<string, Scale>) {
 export function upload(st: GLState, mesh: Mesh, work: Map<string, number>, amount = 1, looks?: MuscleLooks) {
   st.red = looks ? 1 : 0
   uploadStatic(st, mesh, looks ? pumpLevels(mesh.body, mesh.look.sex, looks.pump) : vertexLevels(mesh.body, work))
-  uploadShape(st, looks ? stateScales(looks) : regionScales(work, amount))
+  uploadShape(st, looks ? stateScales(looks) : regionScales(work, amount), looks?.fat ? fatShift(mesh.body, mesh.look.sex, looks.idle) : null)
 }
 
 /** The whole body with some air around it, closer (small, on a card) or only its head. */

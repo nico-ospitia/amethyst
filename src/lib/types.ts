@@ -196,7 +196,7 @@ export interface Settings {
   shareSize?: '9:16' | '4:5'
   /** how each muscle is doing (Home, its own screen) and exercises to train next: on unless false */
   bodyState?: boolean
-  /** the avatar thins muscles left untrained for a week or more: on unless false */
+  /** the avatar thins the muscles left untrained for a week or more, or fattens them (isFat): on unless false */
   bodyThin?: boolean
   /** the description and the text for Strava at the end of a workout's summary: shown unless false */
   stravaCards?: boolean
