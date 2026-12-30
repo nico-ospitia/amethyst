@@ -495,7 +495,7 @@ async function confirmDialog(page, ok) {
       x.drawImage(el, 0, 0, el.videoWidth || el.naturalWidth, el.videoHeight || el.naturalHeight)
       return [...x.getImageData(1, 1, 1, 1).data].slice(0, 3)
     })
-  const swatches = ['5b34e0', '1b1442', '0c0b10', '34343c', 'f3f0f8', 'ecdfc8', 'f2a7c3', 'ff6a52', '1667d9', '146b4b'].map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)))
+  const swatches = ['6a1cc0', '1b1442', '0c0b10', '34343c', 'f3f0f8', 'ecdfc8', 'f2a7c3', 'ff6a52', '1667d9', '146b4b'].map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)))
   const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]))
   const near = (got, want) => swatches.every((s) => dist(got, want) <= dist(got, s))
   const violet = await corner('img.share-preview')

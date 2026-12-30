@@ -17,7 +17,7 @@ import { settings } from './state'
 const W = 156
 const H = 122
 /** part of the key they're kept with: a new number draws them all again (after a change in how the body is drawn) */
-const VERSION = 1
+const VERSION = 2
 
 interface Still {
   key: string

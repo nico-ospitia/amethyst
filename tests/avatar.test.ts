@@ -137,7 +137,10 @@ describe('avatar settings', () => {
 
   it('takes any skin colour, and the first one changes no picture drawn before there were more', () => {
     expect(lookOf({ avatar: { skinColor: '#50301F' } }).skinColor).toBe('#50301f')
-    expect(lookKey(lookOf({}))).toBe('m:shorts:#3d1fb0:crop:#3d2618')
+    expect(lookKey(lookOf({}))).toBe('m:shorts:#5014a0:crop:#3d2618')
+    // the violet of before, picked by name, is today's
+    expect(lookOf({ avatar: { outfitColor: '#3D1FB0', hairColor: '#7b4fe0' } })).toMatchObject({ outfitColor: OUTFIT_COLORS[0].value, hairColor: HAIR_COLORS[7].value })
+    expect(shareBgOf({ shareBg: '#5b34e0' })).toBe(SHARE_BACKGROUNDS[0].value)
     expect(new Set(SKIN_COLORS.map((c) => lookKey(lookOf({ avatar: { skinColor: c.value } })))).size).toBe(SKIN_COLORS.length)
   })
 
@@ -148,7 +151,7 @@ describe('avatar settings', () => {
   })
 
   it('writes in ink on light backgrounds and in white on dark ones', () => {
-    for (const bg of SHARE_BACKGROUNDS) expect(cardTheme(bg.value).ink).toBe(isLight(bg.value) ? '#16112b' : '#ffffff')
+    for (const bg of SHARE_BACKGROUNDS) expect(cardTheme(bg.value).ink).toBe(isLight(bg.value) ? '#1e0c2e' : '#ffffff')
     expect(isLight('#5b34e0')).toBe(false)
     expect(isLight('#f3f0f8')).toBe(true)
     expect(isLight('#ff6a52')).toBe(true)

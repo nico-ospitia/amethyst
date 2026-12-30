@@ -21,7 +21,7 @@ const DARK = ['#8a7fb4', '#5a4f86', '#3c3264'] as const
 const RED = ['#ff9db0', '#ec4f6f', '#b92c56'] as const
 const BRONZE = ['#e8b184', '#c07f4d', '#8b5231'] as const
 const PINK = ['#ffc9d9', '#f59bb8', '#d06a93'] as const
-const VIOLET = ['#b9a2ff', '#7c56f7', '#5230c8'] as const
+const VIOLET = ['#d3a8ff', '#9a4be8', '#5f18b0'] as const
 const BLUE = ['#9cc4ff', '#4f8cf0', '#2f5fc4'] as const
 
 /** A box in perspective from above, for the brick and the pool: along, across, up → x, y. */

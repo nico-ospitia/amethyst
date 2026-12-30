@@ -55,11 +55,11 @@ export const HAIR_COLORS: Swatch[] = [
   { value: '#a8461f', name: msg('Copper') },
   { value: '#9c9a98', name: msg('Silver') },
   { value: '#ece3cf', name: msg('Platinum') },
-  { value: '#7b4fe0', name: msg('Amethyst') },
+  { value: '#9250e0', name: msg('Amethyst') },
 ]
 
 export const OUTFIT_COLORS: Swatch[] = [
-  { value: '#3d1fb0', name: msg('Amethyst') },
+  { value: '#5014a0', name: msg('Amethyst') },
   { value: '#17161c', name: msg('Black') },
   { value: '#f1efe9', name: msg('White') },
   { value: '#7c7f88', name: msg('Gray') },
@@ -72,7 +72,7 @@ export const OUTFIT_COLORS: Swatch[] = [
 
 /** Backgrounds of the share image and video. */
 export const SHARE_BACKGROUNDS: Swatch[] = [
-  { value: '#5b34e0', name: msg('Amethyst') },
+  { value: '#6a1cc0', name: msg('Amethyst') },
   { value: '#1b1442', name: msg('Midnight') },
   { value: '#0c0b10', name: msg('Black') },
   { value: '#34343c', name: msg('Graphite') },
@@ -89,6 +89,10 @@ export const DEFAULT_SHARE_BG = SHARE_BACKGROUNDS[0].value
 const COLOR = /^#[0-9a-f]{6}$/i
 export const isColor = (c: unknown): c is string => typeof c === 'string' && COLOR.test(c)
 
+/** The app's violet used to be bluer: whoever picked it back then has today's. */
+const TODAY: Record<string, string> = { '#7b4fe0': '#9250e0', '#3d1fb0': '#5014a0', '#5b34e0': '#6a1cc0' }
+const colorOf = (c: unknown, or: string) => (isColor(c) ? (TODAY[c.toLowerCase()] ?? c.toLowerCase()) : or)
+
 export const sexOf = (st: Pick<Settings, 'sex'>): Sex => (st.sex === 'female' ? 'f' : 'm')
 
 export function defaultAvatar(sex: Sex): Avatar {
@@ -102,11 +106,11 @@ export function lookOf(st: Pick<Settings, 'sex' | 'avatar'>): Look {
   const a = st.avatar ?? {}
   return {
     sex,
-    skinColor: isColor(a.skinColor) ? a.skinColor.toLowerCase() : d.skinColor,
+    skinColor: colorOf(a.skinColor, d.skinColor),
     outfit: OUTFITS.includes(a.outfit as Outfit) ? (a.outfit as Outfit) : d.outfit,
-    outfitColor: isColor(a.outfitColor) ? a.outfitColor.toLowerCase() : d.outfitColor,
+    outfitColor: colorOf(a.outfitColor, d.outfitColor),
     hair: (HAIR_STYLES as readonly string[]).includes(a.hair as string) ? (a.hair as HairStyle) : d.hair,
-    hairColor: isColor(a.hairColor) ? a.hairColor.toLowerCase() : d.hairColor,
+    hairColor: colorOf(a.hairColor, d.hairColor),
   }
 }
 
@@ -116,7 +120,7 @@ export const skinKey = (l: Look) => (l.skinColor === FIRST_SKIN ? '' : `:${l.ski
 /** Changes when anything in the picture changes (for caches of drawn bodies). */
 export const lookKey = (l: Look) => `${l.sex}:${l.outfit}:${l.outfitColor}:${l.hair}:${l.hairColor}${skinKey(l)}`
 
-export const shareBgOf = (st: Pick<Settings, 'shareBg'>): string => (isColor(st.shareBg) ? st.shareBg.toLowerCase() : DEFAULT_SHARE_BG)
+export const shareBgOf = (st: Pick<Settings, 'shareBg'>): string => colorOf(st.shareBg, DEFAULT_SHARE_BG)
 
 /** 0–1 relative luminance of a #rrggbb colour (WCAG). */
 export function luminance(hex: string): number {

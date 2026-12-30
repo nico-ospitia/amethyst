@@ -52,7 +52,7 @@ function mulberry32(seed: number) {
   }
 }
 
-const VIOLET = '#5b34e0'
+const VIOLET = '#6a1cc0'
 
 let noise: HTMLCanvasElement | null = null
 /** a 256 px tile of grey noise, made once */

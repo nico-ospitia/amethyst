@@ -92,14 +92,14 @@ export function cardTheme(bg: string): CardTheme {
   if (isLight(bg))
     return {
       bg,
-      ink: '#16112b',
-      ink2: 'rgba(22, 17, 43, 0.72)',
-      tile: 'rgba(22, 17, 43, 0.06)',
-      tileLine: 'rgba(22, 17, 43, 0.13)',
-      shadow: 'rgba(22, 17, 43, 0.3)',
+      ink: '#1e0c2e',
+      ink2: 'rgba(30, 12, 46, 0.72)',
+      tile: 'rgba(30, 12, 46, 0.06)',
+      tileLine: 'rgba(30, 12, 46, 0.13)',
+      shadow: 'rgba(30, 12, 46, 0.3)',
       gold: '#7a4d00',
-      gem: ['#9a7bff', '#4a25c9'],
-      confetti: ['#ffb400', '#7c5cff', '#4a25c9', '#ff5fa2', '#ffb400'],
+      gem: ['#b06bf5', '#5a14a8'],
+      confetti: ['#ffb400', '#9a4fe6', '#5a14a8', '#ff3d78', '#ffb400'],
     }
   // the floor shadow: the background, much darker
   const n = parseInt(bg.slice(1), 16)
@@ -112,8 +112,8 @@ export function cardTheme(bg: string): CardTheme {
     tileLine: 'rgba(255, 255, 255, 0.2)',
     shadow: `rgba(${dark((n >> 16) & 255)}, ${dark((n >> 8) & 255)}, ${dark(n & 255)}, 0.5)`,
     gold: '#ffcf5a',
-    gem: ['#ffffff', '#c9b8ff'],
-    confetti: ['#ffcf5a', '#ffffff', '#c9b8ff', '#ffe7a3', '#ffcf5a'],
+    gem: ['#ffffff', '#d9bcff'],
+    confetti: ['#ffcf5a', '#ffffff', '#d9bcff', '#ffe7a3', '#ffcf5a'],
   }
 }
 

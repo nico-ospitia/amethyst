@@ -95,7 +95,7 @@ function useWakeLock(on: boolean) {
 }
 
 /** page background per theme (--bg), for the browser's own bars */
-const BAR_COLOR = { light: '#f2f2f7', dark: '#09080d' } as const
+const BAR_COLOR = { light: '#f6f2f8', dark: '#0a0610' } as const
 
 export function App() {
   const r = route.value

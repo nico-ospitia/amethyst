@@ -1,38 +1,47 @@
 /*
 VOICE   focused and quick: a logbook used one-handed between sets.
-IDEA    Apple-style grouped surfaces under a Liquid Glass control layer; one violet gradient hero per screen.
+IDEA    Apple-style grouped surfaces under a Liquid Glass control layer; one violet hero per screen, lit like a stone.
 PICTURE the working thing is the picture: the week on the home card, the set table in a workout, the 3D body after it.
-COLOUR  violet actions and hero, iOS-grey / near-black surfaces, green for done sets, gold for records.
-        Light and dark come from one token set (light-dark()), so a region can switch with color-scheme.
+COLOUR  the amethyst of Siberia: deep violet, with glints of red and blue; green for done sets, gold for records.
+        Light and dark come from one token set (light-dark()).
 TYPE    Geist everywhere: medium titles with tight tracking, thin big numerals, tabular figures in set columns.
 LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px cards, capsule buttons.
 */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f2f2f7, #09080d);
-  --veil-1: light-dark(rgb(242 242 247 / 88%), rgb(9 8 13 / 84%));
-  --veil-2: light-dark(rgb(242 242 247 / 58%), rgb(9 8 13 / 52%));
-  --card: light-dark(#ffffff, #16141c);
-  --card-2: light-dark(rgb(118 118 128 / 12%), rgb(255 255 255 / 8%));
+  --bg: light-dark(#f6f2f8, #0a0610);
+  --veil-1: light-dark(rgb(246 242 248 / 88%), rgb(10 6 16 / 84%));
+  --veil-2: light-dark(rgb(246 242 248 / 58%), rgb(10 6 16 / 52%));
+  --card: light-dark(#ffffff, #180f22);
+  --card-2: light-dark(rgb(118 108 130 / 12%), rgb(255 255 255 / 8%));
   --card-line: light-dark(transparent, rgb(255 255 255 / 7%));
-  --sheet: light-dark(#f2f2f7, #121017);
+  --sheet: light-dark(#f6f2f8, #140b1c);
   --field: light-dark(#ffffff, rgb(255 255 255 / 6%));
-  --ink: light-dark(#0b0b10, #f4f2fa);
-  --ink-2: light-dark(#62626d, #a7a3b4);
-  --ink-3: light-dark(#747481, #8a8697);
-  --line: light-dark(rgb(60 60 67 / 14%), rgb(255 255 255 / 10%));
-  --brand: light-dark(#6e4cf6, #7152f5);
-  --brand-hover: light-dark(#5d3ce6, #8268ff);
+  --ink: light-dark(#160a20, #f7f1fc);
+  --ink-2: light-dark(#655a70, #ae9fbc);
+  --ink-3: light-dark(#756a81, #90839c);
+  --line: light-dark(rgb(66 54 76 / 14%), rgb(255 255 255 / 10%));
+  --brand: light-dark(#6a1cc0, #8436dc);
+  --brand-hover: light-dark(#5a14a8, #964bee);
   --brand-ink: #ffffff;
-  --brand-soft: light-dark(rgb(110 76 246 / 11%), rgb(124 92 255 / 20%));
-  --brand-text: light-dark(#5a37e2, #b4a2ff);
-  --brand-glow: light-dark(rgb(110 76 246 / 32%), rgb(113 82 245 / 38%));
-  --hero-1: light-dark(#7a55ff, #6440f2);
-  --hero-2: light-dark(#5b34e0, #4627c6);
-  --hero-3: light-dark(#3d1fb0, #2b1484);
-  --hero-glow: light-dark(rgb(91 52 224 / 28%), rgb(70 39 198 / 40%));
-  --glow-1: light-dark(#dcd0ff, rgb(124 92 255 / 38%));
-  --glow-2: light-dark(#ffdcf1, rgb(236 72 153 / 14%));
+  --brand-soft: light-dark(rgb(106 28 192 / 10%), rgb(150 76 240 / 24%));
+  --brand-text: light-dark(#6418b6, #cfa6ff);
+  --brand-glow: light-dark(rgb(106 28 192 / 26%), rgb(132 54 220 / 38%));
+  --hero-1: light-dark(#8427da, #7223c6);
+  --hero-2: light-dark(#5a14a8, #430f86);
+  --hero-3: light-dark(#230a5c, #170640);
+  --hero-glow: light-dark(rgb(90 20 168 / 30%), rgb(67 15 134 / 44%));
+  /* how the violet is lit: a light from above and one from below, and the stone's own glints, red at its side and blue at
+     its foot. White text reads on all of it (4.5 to 1), but not over the glints: they stay near the edges */
+  --hero-light: light-dark(#984de3, #9946f5);
+  --hero-red: light-dark(rgb(255 61 120 / 72%), rgb(255 58 112 / 61%));
+  --hero-blue: light-dark(rgb(63 85 255 / 77%), rgb(58 80 255 / 69%));
+  --hero:
+    radial-gradient(34% 60% at 101% 34%, var(--hero-red), transparent 72%), radial-gradient(46% 40% at 62% 108%, var(--hero-blue), transparent 72%),
+    radial-gradient(92% 86% at 84% -6%, var(--hero-light), transparent 64%), radial-gradient(80% 70% at -6% 108%, var(--hero-1), transparent 66%),
+    linear-gradient(var(--hero-2), var(--hero-3));
+  --glow-1: light-dark(#e2c9ff, rgb(138 43 224 / 42%));
+  --glow-2: light-dark(#ffd3df, rgb(255 63 116 / 16%));
   --done: light-dark(#1fa347, #30d158);
   --done-ink: light-dark(#ffffff, #062611);
   --done-soft: light-dark(rgb(31 163 71 / 10%), rgb(48 209 88 / 12%));
@@ -51,18 +60,18 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --warm-bg: light-dark(#fff1cc, rgb(255 213 107 / 16%));
   --switch-off: light-dark(rgb(120 120 128 / 18%), rgb(120 120 128 / 36%));
   --switch-on: light-dark(#34c759, #30d158);
-  --seg-thumb: light-dark(#ffffff, #46424f);
-  --series: light-dark(#6e4cf6, #9b85ff);
-  --grid: light-dark(rgb(60 60 67 / 10%), rgb(255 255 255 / 8%));
+  --seg-thumb: light-dark(#ffffff, #4a3d56);
+  --series: light-dark(#6a1cc0, #b883ff);
+  --grid: light-dark(rgb(66 54 76 / 10%), rgb(255 255 255 / 8%));
   /* training calendar: more sets, stronger purple (darker in light mode, brighter in dark); -ink = the day number on it */
-  --h1: light-dark(#c4b6fb, #3b2c7d);
-  --h2: light-dark(#9d84f8, #5a40c4);
-  --h3: light-dark(#7a58f3, #7d5ffa);
-  --h4: light-dark(#5634d8, #b9a7ff);
-  --h1-ink: light-dark(#0b0b10, #f4f2fa);
-  --h2-ink: light-dark(#0b0b10, #f4f2fa);
-  --h3-ink: light-dark(#ffffff, #09080d);
-  --h4-ink: light-dark(#ffffff, #09080d);
+  --h1: light-dark(#dcc4f8, #44276a);
+  --h2: light-dark(#bb8bf0, #6c35ae);
+  --h3: light-dark(#8d3fdb, #a765f2);
+  --h4: light-dark(#5a14a8, #d6b2ff);
+  --h1-ink: light-dark(#160a20, #f7f1fc);
+  --h2-ink: light-dark(#160a20, #f7f1fc);
+  --h3-ink: light-dark(#ffffff, #0a0610);
+  --h4-ink: light-dark(#ffffff, #0a0610);
   --tone-good: light-dark(#3f8f1d, #8fd44f);
   --tone-fair: light-dark(#8a9512, #d6dc5a);
   --tone-warn: light-dark(#d07a0b, #f4a63a);
@@ -71,31 +80,31 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --recover: light-dark(#dc2630, #ff4d55);
   /* Liquid Glass: only for controls that float over content. A thin tint over a light blur,
      so what scrolls underneath stays visible; bright rims and an inner glow give it thickness. */
-  --glass: light-dark(rgb(255 255 255 / 30%), rgb(30 27 40 / 42%));
+  --glass: light-dark(rgb(255 255 255 / 30%), rgb(35 24 46 / 42%));
   /* …with more tint where it carries small text over a picture */
-  --tip: light-dark(rgb(255 255 255 / 78%), rgb(34 30 46 / 78%));
+  --tip: light-dark(rgb(255 255 255 / 78%), rgb(39 27 51 / 78%));
   --glass-line: light-dark(rgb(255 255 255 / 62%), rgb(255 255 255 / 13%));
   --glass-hi: light-dark(rgb(255 255 255 / 100%), rgb(255 255 255 / 26%));
   --glass-lo: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 7%));
   --glass-glow: light-dark(rgb(255 255 255 / 42%), rgb(255 255 255 / 5%));
   /* the light that moves over the glass, and the violet card */
   --ray-edge: light-dark(rgb(255 255 255), rgb(255 255 255 / 75%));
-  --ray-1: light-dark(rgb(150 110 255 / 16%), rgb(150 120 255 / 14%));
+  --ray-1: light-dark(rgb(176 98 255 / 15%), rgb(180 112 255 / 14%));
   --ray-2: light-dark(rgb(255 255 255 / 60%), rgb(255 255 255 / 15%));
-  --ray-3: light-dark(rgb(255 130 210 / 13%), rgb(255 150 220 / 11%));
+  --ray-3: light-dark(rgb(255 110 160 / 13%), rgb(255 130 170 / 11%));
   /* the lens over the chosen tab */
-  --lens: light-dark(rgb(110 80 220 / 9%), rgb(255 255 255 / 9%));
+  --lens: light-dark(rgb(122 44 200 / 9%), rgb(255 255 255 / 9%));
   --lens-hi: light-dark(rgb(255 255 255 / 70%), rgb(255 255 255 / 12%));
-  --lens-lo: light-dark(rgb(60 30 140 / 16%), rgb(0 0 0 / 35%));
-  --glass-shade: light-dark(rgb(40 20 90 / 16%), rgb(0 0 0 / 45%));
+  --lens-lo: light-dark(rgb(76 20 132 / 16%), rgb(0 0 0 / 35%));
+  --glass-shade: light-dark(rgb(50 14 88 / 16%), rgb(0 0 0 / 45%));
   --glass-blur: blur(11px) saturate(200%) brightness(1.03);
   --glass-rims: inset 0 1px 1px var(--glass-hi), inset 0 -1px 1px var(--glass-lo), inset 0 0 16px var(--glass-glow);
-  --shade: light-dark(rgb(30 20 60 / 5%), transparent);
-  --halo: light-dark(rgb(255 255 255 / 55%), rgb(124 92 255 / 42%));
-  --floor: light-dark(rgb(30 10 60 / 24%), rgb(124 92 255 / 38%));
+  --shade: light-dark(rgb(38 14 60 / 5%), transparent);
+  --halo: light-dark(rgb(255 255 255 / 55%), rgb(160 72 255 / 40%));
+  --floor: light-dark(rgb(40 8 62 / 24%), rgb(160 72 255 / 34%));
   --shadow: 0 0 0 1px var(--card-line), 0 1px 2px var(--shade);
   /* under what's held by the finger */
-  --lift: light-dark(rgb(30 16 80 / 26%), rgb(0 0 0 / 70%));
+  --lift: light-dark(rgb(40 12 80 / 26%), rgb(0 0 0 / 70%));
   --radius: 22px;
   --radius-sm: 12px;
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -618,7 +627,7 @@ html[data-flight='land']::view-transition-new(photo) {
   box-shadow:
     inset 0 1px 1px var(--glass-hi),
     inset 0 -1px 2px var(--lens-lo),
-    inset 2px 0 3px -1px rgb(255 110 210 / 20%),
+    inset 2px 0 3px -1px rgb(255 90 140 / 22%),
     inset -2px 0 3px -1px rgb(70 150 255 / 24%),
     0 1px 5px var(--lens-lo);
   transform: translateX(calc(var(--i) * 100%));
@@ -808,7 +817,7 @@ html[data-flight='land']::view-transition-new(photo) {
   stroke-width: 3.5;
 }
 .isle-track {
-  stroke: light-dark(rgb(60 40 120 / 16%), rgb(255 255 255 / 16%));
+  stroke: light-dark(rgb(76 30 120 / 16%), rgb(255 255 255 / 16%));
 }
 .isle-ring {
   stroke: var(--brand-text);
@@ -874,7 +883,7 @@ html[data-flight='land']::view-transition-new(photo) {
   font-size: 14px;
 }
 .update-banner .btn-light {
-  color: #3d1fb0;
+  color: #5a14a8;
 }
 .warn-banner {
   background: #8c1d2c;
@@ -953,7 +962,7 @@ html[data-flight='land']::view-transition-new(photo) {
 }
 .btn-light {
   background: #fff;
-  color: #1d1240;
+  color: #270a4a;
 }
 .btn-ghost {
   background: var(--card-2);
@@ -1497,14 +1506,13 @@ button.link-like::after {
   width: 100%;
   height: 100%;
 }
-/* the week, on the one violet card of the screen; tokens inside switch to their dark values */
+/* the week, on the one violet card of the screen: written in white by day and by night */
 .week-card {
   position: relative;
-  color-scheme: dark;
   color: #fff;
   border-radius: 28px;
   padding: 16px 16px 14px;
-  background: linear-gradient(135deg, var(--hero-1), var(--hero-2) 55%, var(--hero-3));
+  background: var(--hero);
   box-shadow:
     0 16px 32px var(--hero-glow),
     inset 0 1px 0 rgb(255 255 255 / 18%);
@@ -1514,9 +1522,9 @@ button.link-like::after {
 /* on the violet, the same light by day and by night, under the text */
 .week-card .glint-ray {
   --ray-edge: rgb(255 255 255 / 70%);
-  --ray-1: rgb(190 160 255 / 16%);
+  --ray-1: rgb(206 150 255 / 16%);
   --ray-2: rgb(255 255 255 / 17%);
-  --ray-3: rgb(255 170 225 / 13%);
+  --ray-3: rgb(255 150 180 / 13%);
   width: 260px;
   margin-left: -130px;
 }
@@ -1628,7 +1636,7 @@ button.link-like::after {
   margin-bottom: 14px;
   border-radius: 24px;
   color: #fff;
-  background: linear-gradient(135deg, var(--hero-1), var(--hero-2) 55%, var(--hero-3));
+  background: var(--hero);
 }
 .geode-now .geode {
   width: 200px;
@@ -1680,7 +1688,7 @@ button.link-like::after {
 }
 .week-days span.done {
   background: rgb(255 255 255 / 95%);
-  color: #4a28d4;
+  color: #5a14a8;
 }
 .week-days span.today {
   box-shadow: inset 0 0 0 2px #fff;
@@ -1946,7 +1954,7 @@ div.ex-row {
 }
 .thumb-3d,
 .player.in-3d {
-  background: linear-gradient(light-dark(#f6f3ff, #241d38), light-dark(#e2dbf7, #1a1429));
+  background: linear-gradient(light-dark(#faf5ff, #2b1c3b), light-dark(#e9dcf7, #1d1229));
 }
 .thumb .thumb-3d img {
   object-fit: contain;
@@ -2696,7 +2704,7 @@ body:has(.sorter) > .float-bar {
 }
 .rest-pill > .dock-cap {
   overflow: hidden;
-  background: light-dark(rgb(255 255 255 / 74%), rgb(30 27 40 / 78%));
+  background: light-dark(rgb(255 255 255 / 74%), rgb(35 24 46 / 78%));
 }
 .rest-wet {
   position: absolute;
@@ -2767,7 +2775,7 @@ body:has(.sorter) > .float-bar {
   height: 44px;
   border-radius: 50%;
   color: var(--ink);
-  background: light-dark(rgb(255 255 255 / 92%), rgb(58 53 74 / 94%));
+  background: light-dark(rgb(255 255 255 / 92%), rgb(64 50 78 / 94%));
   box-shadow: 0 1px 4px rgb(0 0 0 / 14%);
 }
 .rest-skip:active {
@@ -2860,7 +2868,7 @@ body:has(.sorter) > .float-bar {
   font-size: 17px;
   font-weight: 600;
   color: var(--ink);
-  background: light-dark(rgb(255 255 255 / 82%), rgb(48 43 62 / 82%));
+  background: light-dark(rgb(255 255 255 / 82%), rgb(54 40 68 / 82%));
 }
 .rest-acts > button:active {
   transform: scale(0.97);
@@ -2920,16 +2928,16 @@ body:has(.sorter) > .float-bar {
   color: #fff;
 }
 .rpe-opt.on small {
-  color: #e9e0ff;
+  color: #f0e2ff;
 }
 
 /* summary */
 .summary {
   position: relative;
   isolation: isolate;
-  --sum-1: light-dark(#7a55ff, rgb(124 92 255 / 42%));
-  --sum-2: light-dark(#5a36dc, rgb(110 70 255 / 20%));
-  --sum-3: light-dark(#b9a6f5, rgb(124 92 255 / 7%));
+  --sum-1: light-dark(#8427da, rgb(150 60 240 / 44%));
+  --sum-2: light-dark(#5f17b0, rgb(130 40 220 / 22%));
+  --sum-3: light-dark(#c6a5ec, rgb(150 60 240 / 7%));
 }
 /* violet light from the top: a gradient in light mode, an aura in the dark */
 .summary::before {
@@ -3660,7 +3668,7 @@ button.ex-name::after {
 .sheet-dim {
   position: absolute;
   inset: 0;
-  background: rgb(14 10 25 / 45%);
+  background: rgb(17 8 25 / 45%);
   animation: fade 0.2s ease-out;
 }
 /* a closed sheet on its way out (sheet.tsx): only a picture, taps go through it */
@@ -3680,7 +3688,7 @@ button.ex-name::after {
 .sheet-gone {
   position: relative;
   /* cards sit a step above the sheet in the dark */
-  --card: light-dark(#ffffff, #1e1b27);
+  --card: light-dark(#ffffff, #21162c);
   --field: light-dark(#ffffff, rgb(255 255 255 / 7%));
   width: min(640px, 100%);
   max-height: 88dvh;
@@ -3844,11 +3852,11 @@ button.ex-name::after {
   gap: 10px;
   padding: 12px 18px;
   border-radius: 20px;
-  background: rgb(28 25 38 / 88%);
+  background: rgb(33 22 43 / 88%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid rgb(255 255 255 / 10%);
-  color: #f4f2fa;
+  color: #f7f1fc;
   font-weight: 500;
   box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
   animation: rise 0.2s ease-out;
@@ -4410,7 +4418,7 @@ tr.clickable {
   gap: 10px;
   padding: 12px 12px 14px;
   border-radius: 16px;
-  background: rgb(20 10 50 / 55%);
+  background: rgb(28 8 52 / 55%);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
   color: #fff;
@@ -4588,9 +4596,9 @@ tr.clickable {
   margin: 0;
 }
 .balance {
-  --metal-1: light-dark(#d6d0ee, #a79dd2);
-  --metal-2: light-dark(#a79ece, #756ba6);
-  --metal-3: light-dark(#776da5, #4d4479);
+  --metal-1: light-dark(#dfd2ec, #b39dcb);
+  --metal-2: light-dark(#b8a2cd, #82699f);
+  --metal-3: light-dark(#886da4, #574373);
   display: block;
   width: 100%;
   max-width: 340px;
@@ -4614,7 +4622,7 @@ tr.clickable {
   stroke-width: 1.4;
 }
 .bal-floor {
-  fill: light-dark(rgb(60 40 130 / 12%), rgb(140 110 255 / 16%));
+  fill: light-dark(rgb(82 30 130 / 12%), rgb(172 100 255 / 16%));
 }
 .bal-kg {
   fill: #fff;
@@ -4801,7 +4809,7 @@ tr.clickable {
   border-radius: 50%;
   background: #ffffff;
   box-shadow:
-    0 0 0 3px rgb(110 76 246 / 60%),
+    0 0 0 3px rgb(132 54 220 / 60%),
     0 1px 8px rgb(0 0 0 / 40%);
 }
 .muscle-tip::after {
@@ -5280,19 +5288,19 @@ tr.clickable {
   font-size: 12px;
   font-weight: 650;
   color: #fff;
-  background: rgb(27 20 48 / 55%);
+  background: rgb(33 15 48 / 55%);
 }
 .player-steps span.on {
   background: var(--brand);
 }
 .player-steps .player-paused {
-  background: rgb(27 20 48 / 80%);
+  background: rgb(33 15 48 / 80%);
 }
 .preview-wrap {
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgb(14 10 25 / 62%);
+  background: rgb(17 8 25 / 62%);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -5318,7 +5326,7 @@ tr.clickable {
   right: 8px;
   z-index: 2;
   background: rgb(255 255 255 / 88%);
-  color: #1b1430;
+  color: #210f30;
   border-radius: 50%;
 }
 .preview-nophoto {
@@ -5347,14 +5355,14 @@ tr.clickable {
 /* ------------------------------------------------------------------ plate calculator */
 :root {
   /* heavier plates are darker in light mode and lighter in dark mode */
-  --plate0: light-dark(#3d1fb0, #c4b6fb);
-  --plate1: light-dark(#5b34e0, #9d84f8);
-  --plate2: light-dark(#7a58f3, #7a58f3);
-  --plate3: light-dark(#9d84f8, #5b34e0);
-  --plate4: light-dark(#c4b6fb, #4627c6);
-  --plate5: light-dark(#e2dafd, #34199a);
-  --plate-ink-heavy: light-dark(#fff, #1b1430);
-  --plate-ink-light: light-dark(#1b1430, #fff);
+  --plate0: light-dark(#430f86, #dcc4f8);
+  --plate1: light-dark(#6a1cc0, #bb8bf0);
+  --plate2: light-dark(#8d3fdb, #9a4fe6);
+  --plate3: light-dark(#b583ee, #6a1cc0);
+  --plate4: light-dark(#d5b9f7, #55159c);
+  --plate5: light-dark(#ecdffb, #3f0f78);
+  --plate-ink-heavy: light-dark(#fff, #210f30);
+  --plate-ink-light: light-dark(#210f30, #fff);
   --steel: light-dark(#b8bec9, #5d6270);
   --steel-2: light-dark(#8c93a0, #7d8391);
 }

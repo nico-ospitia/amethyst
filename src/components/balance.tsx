@@ -106,8 +106,8 @@ export function EquivalentScale({ id: workout, e, volume, finale, from = 0 }: Pr
         <defs>
           <g id={`${id}t`}>{art}</g>
           <linearGradient id={`${id}w`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#8a68ff" />
-            <stop offset="1" stop-color="#4a27cf" />
+            <stop offset="0" stop-color="#a04ff0" />
+            <stop offset="1" stop-color="#5a14a8" />
           </linearGradient>
           {load.part > 0 && (
             <clipPath id={`${id}c`}>
@@ -125,14 +125,14 @@ export function EquivalentScale({ id: workout, e, volume, finale, from = 0 }: Pr
           <circle class="bal-c" cx={CX + ARM} cy={CY} r="4" />
         </g>
         <g transform={`translate(${CX} ${CY - 2})`}>
-          <path d="M0 -14L11 -6V6L0 14L-11 6V-6Z" fill="#7c56f7" />
-          <path d="M0 -14L-11 -6L0 -2.5Z" fill="#cdbdff" />
-          <path d="M0 -14L11 -6L0 -2.5Z" fill="#9a7bff" />
-          <path d="M11 -6V6L0 14V-2.5Z" fill="#4f2dc6" />
+          <path d="M0 -14L11 -6V6L0 14L-11 6V-6Z" fill="#8d3fdb" />
+          <path d="M0 -14L-11 -6L0 -2.5Z" fill="#ddc2ff" />
+          <path d="M0 -14L11 -6L0 -2.5Z" fill="#b06bf5" />
+          <path d="M11 -6V6L0 14V-2.5Z" fill="#5a14a8" />
         </g>
         <g class="bal-left" transform={arm(-1, lean)}>
           <Pan />
-          <circle cx="0" cy={HANG - 54} r="8" fill="none" stroke="#6a45ea" stroke-width="4.5" />
+          <circle cx="0" cy={HANG - 54} r="8" fill="none" stroke="#7a2bd0" stroke-width="4.5" />
           <path d={`M-29 ${HANG - 48}H29C32 ${HANG - 48} 33.5 ${HANG - 46.5} 34 ${HANG - 44}L40.5 ${HANG - 6}C41 ${HANG - 3} 39 ${HANG - 1} 36 ${HANG - 1}H-36C-39 ${HANG - 1} -41 ${HANG - 3} -40.5 ${HANG - 6}L-34 ${HANG - 44}C-33.5 ${HANG - 46.5} -32 ${HANG - 48} -29 ${HANG - 48}Z`} fill={`url(#${id}w)`} />
           <path d={`M-28 ${HANG - 43}L-33.5 ${HANG - 9}`} stroke="#fff" stroke-opacity=".4" stroke-width="2.6" stroke-linecap="round" />
           <text class="bal-kg" x="0" y={HANG - 19} text-anchor="middle" font-size={volume.length > 9 ? 12 : volume.length > 7 ? 13.5 : 15}>
