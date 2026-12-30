@@ -253,7 +253,7 @@ export function exerciseHistory(exId: string, sessions: Session[]): ExerciseSess
  * The sets done the last time this exercise was trained (all set types, in order), and that time's
  * loadFactor: the sets are as logged then (per dumbbell or both, see pairs.ts).
  */
-export function lastPerformance(exId: string, sessions: Session[], excludeId?: string): { date: number; sets: SetEntry[]; k: 1 | 2; both?: true } | null {
+export function lastPerformance(exId: string, sessions: Session[], excludeId?: string): { date: number; sets: SetEntry[]; k: 1 | 2; both?: true; unit?: Entry['unit'] } | null {
   let best: Session | null = null
   for (const s of sessions) {
     if (!s.end || s.id === excludeId) continue
@@ -265,7 +265,8 @@ export function lastPerformance(exId: string, sessions: Session[], excludeId?: s
   const k = loadFactor(entries[0])
   // a second entry of the exercise logged the other way: in the first one's terms
   const sets = entries.flatMap((e) => e.sets.filter((x) => x.done).map((x) => asLoad(x, loadFactor(e) / k)))
-  return { date: best.start, sets, k, ...(entries[0].both ? { both: true as const } : {}) }
+  const { both, unit } = entries[0]
+  return { date: best.start, sets, k, ...(both ? { both } : {}), ...(unit ? { unit } : {}) }
 }
 
 /** How a set went against the one before it: better, the same or worse, and by how much of what (kg, reps, seconds or metres). */

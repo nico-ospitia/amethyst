@@ -1,5 +1,5 @@
-import { Minus, Plus, RotateCcw, Undo2 } from 'lucide-preact'
-import { useMemo, useState } from 'preact/hooks'
+import { ChevronsUpDown, Minus, Plus, RotateCcw, Undo2 } from 'lucide-preact'
+import { useMemo, useRef, useState } from 'preact/hooks'
 import {
   BAR_OPTIONS,
   DEFAULT_SETUP,
@@ -170,19 +170,6 @@ function Setup({ unit, setup, save }: { unit: PlateUnit; setup: PlateSetup; save
         </span>
         <span class="btn-text">{open ? tr('Done') : tr('Edit')}</span>
       </summary>
-      <div class="setting">
-        <span>{tr('Plates in')}</span>
-        <Segmented
-          small
-          label={tr('Plate units')}
-          value={unit}
-          options={[
-            { value: 'kg' as PlateUnit, label: 'kg' },
-            { value: 'lb' as PlateUnit, label: 'lb' },
-          ]}
-          onChange={(v) => updateSettings({ plateUnit: v })}
-        />
-      </div>
       <h3 class="section-label">{tr('Bar')}</h3>
       <div class="chips">
         {BAR_OPTIONS[unit].map((b) => (
@@ -230,29 +217,34 @@ interface Props {
   kg?: number
   /** …which changes with it */
   onChange?: (kg: number) => void
+  /** what the exercise is logged in, and so the plates */
+  unit: PlateUnit
+  onUnit: (u: PlateUnit) => void
 }
 
 /** What goes on the bar, over the workout. */
-export function PlatesSheet(props: Props & { open: boolean; onClose: () => void }) {
+export function PlatesSheet({ open, onClose, ...of }: Props & { open: boolean; onClose: () => void }) {
   return (
-    <Sheet open={props.open} onClose={props.onClose} title={tr('Plates')} class="plates">
-      <Plates kg={props.kg} onChange={props.onChange} />
+    <Sheet open={open} onClose={onClose} title={tr('Plates')} class="plates">
+      <Plates {...of} />
     </Sheet>
   )
 }
 
-function Plates({ kg, onChange }: Props) {
+function Plates({ kg, onChange, unit, onUnit }: Props) {
   const st = settings.value
-  const unit: PlateUnit = st.plateUnit ?? (st.units === 'imperial' ? 'lb' : 'kg')
   const setup: PlateSetup = { ...DEFAULT_SETUP[unit], ...(st.plates?.[unit] ?? {}) }
   const save = (patch: Partial<PlateSetup>) => updateSettings({ plates: { ...(st.plates ?? {}), [unit]: { ...setup, ...patch } } })
   const [mode, setMode] = useState<'load' | 'count' | 'convert'>('load')
   const [text, setTextRaw] = useState(() => (kg != null ? String(fromKg(kg, unit)) : lastTarget[unit]))
+  /** what it weighs, without what's lost in rounding it to show it */
+  const real = useRef(kg ?? inKg(Number(text), unit))
   const setText = (t: string) => {
     lastTarget = { ...lastTarget, [unit]: t }
     setTextRaw(t)
     const v = parseNum(t)
-    if (v != null && v >= 0) onChange?.(inKg(v, unit))
+    real.current = inKg(v ?? 0, unit)
+    if (v != null && v >= 0) onChange?.(real.current)
   }
   const use = (v: number) => {
     setText(fmtPlate(v))
@@ -261,6 +253,14 @@ function Plates({ kg, onChange }: Props) {
   const [counted, setCounted] = useState<number[]>([])
   const target = parseNum(text) ?? 0
   const res = useMemo(() => solvePlates(target, setup), [target, setup.bar, setup.collar, setup.plates.join()])
+  const otherUnit = () => {
+    const to = unit === 'kg' ? 'lb' : 'kg'
+    setTextRaw(text && String(fromKg(real.current, to)))
+    setCounted([])
+    // it used to be a setting for every bar: now each exercise has its own
+    if (st.plateUnit) updateSettings({ plateUnit: undefined })
+    onUnit(to)
+  }
   const step = plateStep(setup)
   const bump = (d: number) => setText(fmtPlate(Math.max(0, Math.round((target + d) / step) * step)))
   const countedSorted = [...counted].sort((a, b) => b - a)
@@ -285,10 +285,15 @@ function Plates({ kg, onChange }: Props) {
             <button class="icon-btn big-step" aria-label={tr('Minus {weight}', { weight: `${fmtPlate(step)} ${unit}` })} onClick={() => bump(-step)}>
               <Minus size={22} />
             </button>
-            <label class="target-field">
-              <input class="target-in" style={{ width: `${Math.max(1, text.length)}ch` }} inputMode="decimal" aria-label={tr('Target weight in {unit}', { unit })} value={text} onInput={(e) => setText(e.currentTarget.value)} onFocus={(e) => e.currentTarget.select()} />
-              <span class="target-unit">{unit}</span>
-            </label>
+            <div class="target-field">
+              <span class="target-num" data-text={text || '0'}>
+                <input class="target-in" inputMode="decimal" size={1} aria-label={tr('Target weight in {unit}', { unit })} value={text} onInput={(e) => setText(e.currentTarget.value)} onFocus={(e) => e.currentTarget.select()} />
+              </span>
+              <button class="col-btn target-unit" aria-label={tr('Weights in {unit}. Change', { unit })} onClick={otherUnit}>
+                {unit}
+                <ChevronsUpDown size={15} strokeWidth={2.4} aria-hidden="true" />
+              </button>
+            </div>
             <button class="icon-btn big-step" aria-label={tr('Plus {weight}', { weight: `${fmtPlate(step)} ${unit}` })} onClick={() => bump(step)}>
               <Plus size={22} />
             </button>

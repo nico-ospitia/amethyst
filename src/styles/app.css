@@ -1053,20 +1053,20 @@ button.link-like::after {
   background: transparent;
   border: 1px dashed var(--line);
 }
-/* two dumbbells: weight per dumbbell or for both — a small pill you can tap */
-.badge-pair {
+/* a small pill you can tap: how two dumbbells are weighed, the plates of a bar */
+.badge-btn {
   min-height: 28px;
-  padding: 0 7px 0 9px;
+  padding: 0 9px;
   color: var(--ink);
   border: 1px solid var(--line);
   background: var(--card);
   transition: transform 0.12s ease;
 }
-.badge-pair svg {
+.badge-btn svg {
   flex: none;
   color: var(--ink-2);
 }
-.badge-pair:active {
+.badge-btn:active {
   transform: scale(0.96);
 }
 .pair-note {
@@ -2543,20 +2543,22 @@ div.ex-row {
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-/* the heading of the weights is a button: the plates for them (or their unit) */
+/* the unit of the weights: a tap changes it */
 .col-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 1px;
   height: 26px;
   border-radius: 999px;
-  background: var(--brand-soft);
   color: var(--brand-text);
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
+}
+.col-btn:active {
+  background: var(--brand-soft);
 }
 .col-btn::after {
   content: '';
@@ -5522,15 +5524,33 @@ tr.clickable {
   justify-content: center;
   gap: 6px;
 }
+/* the box is as wide as what's in it, so that the unit goes right after */
+.target-num {
+  display: inline-grid;
+  min-width: 56px;
+  max-width: 200px;
+  font: 500 48px/1.1 var(--display);
+  letter-spacing: -0.04em;
+}
+.target-num::after {
+  content: attr(data-text);
+  visibility: hidden;
+  white-space: pre;
+  padding-inline: 4px;
+}
+.target-num > *,
+.target-num::after {
+  grid-area: 1 / 1;
+}
 .target-in {
+  width: 100%;
   min-width: 0;
-  max-width: 190px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   text-align: center;
-  font: 500 48px/1.1 var(--display);
-  letter-spacing: -0.04em;
+  font: inherit;
+  letter-spacing: inherit;
   color: var(--ink);
   padding: 2px 0;
 }
@@ -5541,6 +5561,11 @@ tr.clickable {
 .target-unit {
   font: 600 18px var(--font);
   color: var(--ink-2);
+}
+.col-btn.target-unit {
+  height: 34px;
+  padding: 0 4px;
+  color: var(--brand-text);
 }
 .sleeve {
   width: 100%;

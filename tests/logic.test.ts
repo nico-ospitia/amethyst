@@ -7,8 +7,9 @@ import { stravaExport } from '../src/lib/strava'
 import { stravaDescription } from '../src/lib/strava-description'
 import { uiLang } from '../src/lib/i18n'
 import type { Exercise, Session } from '../src/lib/types'
-import { fmtDuration, parseDuration, parseNum, toKg, fmtWeight } from '../src/lib/units'
-import { moveItem, routineFromSession } from '../src/lib/workout'
+import { fmtDuration, loggedIn, parseDuration, parseNum, toKg, fmtWeight } from '../src/lib/units'
+import { sessions } from '../src/lib/state'
+import { moveItem, newEntry, routineFromSession } from '../src/lib/workout'
 
 const data = JSON.parse(readFileSync(new URL('../public/data/exercises.json', import.meta.url), 'utf8')) as { ex: Exercise[] }
 const lib = data.ex
@@ -266,6 +267,27 @@ describe('two dumbbells: weight per dumbbell or for both', () => {
     expect(two.size).toBeGreaterThan(110)
   })
 
+  it('an exercise logged in pounds is logged in them the next time, and its weights are always kilos', () => {
+    library.value = lib
+    try {
+      const w = toKg(135, 'imperial')
+      const done: Session = { id: 'p', name: '', start: 1000, end: 2000, entries: [{ id: 'a', ex: 'BARBELL_BENCH_PRESS', unit: 'lb', sets: [{ ...set(w, 10), id: 'a1' }] }] }
+      sessions.value = [done]
+      expect(newEntry('BARBELL_BENCH_PRESS').unit).toBe('lb')
+      expect('unit' in newEntry('BARBELL_SQUAT')).toBe(false)
+      expect(loggedIn(done.entries[0], 'metric')).toBe('imperial')
+      expect(loggedIn({ unit: 'kg' }, 'imperial')).toBe('metric')
+      expect(loggedIn({}, 'imperial')).toBe('imperial')
+      expect([fmtWeight(w, loggedIn(done.entries[0], 'metric')), fmtWeight(w, 'metric')]).toEqual(['135', '61.2'])
+      // the volume and the text for Strava don't know about it
+      expect(sessionTotals(done).volume).toBeCloseTo(612.35, 1)
+      expect(stravaExport(done, get, { units: 'metric', warmups: false }).text).toContain('61.2 kg')
+    } finally {
+      library.value = []
+      sessions.value = []
+    }
+  })
+
   it('counts both dumbbells in volume and compares loads for records', () => {
     library.value = lib
     try {
@@ -293,6 +315,7 @@ describe('two dumbbells: weight per dumbbell or for both', () => {
       // last time's sets come as logged, with how they were logged
       expect(lastPerformance('DUMBBELL_BENCH_PRESS', [per, both])).toMatchObject({ k: 1, both: true })
       expect(lastPerformance('DUMBBELL_BENCH_PRESS', [per])).toMatchObject({ k: 2, sets: [{ w: 30 }, { w: 30 }] })
+      expect(lastPerformance('DUMBBELL_BENCH_PRESS', [per])).not.toHaveProperty('unit')
     } finally {
       library.value = []
     }

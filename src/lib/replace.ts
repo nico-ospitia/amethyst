@@ -124,11 +124,11 @@ export function replaceItem(it: RoutineItem, id: string): void {
 }
 
 /**
- * Another exercise in place of one of a workout, with its sets, goal, rest and superset. `both`: last time, its weights
- * were for the two dumbbells. `left`: only for the sets that aren't done; the ones done stay in the exercise they were
+ * Another exercise in place of one of a workout, with its sets, goal, rest and superset. `both` and `unit`: how its
+ * weights were logged last time. `left`: only for the sets that aren't done; the ones done stay in the exercise they were
  * of, and the new one goes after it. Returns the id of the entry it's in.
  */
-export function replaceEntry(entries: Entry[], entryId: string, id: string, o: { both?: boolean; left?: boolean } = {}): string | undefined {
+export function replaceEntry(entries: Entry[], entryId: string, id: string, o: { both?: boolean; unit?: Entry['unit']; left?: boolean } = {}): string | undefined {
   const i = entries.findIndex((x) => x.id === entryId)
   if (i < 0) return
   let e = entries[i]
@@ -142,10 +142,14 @@ export function replaceEntry(entries: Entry[], entryId: string, id: string, o: {
   e.sets = setsFor(e.sets, from, to)
   if (needed(from) !== needed(to)) delete e.target
   if (e.note && isLibraryNote(e.note)) delete e.note
-  // a weight that's already there goes on being for one dumbbell, or for both
-  const both = pairFor(e.ex) && pairFor(id) && e.sets.some((x) => x.w != null) ? e.both : o.both
+  // a weight that's already there goes on being for one dumbbell, or for both, and in the unit it was typed in
+  const typed = e.sets.some((x) => x.w != null)
+  const both = pairFor(e.ex) && pairFor(id) && typed ? e.both : o.both
   if (both) e.both = true
   else delete e.both
+  const unit = typed ? e.unit : o.unit
+  if (unit) e.unit = unit
+  else delete e.unit
   e.ex = id
   return e.id
 }

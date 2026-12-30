@@ -27,7 +27,7 @@ describe('what is shared', () => {
       [
         entry('BENCH', [set(40, 10, { type: 'w' }), set(80, 8, { rpe: 9, note: 'left shoulder hurt' }), set(80, 7, { done: false })], { note: 'private note', ss: 'x9' }),
         entry('DB_CURL', [set(20, 10)], { ss: 'x9' }),
-        entry('mine-1', [set(30, 12, { type: 'd' })], { both: true }),
+        entry('mine-1', [set(30, 12, { type: 'd' })], { both: true, unit: 'lb' }),
         entry('PLANK', [set(undefined, undefined, { t: 60, done: false })]),
       ],
       { note: 'bad day', tags: ['With Ana'] },

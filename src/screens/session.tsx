@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronDown, ChevronUp, Disc3, Dumbbell, Ellipsis, History, Link2, Plus, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
+import { ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronDown, ChevronsUpDown, ChevronUp, Disc3, Dumbbell, Ellipsis, History, Link2, Plus, StickyNote, Timer, Trash2, Trophy, Unlink2 } from 'lucide-preact'
 import { type ComponentChildren, Fragment } from 'preact'
 import { flushSync } from 'preact/compat'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
@@ -26,12 +26,13 @@ import { DEFAULT_REST, rest, startRest, stopRest } from '../lib/rest'
 import { deleteSession, editSession, isLive, sessions, settings } from '../lib/state'
 import { asLoad, bestsFor, lastNote, lastPerformance, RECORD_LABEL, type RecordKind, isWorking, sessionRecords, type SetRecord, topSet } from '../lib/stats'
 import { loadFactor, PAIR_LABEL, pairFor, pairs } from '../lib/pairs'
-import type { Entry, Exercise, Session, SetEntry } from '../lib/types'
-import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
+import type { Entry, Exercise, Session, SetEntry, Settings } from '../lib/types'
+import { distUnit, fmtDuration, fmtWeight, kgTo, loggedIn, metersTo, parseNum, toKg, toMeters, weightUnit } from '../lib/units'
 import { fmtShortDate, localStamp, plural, workoutName } from '../lib/util'
 import { addExercises, blocks, discardCopy, emptySet, finishCheck, finishWorkout, fixSupersets, justFinished, linkWithNext, moveItem, saveCopy, supersetLetter, ungroup } from '../lib/workout'
 
 type Vals = Pick<SetEntry, 'w' | 'r' | 't' | 'd'>
+type Units = Settings['units']
 const pickVals = (s?: Partial<SetEntry>): Vals => ({ w: s?.w, r: s?.r, t: s?.t, d: s?.d })
 const merge = (a: Vals, b: Vals): Vals => ({ w: b.w ?? a.w, r: b.r ?? a.r, t: b.t ?? a.t, d: b.d ?? a.d })
 
@@ -102,8 +103,9 @@ const TYPE_TAG: Record<Exclude<SetEntry['type'], 'n'>, string> = { w: msg('W'), 
 /** The letter on a set that isn't a normal one: W (warm-up), D (drop set), F (to failure). */
 export const typeTag = (type: Exclude<SetEntry['type'], 'n'>) => tr(TYPE_TAG[type])
 
-export function columns(ex: Exercise, u: 'metric' | 'imperial'): { key: keyof Vals; label: string }[] {
-  const wu = weightUnit(u)
+/** `w`: what the weights are in, when it isn't the person's unit. */
+export function columns(ex: Exercise, u: Units, w = u): { key: keyof Vals; label: string }[] {
+  const wu = weightUnit(w)
   switch (ex.t) {
     case 'wr':
       return [{ key: 'w', label: wu }, { key: 'r', label: tr('reps') }]
@@ -122,9 +124,9 @@ export function columns(ex: Exercise, u: 'metric' | 'imperial'): { key: keyof Va
 
 const required = (ex: Exercise): (keyof Vals)[] => VALUES[ex.t].slice(-1)
 
-/** "80 × 8", "12 reps", "1:30"…; `unit`: "80 kg × 8". */
-export function fmtSetShort(s: Vals, ex: Exercise, u: 'metric' | 'imperial', unit = false): string {
-  const w = s.w != null ? fmtWeight(s.w, u) + (unit && ex.t !== 'wdist' ? ` ${weightUnit(u)}` : '') : ''
+/** "80 × 8", "12 reps", "1:30"…; `unit`: "80 kg × 8"; `wu`: what the weights are in, when it isn't the person's unit. */
+export function fmtSetShort(s: Vals, ex: Exercise, u: Units, unit = false, wu = u): string {
+  const w = s.w != null ? fmtWeight(s.w, wu) + (unit && ex.t !== 'wdist' ? ` ${weightUnit(wu)}` : '') : ''
   switch (ex.t) {
     case 'wr':
       return s.r != null ? (w ? `${w} × ${s.r}` : tr('{n} reps', { n: s.r })) : w
@@ -264,11 +266,11 @@ function replaceExercise(sessionId: string, entryId: string, exId: string, left 
   const old = sessions.value.find((x) => x.id === sessionId)?.entries.find((x) => x.id === entryId)
   if (!old) return
   const was = structuredClone(old)
-  // per dumbbell or both: as the new one was logged last time
-  const both = lastPerformance(exId, sessions.value, sessionId)?.both
+  // per dumbbell or both, kilos or pounds: as the new one was logged last time
+  const { both, unit } = lastPerformance(exId, sessions.value, sessionId) ?? {}
   let now: string | undefined
   editSession(sessionId, (d) => {
-    now = replaceEntry(d.entries, entryId, exId, { both, left })
+    now = replaceEntry(d.entries, entryId, exId, { both, unit, left })
   })
   toast(
     tr('Exercise replaced'),
@@ -286,17 +288,17 @@ function replaceExercise(sessionId: string, entryId: string, exId: string, left 
   )
 }
 
-/** What a record is worth and how much better it is, as this exercise is logged (`k`: loadFactor, 2 when it's per dumbbell). */
-function recordText(rec: SetRecord, set: SetEntry, ex: Exercise, k: number): { what: string; gain: string } {
+/** What a record is worth and how much better it is, as this exercise is logged. */
+function recordText(rec: SetRecord, set: SetEntry, ex: Exercise, e: Entry): { what: string; gain: string } {
   const u = settings.value.units
-  const wu = weightUnit(u)
+  const w = loggedIn(e, u)
   const amount = (v: number): string => {
     if (rec.kind === 'reps') return tr('{n} reps', { n: v })
     if (rec.kind === 'time') return fmtDuration(v)
     if (rec.kind === 'dist') return `${metersTo(v, u, ex.t)} ${distUnit(u, ex.t)}`
-    return `${fmtWeight(v / k, u)} ${wu}`
+    return `${fmtWeight(v / loadFactor(e), w)} ${weightUnit(w)}`
   }
-  const value = rec.kind === 'volume' ? `${fmtWeight(set.w, u)} × ${set.r}` : amount(rec.value)
+  const value = rec.kind === 'volume' ? `${fmtWeight(set.w, w)} × ${set.r}` : amount(rec.value)
   const gain = rec.gain ? amount(rec.gain) : ''
   return {
     what: tr('New record · {record} {value}', { record: tr(RECORD_LABEL[rec.kind]), value }),
@@ -324,7 +326,8 @@ function SetRow(props: {
 }) {
   const { s, e, set, ex, ph, record } = props
   const u = settings.value.units
-  const cols = columns(ex, u)
+  const w = loggedIn(e, u)
+  const cols = columns(ex, u, w)
   const row = useRef<HTMLDivElement>(null)
   // a set that becomes a record while you look: the gold crosses it, its number turns into a trophy, and it stays
   const had = useRef(!!record)
@@ -445,11 +448,11 @@ function SetRow(props: {
       <Field
         {...common}
         value={set.w}
-        placeholder={ph.w != null ? fmtWeight(ph.w, u) : ex.t === 'wr' || ex.t === 'wdist' ? '0' : '–'}
-        format={(v) => String(kgTo(v, u))}
+        placeholder={ph.w != null ? fmtWeight(ph.w, w) : ex.t === 'wr' || ex.t === 'wdist' ? '0' : '–'}
+        format={(v) => String(kgTo(v, w))}
         parse={(t) => {
           const n = parseNum(t)
-          return n == null ? undefined : toKg(Math.abs(n), u)
+          return n == null ? undefined : toKg(Math.abs(n), w)
         }}
         onChange={(v) => edit((x) => (x.w = v))}
       />
@@ -457,7 +460,7 @@ function SetRow(props: {
   }
 
   const tag = set.type === 'n' ? String(props.workNo) : typeTag(set.type)
-  const won = record && recordText(record, set, ex, loadFactor(e))
+  const won = record && recordText(record, set, ex, e)
   return (
     <>
     <div ref={row} id={`set-${set.id}`} class={`set-row ${set.done ? 'done' : ''} ${record ? 'rec' : ''} ${props.current ? 'cur' : ''} ${settings.value.rpe ? 'with-rpe' : ''} ${set.note ? 'has-note' : ''}`}>
@@ -474,7 +477,7 @@ function SetRow(props: {
         )}
       </button>
       <span class="set-prev" title={tr('Last time')}>
-        {props.prev ? fmtSetShort(props.prev, ex, u) || '–' : '–'}
+        {props.prev ? fmtSetShort(props.prev, ex, u, false, w) || '–' : '–'}
       </span>
       {cols.map((c) => (
         <span key={c.key} class="set-field">
@@ -529,6 +532,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const ex = getEx(e.ex)
   const lang = settings.value.lang
   const u = settings.value.units
+  const w = loggedIn(e, u)
   const [rpeFor, setRpeFor] = useState<string | null>(null)
   /** 'entry' = exercise note, otherwise the id of the set being annotated */
   const [noteFor, setNoteFor] = useState<string | null>(null)
@@ -548,7 +552,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const todo = e.sets.find((x) => !x.done)
   let work = 0
   const rows = useLeaving(e.sets)
-  const cols = columns(ex, u)
+  const cols = columns(ex, u, w)
   const entries = s.entries
   const i = entries.findIndex((x) => x.id === e.id)
   const next = entries[i + 1]
@@ -602,6 +606,16 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
       const x = d.entries.find((y) => y.id === e.id)
       if (x) fn(x, d)
     })
+
+  /** Its weights, in the other unit from now on. What's saved is always in kilos. */
+  const setUnit = (to: 'kg' | 'lb') => {
+    editEntry((x) => {
+      if (to === weightUnit(u)) delete x.unit
+      else x.unit = to
+    })
+    const at = cols.findIndex((c) => c.key === 'w')
+    for (const x of box.current?.querySelectorAll('.set-row:not(.set-head)') ?? []) move(x.querySelectorAll('.num-in')[at], [{ transform: 'translateY(7px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 200)
+  }
 
   const shift = (dir: -1 | 1) =>
     editSession(s.id, (d) => {
@@ -693,7 +707,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const sets = e.sets.filter(isWorking).length
   const top = topSet(ex.t, e.sets)
   const [wonId, rec] = [...records].pop() ?? []
-  const won = rec && recordText(rec, e.sets.find((x) => x.id === wonId) ?? top!, ex, factor)
+  const won = rec && recordText(rec, e.sets.find((x) => x.id === wonId) ?? top!, ex, e)
   // who rates their sets still has the last one to rate
   const lastDone = [...e.sets].reverse().find(isWorking)
   const askRpe = folded && !!settings.value.rpe && !!lastDone && lastDone.rpe == null && s.entries.some((x) => x.sets.some((y) => y.rpe != null))
@@ -717,7 +731,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
             </span>
             {folded ? (
               <span class="entry-sum">
-                <span>{[sets ? plural(sets, 'set') : tr('Warm-up'), top && fmtSetShort(top, ex, u, true)].filter(Boolean).join(' · ')}</span>
+                <span>{[sets ? plural(sets, 'set') : tr('Warm-up'), top && fmtSetShort(top, ex, u, true, w)].filter(Boolean).join(' · ')}</span>
                 {won && (
                   <b>
                     <Trophy size={13} aria-label={tr('New record')} />
@@ -753,10 +767,16 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
       <div class="entry-meta">
         <StravaBadge ex={ex} />
         {pair && (
-          <button class="badge badge-pair" onClick={pairMenu} aria-label={tr('Weight: {mode}. Change', { mode: pairText })}>
+          <button class="badge badge-btn badge-pair" onClick={pairMenu} aria-label={tr('Weight: {mode}. Change', { mode: pairText })}>
             <Dumbbell size={13} aria-hidden="true" />
             {pairText}
             <ChevronDown size={13} aria-hidden="true" />
+          </button>
+        )}
+        {onBar && (
+          <button class="badge badge-btn" onClick={() => setPlates(true)}>
+            <Disc3 size={13} aria-hidden="true" />
+            {tr('Plates')}
           </button>
         )}
         {e.target && <span class="badge">{/^[\d\s–-]+$/.test(e.target) ? tr('Target {target} reps', { target: e.target }) : tr('Target {target}', { target: e.target })}</span>}
@@ -766,7 +786,7 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
             {lastSets!
               .filter((x) => x.type !== 'w')
               .slice(0, 4)
-              .map((x) => fmtSetShort(x, ex, u))
+              .map((x) => fmtSetShort(x, ex, u, false, w))
               .join(', ')}
           </span>
         )}
@@ -789,9 +809,10 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
           {tr('Last')}
         </span>
         {cols.map((c) =>
-          c.key === 'w' && onBar ? (
-            <button key={c.key} class="col-btn" aria-label={tr('Plates')} onClick={() => setPlates(true)}>
-              <Disc3 size={14} strokeWidth={2.4} aria-hidden="true" /> {c.label}
+          c.key === 'w' ? (
+            <button key={c.key} class="col-btn" aria-label={tr('Weights in {unit}. Change', { unit: weightUnit(w) })} onClick={() => setUnit(weightUnit(w) === 'kg' ? 'lb' : 'kg')}>
+              {c.label}
+              <ChevronsUpDown size={13} strokeWidth={2.6} aria-hidden="true" />
             </button>
           ) : (
             <span key={c.key} aria-hidden="true">
@@ -862,6 +883,8 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
           open={plates}
           onClose={() => setPlates(false)}
           kg={todo ? (todo.w ?? phs[e.sets.indexOf(todo)]?.w) : [...e.sets].reverse().find((x) => x.w)?.w}
+          unit={e.unit ?? settings.value.plateUnit ?? weightUnit(u)}
+          onUnit={setUnit}
           onChange={todo && ((kg) => editEntry((x) => void (x.sets.find((y) => y.id === todo.id)!.w = kg)))}
         />
       )}
@@ -917,7 +940,7 @@ function upNext(s: Session, id: string | null): UpNext | null {
   const k = e.sets.findIndex((x) => x.id === id)
   const no = e.sets.slice(0, k + 1).filter((x) => x.type !== 'w').length
   const vals = merge(placeholders(e, lastSetsFor(e, lastPerformance(e.ex, sessions.value, s.id)))[k], pickVals(e.sets[k]))
-  return { name: exName(ex, lang), set: e.sets[k].type === 'w' ? tr('Warm-up') : tr('Set {n}', { n: no }), load: fmtSetShort(vals, ex, units, true) }
+  return { name: exName(ex, lang), set: e.sets[k].type === 'w' ? tr('Warm-up') : tr('Set {n}', { n: no }), load: fmtSetShort(vals, ex, units, true, loggedIn(e, units)) }
 }
 
 /** When a workout ended. A friend's one being gone over keeps it apart until it's saved. */

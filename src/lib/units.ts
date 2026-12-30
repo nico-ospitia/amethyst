@@ -21,6 +21,8 @@ export function parseNum(raw: string): number | undefined {
 }
 
 export const weightUnit = (u: Units) => (u === 'imperial' ? 'lb' : 'kg')
+/** What an exercise's weights are typed in during a workout: its own unit, if it was changed there. */
+export const loggedIn = (e: { unit?: 'kg' | 'lb' }, u: Units): Units => (e.unit ? (e.unit === 'lb' ? 'imperial' : 'metric') : u)
 export const kgTo = (kg: number, u: Units) => trim(u === 'imperial' ? kg / KG_PER_LB : kg, 2)
 export const toKg = (v: number, u: Units) => (u === 'imperial' ? v * KG_PER_LB : v)
 

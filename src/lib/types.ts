@@ -76,6 +76,8 @@ export interface Entry {
    * so the load is twice the weight logged. See pairs.ts.
    */
   both?: true
+  /** its weights are typed and shown in this unit while it's logged. Unset = the one in Settings, as everywhere else */
+  unit?: 'kg' | 'lb'
   sets: SetEntry[]
 }
 

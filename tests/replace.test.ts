@@ -97,6 +97,15 @@ describe('the sets of an exercise that is replaced', () => {
     const none = [entry({ ex: 'DUMBBELL_BENCH_PRESS', sets: [{ id: '1', type: 'n', done: false }] })]
     replaceEntry(none, 'a', 'DUMBBELL_FLYE', { both: true })
     expect(none[0].both).toBe(true)
+    // and so does the unit
+    const lb = [entry({ unit: 'lb' })]
+    replaceEntry(lb, 'a', 'DUMBBELL_FLYE')
+    expect(lb[0].unit).toBe('lb')
+    lb[0].sets = [{ id: '1', type: 'n', done: false }]
+    replaceEntry(lb, 'a', 'BARBELL_BENCH_PRESS')
+    expect('unit' in lb[0]).toBe(false)
+    replaceEntry(lb, 'a', 'DUMBBELL_FLYE', { unit: 'lb' })
+    expect(lb[0].unit).toBe('lb')
   })
 
   it('keep what still means something when it is measured another way', () => {
