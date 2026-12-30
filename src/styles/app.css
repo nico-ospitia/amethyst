@@ -45,7 +45,7 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --done: light-dark(#1fa347, #30d158);
   --done-ink: light-dark(#ffffff, #062611);
   --done-soft: light-dark(rgb(31 163 71 / 10%), rgb(48 209 88 / 12%));
-  --gold: light-dark(#9a6b00, #ffcf5a);
+  --gold: light-dark(#8f6300, #ffcf5a);
   --gold-bg: light-dark(#ffe9a8, rgb(255 207 90 / 18%));
   --gold-ink: light-dark(#3d2b00, #ffd66e);
   /* gold as a thing you see, not as text: the record in a chart, a set's trophy */
@@ -3517,25 +3517,209 @@ button.ex-name::after {
 .ex-arrow svg {
   margin-right: 2px;
 }
-.sum-sets {
+/* the history of an exercise (ex-history.tsx): its days as a mountain range on violet, and the sets of the one picked */
+.ex-past {
+  display: grid;
+  gap: 14px;
+}
+.ridge {
+  position: relative;
+  height: 352px;
+  border-radius: 28px;
+  overflow: hidden;
+  color: #fff;
+  background: var(--hero);
+  box-shadow: 0 16px 32px var(--hero-glow);
+  touch-action: pan-y;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ridge > * {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+.ridge svg {
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.ridge-best {
+  left: 20px;
+  top: 12px;
+  font-size: 20px;
+  font-weight: 500;
+}
+.ridge-best b {
+  font: 300 66px/1.1 var(--display);
+  letter-spacing: -0.05em;
+}
+.ridge-day {
+  left: 22px;
+  top: 88px;
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.ridge-by {
+  right: 20px;
+  top: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 92%);
+}
+.ridge-day svg {
+  position: static;
+}
+.ridge-record {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 13px;
+  font-size: 14px;
+  color: #3d2b00;
+  background: #ffcf55;
+  opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity 0.16s,
+    transform 0.3s var(--ease-back);
+}
+.ridge-record.on {
+  opacity: 1;
+  transform: none;
+}
+.ridge [data-i] {
+  transition:
+    transform 0.2s var(--ease-out),
+    opacity 0.16s;
+}
+.ridge .lit > g {
+  opacity: 0;
+}
+.ridge .lit > .on {
+  opacity: 1;
+}
+/* the ones that aren't picked, in the shade; a golden tip never is */
+.ridge .dim {
+  fill: var(--hero-3);
+  opacity: 0.42;
+}
+/* they come up from the ground the first time they're seen */
+.ridge .grows {
+  transform: scaleY(0.02);
+  transition: transform 0.42s var(--ease-back);
+}
+.ridge.grown .grows {
+  transform: none;
+}
+.ridge-months {
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ridge-months span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+/* for the keyboard and VoiceOver: the finger goes on the card */
+.ridge input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.ridge:has(input:focus-visible) {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ridge [data-i],
+  .ridge .grows,
+  .ridge-record {
+    transition: opacity 0.16s;
+  }
+}
+.ex-day {
+  display: grid;
+  align-content: start;
+  justify-items: center;
   gap: 6px;
 }
-.sum-set {
-  font-size: 13px;
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: var(--card-2);
+.day-sets {
+  justify-self: stretch;
+  display: block;
+  margin: 0;
+  padding: 5px 18px;
+  list-style: none;
   font-variant-numeric: tabular-nums;
+}
+.day-sets li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+.day-sets li:first-child {
+  border-top: 0;
+}
+.day-n {
+  width: 20px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.day-sets b {
+  font-weight: 500;
+}
+.day-type {
+  font-size: 14px;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+.day-reps {
+  margin-left: auto;
+  font-weight: 500;
+}
+/* the trophy goes next to the reps */
+.day-sets svg[role='img'] {
+  margin-left: auto;
+}
+.day-sets svg[role='img'] + .day-reps {
+  margin-left: 0;
+}
+.day-sets .rec {
+  color: var(--gold);
+}
+.day-sets .rec b,
+.day-sets .rec .day-reps {
+  font-weight: 600;
+}
+.day-sets .note-line {
+  flex-basis: 100%;
+  padding-bottom: 10px;
+  letter-spacing: 0;
+}
+.day-sets .note-line:only-child {
+  padding: 10px 0;
+}
+.day-open {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-}
-.sum-set.rec {
-  background: var(--gold-bg);
-  color: var(--gold-ink);
-  font-weight: 600;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
 }
 .hist-row {
   display: grid;

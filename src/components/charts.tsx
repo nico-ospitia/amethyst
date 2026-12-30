@@ -9,7 +9,7 @@ import { useSeen } from './ui'
  * They draw themselves when you get to them (app.css), and the point that holds the record is gold.
  */
 
-function useWidth<T extends HTMLElement>() {
+export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   const [w, setW] = useState(0)
   useLayoutEffect(() => {

@@ -6,39 +6,17 @@ import { EASE, move, reducedMotion } from '../lib/motion'
 import { geodeSeen, history, saveGeodeSeen } from '../lib/state'
 import { weekStreak } from '../lib/stats'
 import { capitalize, dateFormat, plural, WEEK_START } from '../lib/util'
+import { Crystal, CrystalInk, inTint, pts, SIBERIA, type Tint } from './crystal'
 import { Sheet } from './sheet'
 
 /*
- * An amethyst geode (lib/geode.ts), drawn: up to twelve six-sided points on a piece of rock, each with its three sides
- * and the three faces of its tip.
+ * An amethyst geode (lib/geode.ts), drawn: up to twelve six-sided points on a piece of rock.
  */
 
-/** Amethyst goes from lilac to deep violet: how each one's colour turns (degrees), its saturation and its light. */
-const TINTS: [number, number, number][] = [[17, 1, -5], [34, 0.86, -3], [7, 1, -9], [25, 0.62, 1], [44, 0.9, -10]]
+/** Amethyst goes from lilac to deep violet: the colour of each geode. */
+const TINTS: Tint[] = [SIBERIA, [34, 0.86, -3], [7, 1, -9], [25, 0.62, 1], [44, 0.9, -10]]
 /** Where the points stand. */
 const FLOOR = 204
-
-const pts = (...p: [number, number][]) => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
-
-function Crystal({ p, id }: { p: Point; id: string }) {
-  const { length: l, width: w } = p
-  const [L, R, a, b] = [-w / 2, w / 2, -w * 0.17, w * 0.25]
-  const tip: [number, number] = [w * 0.05, -l]
-  const [sl, sa, sb, sr] = [-l + w * 0.86, -l + w * 1.12, -l + w, -l + w * 0.72]
-  return (
-    <>
-      <polygon points={pts([L, 0], [a, 4], [a, sa], [L, sl])} fill={`url(#${id}l)`} />
-      <polygon points={pts([b, 3], [R, 0], [R, sr], [b, sb])} fill={`url(#${id}r)`} />
-      <polygon points={pts([a, 4], [b, 3], [b, sb], [a, sa])} fill={`url(#${id}f)`} />
-      <polygon points={pts([L, sl], [a, sa], tip)} fill={`url(#${id}tl)`} />
-      <polygon points={pts([b, sb], [R, sr], tip)} fill={`url(#${id}tr)`} />
-      <polygon points={pts([a, sa], [b, sb], tip)} fill={`url(#${id}tf)`} />
-      <polyline points={pts([a, 2], [a, sa], tip)} fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1" stroke-linejoin="round" />
-      {/* less light on the ones behind, and near the rock */}
-      <polygon points={pts([L, 0], [a, 4], [b, 3], [R, 0], [R, sr], tip, [L, sl])} fill={`url(#${id}${p.layer ? 'root' : 'far'})`} />
-    </>
-  )
-}
 
 /** The rock they grow on: its corners, then its faces (corner numbers, colour). */
 const ROCK: [number, number][] = [
@@ -106,45 +84,23 @@ export function GeodeArt(props: {
       )
   }, [from, weeks])
 
-  const [turn, sat, light] = TINTS[props.index % TINTS.length]
-  const c = (h: number, s: number, l: number) => `hsl(${h + turn} ${s * sat}% ${Math.min(100, l + light)}%)`
-  const grad = (name: string, a: string, b: string) => (
-    <linearGradient id={id + name} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color={a} />
-      <stop offset="1" stop-color={b} />
-    </linearGradient>
-  )
-  const shade = (name: string, first: number, o0: number, o1: number) => (
-    <linearGradient id={id + name} x1="0" y1="0" x2="0" y2="1">
-      <stop offset={first} stop-color={c(253, 80, 48)} stop-opacity={o0} />
-      <stop offset="1" stop-color={c(253, 76, 26)} stop-opacity={o1} />
-    </linearGradient>
-  )
+  const tint = TINTS[props.index % TINTS.length]
   const layer = (n: number) => points.map((p, i) => p.layer === n && (
     <g key={i} class="crystal" data-i={i} style={{ transform: at(p, grown(weeks, i)), opacity: grown(weeks, i) ? 1 : 0 }}>
-      <Crystal p={p} id={id} />
+      <Crystal length={p.length} width={p.width} id={id} shade={p.layer ? 'root' : 'far'} />
     </g>
   ))
   return (
     <svg ref={svg} class={`geode ${props.class ?? ''}`} viewBox="0 0 200 231" aria-hidden="true">
-      <defs>
-        {grad('l', c(256, 100, 90), c(257, 84, 63))}
-        {grad('f', c(255, 93, 77), c(255, 69, 52))}
-        {grad('r', c(258, 73, 57), c(255, 68, 36))}
-        {grad('tl', '#ffffff', c(258, 100, 94))}
-        {grad('tf', c(258, 100, 95), c(259, 100, 83))}
-        {grad('tr', c(257, 92, 75), c(258, 77, 60))}
-        {shade('root', 0.5, 0, 0.7)}
-        {shade('far', 0, 0.2, 0.86)}
-      </defs>
+      <CrystalInk id={id} tint={tint} />
       {[0, 1, 2].map(layer)}
       {FACES.map(([corners, tone], i) => (
         <polygon key={i} points={pts(...corners.map((n) => ROCK[n]))} fill={tone} stroke={tone} stroke-width=".7" stroke-linejoin="round" />
       ))}
       {BUDS.map(([x, y, h, lean]) => (
         <g key={x} transform={`translate(${x} ${y + 3}) rotate(${lean})`}>
-          <path d={`M${-h * 0.36} 0L0.6 ${-h}V1z`} fill={c(256, 100, 86)} />
-          <path d={`M0.6 1V${-h}L${h * 0.36} 0z`} fill={c(256, 70, 60)} />
+          <path d={`M${-h * 0.36} 0L0.6 ${-h}V1z`} fill={inTint(tint, 256, 100, 86)} />
+          <path d={`M0.6 1V${-h}L${h * 0.36} 0z`} fill={inTint(tint, 256, 70, 60)} />
         </g>
       ))}
       <path class="geode-spark" d="M0-13Q1.6-1.6 13 0 1.6 1.6 0 13-1.6 1.6-13 0-1.6-1.6 0-13Z" fill="#fff" opacity="0" />

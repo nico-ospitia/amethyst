@@ -1,14 +1,15 @@
 import { signal, useSignal } from '@preact/signals'
-import { BookOpen, Pencil, Plus, StickyNote, Trash2, Trophy } from 'lucide-preact'
+import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-preact'
 import { Fragment } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { LineChart, type Pt } from '../components/charts'
 import { type BrowserState, browserState, ExerciseBrowser, StravaBadge, Thumb } from '../components/exercise-ui'
+import { ExerciseHistory } from '../components/ex-history'
 import { Library, MyRoutineCards } from '../components/library'
 import { MovePlayer } from '../components/move3d'
 import { PhotoPlayer } from '../components/photos'
-import { Chip, confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
+import { Chip, confirm, Empty, InfoHeading, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
 import {
   CATEGORY_LABEL,
   EQUIPMENT_LABEL,
@@ -30,16 +31,14 @@ import { msg, tr } from '../lib/i18n'
 import { moveOf } from '../lib/moves'
 import { back, cameBack, go } from '../lib/router'
 import { activeSession, deleteCustomExercise, history, saveCustomExercise, sessions, settings } from '../lib/state'
-import { asLoad, exerciseHistory, recordKinds, RECORD_LABEL, recordSets } from '../lib/stats'
+import { exerciseHistory, recordKinds, RECORD_LABEL } from '../lib/stats'
 import { loadFactor, pairFor, pairs } from '../lib/pairs'
-import type { Entry, Exercise, SetEntry, Tracking } from '../lib/types'
+import type { Entry, Exercise, Tracking } from '../lib/types'
 import { distUnit, fmtDuration, fmtWeight, kgTo, metersTo, weightUnit } from '../lib/units'
-import { fmtDate, fmtShortDate, plural, uid } from '../lib/util'
+import { fmtShortDate, uid } from '../lib/util'
 import { addExercises } from '../lib/workout'
-import { exById } from '../lib/exercises'
 import { muscleShare } from '../lib/muscles'
 import { pageTo } from '../lib/page'
-import { fmtSetShort } from './session'
 
 const TRACKING_LABEL: Record<Tracking, string> = {
   wr: msg('Weight × reps'),
@@ -288,8 +287,6 @@ export function ExerciseScreen({ id }: { id: string }) {
     }
     return loadFactor(latest?.e ?? { ex: id })
   }, [id, sessions.value, pair])
-  const shown = (x: SetEntry) => asLoad(x, 1 / div)
-  const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
   const metrics = metricsFor(ex.t)
   const [metric, setMetric] = useState<Metric>(metrics[0])
   if (ex.id === '?' || (!library.value.length && !ex.custom)) {
@@ -347,6 +344,23 @@ export function ExerciseScreen({ id }: { id: string }) {
     const unit = k === 'e1rm' || k === 'weight' || k === 'assist' || k === 'volume' ? wu : k === 'dist' ? distUnit(u, ex.t) : k === 'reps' ? tr('reps') : undefined
     return <Stat key={k} label={tr(RECORD_LABEL[k])} value={text} unit={unit} />
   }
+
+  const perWorkout =
+    tr('{metric} per workout', { metric: tr(METRIC_LABEL[metric]) }) +
+    (metric === 'e1rm' || metric === 'weight' || metric === 'volume' ? ` (${wu})` : metric === 'dist' ? ` (${distUnit(u, ex.t)})` : '')
+  const about = [
+    ex.t === 'wr' && tr('Est. 1RM uses the Epley formula on sets of 12 reps or fewer.'),
+    pair &&
+      (pair === 'dumbbell'
+        ? div === 2
+          ? tr('Weights per dumbbell, as you log them. Volume counts both.')
+          : tr('Weights for both dumbbells, as you log them.')
+        : div === 2
+          ? tr('Weights per kettlebell, as you log them. Volume counts both.')
+          : tr('Weights for both kettlebells, as you log them.')),
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <div>
@@ -428,74 +442,17 @@ export function ExerciseScreen({ id }: { id: string }) {
           <>
             <div class={`stats n${kinds.map(tile).filter(Boolean).length}`}>{kinds.map(tile)}</div>
             <section class="card">
-              <div class="row-between wrap">
-                <h2>
-                  {tr('{metric} per workout', { metric: tr(METRIC_LABEL[metric]) })}
-                  {metric === 'e1rm' || metric === 'weight' || metric === 'volume' ? ` (${wu})` : metric === 'dist' ? ` (${distUnit(u, ex.t)})` : ''}
-                </h2>
-                {metrics.length > 1 && (
-                  <Segmented small label={tr('Chart metric')} value={metric} options={metrics.map((m) => ({ value: m, label: tr(METRIC_LABEL[m]) }))} onChange={setMetric} />
-                )}
-              </div>
+              {about ? <InfoHeading title={perWorkout}>{about}</InfoHeading> : <h2>{perWorkout}</h2>}
+              {metrics.length > 1 && (
+                <Segmented small label={tr('Chart metric')} value={metric} options={metrics.map((m) => ({ value: m, label: tr(METRIC_LABEL[m]) }))} onChange={setMetric} />
+              )}
               {points.length > 0 ? (
                 <LineChart points={points} label={tr(METRIC_LABEL[metric])} fmtY={(v) => fmtMetric(metric, v)} fmtTick={(v) => fmtMetric(metric, v).replace(/ (kg|lb|km|mi|m|yd)$/, '')} fmtX={fmtShortDate} record />
               ) : (
                 <p class="muted">{tr('No data for this metric yet.')}</p>
               )}
             </section>
-            <section class="card">
-              <h2>{tr('History')}</h2>
-              <ul class="plain-list">
-                {hist.slice(0, 50).map((h) => (
-                  <li key={h.sessionId}>
-                    <button class="hist-row" onClick={() => go('summary', h.sessionId)}>
-                      <span class="row-between">
-                        <strong>{fmtDate(h.date)}</strong>
-                        {ex.t === 'wr' && h.best.e1rm > 0 && (
-                          <span class="muted small-text">
-                            1RM ≈ {fmtWeight(h.best.e1rm / div, u)} {wu}
-                          </span>
-                        )}
-                      </span>
-                      <span class="sum-sets">
-                        {h.sets.map((x) => (
-                          <span key={x.id} class={`sum-set ${records.has(x.id) ? 'rec' : ''}`}>
-                            {records.has(x.id) && <Trophy size={12} />} {fmtSetShort(shown(x), ex, u)}
-                            {x.type === 'd' ? ` ${tr('drop')}` : x.type === 'f' ? ` ${tr('fail')}` : ''}
-                          </span>
-                        ))}
-                      </span>
-                      {h.notes.map((n, k) => (
-                        <span class="note-line" key={k}>
-                          <StickyNote size={13} aria-hidden="true" /> {n}
-                        </span>
-                      ))}
-                      {h.sets
-                        .filter((x) => x.note)
-                        .map((x) => (
-                          <span class="note-line" key={x.id}>
-                            <StickyNote size={13} aria-hidden="true" /> {fmtSetShort(shown(x), ex, u)}: {x.note}
-                          </span>
-                        ))}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <p class="muted small-text">
-                {plural(hist.length, 'workout')}
-                {ex.t === 'wr' ? ` · ${tr('Est. 1RM uses the Epley formula on sets of 12 reps or fewer.')}` : ''}
-                {pair &&
-                  ` · ${
-                    pair === 'dumbbell'
-                      ? div === 2
-                        ? tr('Weights per dumbbell, as you log them. Volume counts both.')
-                        : tr('Weights for both dumbbells, as you log them.')
-                      : div === 2
-                        ? tr('Weights per kettlebell, as you log them. Volume counts both.')
-                        : tr('Weights for both kettlebells, as you log them.')
-                  }`}
-              </p>
-            </section>
+            <ExerciseHistory ex={ex} hist={hist} div={div} />
           </>
         ) : (
           <div class="card empty-card">

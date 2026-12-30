@@ -321,6 +321,8 @@ export const ES: Record<string, string> = {
   'Records': 'Récords',
   'Most worked: {muscles}': 'Lo más trabajado: {muscles}',
   'New record': 'Récord nuevo',
+  'Record': 'Récord',
+  'Open workout': 'Abrir el entreno',
   'New record: {record}': 'Récord nuevo: {record}',
   'Logged with Amethyst · {url}': 'Registrado con Amethyst · {url}',
   'Could not make the image': 'No se pudo crear la imagen',
