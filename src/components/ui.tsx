@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals'
-import { ChevronLeft, Info } from 'lucide-preact'
+import { ChevronDown, ChevronLeft, Info } from 'lucide-preact'
 import type { ComponentChildren, JSX } from 'preact'
 import { createPortal } from 'preact/compat'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
@@ -203,7 +203,8 @@ export function TopBar(props: {
           </div>
           {props.right}
         </header>
-        <div class="large-title">
+        {/* with nothing at the left of the button, the title goes next to it */}
+        <div class={`large-title ${!props.back && props.right ? 'beside' : ''}`}>
           {props.kicker && <p class="kicker">{props.kicker}</p>}
           <h1>{props.title}</h1>
           {props.sub && <p class="topbar-sub">{props.sub}</p>}
@@ -267,6 +268,23 @@ export function Segmented<T extends string>(props: {
         </button>
       ))}
     </div>
+  )
+}
+
+/** A pill with what's picked. A tap opens the phone's own menu with the rest. */
+export function Pick<T extends string>(props: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; on?: boolean }) {
+  return (
+    <span class={`pick ${props.on ? 'on' : ''}`}>
+      <span>{props.options.find((o) => o.value === props.value)?.label}</span>
+      <ChevronDown size={17} aria-hidden="true" />
+      <select aria-label={props.label} value={props.value} onChange={(e) => props.onChange(e.currentTarget.value as T)}>
+        {props.options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </span>
   )
 }
 

@@ -7,6 +7,7 @@ import { ExercisePicker, StravaBadge, Thumb } from '../components/exercise-ui'
 import { EXERCISE_NOTE_IDEAS, NoteSheet, SET_NOTE_IDEAS } from '../components/note-sheet'
 import { useSorter } from '../components/sorter'
 import { SwipeRow, useLeaving } from '../components/swipe'
+import { PlatesSheet } from '../components/plates'
 import { ReplacePicker } from '../components/replace'
 import { LibraryCard } from '../components/routine-ui'
 import { TagRow } from '../components/tags'
@@ -14,7 +15,6 @@ import { Tick } from '../components/tick'
 import { WithRow } from '../components/together'
 import { msg, tr } from '../lib/i18n'
 import { EASE, glide, move, reducedMotion, rollUp, shards, unroll } from '../lib/motion'
-import { plateTarget } from './plates'
 import { confirm, Empty, FloatBar, openMenu, Sheet, toast, TopBar } from '../components/ui'
 import { exAltName, exName, getEx } from '../lib/exercises'
 import { friends, passOn } from '../lib/friends'
@@ -521,6 +521,9 @@ function placeholders(e: Entry, last?: SetEntry[]): Vals[] {
 /** The last time this exercise was done, with its weights the way this entry logs them (per dumbbell or for both). */
 const lastSetsFor = (e: Entry, last: ReturnType<typeof lastPerformance>) => last?.sets.map((x) => asLoad(x, last.k / loadFactor(e)))
 
+/** What's loaded with plates. */
+const WITH_PLATES = ['barbell', 'smith machine', 'ez bar', 'trap bar', 'landmine']
+
 function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; pos?: number; cur?: string | null; grip?: ComponentChildren; onReplace: (e: Entry) => void }) {
   const { s, e } = props
   const ex = getEx(e.ex)
@@ -540,6 +543,9 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
   const lastSets = useMemo(() => lastSetsFor(e, last), [last, factor])
 
   const phs = placeholders(e, lastSets)
+  const onBar = ex.eq.some((q) => WITH_PLATES.includes(q))
+  const [plates, setPlates] = useState(false)
+  const todo = e.sets.find((x) => !x.done)
   let work = 0
   const rows = useLeaving(e.sets)
   const cols = columns(ex, u)
@@ -610,19 +616,6 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
     openMenu(
       [
         { label: tr('History & records'), icon: <History size={18} />, run: () => go('exercise', e.ex) },
-        ex.eq.some((q) => ['barbell', 'smith machine', 'ez bar', 'trap bar', 'landmine'].includes(q))
-          ? {
-              label: tr('Plate calculator'),
-              hint: tr('Which plates to load for the next set'),
-              icon: <Disc3 size={18} />,
-              run: () => {
-                const k = e.sets.findIndex((x) => !x.done)
-                const w = (k >= 0 ? (e.sets[k].w ?? phs[k]?.w) : undefined) ?? [...e.sets].reverse().find((x) => x.w)?.w
-                plateTarget.value = w ?? null
-                go('plates')
-              },
-            }
-          : null,
         next && (!e.ss || next.ss !== e.ss)
           ? {
               label: tr('Superset with next exercise'),
@@ -790,13 +783,23 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
           </p>
         )
       )}
-      <div class={`set-row set-head ${settings.value.rpe ? 'with-rpe' : ''}`} aria-hidden="true">
-        <span>{tr('Set')}</span>
-        <span class="set-prev">{tr('Last')}</span>
-        {cols.map((c) => (
-          <span key={c.key}>{c.label}</span>
-        ))}
-        {settings.value.rpe && <span>RPE</span>}
+      <div class={`set-row set-head ${settings.value.rpe ? 'with-rpe' : ''}`}>
+        <span aria-hidden="true">{tr('Set')}</span>
+        <span class="set-prev" aria-hidden="true">
+          {tr('Last')}
+        </span>
+        {cols.map((c) =>
+          c.key === 'w' && onBar ? (
+            <button key={c.key} class="col-btn" aria-label={tr('Plates')} onClick={() => setPlates(true)}>
+              <Disc3 size={14} strokeWidth={2.4} aria-hidden="true" /> {c.label}
+            </button>
+          ) : (
+            <span key={c.key} aria-hidden="true">
+              {c.label}
+            </span>
+          ),
+        )}
+        {settings.value.rpe && <span aria-hidden="true">RPE</span>}
         <span />
       </div>
       {rows.map(({ item: set, how }) => {
@@ -853,6 +856,14 @@ function EntryCard(props: { s: Session; e: Entry; idx: number; letter?: string; 
         </button>
       </div>
       </div>
+      )}
+      {onBar && (
+        <PlatesSheet
+          open={plates}
+          onClose={() => setPlates(false)}
+          kg={todo ? (todo.w ?? phs[e.sets.indexOf(todo)]?.w) : [...e.sets].reverse().find((x) => x.w)?.w}
+          onChange={todo && ((kg) => editEntry((x) => void (x.sets.find((y) => y.id === todo.id)!.w = kg)))}
+        />
       )}
       <NoteSheet
         open={noteFor === 'entry'}

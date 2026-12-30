@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals'
-import { ChartColumn, Disc3, Dumbbell, History, ListChecks } from 'lucide-preact'
+import { ChartColumn, Dumbbell, History, ListChecks } from 'lucide-preact'
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { msg, tr, trIn } from '../lib/i18n'
 import { clamp, EASE, lerp, move } from '../lib/motion'
@@ -7,11 +7,10 @@ import { onPageScroll, pageEnd, pageTop } from '../lib/page'
 import { go, type Tab } from '../lib/router'
 import { Glint } from './glint'
 
-const TABS: { tab: Tab; label: string; icon: typeof Dumbbell }[] = [
+const ITEMS: { tab: Tab; label: string; icon: typeof Dumbbell }[] = [
   { tab: 'workout', label: msg('Workout'), icon: Dumbbell },
   { tab: 'history', label: msg('History'), icon: History },
   { tab: 'exercises', label: msg('Exercises'), icon: ListChecks },
-  { tab: 'plates', label: msg('Plates'), icon: Disc3 },
   { tab: 'progress', label: msg('Progress'), icon: ChartColumn },
 ]
 
@@ -49,7 +48,7 @@ function useDrawIn(tab: string) {
 
 /** The tabs: a glass capsule with a lens over the one you're on, which stretches like a drop on its way to another. */
 export function TabBar({ current }: { current: string }) {
-  const i = TABS.findIndex((t) => t.tab === current)
+  const i = ITEMS.findIndex((t) => t.tab === current)
   const small = tabsSmall.value
   const nav = useRef<HTMLElement>(null)
   const was = useRef(i)
@@ -78,7 +77,7 @@ export function TabBar({ current }: { current: string }) {
         <Glint />
       </span>
       <span class="tab-lens" />
-      {TABS.map(({ tab, label, icon: Icon }, n) => {
+      {ITEMS.map(({ tab, label, icon: Icon }, n) => {
         const on = n === i
         return (
           <button

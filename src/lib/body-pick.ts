@@ -153,3 +153,64 @@ export function muscleLevels(body: BodyData, sex: Sex, muscle: string): Float32A
   if (i >= 0) for (let v = 0; v < (body.core ?? body.vertices); v++) out[v] = masks[v * M + i]
   return out
 }
+
+/** Where some muscles are in the picture (0–1). `seen`: none of the body is in front of them. */
+export interface Spot {
+  x: number
+  y: number
+  seen: boolean
+}
+
+/** How much of the picture a group has to fill to point at what's seen of it. */
+const ENOUGH = 0.0004
+
+/**
+ * Where a group of muscles is in the picture, at the left and at the right of the body: the middle of what's seen of
+ * it, or of all of it when it's on the other side.
+ */
+export function spotsOf(body: BodyData, sex: Sex, pos: Float32Array, cam: Camera, muscles: string[]): [Spot | null, Spot | null] {
+  const masks = muscleMasks(body, sex)
+  const M = MASK_MUSCLES.length
+  const mine = muscles.map((m) => MASK_MUSCLES.indexOf(m)).filter((i) => i >= 0)
+  const core = body.core ?? body.vertices
+  const level = (v: number) => (v < core ? mine.reduce((a, i) => a + masks[v * M + i], 0) : 0)
+  const at = (v: number): Vec3 => [pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]]
+  interface Piece {
+    x: number
+    y: number
+    size: number
+    front: boolean
+    p: Vec3
+  }
+  const halves: [Piece[], Piece[]] = [[], []]
+  for (let i = 0; i < body.tris.length; i += 3) {
+    const [a, b, c] = [body.tris[i], body.tris[i + 1], body.tris[i + 2]]
+    if (level(a) + level(b) + level(c) < 1.8) continue
+    const [pa, pb, pc] = [at(a), at(b), at(c)]
+    const front = dot(cross(sub(pb, pa), sub(pc, pa)), sub(cam.eye, pa)) > 0
+    const [qa, qb, qc] = [project(cam, pa), project(cam, pb), project(cam, pc)]
+    const size = Math.abs((qb[0] - qa[0]) * (qc[1] - qa[1]) - (qc[0] - qa[0]) * (qb[1] - qa[1])) / 2
+    const x = (qa[0] + qb[0] + qc[0]) / 3
+    halves[x < 0.5 ? 0 : 1].push({ x, y: (qa[1] + qb[1] + qc[1]) / 3, size, front, p: [0, 1, 2].map((k) => (pa[k] + pb[k] + pc[k]) / 3) as Vec3 })
+  }
+  const middle = (l: Piece[]) => {
+    const all = l.reduce((n, p) => n + p.size, 0) || 1
+    return [l.reduce((n, p) => n + p.x * p.size, 0) / all, l.reduce((n, p) => n + p.y * p.size, 0) / all]
+  }
+  return halves.map((all): Spot | null => {
+    if (!all.length) return null
+    // the ones that face the camera with nothing in front, looking first where most of them are
+    const facing = all.filter((p) => p.front)
+    const [fx, fy] = middle(facing)
+    const near = facing.sort((p, q) => Math.hypot(p.x - fx, p.y - fy) - Math.hypot(q.x - fx, q.y - fy))
+    if (near.reduce((n, p) => n + p.size, 0) > ENOUGH)
+      for (let k = 0; k < near.length; k += Math.max(1, Math.floor(near.length / 24))) {
+        const p = near[k]
+        const d = norm(sub(p.p, cam.eye))
+        const hit = hitMesh(pos, body.tris, cam.eye, d)
+        if (!hit || hit.t > Math.hypot(...sub(p.p, cam.eye)) - 0.012) return { x: p.x, y: p.y, seen: true }
+      }
+    const [x, y] = middle(all)
+    return { x, y, seen: false }
+  }) as [Spot | null, Spot | null]
+}

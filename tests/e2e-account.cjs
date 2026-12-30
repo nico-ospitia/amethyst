@@ -11,7 +11,7 @@ const { chromium, devices } = require('playwright')
 const fs = require('fs')
 const path = require('path')
 const { createServer } = require('./account-server.cjs')
-const { field, logIn, PASSWORD, press, serve, signUp } = require('./phone.cjs')
+const { field, logIn, PASSWORD, press, serve, signUp, startEmpty } = require('./phone.cjs')
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/amethyst/'
 const SHOTS = process.env.SHOTS || ''
@@ -60,7 +60,7 @@ const card = (page) => page.locator('.account-card')
 const status = (page) => page.locator('.account-card .cloud-line')
 const skip = async (page) => {
   await btn(page, 'Skip').click()
-  await btn(page, 'Start empty workout').waitFor()
+  await btn(page, 'Start workout').waitFor()
 }
 const openSettings = async (page) => {
   await btn(page, 'Settings').click()
@@ -88,7 +88,7 @@ const workouts = async (page) => {
 }
 
 async function finishWorkout(page, exercise, w, r) {
-  await btn(page, 'Start empty workout').click()
+  await startEmpty(page)
   await btn(page, 'Add exercises').first().click()
   await page.getByRole('searchbox', { name: 'Search exercises in English or Spanish' }).fill(exercise)
   await page.waitForTimeout(150)
@@ -233,7 +233,7 @@ async function finishWorkout(page, exercise, w, r) {
   await finishWorkout(b.page, 'Barbell Squat', 105, 5)
   await until(() => saves() > before, 'the other phones find out when they want to save something')
   await btn(b.page, 'Done').click()
-  await btn(b.page, 'Start empty workout').waitFor()
+  await btn(b.page, 'Start workout').waitFor()
   assert((await b.page.locator('.enter').count()) === 0, 'which does not stop whoever is using them')
   await reopen(b.page)
   await says(b.page, 'This phone is no longer in the account of @eva')
@@ -247,6 +247,7 @@ async function finishWorkout(page, exercise, w, r) {
   await openSettings(b.page)
   await btn(b.page, 'Account options').click()
   await shot(b.page, 'options')
+  await b.page.waitForFunction(() => document.activeElement?.closest('.sheet'))
   await b.page.keyboard.press('Escape')
   await option(b.page, 'Change my username')
   await field(b.page, 'Username').fill('eva.lifts')

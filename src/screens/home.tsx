@@ -1,25 +1,20 @@
-import { ChevronRight, Copy, Download, Ellipsis, Pencil, Play, Plus, Smartphone, Trash2, UserRound, X } from 'lucide-preact'
+import { ChevronRight, Download, Play, Smartphone, UserRound, X } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
-import { BodyCard, bodyOn } from '../components/body-state-ui'
-import { Thumb } from '../components/exercise-ui'
 import { Face } from '../components/face'
 import { FriendsButton } from '../components/friends-ui'
 import { StreakGeode } from '../components/geode'
 import { Glint } from '../components/glint'
-import { LibraryCard } from '../components/routine-ui'
-import { Tick } from '../components/tick'
+import { HomeBody } from '../components/home-body'
+import { asking, StartSheet } from '../components/start'
 import { TaggedCards } from '../components/together'
-import { confirm, openMenu, toast, useScrolled } from '../components/ui'
+import { useScrolled } from '../components/ui'
 import { isInstalled, onIPhone } from '../lib/device'
-import { getEx } from '../lib/exercises'
-import { listAnd, tr } from '../lib/i18n'
-import { go } from '../lib/router'
-import { activeSession, deleteRoutine, history, routines, saveRoutine, settings, updateSettings } from '../lib/state'
+import { listAnd, msg, tr, trIn } from '../lib/i18n'
+import { cameBack, go } from '../lib/router'
+import { activeSession, history, settings, updateSettings } from '../lib/state'
 import { sessionTotals } from '../lib/stats'
-import type { Routine } from '../lib/types'
 import { fmtDuration } from '../lib/units'
-import { dateFormat, fmtLongDay, plural, relativeDay, startOfWeek, uid, WEEK_START, weekdayLetter, workoutName } from '../lib/util'
-import { startWorkout } from '../lib/workout'
+import { dateFormat, startOfWeek, WEEK_START, weekdayLetter } from '../lib/util'
 import { progressPart } from './progress'
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -72,29 +67,32 @@ function InstallCard() {
   )
 }
 
-function ActiveCard() {
-  const s = activeSession.value!
+/** The one button there is: to start a workout, or to go back to the one in progress. */
+function StartButton() {
+  const s = activeSession.value
   const [, tick] = useState(0)
   useEffect(() => {
+    if (!s) return
+    // it's here by going back from a routine, and a workout started meanwhile
+    asking.value = null
     const t = setInterval(() => tick((n) => n + 1), 1000)
     return () => clearInterval(t)
-  }, [])
-  const done = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0)
+  }, [s?.id])
   return (
-    <button class="card active-card" onClick={() => go('session', s.id)}>
-      <span class="pulse" aria-hidden="true" />
-      <span class="grow">
-        <strong>{workoutName(s.name)}</strong>
-        <span class="muted block small-text">
-          {tr('In progress')} · <span class="tnum">{fmtDuration((Date.now() - s.start) / 1000)}</span> · {plural(done, 'set')}
-        </span>
-      </span>
-      <span class="btn btn-primary btn-sm">{tr('Resume')}</span>
+    <button class="btn btn-primary wide big cta" onClick={() => (s ? go('session', s.id) : (asking.value = 'how'))}>
+      {s ? (
+        <>
+          <span class="going" aria-hidden="true" />
+          {tr('Resume')} <span class="tnum">{fmtDuration((Date.now() - s.start) / 1000)}</span>
+        </>
+      ) : (
+        <>
+          <Play size={19} strokeWidth={2.4} aria-hidden="true" /> {tr('Start workout')}
+        </>
+      )}
     </button>
   )
 }
-
-const greeting = (h: number) => (h >= 5 && h < 12 ? tr('Good morning') : h >= 12 && h < 18 ? tr('Good afternoon') : tr('Good evening'))
 
 /** This week on a violet card: its workouts and sets, the streak as a geode, and a dot per day (filled when you trained). */
 function WeekCard() {
@@ -145,130 +143,31 @@ function WeekCard() {
   )
 }
 
-function RoutineCard({ r }: { r: Routine }) {
-  const first = r.items[0] && getEx(r.items[0].ex)
-  const sets = r.items.reduce((n, it) => n + (it.sets || 0), 0)
-  const start = async () => {
-    if (activeSession.value) {
-      toast(tr('Finish or discard the current workout first'))
-      go('session', activeSession.value.id)
-      return
-    }
-    const s = startWorkout({ routine: r })
-    go('session', s.id)
-  }
-  const menu = () =>
-    openMenu(
-      [
-        { label: tr('Edit routine'), icon: <Pencil size={18} />, run: () => go('routine', r.id) },
-        {
-          label: tr('Duplicate'),
-          icon: <Copy size={18} />,
-          run: () =>
-            saveRoutine({ ...structuredClone(r), id: uid(), name: tr('{name} (copy)', { name: r.name }), created: Date.now(), updated: Date.now(), lastUsed: undefined }),
-        },
-        {
-          label: tr('Delete routine'),
-          danger: true,
-          icon: <Trash2 size={18} />,
-          run: async () => {
-            if (await confirm(tr('Delete “{name}”?', { name: r.name }), { ok: tr('Delete'), danger: true })) await deleteRoutine(r.id)
-          },
-        },
-      ],
-      r.name,
-    )
-  return (
-    <div class="card routine">
-      <button class="routine-main grow" onClick={() => go('preview', r.id)}>
-        {first && first.id !== '?' ? (
-          <Thumb ex={first} size={52} h={52} />
-        ) : (
-          <span class="thumb routine-ph" aria-hidden="true">
-            {r.name.trim()[0]?.toUpperCase() || '·'}
-          </span>
-        )}
-        <span class="routine-text">
-          <strong>{r.name}</strong>
-          <span class="muted small-text">{r.items.length ? `${plural(r.items.length, 'exercise')} · ${plural(sets, 'set')}` : tr('No exercises yet')}</span>
-          {r.lastUsed && <span class="muted small-text">{tr('Last done {when}', { when: relativeDay(r.lastUsed) })}</span>}
-        </span>
-      </button>
-      <div class="routine-actions">
-        <button class="icon-btn" aria-label={tr('Options for {name}', { name: r.name })} onClick={menu}>
-          <Ellipsis size={20} />
-        </button>
-        <button class="icon-btn play" aria-label={tr('Start {name}', { name: r.name })} onClick={start}>
-          <Play size={18} fill="currentColor" />
-          <Tick leaves />
-        </button>
-      </div>
-    </div>
-  )
-}
-
+/** The week, your body as it is now and one button: what doesn't fit under them is a scroll away. */
 export function HomeScreen() {
-  const st = settings.value
-  const now = Date.now()
-  const first = st.name?.trim().split(/\s+/)[0]
-  const list = [...routines.value].sort((a, b) => (b.lastUsed ?? b.updated) - (a.lastUsed ?? a.updated))
+  const first = settings.value.name?.trim()[0]
   const down = useScrolled(4)
+  useState(() => {
+    if (!cameBack) asking.value = null
+  })
   return (
-    <div class="home">
-      <div class={`under-clock ${down ? 'on' : ''}`} />
-      <header class="home-head">
-        <div class="grow">
-          <p class="kicker">{fmtLongDay(now)}</p>
-          <h1 class="home-title">
-            {greeting(new Date(now).getHours())}
-            {first ? `, ${first}` : ''}
-          </h1>
-        </div>
-        <FriendsButton />
-        <button class="avatar" aria-label={tr('Settings')} onClick={() => go('settings')}>
-          <Face>{first ? first[0].toUpperCase() : <UserRound size={20} />}</Face>
-        </button>
-      </header>
-      <div class="page">
+    <>
+      <div class="home">
+        <div class={`under-clock ${down ? 'on' : ''}`} />
+        <h1 class="sr-only">{trIn('tab', msg('Workout'))}</h1>
+        <header class="home-head">
+          <FriendsButton />
+          <button class="avatar" aria-label={tr('Settings')} onClick={() => go('settings')}>
+            <Face>{first ? first.toUpperCase() : <UserRound size={20} />}</Face>
+          </button>
+        </header>
         <TaggedCards few />
         <WeekCard />
-        {activeSession.value ? (
-          <ActiveCard />
-        ) : (
-          <button
-            class="btn btn-primary wide big cta"
-            onClick={() => {
-              const s = startWorkout()
-              go('session', s.id)
-            }}
-          >
-            <Plus size={22} /> {tr('Start empty workout')}
-            <Tick leaves />
-          </button>
-        )}
-        {bodyOn.value && <BodyCard />}
-        <InstallCard />
-        <div class="row-between section-head">
-          <h2>{tr('Routines')}</h2>
-          <button class="btn btn-text" onClick={() => go('routine', 'new')}>
-            <Plus size={16} /> {tr('New routine')}
-          </button>
-        </div>
-        {list.length === 0 ? (
-          <div class="card empty-card">
-            <p>
-              <strong>{tr('Save the workouts you repeat.')}</strong>
-            </p>
-            <p class="muted small-text">{tr('A routine is a list of exercises and sets — start it with one tap and it fills in what you lifted last time.')}</p>
-            <button class="btn btn-primary btn-sm" onClick={() => go('routine', 'new')}>
-              <Plus size={16} /> {tr('Create routine')}
-            </button>
-          </div>
-        ) : (
-          list.map((r) => <RoutineCard key={r.id} r={r} />)
-        )}
-        <LibraryCard />
+        <HomeBody />
+        <StartButton />
       </div>
-    </div>
+      <InstallCard />
+      <StartSheet />
+    </>
   )
 }

@@ -1,10 +1,11 @@
-import { useSignal } from '@preact/signals'
+import { signal, useSignal } from '@preact/signals'
 import { BookOpen, Pencil, Plus, StickyNote, Trash2, Trophy } from 'lucide-preact'
 import { Fragment } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { LineChart, type Pt } from '../components/charts'
 import { type BrowserState, browserState, ExerciseBrowser, StravaBadge, Thumb } from '../components/exercise-ui'
+import { Library, MyRoutineCards } from '../components/library'
 import { MovePlayer } from '../components/move3d'
 import { PhotoPlayer } from '../components/photos'
 import { Chip, confirm, Empty, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
@@ -37,6 +38,7 @@ import { fmtDate, fmtShortDate, plural, uid } from '../lib/util'
 import { addExercises } from '../lib/workout'
 import { exById } from '../lib/exercises'
 import { muscleShare } from '../lib/muscles'
+import { pageTo } from '../lib/page'
 import { fmtSetShort } from './session'
 
 const TRACKING_LABEL: Record<Tracking, string> = {
@@ -174,22 +176,47 @@ function CustomExerciseForm(props: { open: boolean; onClose: () => void; editing
 // ------------------------------------------------------------------ library tab
 /** The list as it was when an exercise was opened from it: coming back finds it the same. */
 let kept: BrowserState | undefined
+const part = signal<'exercises' | 'routines'>('exercises')
+
+/** Everything there is to do: the exercises, and the routines, mine and the library's. */
 export function LibraryScreen() {
   const [creating, setCreating] = useState(false)
   const state = useMemo(() => (kept = (cameBack && kept) || browserState()), [])
+  const routines = part.value === 'routines'
   return (
     <div>
       <TopBar
         large
         title={tr('Exercises')}
         right={
-          <button class="btn btn-ghost btn-sm" onClick={() => setCreating(true)}>
-            <Plus size={16} /> {tr('Custom')}
+          <button class="icon-btn" aria-label={routines ? tr('New routine') : tr('New exercise')} onClick={() => (routines ? go('routine', 'new') : setCreating(true))}>
+            <Plus size={23} />
           </button>
         }
       />
       <div class="page">
-        <ExerciseBrowser state={state} onPick={(ex) => go('exercise', ex.id)} />
+        <Segmented
+          wide
+          label={tr('Exercises or routines')}
+          value={part.value}
+          options={[
+            { value: 'exercises', label: tr('Exercises') },
+            { value: 'routines', label: tr('Routines') },
+          ]}
+          onChange={(v) => {
+            part.value = v
+            pageTo(0)
+          }}
+        />
+        {routines ? (
+          <>
+            <h2 class="lib-title">{tr('Mine')}</h2>
+            <MyRoutineCards />
+            <Library title={tr('Library')} />
+          </>
+        ) : (
+          <ExerciseBrowser state={state} onPick={(ex) => go('exercise', ex.id)} />
+        )}
       </div>
       <CustomExerciseSheet open={creating} onClose={() => setCreating(false)} onSaved={(e) => go('exercise', e.id)} />
     </div>

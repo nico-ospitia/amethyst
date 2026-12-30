@@ -504,6 +504,10 @@ a {
   margin-top: 3px;
   font-size: 14px;
 }
+.large-title.beside {
+  margin-top: -40px;
+  padding-right: 72px;
+}
 .title-in {
   width: 100%;
   border: 0;
@@ -601,7 +605,7 @@ html[data-flight='land']::view-transition-new(photo) {
   bottom: var(--tab-bottom);
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   height: 64px;
   padding: 5px;
 }
@@ -621,7 +625,7 @@ html[data-flight='land']::view-transition-new(photo) {
   top: 5px;
   bottom: 5px;
   left: 5px;
-  width: calc((100% - 10px) / 5);
+  width: calc((100% - 10px) / 4);
   border-radius: 999px;
   background: linear-gradient(170deg, var(--lens-hi), transparent 55%), var(--lens);
   box-shadow:
@@ -1417,11 +1421,23 @@ button.link-like::after {
 }
 
 /* ------------------------------------------------------------------ home */
+/* the week, the body and the button take the whole screen, and the body is what gives: with more cards it gets smaller */
 .home {
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+  padding: 0 16px;
 }
-/* soft lilac and pink light behind the greeting (a violet aura in the dark) */
+.home > * {
+  flex: none;
+}
+.app.has-tabs .screen:has(> .home) {
+  padding-bottom: calc(var(--tab-bottom) + 74px);
+}
+/* soft lilac and pink light at the top (a violet aura in the dark) */
 .home::before {
   content: '';
   position: absolute;
@@ -1439,6 +1455,7 @@ button.link-like::after {
   top: 0;
   z-index: 20;
   height: 0;
+  margin: 0 -16px -12px;
   pointer-events: none;
 }
 .under-clock::before {
@@ -1459,16 +1476,8 @@ button.link-like::after {
 }
 .home-head {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: calc(18px + var(--safe-t)) 20px 6px;
-}
-.home-head .kicker {
-  margin-bottom: 6px;
-}
-.home-title {
-  font: 500 30px/1.1 var(--display);
-  letter-spacing: -0.035em;
+  justify-content: space-between;
+  padding-top: calc(11px + var(--safe-t));
 }
 .avatar {
   flex: none;
@@ -1693,22 +1702,155 @@ button.link-like::after {
 .week-days span.today {
   box-shadow: inset 0 0 0 2px #fff;
 }
-.cta {
+/* a workout is going on */
+.going {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: going 1.2s ease-in-out infinite alternate;
+}
+@keyframes going {
+  to {
+    opacity: 0.3;
+  }
+}
+/* your body as it is now (home-body.tsx) */
+.home > .home-body {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 176px;
+  max-height: 340px;
+  margin-block: auto -4px;
+}
+.home-body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 460px;
+  height: 460px;
+  margin: -250px 0 0 -230px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow-1), transparent);
+  pointer-events: none;
+}
+.home-figure {
+  height: 100%;
+  aspect-ratio: 3 / 4;
+  margin: 0 auto;
+}
+.home-figure .body3d::before {
+  left: 10%;
+  right: 10%;
+  bottom: 1px;
+  height: 30px;
+}
+.home-figure img {
+  transform-origin: 51% 95%;
+  animation: breathe 3.4s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    transform: scale(1.005, 1.01);
+  }
+}
+/* what a tap on it says: a label at its side for each part that's recovering */
+.says {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.says.on {
+  opacity: 1;
+  transition-duration: 0.12s;
+}
+.says svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.says line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+.says circle {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+/* on the other side of the body */
+.says .behind line {
+  stroke-dasharray: 3 4;
+}
+.says .behind circle {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.say {
+  position: absolute;
+  min-height: 34px;
+  margin-top: -17px;
+  padding: 0 13px;
   border-radius: 999px;
+  color: color-mix(in srgb, var(--ink-2), var(--ink) 40%);
+  background: var(--seg-thumb);
+  box-shadow: 0 6px 20px var(--glass-shade);
+  font-size: 15px;
+  white-space: nowrap;
+}
+/* small to look at, 44px to tap */
+.say::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+.say b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.say.left {
+  left: 0;
+}
+.say.right {
+  right: 0;
+}
+.say.alone {
+  left: 50%;
+  top: 24px;
+  transform: translateX(-50%);
+}
+.says.on .say {
+  pointer-events: auto;
+  animation: say 0.3s calc(var(--n, 0) * 45ms) var(--ease-back) backwards;
+}
+.says.on g {
+  animation: fade 0.2s calc(90ms + var(--n) * 45ms) backwards;
+}
+@keyframes say {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-figure img,
+  .going {
+    animation: none;
+  }
+  .says.on .say {
+    animation-name: fade;
+  }
 }
 .active-card {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.body-thumb {
-  flex: none;
-  align-self: center;
-}
-.body-card-kicker {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-2);
 }
 .chev {
   flex: none;
@@ -1733,53 +1875,19 @@ button.link-like::after {
 .install h2 {
   font-size: 16px;
 }
+/* below what fits on the screen, tabs included */
+.home + .install {
+  margin: calc(var(--tab-bottom) + 86px) 16px 0;
+}
 .notice {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.routine {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 8px 10px 10px;
-}
-.routine-main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-}
-.routine .thumb {
-  border-radius: 14px;
-}
 .routine-ph {
-  width: 52px;
-  height: 52px;
   font: 600 20px var(--display);
   color: var(--brand-text);
   background: var(--brand-soft);
-}
-.routine-text {
-  display: grid;
-  gap: 1px;
-}
-.routine-text strong {
-  font: 600 17px/1.25 var(--display);
-  letter-spacing: -0.02em;
-}
-.routine-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: none;
-}
-.routine .icon-btn.play {
-  width: 40px;
-  height: 40px;
-  background: var(--brand-soft);
-  color: var(--brand-text);
-  box-shadow: none;
 }
 .empty-card {
   text-align: left;
@@ -2435,6 +2543,26 @@ div.ex-row {
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+/* the heading of the weights is a button: the plates for them (or their unit) */
+.col-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.col-btn::after {
+  content: '';
+  position: absolute;
+  inset: -9px 0;
+}
 .set-head span:first-child {
   text-align: center;
 }
@@ -2529,7 +2657,7 @@ div.ex-row {
   border-radius: 10px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--ink-3);
+  color: var(--ink-2);
   border: 1px dashed var(--line);
 }
 .set-rpe.has {
@@ -5366,8 +5494,14 @@ tr.clickable {
   --steel: light-dark(#b8bec9, #5d6270);
   --steel-2: light-dark(#8c93a0, #7d8391);
 }
-.plates-card {
-  gap: 12px;
+.plates .sheet-body {
+  display: grid;
+  gap: 14px;
+}
+/* the bar goes from one side of the sheet to the other */
+.plates .sleeve {
+  width: calc(100% + 32px);
+  margin: 0 -16px;
 }
 .target-row {
   display: grid;
@@ -5389,14 +5523,14 @@ tr.clickable {
   gap: 6px;
 }
 .target-in {
-  width: 100%;
   min-width: 0;
   max-width: 190px;
   border: 0;
-  border-bottom: 2px solid var(--line);
+  border-bottom: 2px solid transparent;
   background: transparent;
   text-align: center;
-  font: 700 44px/1.1 var(--display);
+  font: 500 48px/1.1 var(--display);
+  letter-spacing: -0.04em;
   color: var(--ink);
   padding: 2px 0;
 }
@@ -5464,6 +5598,7 @@ tr.clickable {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
   align-items: baseline;
   font-size: 16px;
@@ -5497,13 +5632,6 @@ tr.clickable {
 }
 .nowrap {
   white-space: nowrap;
-}
-.count-total {
-  display: grid;
-  justify-items: center;
-}
-.count-total strong {
-  font: 700 44px/1.1 var(--display);
 }
 .plate-keys {
   display: grid;
@@ -6075,10 +6203,7 @@ button.fr-pal:active {
   border: 6px solid var(--brand);
 }
 
-/* ------------------------------------------------------------------ lb ↔ kg converter (Plates) */
-.conv-card {
-  gap: 10px;
-}
+/* ------------------------------------------------------------------ lb ↔ kg (plates.tsx) */
 .conv-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -6118,9 +6243,6 @@ button.fr-pal:active {
 .conv-eq {
   font: 600 22px var(--display);
   color: var(--ink-3);
-}
-.conv-load {
-  justify-self: start;
 }
 /* the Strava description is for people to read: the app's font, not monospace */
 .strava-text.strava-desc {
@@ -6361,29 +6483,6 @@ button.fr-pal:active {
 }
 
 /* ------------------------------------------------------------------ body status */
-.body-card {
-  display: flex;
-  padding: 0;
-}
-/* the rest of the card opens the screen */
-.body-card-open {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px 12px 4px;
-  color: inherit;
-  text-align: left;
-}
-.body-card-text {
-  display: grid;
-  gap: 2px;
-}
-.body-card-text strong {
-  font: 600 17px/1.25 var(--display);
-  letter-spacing: -0.02em;
-}
 .body-due {
   color: var(--warm);
   font-weight: 550;
@@ -6611,87 +6710,258 @@ button.fr-pal:active {
   margin-top: 6px;
 }
 
-/* ------------------------------------------------------------------ library of routines */
-.tpl-about {
-  display: grid;
-  gap: 6px;
-  padding: 0 4px;
+/* ------------------------------------------------------------------ routines to choose from (library.tsx) */
+/* a pill with what's picked; the phone's own menu is on top of it, out of sight */
+.pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 11px 0 15px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
 }
-.tpl-about p {
-  margin: 0;
+.pick select {
+  position: absolute;
+  inset: -2px 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+  appearance: none;
 }
-.tpl-about h2 {
-  font-size: 13px;
-  font-weight: 550;
-  letter-spacing: -0.01em;
+.pick:has(select:focus-visible) {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
 }
-.tpl-about .info-note {
-  line-height: 1.45;
+.lib-title,
+.lib-head h2 {
+  font: 600 20px/1.2 var(--display);
+  letter-spacing: -0.03em;
 }
-.tpl-about .info-note > span {
-  display: block;
+.lib-title {
+  margin-top: 6px;
 }
-.tpl-about .info-note > span + span {
-  margin-top: 8px;
-}
-.tpl {
+.lib-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px 10px 8px;
+  gap: 8px;
 }
-.tpl-body {
-  flex: none;
+.lib-head h2 {
+  flex: 1;
 }
-.tpl-body img {
-  display: block;
-  animation: fade 0.3s ease;
+.lib-rows {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
 }
-.tpl-text {
+.lib-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 13px 6px 6px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  text-align: left;
+  transition: transform 0.2s var(--ease-out);
+}
+.lib-row:active {
+  transform: scale(0.985);
+}
+.lib-text {
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 2px;
-}
-.tpl-text h2 {
-  font: 600 18px/1.25 var(--display);
-  letter-spacing: -0.02em;
-}
-.tpl-text p {
-  margin: 0;
-}
-.tpl-levels {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: 8px;
-}
-.tpl-level {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  min-height: 56px;
-  border-radius: 14px;
-  background: var(--brand-soft);
-  color: var(--brand-text);
-  transition: transform 0.15s var(--ease-out);
-}
-.tpl-level:active {
-  transform: scale(0.96);
-}
-.tpl-level b {
-  font: 600 20px/1.2 var(--display);
-}
-.tpl-level span {
-  font-size: 12.5px;
+  gap: 1px;
+  font-size: 14px;
   color: var(--ink-2);
 }
-/* it's already in your routines */
-.tpl-level svg {
+.lib-text strong {
+  font: 600 17px/1.25 var(--display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.lib-mine {
+  flex: none;
+  color: var(--brand-text);
+}
+.lib-row .thumb,
+.lib-body {
+  border-radius: 15px;
+}
+/* the part of your avatar that works */
+.lib-body {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  background: var(--brand-soft);
+}
+.lib-body img {
+  display: block;
+  width: 84px;
+  height: 118px;
+  margin: -2px 0 0 -16px;
+  animation: fade 0.3s ease;
+}
+.lib-body.of-legs img {
+  margin-top: -50px;
+}
+.lib-body.of-full img {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: contain;
+}
+.lib-both {
+  position: relative;
+}
+.lib-both:has(.lib-play) .lib-row {
+  padding-right: 64px;
+}
+.lib-play {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 50%;
+  right: 10px;
+  margin-top: -22px;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+.lib-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 72px;
+  margin-top: 10px;
+  border: 1.5px dashed var(--line);
+  border-radius: 20px;
+  color: var(--brand-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+/* mine side by side */
+.mini-row {
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding: 0 16px;
+}
+.mini {
+  flex: none;
+  width: 116px;
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.mini .thumb {
+  margin-bottom: 6px;
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.mini strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 15px/1.25 var(--display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.mini-new .thumb {
+  width: 116px;
+  height: 78px;
+  border: 1.5px dashed var(--line);
+  background: none;
+  box-shadow: none;
+  color: var(--brand-text);
+}
+
+/* ------------------------------------------------------------------ starting a workout (start.tsx) */
+.start-sheet .sheet-body {
+  padding-top: 8px;
+}
+.start-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.start-ways button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 172px;
+  padding: 14px 16px 17px;
+  border-radius: 30px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  transition: transform 0.2s var(--ease-out);
+}
+.start-ways button:active {
+  transform: scale(0.97);
+}
+.start-ways strong {
+  font: 600 19px/1.2 var(--display);
+  letter-spacing: -0.02em;
+}
+.start-bar {
+  width: 100%;
+  margin: auto 0;
+}
+.start-bar .steel {
+  fill: var(--steel);
+}
+.start-bar .stop {
+  fill: var(--steel-2);
+}
+/* the room for the plates */
+.start-bar [class^='plate'] {
+  fill: var(--card);
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 3.5 3;
+}
+.start-bar.loaded [class^='plate'] {
+  stroke: none;
+}
+.start-bar.loaded .plate-0 {
+  fill: var(--h4);
+}
+.start-bar.loaded .plate-1 {
+  fill: var(--h3);
+}
+.start-bar.loaded .plate-2 {
+  fill: var(--h2);
+}
+.start-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.start-head .segmented {
+  flex: 1;
+}
+.start-head .icon-btn {
+  background: var(--card-2);
+}
+.start-sheet .lib {
+  margin-top: 12px;
 }
 
 /* ------------------------------------------------------------------ a routine before doing it */

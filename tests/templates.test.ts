@@ -155,7 +155,7 @@ describe('a copy of a routine of the library', () => {
 
   it('has its exercises, sets, goals, rests, notes and supersets', () => {
     const r = routineOf(push)
-    expect(r.name).toBe('Push 3 · Gym')
+    expect(r.name).toBe('Chest, shoulders, triceps')
     expect(r.from).toBe('gym-push-3')
     expect(r.items.map((x) => x.ex)).toEqual(lines(push.id).map((l) => l[0]))
     expect(r.items[0]).toMatchObject({ ex: 'BARBELL_BENCH_PRESS', sets: 4, reps: '3–5', rest: 180 })
@@ -164,7 +164,7 @@ describe('a copy of a routine of the library', () => {
     expect(triceps.ss).toBe(fly.ss)
     expect([fly.rest, triceps.rest]).toEqual([0, 75])
     uiLang.value = 'es'
-    expect(routineOf(templateOf('home-push-3')!)).toMatchObject({ name: 'Empuje 3 · Casa' })
+    expect(routineOf(templateOf('home-push-3')!)).toMatchObject({ name: 'Pecho, hombros, tríceps' })
     expect(routineOf(templateOf('home-push-3')!).items[1].note).toMatch(/^¿Muy difícil\?/)
   })
 
@@ -192,7 +192,7 @@ describe('a copy of a routine of the library', () => {
     expect(copyOf(push)).toBeUndefined()
     const other = await takeCopy(push)
     expect(other.id).not.toBe(mine.id)
-    expect(routines.value.map((r) => r.name)).toEqual(['Push 3 · Gym', 'Push 3 · Gym (2)'])
+    expect(routines.value.map((r) => r.name)).toEqual(['Chest, shoulders, triceps', 'Chest, shoulders, triceps (2)'])
   })
 
   it('gives the workout its goals and its rests', async () => {
@@ -206,7 +206,7 @@ describe('a copy of a routine of the library', () => {
     const mine = await takeCopy(push)
     const s = startWorkout()
     fillWorkout(s.id, mine)
-    expect(activeSession.value).toMatchObject({ id: s.id, start: s.start, name: 'Push 3 · Gym', routineId: mine.id })
+    expect(activeSession.value).toMatchObject({ id: s.id, start: s.start, name: 'Chest, shoulders, triceps', routineId: mine.id })
     expect(activeSession.value!.entries.length).toBe(mine.items.length)
     sessions.value = []
     const named = { ...startWorkout(), name: 'With Eva', tags: ['Trainer'] }

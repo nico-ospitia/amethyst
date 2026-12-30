@@ -16,10 +16,16 @@ import { blocks } from './workout'
  */
 
 export const PLACE_LABEL: Record<Place, string> = { home: msg('Home'), basic: msg('Basic gear'), gym: msg('Gym') }
-export const FOCUS_LABEL: Record<Focus, string> = { legs: msg('Legs'), push: msg('Push'), pull: msg('Pull'), full: msg('Full body'), core: msg('Core') }
-
-/** "Push 2 · Gym" */
-export const templateName = (t: Template) => tr('{focus} {level} · {place}', { focus: tr(FOCUS_LABEL[t.focus]), level: t.level, place: tr(PLACE_LABEL[t.place]) })
+/** Each kind is called by what it works. */
+export const FOCUS_LABEL: Record<Focus, string> = {
+  push: msg('Chest, shoulders, triceps'),
+  pull: msg('Back and biceps'),
+  legs: msg('Legs and glutes'),
+  full: msg('Whole body'),
+  core: msg('Abs and lower back'),
+}
+/** "Gym, level 2" */
+export const templatePlace = (t: Template) => tr('{place}, level {n}', { place: tr(PLACE_LABEL[t.place]), n: t.level })
 
 // ------------------------------------------------------------------ goals
 export interface Goal {
@@ -66,7 +72,7 @@ export function routineOf(t: Template): Routine {
     if (group != null && !groups.has(group)) groups.set(group, uid())
     return { id: uid(), ex, sets, reps: goalText(line), rest, ...(group != null ? { ss: groups.get(group) } : {}), ...(note ? { note: tr(note) } : {}) }
   })
-  return { id: uid(), name: templateName(t), items, from: t.id, created: now, updated: now }
+  return { id: uid(), name: tr(FOCUS_LABEL[t.focus]), items, from: t.id, created: now, updated: now }
 }
 
 /** What makes a routine what it is, whatever the language it was copied in. */

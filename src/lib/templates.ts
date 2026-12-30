@@ -27,7 +27,7 @@ import { msg } from './i18n'
  * - Rows under a table: https://loadmuscle.com/exercises/inverted-row-under-table
  */
 export const PLACES = ['home', 'basic', 'gym'] as const
-export const FOCUSES = ['legs', 'push', 'pull', 'full', 'core'] as const
+export const FOCUSES = ['push', 'pull', 'legs', 'full', 'core'] as const
 export const LEVELS = [1, 2, 3] as const
 export type Place = (typeof PLACES)[number]
 export type Focus = (typeof FOCUSES)[number]

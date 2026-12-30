@@ -5,14 +5,15 @@ import { pageTo, pageTop } from './page'
 
 /**
  * Hash routes, so the app works from any sub-path (GitHub Pages) and the phone's back button works.
- *   #/            workout (tab)       #/history   #/exercises   #/plates   #/progress
+ *   #/            workout (tab)       #/history   #/exercises   #/progress
  *   #/session/ID  edit a session      #/summary/ID  after finishing
  *   #/exercise/ID exercise detail     #/routine/ID  routine editor   #/settings
  *   #/body        how the body is doing now
  *   #/friends     friends (#/friends/USERNAME: an invitation)   #/friend/ID   #/friend-workout/PERSON/ID
  *   #/templates   the library of routines   #/preview/ID   what a routine has (ID: one of mine, or one of the library)
  */
-export type Tab = 'workout' | 'history' | 'exercises' | 'plates' | 'progress'
+export const TABS = ['workout', 'history', 'exercises', 'progress'] as const
+export type Tab = (typeof TABS)[number]
 export interface Route {
   name: Tab | 'session' | 'summary' | 'exercise' | 'routine' | 'settings' | 'body' | 'friends' | 'friend' | 'friend-workout' | 'templates' | 'preview'
   id?: string
@@ -24,7 +25,6 @@ function parse(hash: string): Route {
   switch (name) {
     case 'history':
     case 'exercises':
-    case 'plates':
     case 'progress':
     case 'settings':
     case 'body':
@@ -116,26 +116,34 @@ export function go(name: Route['name'], id?: string, replace = false): void {
   change(parse(hash), false, 0)
 }
 
-/** How many pages back that one is, 0 if it isn't behind this one. */
-function stepsTo(name: Route['name'], id?: string): number {
-  const hash = hashFor(name, id)
-  for (let i = at - 1; i >= 0; i--) if (trail.get(i) === hash) return at - i
+/** How many pages back the last one like that is, 0 if there's none behind this one. */
+function stepsTo(like: (hash: string) => boolean): number {
+  for (let i = at - 1; i >= 0; i--) if (like(trail.get(i) ?? '?')) return at - i
   return 0
 }
+const tabs = TABS.map((t) => hashFor(t))
+const isTab = (hash: string) => tabs.includes(hash)
 
 /** What to do when the browser gets back to where it was sent, instead of showing that page. */
 let leap: (() => void) | null = null
 
 /** Back to a page opened before, however many there are in between; if there's none, there in place of this one. */
 export function backTo(name: Route['name'], id?: string): void {
-  const n = stepsTo(name, id)
+  const n = stepsTo((hash) => hash === hashFor(name, id))
   if (n) history.go(-n)
   else go(name, id, true)
 }
 
-/** A new page that closes the ones opened since `from`: going back from it goes there. */
-export function goOver(from: Route['name'], name: Route['name'], id?: string): void {
-  const n = stepsTo(from)
+/** Back to the tab all this was opened from; if there's none, to Home in place of this page. */
+export function backToTab(): void {
+  const n = stepsTo(isTab)
+  if (n) history.go(-n)
+  else go('workout', undefined, true)
+}
+
+/** A new page that closes the ones opened since the last tab: going back from it goes there. */
+export function goOver(name: Route['name'], id?: string): void {
+  const n = stepsTo(isTab)
   if (!n) return go(name, id, true)
   const [here, top] = [at - n, tops.get(at - n) ?? 0]
   leap = () => {

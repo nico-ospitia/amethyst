@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { type Look, lookKey } from '../lib/avatar'
 import { type MuscleLooks, regionScales, vertexLevels } from '../lib/body3d'
 import { buildMesh, cameraOf, draw, type Framing, free, type GLState, type Mesh, onLost, setup, upload, uploadShape, uploadStatic } from '../lib/body-gl'
-import { type Hit, hitPoint, muscleLevels, pickMuscle, project } from '../lib/body-pick'
+import { type Hit, hitPoint, muscleLevels, pickMuscle, project, type Spot, spotsOf } from '../lib/body-pick'
 import { bodyAt, type Finale } from '../lib/finale'
 import type { HairStyle } from '../lib/hair'
 import { tr } from '../lib/i18n'
@@ -133,6 +133,9 @@ export async function hairThumbnails(look: Look, styles: readonly HairStyle[], o
 export const looksKey = (l?: MuscleLooks) =>
   l ? [...l.pump, ...[...l.idle].map(([m, v]) => [`${l.fat ? '+' : '-'}${m}`, v] as const)].map(([m, v]) => `${m}:${v.toFixed(2)}`).join() : ''
 
+/** Where some muscles are in the picture now, at the left and at the right of the body. */
+export type Where = (muscles: string[]) => [Spot | null, Spot | null]
+
 /** How long a touch can last and still be a tap (ms), and how far it can go (px). */
 const TAP = 500
 const SLOP = 7
@@ -142,8 +145,9 @@ const SLOP = 7
  * `amount` (0–1) grows it only part of the way, like regionScales. With `looks`, the body as its muscles are now.
  * With `finale`, it grows into the workout as you watch, once.
  * With `tip`, tapping a muscle lights it up and shows what `tip` says about it in a bubble, which follows it as it turns.
- * With `poster`, that picture (bodyPoster) stands in for it until it's touched, and it doesn't turn by itself;
- * `onMiss` is a tap next to the muscles.
+ * With `poster`, that picture (bodyPoster) stands in for it until it's touched, and it doesn't turn by itself.
+ * `onTap`, in place of `tip`, gets a tap anywhere and how to find the muscles in the picture (null: there's no 3D), and
+ * `onTurn` is told when a finger starts to turn it.
  */
 export function Body3D(props: {
   work: Map<string, number>
@@ -154,7 +158,8 @@ export function Body3D(props: {
   finale?: Finale | null
   tip?: (muscle: string) => ComponentChildren
   poster?: string | null
-  onMiss?: () => void
+  onTap?: (where: Where | null) => void
+  onTurn?: () => void
 }) {
   const latest = useRef(props)
   latest.current = props
@@ -179,6 +184,14 @@ export function Body3D(props: {
   const dragging = useRef(false)
   const [live, setLive] = useState(!card)
   const [failed, setFailed] = useState<string | null>(null)
+  /** the same, for a tap */
+  const broken = useRef(false)
+  const fail = (why: string) => {
+    broken.current = true
+    setFailed(why)
+    if (early.current) latest.current.onTap?.(null)
+    early.current = null
+  }
   const [ready, setReady] = useState(false)
   const [shown, setShown] = useState(false)
   /** a new canvas when the phone took the last one's context away */
@@ -197,7 +210,7 @@ export function Body3D(props: {
       s = null
     }
     if (!s) {
-      setFailed(tr("This phone can't draw 3D right now."))
+      fail(tr("This phone can't draw 3D right now."))
       return
     }
     st.current = s
@@ -218,19 +231,18 @@ export function Body3D(props: {
     const s = st.current
     const el = box.current
     const p = latest.current
-    if (!el || !p.tip) return
+    if (!el || !(p.tip || p.onTap)) return
+    if (broken.current) return p.onTap?.(null)
     if (!s?.mesh) {
       early.current = [x, y]
       return
     }
     const { clientWidth: w, clientHeight: h } = el
     const { body, look } = s.mesh
-    const got = pickMuscle(body, look.sex, s.shape, cameraOf(s, angle.current, w / Math.max(1, h), framing), x, y, w, h)
-    if (!got || got.muscle === muscleNow.current) {
-      if (!got && !muscleNow.current) p.onMiss?.()
-      setMuscle(null)
-      return
-    }
+    const cam = cameraOf(s, angle.current, w / Math.max(1, h), framing)
+    if (p.onTap) return p.onTap((muscles) => spotsOf(body, look.sex, s.shape, cam, muscles))
+    const got = pickMuscle(body, look.sex, s.shape, cam, x, y, w, h)
+    if (!got || got.muscle === muscleNow.current) return setMuscle(null)
     s.gl.bindBuffer(s.gl.ARRAY_BUFFER, s.lit)
     s.gl.bufferData(s.gl.ARRAY_BUFFER, muscleLevels(body, look.sex, got.muscle), s.gl.DYNAMIC_DRAW)
     pick.current = { hit: got.hit, light: Math.min(pick.current.light, 0.35), at: performance.now() }
@@ -270,7 +282,7 @@ export function Body3D(props: {
     else
       buildMesh(props.look)
         .then(reshape)
-        .catch(() => alive && setFailed(tr("Couldn't load the 3D body.")))
+        .catch(() => alive && fail(tr("Couldn't load the 3D body.")))
     return () => {
       alive = false
     }
@@ -297,6 +309,7 @@ export function Body3D(props: {
         if (Math.abs(e.clientX - down.x) < SLOP) return
         dragging.current = true
         lastX = e.clientX
+        latest.current.onTurn?.()
       }
       angle.current += (e.clientX - lastX) * 0.012
       lastX = e.clientX

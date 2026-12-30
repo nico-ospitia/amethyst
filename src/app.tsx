@@ -10,7 +10,7 @@ import { gate } from './lib/enter'
 import { library, libraryError } from './lib/exercises'
 import { tr } from './lib/i18n'
 import { holdPage } from './lib/page'
-import { go, route } from './lib/router'
+import { go, route, TABS } from './lib/router'
 import { stopRest } from './lib/rest'
 import { endSplash } from './lib/splash'
 import { activeSession, body, memoryOnly, ready, sessions, settings } from './lib/state'
@@ -22,7 +22,6 @@ import { FriendsScreen } from './screens/friends'
 import { HistoryScreen } from './screens/history'
 import { HomeScreen } from './screens/home'
 import { Onboarding } from './screens/onboarding'
-import { PlatesScreen } from './screens/plates'
 import { ProgressScreen } from './screens/progress'
 import { RoutineScreen } from './screens/routine'
 import { RoutinePreviewScreen } from './screens/routine-preview'
@@ -150,7 +149,7 @@ export function App() {
       </>
     )
 
-  const isTab = r.name === 'workout' || r.name === 'history' || r.name === 'exercises' || r.name === 'plates' || r.name === 'progress'
+  const isTab = (TABS as readonly string[]).includes(r.name)
   let screen
   switch (r.name) {
     case 'workout':
@@ -161,9 +160,6 @@ export function App() {
       break
     case 'exercises':
       screen = <LibraryScreen />
-      break
-    case 'plates':
-      screen = <PlatesScreen />
       break
     case 'progress':
       screen = <ProgressScreen />

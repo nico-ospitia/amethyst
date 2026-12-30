@@ -11,7 +11,7 @@ const { chromium, devices } = require('playwright')
 const fs = require('fs')
 const path = require('path')
 const { createServer } = require('./account-server.cjs')
-const { field, logIn, PASSWORD, serve, signUp } = require('./phone.cjs')
+const { field, logIn, PASSWORD, serve, signUp, startEmpty } = require('./phone.cjs')
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/amethyst/'
 const SHOTS = process.env.SHOTS || ''
@@ -53,7 +53,7 @@ const btn = (page, name, exact = true) => page.getByRole('button', { name, exact
 const toast = (page, text) => page.locator('.toast', { hasText: text }).first().waitFor()
 
 async function finishWorkout(page, exercise, w, r, tag, mate) {
-  await btn(page, 'Start empty workout').click()
+  await startEmpty(page)
   await btn(page, 'Add exercises').first().click()
   await page.getByRole('searchbox', { name: 'Search exercises in English or Spanish' }).fill(exercise)
   await page.waitForTimeout(150)
@@ -88,7 +88,7 @@ async function finishWorkout(page, exercise, w, r, tag, mate) {
     await shot(page, 'with')
   }
   await btn(page, 'Done').last().click()
-  await btn(page, 'Start empty workout').waitFor()
+  await btn(page, 'Start workout').waitFor()
 }
 const openFriends = async (page) => {
   await btn(page, 'Friends', false).first().click()
@@ -99,7 +99,7 @@ const goBack = (page) => btn(page, 'Back').click()
 async function reopen(page) {
   await page.goto('about:blank')
   await page.goto(BASE, { waitUntil: 'networkidle' })
-  await btn(page, 'Start empty workout').waitFor()
+  await btn(page, 'Start workout').waitFor()
 }
 const row = async (name) => (await server.query(`select p.*, (select count(*)::int from private.friend_workouts w where w.person = p.id) as shared from private.friend_people p where name = '${name}'`))[0]
 /** Who reacted and how, as the server has it. */
@@ -150,7 +150,8 @@ const reactions = async () => (await server.query('select p.name, r.kind from pr
   await shot(leo.page, 'invited')
   await signUp(leo.page, 'leo')
   await btn(leo.page, 'Skip').click()
-  assert(await leo.page.getByText('Then you can send your request to @eva.').isVisible(), 'the invitation waits for his account')
+  await leo.page.getByText('Then you can send your request to @eva.').waitFor()
+  assert(true, 'the invitation waits for his account')
   await friend(eva.page).fill('leo')
   await btn(eva.page, 'Send request').click()
   await eva.page.getByText("They have an account, but Friends isn't on. Ask them to turn it on.").waitFor()
@@ -211,7 +212,7 @@ const reactions = async () => (await server.query('select p.name, r.kind from pr
   await finishWorkout(leo.page, 'Barbell Bench Press', 110, 3)
   // one with an exercise he made up
   await btn(leo.page, 'Exercises').click()
-  await btn(leo.page, 'Custom').click()
+  await btn(leo.page, 'New exercise').click()
   await leo.page.getByRole('textbox', { name: 'Name in English' }).fill('Garage Squat')
   await btn(leo.page, 'Save exercise').click()
   await leo.page.getByRole('heading', { name: 'Garage Squat' }).first().waitFor()
@@ -269,11 +270,13 @@ const reactions = async () => (await server.query('select p.name, r.kind from pr
   await goBack(eva.page)
   await btn(eva.page, 'Friends').waitFor()
   assert(true, 'once seen, nothing is new')
-  await btn(eva.page, 'Options for Squats like Leo').click()
-  await btn(eva.page, 'Edit routine').click()
+  await btn(eva.page, 'Exercises').click()
+  await eva.page.getByRole('radio', { name: 'Routines' }).click()
+  await eva.page.locator('.mini', { hasText: 'Squats like Leo' }).click()
   await eva.page.getByText('Garage Squat').first().waitFor()
   assert(true, 'his workout is one of her routines, with the exercise he made up')
   await goBack(eva.page)
+  await btn(eva.page, 'Workout').click()
 
   console.log('5. Leo sees the yes, the reaction, and Eva’s workout')
   // as if she had left it before, when they were emojis
@@ -359,7 +362,7 @@ const reactions = async () => (await server.query('select p.name, r.kind from pr
   await shot(leo.page, 'copy')
   await press.nth(0).fill('70')
   await goBack(leo.page)
-  await btn(leo.page, 'Start empty workout').waitFor()
+  await btn(leo.page, 'Start workout').waitFor()
   await leo.page.waitForTimeout(4500)
   assert((await row('Leo')).shared === 2 && (await who()) === 'Leo', 'until he saves it, it is not shared')
   await btn(leo.page, 'History').click()

@@ -1,7 +1,6 @@
 import { computed, signal } from '@preact/signals'
-import { ArrowLeftRight, ChevronRight, Dumbbell } from 'lucide-preact'
+import { ArrowLeftRight, Dumbbell } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
-import { lookKey, lookOf } from '../lib/avatar'
 import {
   alternative,
   bodyState,
@@ -18,18 +17,16 @@ import { EQUIPMENT_LABEL, exById, exName, label, MUSCLE_CHIPS, MUSCLE_LABEL } fr
 import { isFat } from '../lib/health'
 import { listAnd, msg, tr } from '../lib/i18n'
 import { fmtSets, muscleWork } from '../lib/muscles'
-import { go } from '../lib/router'
 import { latestFat, latestWeight, listed, sessions, settings, updateSettings, usage } from '../lib/state'
 import type { Exercise } from '../lib/types'
 import { startOfWeek, WEEK_START } from '../lib/util'
-import { Body3D, bodyPoster, looksKey } from './body3d'
 import { ExerciseRow } from './exercise-ui'
 import { openPreview } from './photos'
 import { Chip, Sheet, toast } from './ui'
 
 /*
- * How the body is doing now (body-state.ts) where the app shows it: a card on Home, the suggestions when adding
- * exercises to a workout, and the equipment they're picked for. The screen itself is screens/body.tsx.
+ * How the body is doing now (body-state.ts) for whoever shows it: the avatar on Home (home-body.tsx), the suggestions
+ * when adding exercises to a workout, and the equipment they're picked for. The screen itself is screens/body.tsx.
  */
 
 /** Now, a few minutes at a time: recovery counts down while the app is open. */
@@ -128,71 +125,6 @@ export const recoveringGroups = (groups: GroupState[]) => groups.filter((g) => g
 /** Up to `n` names and "N more". */
 export const someNames = (keys: string[], n = 3) =>
   listAnd(keys.length > n + 1 ? [...keys.slice(0, n).map(groupName), tr('{n} more', { n: keys.length - n })] : keys.map(groupName))
-
-// ------------------------------------------------------------------ the card on Home
-/** How big the body is on the card: enough to find a muscle with a finger. */
-const CARD_W = 118
-const CARD_H = 158
-const thumbs = new Map<string, string>()
-const NO_WORK = new Map<string, number>()
-
-/** The body now (tap a muscle, drag to turn it) and what to train, on Home; opens the body screen. Hidden until there's a workout with sets. */
-export function BodyCard() {
-  const { state, groups, looks } = useBodyNow()
-  const look = lookOf(settings.value)
-  // the picture changes in steps, not every few minutes
-  const step = (m: Map<string, number>) => new Map([...m].map(([k, v]) => [k, Math.round(v * 8) / 8]))
-  const shown = useMemo(() => ({ ...looks, pump: step(looks.pump), idle: step(looks.idle) }), [looksKey(looks)])
-  const key = `${lookKey(look)}|${looksKey(shown)}`
-  const [src, setSrc] = useState(() => thumbs.get(key) ?? null)
-  useEffect(() => {
-    const have = thumbs.get(key)
-    if (have) return setSrc(have)
-    let alive = true
-    bodyPoster(NO_WORK, look, CARD_W * 2, CARD_H * 2, { looks: shown })
-      .then((url) => {
-        if (!url) return
-        thumbs.set(key, url)
-        if (alive) setSrc(url)
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [key])
-  if (state.first == null) return null
-  const ready = readyGroups(groups)
-  const due = ready.filter((g) => g.status === 'due')
-  const recovering = recoveringGroups(groups)
-    .filter((g) => !g.minor)
-    .reverse()
-  return (
-    <section class="card body-card">
-      <div class="body-thumb" style={{ width: CARD_W, height: CARD_H }} aria-hidden="true">
-        <Body3D work={NO_WORK} look={look} looks={looks} label="" poster={src} tip={muscleTip} onMiss={() => go('body')} />
-      </div>
-      <button class="body-card-open" onClick={() => go('body')}>
-        <span class="grow body-card-text">
-          <span class="body-card-kicker">{tr('Your body today')}</span>
-          <strong>{ready.length ? tr('Ready to train: {groups}', { groups: someNames(ready.map((g) => g.key), 2) }) : tr('Everything is still recovering')}</strong>
-          {recovering.length > 0 && (
-            <span class="muted small-text">
-              <i class="dot dot-red" aria-hidden="true" />
-              {tr('Recovering: {list}', { list: someNames(recovering.map((g) => g.key), 2) })}
-            </span>
-          )}
-          {due.length > 0 && (
-            <span class="small-text body-due">
-              <i class="dot dot-idle" aria-hidden="true" />
-              {tr('7+ days without training: {groups}', { groups: someNames(due.map((g) => g.key), 2) })}
-            </span>
-          )}
-        </span>
-        <ChevronRight size={18} class="chev" aria-hidden="true" />
-      </button>
-    </section>
-  )
-}
 
 // ------------------------------------------------------------------ suggested exercises
 /**

@@ -1,20 +1,20 @@
-import { Copy, Pencil, Play, StickyNote } from 'lucide-preact'
+import { Copy, Ellipsis, Pencil, Play, StickyNote, Trash2 } from 'lucide-preact'
 import { useMemo } from 'preact/hooks'
 import { MuscleMap } from '../components/body-map'
 import { groupNames } from '../components/body-state-ui'
 import { ExerciseRow } from '../components/exercise-ui'
 import { openPreview } from '../components/photos'
 import { Tick } from '../components/tick'
-import { Empty, FloatBar, InfoHeading, toast, TopBar } from '../components/ui'
+import { confirm, Empty, FloatBar, InfoHeading, openMenu, toast, TopBar } from '../components/ui'
 import { getEx } from '../lib/exercises'
 import { msg, tr } from '../lib/i18n'
-import { copyOf, gearFor, gearName, levelOf, mainGroups, routineMinutes, routineOf, routineWork, takeCopy } from '../lib/plan'
+import { copyOf, gearFor, gearName, levelOf, mainGroups, routineMinutes, routineOf, routineWork, takeCopy, templatePlace } from '../lib/plan'
 import { restLabel } from '../lib/rest'
-import { backTo, go, goOver } from '../lib/router'
-import { activeSession, routines, settings } from '../lib/state'
+import { back, backTo, go, goOver } from '../lib/router'
+import { activeSession, deleteRoutine, routines, saveRoutine, settings } from '../lib/state'
 import { type Level, templateOf } from '../lib/templates'
 import type { RoutineItem } from '../lib/types'
-import { plural, relativeDay } from '../lib/util'
+import { plural, relativeDay, uid } from '../lib/util'
 import { blocks, fillWorkout, startWorkout } from '../lib/workout'
 
 /** Who each level is for. */
@@ -44,22 +44,50 @@ export function RoutinePreviewScreen({ id }: { id: string }) {
   // a workout just started, with nothing in it yet, takes it in
   const going = activeSession.value
   const fills = !!going && !going.entries.length
+  // called like the library's, its name already says what it works
+  const lib = t ?? templateOf(r.from ?? '')
   const start = async () => {
     if (going && !fills) {
       toast(tr('Finish or discard the current workout first'))
       return go('session', going.id)
     }
     const mine = t ? await takeCopy(t) : r
-    if (!going) return goOver('workout', 'session', startWorkout({ routine: mine }).id)
+    if (!going) return goOver('session', startWorkout({ routine: mine }).id)
     fillWorkout(going.id, mine)
     backTo('session', going.id)
   }
+  /** …and this page is now that of my copy */
   const copy = async () => {
     const had = !!copyOf(t!)
     const mine = await takeCopy(t!)
     toast(had ? tr('You already had it in your routines') : tr('Copied to your routines'))
-    goOver('workout', 'routine', mine.id)
+    go('preview', mine.id, true)
   }
+  const menu = () =>
+    openMenu(
+      [
+        {
+          label: tr('Duplicate'),
+          icon: <Copy size={18} />,
+          run: async () => {
+            const now = Date.now()
+            await saveRoutine({ ...structuredClone(r), id: uid(), name: tr('{name} (copy)', { name: r.name }), created: now, updated: now, lastUsed: undefined })
+            toast(tr('Copied to your routines'))
+          },
+        },
+        {
+          label: tr('Delete routine'),
+          danger: true,
+          icon: <Trash2 size={18} />,
+          run: async () => {
+            if (!(await confirm(tr('Delete “{name}”?', { name: r.name }), { ok: tr('Delete'), danger: true }))) return
+            await deleteRoutine(r.id)
+            back('workout')
+          },
+        },
+      ],
+      r.name,
+    )
 
   const sets = r.items.reduce((n, it) => n + it.sets, 0)
   const level = levelOf(r)
@@ -71,7 +99,14 @@ export function RoutinePreviewScreen({ id }: { id: string }) {
         back
         kicker={t ? tr('Routine library') : r.lastUsed ? tr('Last done {when}', { when: relativeDay(r.lastUsed) }) : tr('Routine')}
         title={r.name}
-        sub={groupNames(mainGroups(r)) || undefined}
+        sub={lib && r.name === routineOf(lib).name ? templatePlace(lib) : groupNames(mainGroups(r)) || undefined}
+        right={
+          !t && (
+            <button class="icon-btn" aria-label={tr('Options for {name}', { name: r.name })} onClick={menu}>
+              <Ellipsis size={22} />
+            </button>
+          )
+        }
       />
       {work.size > 0 && (
         <div class="sum-hero">

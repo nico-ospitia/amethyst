@@ -141,6 +141,8 @@ export function Sheet(props: {
   open: boolean
   onClose: () => void
   title?: string
+  /** its name, when the title isn't shown */
+  label?: string
   children: ComponentChildren
   full?: boolean
   footer?: ComponentChildren
@@ -164,7 +166,9 @@ export function Sheet(props: {
     })
     return () => {
       document.removeEventListener('keydown', onKey)
-      prev?.focus?.({ preventScroll: true })
+      // unless something else has it by now
+      const now = document.activeElement
+      if (!now || now === document.body || ref.current?.contains(now)) prev?.focus?.({ preventScroll: true })
     }
   }, [props.open])
   if (!props.open) return null
@@ -178,6 +182,7 @@ export function Sheet(props: {
         role="dialog"
         aria-modal="true"
         aria-labelledby={props.title ? titleId : undefined}
+        aria-label={props.title ? undefined : props.label}
       >
         <div class="sheet-grip" aria-hidden="true" />
         {props.title && (

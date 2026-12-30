@@ -38,7 +38,13 @@ async function logIn(page, who, password = PASSWORD) {
   await page.locator('.enter').waitFor({ state: 'detached' })
 }
 
+/** From Home, a workout with nothing in it. */
+async function startEmpty(page) {
+  await press(page, 'Start workout')
+  await press(page, 'From scratch')
+}
+
 /** What the page complains about, but not when it's the server saying no: that has an answer in the app. */
 const complaint = (m) => m.type() === 'error' && !m.location().url.startsWith(PROJECT) && m.text()
 
-module.exports = { serve, signUp, logIn, field, press, complaint, PASSWORD }
+module.exports = { serve, signUp, logIn, field, press, startEmpty, complaint, PASSWORD }
