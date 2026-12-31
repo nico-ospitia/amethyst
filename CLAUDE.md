@@ -147,7 +147,7 @@ Don't bring back: a save button next to *Share* · a strip behind the phone's st
 ## Pending (31 Dec 2026)
 
 - Tested only on emulated phones; the owner hasn't said how it goes on the iPhone: the strip under the tabs is gone, bars and sheets stay in place, *Share* offers *Save Image*, ticking a set is felt, the 3D exercises, the reactions, everybody's avatars together, the one on Home that breathes and the switches move smoothly, a profile photo from the camera comes in upright, the phone offers to save the password, its dots are small and shake when it's wrong, the first run's rulers follow the finger and the keyboard doesn't cover what's typed.
-- Ten logos wait for the owner's choice, on a private page.
+- 28 logos wait for the owner's choice, on a private page: of the first ten they liked the hexagonal dumbbell, and asked for it more like amethyst. The chosen one goes in `public/icons/`, `components/gem.tsx` and the splash of `index.html`, and to Google in 120 × 120 px.
 - For later, by the owner's decision: two phones in use at once. Each one's copy is of what it has: what's logged on the other comes only when logging in.
 - Explained to the owner, who hasn't said to build them: a link by email that verifies the address, without which everything works the same, and *Continue with Google*, which the owner has started to set up on Google's side (`about.html`, `privacy.html` and `terms.html` are what it asks for). The link goes first: without it, whoever had registered somebody else's address would share an account with them once they come in with Google. The code for a forgotten password stays.
 - Idea without a decision: a notification when a friend trains or tags you. Today Friends counts the new reactions when the app opens.
