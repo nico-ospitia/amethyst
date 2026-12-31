@@ -1250,7 +1250,7 @@ async function confirmDialog(page, ok) {
   await page.locator('.sheet .menu-item', { hasText: 'Discard workout' }).click()
   await confirmDialog(page, 'Discard')
 
-  console.log('12. Settings + photo + avatar + backup')
+  console.log('12. Settings + photo + avatar + the copy')
   await page.getByRole('button', { name: 'Settings' }).click()
   const photoBtn = page.getByRole('button', { name: 'Profile photo' })
   const pickPhoto = async (file) => {
@@ -1353,12 +1353,15 @@ async function confirmDialog(page, ok) {
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await tab('Workout')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save backup file' }).click()])
-  const file = await dl.path()
-  const data = JSON.parse(fs.readFileSync(file, 'utf8'))
-  assert(data.app === 'amethyst' && data.sessions.length === 3 && data.routines.length === 1, 'backup contains 3 workouts and 1 routine')
+  // a copy goes to the account a moment after each change: the size of the picture was the last
+  let data
+  for (let i = 0; i < 40 && data?.settings.shareSize !== '4:5'; i++) {
+    await page.waitForTimeout(250)
+    data = (await server.query('select data from private.account_copies order by id desc limit 1'))[0].data
+  }
+  assert(data.sessions.length === 3 && data.routines.length === 1, "the account's copy has 3 workouts and 1 routine")
   const a = data.settings.avatar
-  assert(a.hair === 'afro' && a.outfit === 'tanga' && a.outfitColor === '#c8202f' && a.hairColor === '#d8b06a' && a.skinColor === '#7d4c33' && data.settings.shareBg === '#f3f0f8', 'the avatar and the share background are in the backup')
+  assert(a.hair === 'afro' && a.outfit === 'tanga' && a.outfitColor === '#c8202f' && a.hairColor === '#d8b06a' && a.skinColor === '#7d4c33' && data.settings.shareBg === '#f3f0f8', 'the avatar and the share background are in it')
   assert(data.settings.photo.startsWith('data:image/jpeg;base64,'), 'and the photo')
   await photoBtn.click()
   await page.locator('.sheet .menu-item', { hasText: 'Remove the photo' }).click()

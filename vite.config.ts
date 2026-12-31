@@ -37,7 +37,7 @@ export default defineConfig({
         navigateFallback: 'index.html',
         runtimeCaching: [
           {
-            // Full-size exercise photos: cached the first time they are viewed (or via Settings → offline photos).
+            // Full-size exercise photos: cached the first time they are viewed.
             urlPattern: ({ url }) => /\/img\/ex\/[^/]+\/[01]\.webp$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'exercise-photos-v2', expiration: { maxEntries: 2000 } },

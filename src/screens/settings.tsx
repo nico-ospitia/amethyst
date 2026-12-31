@@ -1,54 +1,23 @@
-import { Download, FileSpreadsheet, ImageDown, Ruler, Scale, Upload } from 'lucide-preact'
-import { useRef, useState } from 'preact/hooks'
+import { Ruler, Scale } from 'lucide-preact'
+import { useState } from 'preact/hooks'
 import { AccountCard } from '../components/account'
 import { AvatarRow } from '../components/avatar-editor'
 import { EquipmentRow } from '../components/body-state-ui'
-import { toastRestored } from '../components/cloud'
 import { nameRule, NameField } from '../components/fields'
-import { offerFriends } from '../components/friends-ui'
 import { Gem } from '../components/gem'
 import { fmtHeight, ProfileSheet } from '../components/health'
 import { PhotoButton } from '../components/photo'
 import { sexOptions, WeightSheet } from '../components/profile'
 import { RestSettings } from '../components/rest-ui'
 import { changeLanguage } from '../components/language'
-import { Pick, Segmented, toast, Toggle, TopBar } from '../components/ui'
-import { signedIn } from '../lib/account'
-import { backupJson, importBackup, saveFile, setsCsv } from '../lib/backup'
-import { library } from '../lib/exercises'
+import { Pick, Segmented, Toggle, TopBar } from '../components/ui'
 import { isName, tidyName } from '../lib/friend-data'
-import { friends } from '../lib/friends'
 import { LANGUAGES, tr } from '../lib/i18n'
 import { go } from '../lib/router'
-import { history, latestWeight, memoryOnly, persistent, settings, updateSettings } from '../lib/state'
+import { latestWeight, settings, updateSettings } from '../lib/state'
 import { cardSizeOf } from '../lib/share-card'
 import { fmtWeight, weightUnit } from '../lib/units'
-import { fmtDate, localStamp } from '../lib/util'
 import { ageOf, bornAround, isSign, OLDEST, SIGN_LABEL, SIGNS, YOUNGEST } from '../lib/zodiac'
-
-async function cachePhotos(onProgress: (done: number, total: number) => void): Promise<number> {
-  const folders = [...new Set(library.value.map((e) => e.img).filter(Boolean))] as string[]
-  const urls = folders.flatMap((f) => [`img/ex/${encodeURIComponent(f)}/0.webp`, `img/ex/${encodeURIComponent(f)}/1.webp`])
-  const cache = await caches.open('exercise-photos-v2')
-  let done = 0
-  const queue = [...urls]
-  const worker = async () => {
-    while (queue.length) {
-      const url = queue.shift()!
-      try {
-        if (!(await cache.match(url))) {
-          const res = await fetch(url)
-          if (res.ok) await cache.put(url, res)
-        }
-      } catch {
-        /* offline or missing: skip */
-      }
-      onProgress(++done, urls.length)
-    }
-  }
-  await Promise.all(Array.from({ length: 6 }, worker))
-  return urls.length
-}
 
 /** Saved as it's typed, while it's a name. */
 function FirstName() {
@@ -76,12 +45,8 @@ function FirstName() {
 export function SettingsScreen() {
   const st = settings.value
   const age = ageOf(st.born)
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [photoProgress, setPhotoProgress] = useState<string | null>(null)
-  const [photosDone, setPhotosDone] = useState(false)
   const [heightOpen, setHeightOpen] = useState(false)
   const [weightOpen, setWeightOpen] = useState(false)
-  const stamp = localStamp(Date.now()).slice(0, 10)
   const lw = latestWeight.value
   return (
     <div>
@@ -198,76 +163,6 @@ export function SettingsScreen() {
               onChange={(v) => updateSettings({ shareSize: v })}
             />
           </div>
-        </section>
-
-        <section class="card">
-          <h2>{tr('Your data')}</h2>
-          <p class="muted small-text">
-            {[
-              memoryOnly.value
-                ? tr('Everything is stored on this device — but this browser blocks storage, so data will be lost when the app closes.')
-                : signedIn.value
-                  ? tr('Everything is stored on this device, with a copy in your account.')
-                  : tr('Everything is stored on this device.'),
-              memoryOnly.value && signedIn.value ? tr('Your account keeps a copy.') : '',
-              friends.value.me?.sharing ? tr('What you share with your friends is online too.') : '',
-              persistent.value === false && !memoryOnly.value ? tr('The browser may clear it if the phone runs low on space: install the app and keep regular backups.') : '',
-              history.value.length === 1 ? tr('1 workout saved.') : tr('{n} workouts saved.', { n: history.value.length }),
-              st.lastBackup ? tr('Last backup file: {date}.', { date: fmtDate(st.lastBackup) }) : signedIn.value ? '' : tr('No backup yet.'),
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          </p>
-          <div class="btn-col">
-            <button
-              class="btn btn-primary"
-              onClick={async () => {
-                const how = await saveFile(await backupJson(), `amethyst-backup-${stamp}.json`)
-                await updateSettings({ lastBackup: Date.now() })
-                toast(how === 'shared' ? tr('Backup ready') : tr('Backup downloaded'))
-              }}
-            >
-              <Download size={18} /> {tr('Save backup file')}
-            </button>
-            <button class="btn btn-ghost" onClick={() => fileRef.current?.click()}>
-              <Upload size={18} /> {tr('Restore from backup')}
-            </button>
-            <button class="btn btn-ghost" onClick={() => saveFile(setsCsv(), `amethyst-sets-${stamp}.csv`)}>
-              <FileSpreadsheet size={18} /> {tr('Export sets as CSV')}
-            </button>
-            <button
-              class="btn btn-ghost"
-              disabled={!!photoProgress && !photosDone}
-              onClick={async () => {
-                if (!('caches' in window)) return toast(tr('Offline photos need the installed app'))
-                setPhotosDone(false)
-                setPhotoProgress(tr('Starting…'))
-                const n = await cachePhotos((d, t) => setPhotoProgress(`${d} / ${t}`))
-                setPhotoProgress(tr('Done · {n} photos available offline', { n }))
-                setPhotosDone(true)
-              }}
-            >
-              <ImageDown size={18} /> {photoProgress ?? tr('Download all exercise photos (≈55 MB)')}
-            </button>
-          </div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={async (e) => {
-              const f = e.currentTarget.files?.[0]
-              e.currentTarget.value = ''
-              if (!f) return
-              try {
-                const r = await importBackup(f)
-                toastRestored(r)
-                void offerFriends(r.friends)
-              } catch (err) {
-                toast((err as Error).message || tr('Could not read that file'), 'error')
-              }
-            }}
-          />
         </section>
 
         <section class="card about">

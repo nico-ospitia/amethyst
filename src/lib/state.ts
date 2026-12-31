@@ -7,7 +7,6 @@ import { DEFAULT_SETTINGS } from './types'
 import { clone } from './util'
 
 export const ready = signal(false)
-export const persistent = signal<boolean | null>(null)
 export const memoryOnly = signal(false)
 
 export const settings = signal<Settings>({ ...DEFAULT_SETTINGS })
@@ -84,13 +83,8 @@ export async function loadAll(): Promise<void> {
     geodeSeen.value = grown ?? 0
     ready.value = true
   })
-  if (navigator.storage?.persist) {
-    try {
-      persistent.value = (await navigator.storage.persisted()) || (await navigator.storage.persist())
-    } catch {
-      persistent.value = false
-    }
-  }
+  // so that the browser doesn't clear it when the phone runs low on space
+  void navigator.storage?.persist?.().catch(() => {})
 }
 
 // ------------------------------------------------------------------ writes
@@ -204,7 +198,7 @@ export async function deleteCustomExercise(id: string): Promise<void> {
 }
 
 /** Settings that change on their own and aren't worth a cloud backup. */
-const VOLATILE_SETTINGS = new Set<keyof Settings>(['lastBackup', 'installDismissed', 'onboarded'])
+const VOLATILE_SETTINGS = new Set<keyof Settings>(['installDismissed', 'onboarded'])
 
 export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   settings.value = { ...settings.value, ...patch }

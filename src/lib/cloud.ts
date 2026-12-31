@@ -1,15 +1,16 @@
 import { effect, signal } from '@preact/signals'
 import { accountCall } from './account'
-import { backupData, type BackupFile, importBackupData, type ImportResult } from './backup'
+import { type Backup, backupData, importBackupData, type ImportResult } from './backup'
 import * as db from './db'
 import { tr } from './i18n'
 import { account, activeSession, dataVersion, hasData } from './state'
 import { RpcError } from './supabase'
 
 /**
- * Cloud backup: after every change to saved data (finishing a workout, editing history, routines, body stats, settings)
- * a full copy of the backup file goes to the account (supabase/accounts.sql), where another phone finds it. Uploads that
- * fail (no signal at the gym) are retried later, also after the app restarts.
+ * Cloud backup: a copy of everything (backup.ts) goes to the account (supabase/accounts.sql), where another phone finds it.
+ * After every change to saved data (finishing a workout, editing history, routines, body stats, settings), and each time
+ * the app is used for a minute, which also takes the workout in progress. Uploads that fail (no signal at the gym) are
+ * retried later, also after the app restarts.
  */
 export interface CloudState {
   /** the backup key of before accounts, until its copies are in the account (enter.ts) */
@@ -28,8 +29,6 @@ export interface CloudCopy {
   id: number
   created_at: string
   workouts: number
-  last_workout: string | null
-  bytes: number
 }
 
 /** idle: up to date or about to upload · waiting: offline, retrying · error: needs attention */
@@ -45,12 +44,12 @@ export function cloudErrorText(e: unknown): string {
   if (kind === 'offline') return tr("You're offline. It will back up when you're online.")
   if (kind === 'unreachable' || status >= 500) return tr("Can't reach the backup server right now. It will try again.")
   if (code === 'unknown_secret') return tr('This phone is no longer in your account. Log in again.')
-  if (code === 'too_big' || status === 413) return tr('Your data is too big for a cloud copy. Save a backup file instead.')
-  if (code === 'full') return tr("There's no more room for copies right now. Save a backup file too.")
+  if (code === 'too_big' || status === 413) return tr('Your data is too big for a copy.')
+  if (code === 'full') return tr("There's no more room for copies right now. It will try again.")
   return tr('The backup server refused the copy ({detail}).', { detail: `${status}${code ? `: ${code}` : ''}` })
 }
 
-function summary(data: BackupFile) {
+function summary(data: Backup) {
   let workouts = 0
   let last = 0
   for (const s of data.sessions)
@@ -179,26 +178,70 @@ export async function catchUp(): Promise<ImportResult | undefined> {
   const copy = newest && newest.id !== cloud.peek().lastId ? await getCopy(newest.id) : null
   if (account.peek().secret !== secret) return undefined
   cloudStatus.value = 'idle'
-  const came = copy ? await importBackupData(copy.data, true) : undefined
+  const came = copy ? await importBackupData(copy.data) : undefined
   await saveCloud({ behind: false, ...(copy && { lastUpload: Date.parse(newest.created_at), lastWorkouts: newest.workouts, lastId: newest.id }) })
   return came
-}
-
-/** Adds one of the account's copies to this phone's data: what's in both, as it was then. Null when it's no longer there. */
-export async function restoreCopy(id: number): Promise<ImportResult | null> {
-  const copy = await getCopy(id)
-  return copy && importBackupData(copy.data)
 }
 
 /** Whether nothing would be lost if this phone was emptied, after saving what wasn't. */
 export async function allSaved(): Promise<boolean> {
   if (!allowed()) return !hasData()
-  // (a workout in progress goes in the copies, but it doesn't make new ones)
+  // (the last one may not have what was logged since in the workout in progress)
   if (cloud.peek().dirty || activeSession.peek()) {
     await backUpNow(true)
     return cloudStatus.peek() === 'idle' && !cloud.peek().dirty
   }
   return true
+}
+
+// ------------------------------------------------------------------ while it's used
+/** Each time the app is used for this long, what's on the phone is in the account. */
+const USED = 60_000
+/** Back before this it's still the same time, as between the sets of a workout. */
+const AWAY = 10 * 60_000
+
+/**
+ * Saves what no change has sent: what was logged in the workout in progress. With nothing new, it only sees that the last
+ * copy is still there; and one that another phone has saved since isn't covered.
+ */
+async function keepUp(): Promise<void> {
+  if (!allowed()) return
+  const { secret } = account.peek()
+  const live = activeSession.peek()
+  const logged = live ? Math.max(live.start, ...live.entries.flatMap((e) => e.sets.map((s) => s.at ?? 0))) : 0
+  if (!cloud.peek().dirty && logged <= (cloud.peek().lastUpload ?? 0)) {
+    const [newest] = await listCopies()
+    if (account.peek().secret !== secret) return
+    if (newest) return void (newest.id === cloud.peek().lastId && (await saveCloud({ lastUpload: Date.now() })))
+  }
+  await saveCloud({ dirty: true })
+  await backUpNow()
+}
+
+/** Counts the time that the app is on the screen. */
+function watchUse() {
+  let used = 0
+  /** on the screen since then, or 0; and when it was left */
+  let since = 0
+  let left = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const look = () => {
+    const on = document.visibilityState === 'visible'
+    if (on === !!since) return
+    const now = Date.now()
+    clearTimeout(timer)
+    if (!on) {
+      used += now - since
+      since = 0
+      left = now
+      return
+    }
+    if (left && now - left > AWAY) used = 0
+    since = now
+    if (used < USED) timer = setTimeout(() => void keepUp().catch(() => {}), USED - used)
+  }
+  document.addEventListener('visibilitychange', look)
+  look()
 }
 
 // ------------------------------------------------------------------ start
@@ -215,4 +258,5 @@ export async function startCloud(): Promise<void> {
   addEventListener('online', () => wake(500))
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wake(1000))
   wake(2000)
+  watchUse()
 }

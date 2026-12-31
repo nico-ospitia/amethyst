@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CLOUD_API_KEY, CLOUD_URL } from '../src/lib/cloud-config'
 import { isSecret, newSecret } from '../src/lib/secret'
 import type { Session } from '../src/lib/types'
@@ -242,31 +242,81 @@ describe('the copies', () => {
     expect(await copies(id)).toHaveLength(before + 1)
   })
 
-  it('restoring one keeps the sets logged since it was made', async () => {
-    const started: Session = { ...ongoing('w'), entries: [{ id: 'e', ex: 'BARBELL_BENCH_PRESS', sets: [{ id: 's1', type: 'n', done: false }] }] }
-    const logged: Session = { ...started, entries: [{ ...started.entries[0], sets: [{ id: 's1', type: 'n', w: 60, r: 8, done: true }] }] }
-    const { phone } = await inside(started)
-    const [{ id }] = await phone.listCopies()
-    phone.upsertSession(logged, true)
-    await phone.restoreCopy(id)
-    expect(phone.sessions.value).toEqual([logged])
-    const finished = { ...logged, end: T + 400_000 }
-    phone.upsertSession(finished, true)
-    await phone.restoreCopy(id)
-    expect(phone.sessions.value).toEqual([finished])
-    // a phone without it gets the workout in progress back
-    phone.sessions.value = []
-    await phone.restoreCopy(id)
-    expect(phone.sessions.value).toEqual([started])
-    expect(await phone.restoreCopy(999_999)).toBeNull()
-  })
+  describe('while the app is used', () => {
+    const set = (id: string, at: number) => ({ id, type: 'n' as const, w: 60, r: 8, done: true, at })
+    const training = (...sets: ReturnType<typeof set>[]): Session => ({ ...ongoing('w'), start: Date.now(), entries: [{ id: 'e', ex: 'BARBELL_BENCH_PRESS', sets }] })
+    /** The same phone, opened again with the time in our hands. */
+    const opened = async (phone: Phone) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+      const again = await open(phone)
+      await vi.waitFor(() => expect(again.cloudStatus.value).toBe('idle'))
+      return again
+    }
+    /** That long on the screen, or away from it. */
+    const spend = async (ms: number, seen = true) => {
+      vi.stubGlobal('document', { ...document, visibilityState: seen ? 'visible' : 'hidden' })
+      wake()
+      await vi.advanceTimersByTimeAsync(ms)
+    }
+    afterEach(() => {
+      vi.stubGlobal('document', { ...document, visibilityState: 'visible' })
+      vi.useRealTimers()
+    })
 
-  it('restoring one brings back what was changed later', async () => {
-    const { phone } = await inside(workout('a'))
-    const [{ id }] = await phone.listCopies()
-    phone.upsertSession(workout('a', T + 100_000, 'Renamed'), true)
-    await phone.restoreCopy(id)
-    expect(phone.sessions.value.map((s) => s.name)).toEqual(['Push'])
+    it('a minute saves the workout in progress as it is, once each time', async () => {
+      const { phone, id } = await inside(workout('a'))
+      const before = (await copies(id)).length
+      const again = await opened(phone)
+      again.upsertSession(training(set('s1', Date.now() + 1)), true)
+      await spend(50_000)
+      expect(await copies(id)).toHaveLength(before)
+      await spend(30_000, false)
+      await spend(5_000)
+      expect(await copies(id)).toHaveLength(before)
+      await spend(6_000)
+      await vi.waitFor(async () => expect(await copies(id)).toHaveLength(before + 1))
+      const { data, workouts } = (await copies(id)).at(-1)
+      expect([workouts, data.sessions.map((s: Session) => s.id)]).toEqual([1, ['a', 'w']])
+      // the rest of the workout is still the same time…
+      again.upsertSession(training(set('s1', T), set('s2', Date.now())), true)
+      await spend(180_000, false)
+      await spend(600_000)
+      expect(await copies(id)).toHaveLength(before + 1)
+      // …and after a while away, another
+      await spend(11 * 60_000, false)
+      await spend(61_000)
+      await vi.waitFor(async () => expect(await copies(id)).toHaveLength(before + 2))
+      expect((await copies(id)).at(-1).data.sessions[1].entries[0].sets).toHaveLength(2)
+    })
+
+    it('with nothing new it only sees that the last one is still there', async () => {
+      const { phone, id } = await inside(workout('a'))
+      const before = await copies(id)
+      const again = await opened(phone)
+      const saved = again.cloud.value.lastUpload!
+      await spend(61_000)
+      await vi.waitFor(() => expect(again.cloud.value.lastUpload).toBeGreaterThan(saved + 59_000))
+      expect(await copies(id)).toEqual(before)
+      // and if it isn't, it's saved again
+      await server.query('delete from private.account_copies where account = $1', [id])
+      await spend(11 * 60_000, false)
+      await spend(61_000)
+      await vi.waitFor(async () => expect((await copies(id)).map((c) => c.workouts)).toEqual([1]))
+    })
+
+    it('a newer one of another phone stays the newest', async () => {
+      const { phone, username, id } = await inside(workout('a'))
+      const other = await logIn(username)
+      other.upsertSession(workout('b'), true)
+      await saved(other)
+      const before = await copies(id)
+      const again = await opened(phone)
+      const was = again.cloud.value.lastUpload
+      await spend(61_000)
+      await spend(1_000)
+      expect(await copies(id)).toEqual(before)
+      expect(again.cloud.value.lastUpload).toBe(was)
+    })
   })
 })
 

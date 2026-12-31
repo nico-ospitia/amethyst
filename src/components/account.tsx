@@ -1,4 +1,4 @@
-import { AtSign, Ellipsis, History, KeyRound, LoaderCircle, LogIn, LogOut, Mail, RefreshCw, Trash2 } from 'lucide-preact'
+import { AtSign, Ellipsis, KeyRound, LoaderCircle, LogIn, LogOut, Mail, RefreshCw, Trash2 } from 'lucide-preact'
 import type { JSX } from 'preact'
 import { useState } from 'preact/hooks'
 import { cleanEmail, isEmail, isUsername } from '../../supabase/functions/amethyst-account/rules'
@@ -7,7 +7,7 @@ import { cloudMessage, cloudStatus } from '../lib/cloud'
 import { deleteAccount, gate, logOut, saveNow } from '../lib/enter'
 import { tr } from '../lib/i18n'
 import { account } from '../lib/state'
-import { CloudStatusText, RestoreCopy } from './cloud'
+import { CloudStatusText } from './cloud'
 import { EmailField, Field, PasswordField, PLAIN, Submit, useForm, useNewPassword, UsernameField } from './fields'
 import { confirm, InfoHeading, openMenu, Sheet, toast } from './ui'
 
@@ -98,7 +98,6 @@ function DeleteAccount() {
       }}
     >
       <p>{tr('Your account, its copies, your place in Friends and everything on this phone are deleted for good.')}</p>
-      <p class="muted small-text">{tr('To keep your workouts, save a backup file first, in Your data.')}</p>
       <PasswordField label={tr('Your password')} value={password} onChange={form.typed(setPassword)} error={form.at('password') && notMine()} />
       <Field label={tr('Type {word} to confirm', { word })}>
         {(a) => <input {...a} {...PLAIN} autocapitalize="characters" autocomplete="off" value={typed} onInput={(e) => setTyped(e.currentTarget.value)} />}
@@ -110,13 +109,12 @@ function DeleteAccount() {
   )
 }
 
-type Open = 'username' | 'email' | 'password' | 'restore' | 'delete'
+type Open = 'username' | 'email' | 'password' | 'delete'
 const titleOf = (what: Open) =>
   ({
     username: tr('Change my username'),
     email: tr('Change my email'),
     password: tr('Change my password'),
-    restore: tr('Restore an earlier copy'),
     delete: tr('Delete my account'),
   })[what]
 
@@ -164,7 +162,6 @@ export function AccountCard() {
         item('username', <AtSign size={18} />),
         item('email', <Mail size={18} />),
         item('password', <KeyRound size={18} />),
-        item('restore', <History size={18} />),
         item('delete', <Trash2 size={18} />),
       ],
       tr('Your account'),
@@ -173,7 +170,7 @@ export function AccountCard() {
   return (
     <section class="card account-card">
       <InfoHeading title={tr('Your account')}>
-        {tr('A copy of all your data is saved in it after every workout and whenever you change something. The newest 30 copies are kept, plus one per month.')} {tr("It isn't encrypted: whoever runs Amethyst could read it. Your friends only see what you share with them.")}
+        {tr('Everything you log is saved in it by itself: log in on another phone and there it is.')} {tr("It isn't encrypted: whoever runs Amethyst could read it. Your friends only see what you share with them.")}
       </InfoHeading>
       <p class="account-who">
         <strong>@{username}</strong>
@@ -205,7 +202,6 @@ export function AccountCard() {
         {open === 'username' && <ChangeUsername onDone={done} />}
         {open === 'email' && <ChangeEmail onDone={done} />}
         {open === 'password' && <ChangePassword onDone={done} />}
-        {open === 'restore' && <RestoreCopy onDone={done} />}
         {open === 'delete' && <DeleteAccount />}
       </Sheet>
     </section>

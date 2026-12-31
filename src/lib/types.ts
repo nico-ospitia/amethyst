@@ -170,7 +170,6 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark'
   rpe: boolean
   keepAwake: boolean
-  lastBackup?: number
   installDismissed?: boolean
   /** tags created by the user (also kept when no workout uses them) */
   tags?: string[]

@@ -1,7 +1,7 @@
 /*
  * Friends on emulated phones: turning it on, an invitation, the request and the yes, seeing each other's workouts and
  * records, reactions, a workout saved as a routine, what isn't shared, news, offline, stopping, saying who was at a
- * workout and copying it, the same account on another phone, an old invitation and an old backup file, and leaving.
+ * workout and copying it, the same account on another phone, an old invitation, and leaving.
  *
  *   BASE=http://127.0.0.1:4173/amethyst/ SHOTS=/tmp/shots node tests/e2e-friends.cjs
  *
@@ -412,29 +412,12 @@ const reactions = async () => (await server.query('select p.name, r.kind from pr
   assert(!(await leo.page.getByText('Eva').count()), 'they no longer see each other')
   assert((await reactions()) === '', 'and nothing is left of what they said')
 
-  console.log('10. From before accounts: an invitation with a code, and a backup file')
-  const [place, letters] = ['K7QM3XRAPZ9DH2VWT6NBEJ4C', 'ZZZM3XRAPZ9DH2VWT6NBEJ4C']
-  const { body: ana } = await server.rpc('amethyst_friends_join', { p_secret: place, p_name: 'Ana', p_look: {}, p_sharing: true })
-  await server.rpc('amethyst_friends_join', { p_secret: letters, p_name: 'Bea', p_look: {}, p_sharing: true })
-  await server.rpc('amethyst_friends_ask', { p_secret: letters, p_code: ana.me.code })
+  console.log('10. From before accounts: an invitation with a code')
+  const { body: ana } = await server.rpc('amethyst_friends_join', { p_secret: 'K7QM3XRAPZ9DH2VWT6NBEJ4C', p_name: 'Ana', p_look: {}, p_sharing: true })
   await friend(eva.page).fill(`${ana.me.code.slice(0, 4)}-${ana.me.code.slice(4)}`)
   await btn(eva.page, 'Send request').click()
   await toast(eva.page, 'Request sent to Ana')
   assert(true, 'the code of an old invitation still works')
-  const backup = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'amethyst-')), 'backup.json')
-  fs.writeFileSync(backup, JSON.stringify({ app: 'amethyst', version: 1, exportedAt: '2026-01-01', settings: {}, sessions: [], routines: [], body: [], customExercises: [], friends: { secret: place, name: 'Ana' } }))
-  const old = await phone(browser, errors)
-  await signUp(old.page, 'ana')
-  await btn(old.page, 'Settings').click()
-  await old.page.locator('input[type=file][accept*=json]').setInputFiles(backup)
-  await old.page.getByText('Stay in Friends as Ana?').waitFor()
-  await shot(old.page, 'stay')
-  await btn(old.page, 'Stay').click()
-  await toast(old.page, 'You are back in Friends')
-  await goBack(old.page)
-  await openFriends(old.page)
-  assert((await old.page.getByText('Wants to be your friend').count()) === 2, 'and an old file brings that place in Friends to the account')
-  assert((await server.query("select a.username from private.friend_people p join private.accounts a on a.id = p.account where p.name = 'Ana'"))[0].username === 'ana', 'which is now found by its username')
 
   console.log('11. Leaving')
   await btn(eva.page, 'Friends options').click()

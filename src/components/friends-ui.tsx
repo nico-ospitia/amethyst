@@ -1,12 +1,11 @@
 import { ChevronRight, Clock, Copy, LoaderCircle, Share, SmilePlus, Trophy, UserPlus, Users } from 'lucide-preact'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { bring, signedIn } from '../lib/account'
 import { lookKey, lookOf } from '../lib/avatar'
 import { copyText } from '../lib/clipboard'
 import { exById, exName } from '../lib/exercises'
 import { asSession, type FriendWorkout, type Person, type Reaction, REACTION_KINDS, type ReactionKind, REACTIONS, workoutKey } from '../lib/friend-data'
-import { askFriend, at, friendNews, friends, friendsErrorText, friendsOn, isFriendName, matesAt, react, reactionsTo, readFriend, resumeFriends } from '../lib/friends'
+import { askFriend, at, friendNews, friends, friendsErrorText, isFriendName, matesAt, react, reactionsTo, readFriend } from '../lib/friends'
 import { tr } from '../lib/i18n'
 import { move, quake } from '../lib/motion'
 import { go } from '../lib/router'
@@ -20,7 +19,7 @@ import { Sheet } from './sheet'
 import { Sticker } from './sticker'
 import { Tick } from './tick'
 import { WithLine } from './together'
-import { confirm, toast } from './ui'
+import { toast } from './ui'
 
 /** Home: the way to Friends, with how much is new there. */
 export function FriendsButton() {
@@ -278,22 +277,4 @@ export function FriendWorkoutCard({ f, who, isNew }: { f: FriendWorkout; who?: P
       <MyReaction f={f} corner />
     </div>
   )
-}
-
-/** After restoring a file from before accounts, made while Friends was on: go on as that person, if this account isn't anybody there yet. */
-export async function offerFriends(saved: { secret: string; name: string } | undefined): Promise<void> {
-  if (!saved || friendsOn.peek() || !signedIn.peek()) return
-  const yes = await confirm(tr('Stay in Friends as {name}?', { name: saved.name }), {
-    body: tr('That backup has your place in Friends: your friends, and what you share with them.'),
-    ok: tr('Stay'),
-    cancel: tr('Not now'),
-  })
-  if (!yes) return
-  try {
-    await bring({ friends: saved.secret })
-    await resumeFriends()
-    toast(tr('You are back in Friends'))
-  } catch (e) {
-    toast(friendsErrorText(e), 'error')
-  }
 }

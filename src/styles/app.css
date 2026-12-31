@@ -7247,43 +7247,6 @@ button.fr-pal:active {
   color: var(--bad);
   font-size: 14px;
 }
-.copy-list {
-  list-style: none;
-  margin: 8px 0 12px;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-  max-height: 46vh;
-  overflow-y: auto;
-}
-.copy-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  text-align: left;
-}
-.copy-row strong {
-  margin-right: 8px;
-}
-.copy-row.on {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-}
-.radio-dot {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid var(--ink-3);
-}
-.copy-row.on .radio-dot {
-  border: 6px solid var(--brand);
-}
 
 /* ------------------------------------------------------------------ lb ↔ kg (plates.tsx) */
 .conv-row {
