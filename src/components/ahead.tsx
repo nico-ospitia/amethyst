@@ -60,10 +60,7 @@ export function AheadSlider(props: {
 
   return (
     <div class="ahead" style={{ '--p': hours / AHEAD }}>
-      <p class="ahead-text">
-        <strong>{when}</strong>
-        <span>{left}</span>
-      </p>
+      <p class="ahead-text">{when}</p>
       <div class="ahead-track">
         <i class="ahead-line" aria-hidden="true" />
         {props.groups.map(

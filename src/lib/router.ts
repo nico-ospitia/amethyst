@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals'
 import { flushSync } from 'preact/compat'
-import { fly } from './flight'
+import { BODY, fly } from './flight'
 import { pageTo, pageTop } from './page'
 
 /**
@@ -78,12 +78,13 @@ function show(next: Route, top: number) {
 
 /** The last page asked for. */
 let wanted = route.peek()
-/** Between the page of an exercise and where its photo was tapped, the photo flies. */
+/** Between the page of an exercise and where its photo was tapped, the photo flies; between Home and the body's, the body. */
 const change = (next: Route, back: boolean, top: number) => {
   wanted = next
-  const ex = back ? route.peek() : next
+  const page = back ? route.peek() : next
+  const photo = page.name === 'exercise' ? page.id! : page.name === 'body' && BODY
   // it takes off a moment later: someone in a hurry may have gone back by then
-  if (ex.name === 'exercise') fly(ex.id!, back, () => wanted === next && show(next, top))
+  if (photo) fly(photo, back, () => wanted === next && show(next, top))
   else show(next, top)
 }
 

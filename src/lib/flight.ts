@@ -1,15 +1,18 @@
 import { reducedMotion } from './motion'
 
 /**
- * The photo of an exercise grows into its page, and goes back to its place in the list. It's a view transition
- * (iOS 18, Chrome 111); where there is none, the page just changes. `Thumb` and `PhotoPlayer` mark the photos.
+ * The photo of an exercise grows into its page, and goes back to its place in the list; so does the body on Home. It's a
+ * view transition (iOS 18, Chrome 111); where there is none, the page just changes. `data-photo` says what each one is:
+ * the id of the exercise, or this.
  */
-const NAME = 'photo'
+export const BODY = 'body'
+/** app.css moves each kind in its own way. */
+const kind = (id: string) => (id === BODY ? 'figure' : 'photo')
 
 let finger = { x: 0, y: 0 }
 if (typeof addEventListener !== 'undefined') addEventListener('pointerdown', (e) => (finger = { x: e.clientX, y: e.clientY }), { capture: true, passive: true })
 
-/** The photo of this exercise on the screen: the big one of its page, or the small one nearest to `near`. */
+/** This photo on the screen: the big one of its page, or the small one nearest to `near`. */
 function photoOf(id: string, near: { x: number; y: number }): HTMLElement | null {
   const seen = [...document.querySelectorAll<HTMLElement>(`main [data-photo=${JSON.stringify(id)}]`)]
     .map((el) => ({ el, r: el.getBoundingClientRect(), img: el instanceof HTMLImageElement ? el : null }))
@@ -34,7 +37,7 @@ export function crossFade(change: () => Promise<void>): void {
   t.finished.catch(() => {})
 }
 
-/** Runs `change` (which changes the screen at once) while the photo of exercise `id` flies from where it is to where it ends up. */
+/** Runs `change` (which changes the screen at once) while the photo `id` flies from where it is to where it ends up. */
 export function fly(id: string, back: boolean, change: () => void): void {
   const doc = document as Doc
   const near = back ? from.get(id) : finger
@@ -47,7 +50,7 @@ export function fly(id: string, back: boolean, change: () => void): void {
   const calm = reducedMotion()
   const root = document.documentElement
   const way = back ? 'land' : 'fly'
-  const name = (el: HTMLElement | null, on: boolean) => el && el.style.setProperty('view-transition-name', on ? NAME : 'none')
+  const name = (el: HTMLElement | null, on: boolean) => el && el.style.setProperty('view-transition-name', on ? kind(id) : 'none')
   if (!calm) name(start, true)
   root.dataset.flight = way
   let end: HTMLElement | null = null

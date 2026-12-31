@@ -112,16 +112,18 @@ async function hasFocus(loc) {
 
 /** Takes the WebGL context of a 3D canvas away, as a phone does. true: a new canvas took its place and there's a body on it. */
 async function comesBack(canvas) {
-  // the picture of a canvas with nothing on it (or with a line of text) weighs much less
+  // its picture weighs less with nothing on the canvas (or with a line of text), whatever there is around it
   const weight = async () => (await canvas.screenshot()).length
+  const full = await weight()
   await canvas.evaluate((c) => (c.style.opacity = 0))
   const empty = await weight()
+  if (full < empty * 1.05) return false
   await canvas.evaluate((c) => {
     c.dataset.gone = '1'
     c.getContext('webgl').getExtension('WEBGL_lose_context').loseContext()
   })
   for (let i = 0; i < 40; i++) {
-    if (!(await canvas.evaluate((c) => c.dataset.gone)) && (await weight()) > empty * 3) return true
+    if (!(await canvas.evaluate((c) => c.dataset.gone)) && (await weight()) > empty + (full - empty) * 0.75) return true
     await canvas.page().waitForTimeout(150)
   }
   return false
@@ -614,20 +616,20 @@ async function confirmDialog(page, ok) {
   await homeBody.locator('img').waitFor({ timeout: 60_000 })
   // standing still, so the chest is where it's tapped
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  assert((await homeBody.locator('.says.on').count()) === 0, 'home: the body, without a word')
   await homeBody.locator('.home-figure').click()
-  await homeBody.locator('.says.on').waitFor({ timeout: 60_000 })
-  const said = (await homeBody.locator('.say').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim())
-  assert(said.some((t) => /^Chest \d+ (h|days?)$/.test(t)) && said.length <= 6, `…until it's tapped: what is recovering, and for how long (${said.join(', ')})`)
-  await shot(page, 'home-body')
-  await homeBody.locator('.say', { hasText: 'Chest' }).click()
   await page.getByRole('heading', { name: 'Body status' }).waitFor()
-  const bodyCanvas = page.locator('.body-hero canvas')
-  await page.locator('.body-hero .body3d-msg').waitFor({ state: 'detached' })
-  const heroBox = await bodyCanvas.boundingBox()
-  await bodyCanvas.click({ position: { x: heroBox.width / 2, y: heroBox.height * 0.27 } })
+  const bodyNow = page.locator('.body-now')
+  await bodyNow.locator('.says.on').waitFor({ timeout: 60_000 })
+  const labels = bodyNow.locator('.say')
+  const said = (await labels.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim())
+  const chest = said.findIndex((t) => /^Chest \d+ (h|days?)$/.test(t))
+  assert(chest >= 0 && said.length <= 6, `a tap on the body opens how it is: what is recovering, and for how long (${said.join(', ')})`)
+  const bodyCanvas = bodyNow.locator('canvas')
+  // where its line ends
+  const onChest = await bodyNow.locator('.says g circle').nth(chest).evaluate((c) => ({ x: c.cx.baseVal.value, y: c.cy.baseVal.value }))
+  await bodyNow.click({ position: onChest })
   const tipText = (await page.locator('.muscle-tip > div').innerText()).replace(/\s+/g, ' ')
-  assert(/^Chest \d+½? sets this week Recovered in ~\d+ (h|days)$/.test(tipText), `a tap on the chest says how it is (${tipText})`)
+  assert(/^Chest \d+½? sets this week Recovered in ~\d+ (h|days)$/.test(tipText), `the chest's line ends on it, and a tap there says more (${tipText})`)
   await bodyCanvas.click({ position: { x: 12, y: 12 } })
   assert((await page.locator('.muscle-tip').count()) === 0, 'a tap next to the body puts the bubble away')
   await page.emulateMedia({ reducedMotion: null })
@@ -640,7 +642,7 @@ async function confirmDialog(page, ok) {
   await card('Suggested exercises').getByRole('button', { name: 'About “Suggested exercises”' }).click()
   assert((await card('Suggested exercises').locator('.info-note').innerText()).startsWith('For the rested muscles'), 'Suggested exercises: ⓘ opens it')
   await page.locator('.ahead-days button').last().click()
-  await page.locator('.ahead-text', { hasText: 'Everything has recovered' }).waitFor()
+  await bodyNow.locator('.say', { hasText: 'All ready' }).waitFor()
   assert((await card('Recovering').count()) === 0 && (await card('Ready to train').innerText()).includes('Chest'), 'the slider: three days ahead the chest is ready too')
   await page.locator('.ahead-days button', { hasText: 'Now' }).click()
   await card('Recovering').waitFor()
@@ -921,7 +923,8 @@ async function confirmDialog(page, ok) {
   // what the avatar does with a muscle left alone for a week
   const skips = async (how) => {
     await page.evaluate(() => (location.hash = '#/body'))
-    await page.locator('.body-legend li', { hasText: `${how}: 7+ days without training` }).waitFor()
+    await page.getByRole('button', { name: 'About “Ready to train”' }).click()
+    await page.locator('.info-note', { hasText: `${how}: 7+ days without training` }).waitFor()
     await page.goBack()
     await page.locator('.range-zone').first().waitFor()
   }
@@ -1397,7 +1400,7 @@ async function confirmDialog(page, ok) {
   await startBtn().waitFor()
   await page.locator('.home-figure').click()
   await page.waitForTimeout(300)
-  assert((await page.locator('.home-body .says').innerText()) === '' && !(await page.locator('.home-body .sr-only').count()), 'Home: the body says nothing while it is off')
+  assert((await startBtn().isVisible()) && !(await page.locator('.body-now, .home-body .sr-only').count()), 'Home: a tap on the body does nothing while it is off')
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.locator('label.toggle-row', { hasText: 'Show how your muscles are doing' }).click()
   assert(await bodySwitch.isChecked(), 'and back on')

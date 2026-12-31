@@ -563,6 +563,12 @@ html[data-flight='fly']::view-transition-new(root) {
   animation-duration: 0.4s;
   animation-timing-function: var(--ease-photo);
 }
+/* the body lets the page through: one picture of it gives way to the other */
+::view-transition-group(figure) {
+  z-index: 1;
+  animation-duration: 0.4s;
+  animation-timing-function: var(--ease-photo);
+}
 ::view-transition-image-pair(photo) {
   overflow: clip;
   animation: vt-round 0.4s var(--ease-photo) both;
@@ -1747,7 +1753,8 @@ button.link-like::after {
   max-height: 340px;
   margin-block: auto -4px;
 }
-.home-body::before {
+.home-body::before,
+.body-now::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -1780,7 +1787,7 @@ button.link-like::after {
     transform: scale(1.005, 1.01);
   }
 }
-/* what a tap on it says: a label at its side for each part that's recovering */
+/* around the body on its own page: a label at its side for each part that's recovering, with a line to it */
 .says {
   position: absolute;
   inset: 0;
@@ -1795,6 +1802,8 @@ button.link-like::after {
 .says svg {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: visible;
 }
 .says line {
@@ -1818,21 +1827,15 @@ button.link-like::after {
 }
 .say {
   position: absolute;
-  min-height: 34px;
   margin-top: -17px;
   padding: 0 13px;
+  line-height: 34px;
   border-radius: 999px;
   color: color-mix(in srgb, var(--ink-2), var(--ink) 40%);
   background: var(--seg-thumb);
   box-shadow: 0 6px 20px var(--glass-shade);
   font-size: 15px;
   white-space: nowrap;
-}
-/* small to look at, 44px to tap */
-.say::after {
-  content: '';
-  position: absolute;
-  inset: -5px 0;
 }
 .say b {
   font-weight: 600;
@@ -1844,13 +1847,12 @@ button.link-like::after {
 .say.right {
   right: 0;
 }
+/* nothing is recovering: what it says itself */
 .say.alone {
-  left: 50%;
-  top: 24px;
-  transform: translateX(-50%);
+  left: calc(50% + 40px);
+  top: 26px;
 }
 .says.on .say {
-  pointer-events: auto;
   animation: say 0.3s calc(var(--n, 0) * 45ms) var(--ease-back) backwards;
 }
 .says.on g {
@@ -7573,31 +7575,37 @@ button.fr-pal:active {
 .dot-idle {
   box-shadow: inset 0 0 0 2px var(--warm);
 }
-/* with the slider under it, both fit on a small phone */
-.body-hero .body3d {
-  height: clamp(300px, 49dvh, 420px);
+/* the body at the top of its own page (resting-body.tsx), over the same light as on Home */
+.body-now {
+  position: relative;
+  isolation: isolate;
+  height: clamp(240px, 41dvh, 360px);
+  margin: 4px 0 10px;
+}
+/* a tapped muscle says it all: the lines wait */
+.body-now:has(.muscle-tip) .says {
+  opacity: 0.12;
+}
+.body-empty {
+  margin: 0;
+  text-align: center;
+}
+/* the moment on the slider, at the other end of a title: it comes and goes without moving what's under it */
+.body-when {
+  justify-self: end;
+  height: 0;
+  margin-bottom: -10px;
+  line-height: 22px;
 }
 /* the body in the next days (ahead.tsx) */
 .ahead {
   --knob: 28px;
-  margin: 10px 0 2px;
 }
 .ahead-text {
-  display: grid;
-  gap: 1px;
   margin: 0;
-}
-.ahead-text strong {
   font: 600 19px/1.25 var(--display);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-}
-.ahead-text span {
-  font-size: 13.5px;
-  line-height: 1.35;
-  /* two lines, so nothing under it moves as the list gets shorter */
-  min-height: 2.7em;
-  color: var(--ink-2);
 }
 .ahead-track {
   position: relative;
@@ -7681,7 +7689,7 @@ button.fr-pal:active {
 .ahead-days {
   display: flex;
   justify-content: space-between;
-  margin: -6px -6px 0;
+  margin: -6px -6px -10px;
 }
 .ahead-days button {
   min-width: 44px;
@@ -7694,16 +7702,6 @@ button.fr-pal:active {
 }
 .ahead-days button.on {
   color: var(--brand-text);
-}
-.body-legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 13px;
-  color: var(--ink-2);
 }
 .group-list {
   list-style: none;
@@ -7749,9 +7747,6 @@ button.fr-pal:active {
   height: 100%;
   border-radius: 3px;
   background: var(--recover);
-}
-.body-note {
-  margin: 2px 6px 0;
 }
 .swap-btn {
   flex: none;

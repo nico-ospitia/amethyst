@@ -146,8 +146,8 @@ const SLOP = 7
  * With `finale`, it grows into the workout as you watch, once.
  * With `tip`, tapping a muscle lights it up and shows what `tip` says about it in a bubble, which follows it as it turns.
  * With `poster`, that picture (bodyPoster) stands in for it until it's touched, and it doesn't turn by itself.
- * `onTap`, in place of `tip`, gets a tap anywhere and how to find the muscles in the picture (null: there's no 3D), and
- * `onTurn` is told when a finger starts to turn it.
+ * `onTap`, in place of `tip`, gets a tap anywhere. `onTurn` is told when a finger starts to turn it, and `onStill` when
+ * it's drawn and each time it stops turning, with how to find the muscles in the picture (null: there's no 3D).
  */
 export function Body3D(props: {
   work: Map<string, number>
@@ -158,8 +158,9 @@ export function Body3D(props: {
   finale?: Finale | null
   tip?: (muscle: string) => ComponentChildren
   poster?: string | null
-  onTap?: (where: Where | null) => void
+  onTap?: () => void
   onTurn?: () => void
+  onStill?: (where: Where | null) => void
 }) {
   const latest = useRef(props)
   latest.current = props
@@ -177,20 +178,18 @@ export function Body3D(props: {
   const [muscle, setMuscle] = useState<string | null>(null)
   /** a tap that came before the body was ready */
   const early = useRef<[number, number] | null>(null)
+  /** the body `onStill` was told about: it doesn't move when only its muscles change */
+  const told = useRef<Mesh | null>(null)
   /** something changed since the last frame */
   const dirty = useRef(true)
   /** when it may go on turning by itself */
   const idleUntil = useRef(0)
   const dragging = useRef(false)
-  const [live, setLive] = useState(!card)
+  const [live, setLive] = useState(!card || !!props.onStill)
   const [failed, setFailed] = useState<string | null>(null)
-  /** the same, for a tap */
-  const broken = useRef(false)
   const fail = (why: string) => {
-    broken.current = true
     setFailed(why)
-    if (early.current) latest.current.onTap?.(null)
-    early.current = null
+    latest.current.onStill?.(null)
   }
   const [ready, setReady] = useState(false)
   const [shown, setShown] = useState(false)
@@ -227,20 +226,29 @@ export function Body3D(props: {
     }
   }, [live, round])
 
+  /** The camera now, for what's in the picture. */
+  const camera = (s: GLState, el: HTMLElement) => cameraOf(s, angle.current, el.clientWidth / Math.max(1, el.clientHeight), framing)
+  const still = () => {
+    const s = st.current
+    const el = box.current
+    if (!s?.mesh || !el) return
+    const { body, look } = s.mesh
+    const cam = camera(s, el)
+    latest.current.onStill?.((muscles) => spotsOf(body, look.sex, s.shape, cam, muscles))
+  }
   const tap = (x: number, y: number) => {
     const s = st.current
     const el = box.current
     const p = latest.current
-    if (!el || !(p.tip || p.onTap)) return
-    if (broken.current) return p.onTap?.(null)
+    if (p.onTap) return p.onTap()
+    if (!el || !p.tip) return
     if (!s?.mesh) {
       early.current = [x, y]
       return
     }
     const { clientWidth: w, clientHeight: h } = el
     const { body, look } = s.mesh
-    const cam = cameraOf(s, angle.current, w / Math.max(1, h), framing)
-    if (p.onTap) return p.onTap((muscles) => spotsOf(body, look.sex, s.shape, cam, muscles))
+    const cam = camera(s, el)
     const got = pickMuscle(body, look.sex, s.shape, cam, x, y, w, h)
     if (!got || got.muscle === muscleNow.current) return setMuscle(null)
     s.gl.bindBuffer(s.gl.ARRAY_BUFFER, s.lit)
@@ -274,6 +282,8 @@ export function Body3D(props: {
       } else draw(s, angle.current, false, framing)
       dirty.current = true
       setShown(true)
+      if (told.current !== mesh) still()
+      told.current = mesh
       if (early.current) tap(...early.current)
       early.current = null
     }
@@ -293,11 +303,13 @@ export function Body3D(props: {
     const el = box.current!
     let down: { x: number; y: number; t: number; id: number } | null = null
     let lastX = 0
+    let held = 0
     const start = (e: PointerEvent) => {
       if (!e.isPrimary) return
       dragging.current = false
-      // its picture gives way to the real one as soon as a finger lands on it
-      setLive(true)
+      // its picture gives way to the real one as soon as a finger lands on it, unless that may be a tap to leave
+      if (latest.current.onTap) held = window.setTimeout(setLive, 110, true)
+      else setLive(true)
       down = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }
       lastX = e.clientX
       el.setPointerCapture(e.pointerId)
@@ -309,6 +321,7 @@ export function Body3D(props: {
         if (Math.abs(e.clientX - down.x) < SLOP) return
         dragging.current = true
         lastX = e.clientX
+        setLive(true)
         latest.current.onTurn?.()
       }
       angle.current += (e.clientX - lastX) * 0.012
@@ -317,11 +330,13 @@ export function Body3D(props: {
     }
     const end = (e: PointerEvent) => {
       if (e.pointerId !== down?.id) return
-      const still = !dragging.current && Math.hypot(e.clientX - down.x, e.clientY - down.y) < SLOP && e.timeStamp - down.t < TAP
+      clearTimeout(held)
+      if (dragging.current) still()
+      const tapped = !dragging.current && Math.hypot(e.clientX - down.x, e.clientY - down.y) < SLOP && e.timeStamp - down.t < TAP
       down = null
       dragging.current = false
       idleUntil.current = performance.now() + 2500
-      if (e.type === 'pointerup' && still && !growing.current) {
+      if (e.type === 'pointerup' && tapped && !growing.current) {
         const r = el.getBoundingClientRect()
         tap(e.clientX - r.left, e.clientY - r.top)
       }
@@ -331,6 +346,7 @@ export function Body3D(props: {
     el.addEventListener('pointerup', end)
     el.addEventListener('pointercancel', end)
     return () => {
+      clearTimeout(held)
       el.removeEventListener('pointerdown', start)
       el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', end)
@@ -342,7 +358,7 @@ export function Body3D(props: {
   useEffect(() => {
     if (!ready) return
     const el = box.current!
-    const still = reducedMotion()
+    const calm = reducedMotion()
     let raf = 0
     let visible = true
     let last = performance.now()
@@ -368,7 +384,7 @@ export function Body3D(props: {
         if (idle) angle.current = at.angle
         if (latest.current.finale.over) growing.current = null
         dirty.current = true
-      } else if (!still && !card && idle) {
+      } else if (!calm && !card && idle) {
         angle.current += dt * 0.00045
         dirty.current = true
       }
@@ -376,7 +392,7 @@ export function Body3D(props: {
       if (on || p.light) {
         p.light += ((on ? 1 : 0) - p.light) * (1 - Math.exp(-dt / 55))
         if (!on && p.light < 0.02) p.light = 0
-        s.light = p.light * (still ? 1 : 0.88 + 0.12 * Math.cos((t - p.at) / 420))
+        s.light = p.light * (calm ? 1 : 0.88 + 0.12 * Math.cos((t - p.at) / 420))
         dirty.current = true
       }
       const fits = el.clientWidth * 10_000 + el.clientHeight
@@ -386,8 +402,7 @@ export function Body3D(props: {
       dirty.current = false
       draw(s, angle.current, false, framing)
       if (!on || !p.hit || !bubble.current) return
-      const cam = cameraOf(s, angle.current, el.clientWidth / Math.max(1, el.clientHeight), framing)
-      follow(bubble.current, el, project(cam, hitPoint(s.shape, s.mesh.body.tris, p.hit)))
+      follow(bubble.current, el, project(camera(s, el), hitPoint(s.shape, s.mesh.body.tris, p.hit)))
     }
     raf = requestAnimationFrame(frame)
     const io = new IntersectionObserver(([e]) => {
