@@ -47,4 +47,6 @@ if (typeof document !== 'undefined') {
   }
   addEventListener('focusout', later)
   window.visualViewport?.addEventListener('resize', later)
+  // an iPhone's document can move until the app has grown to the whole screen (app.css)
+  addEventListener('scroll', (e) => e.target === document && later(), { passive: true })
 }

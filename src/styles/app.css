@@ -144,6 +144,20 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
 }
+/* An app opened from the Home Screen starts out shorter than an iPhone's screen, by as much as the clock takes up, and
+   everything held to the bottom stays that far from it. It only grows to the whole screen when the document is as tall
+   as that and could scroll. Once it has grown there's nothing left to scroll. */
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    html {
+      height: min(100lvh, 100% + env(safe-area-inset-top, 0px));
+    }
+    html,
+    body {
+      overflow: visible;
+    }
+  }
+}
 body {
   margin: 0;
   background: var(--bg);
