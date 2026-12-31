@@ -68,8 +68,19 @@ export function matchesTags(s: Pick<Session, 'tags'>, selected: string[], mode: 
   return mode === 'all' ? selected.every((t) => hasTag(s.tags, t)) : selected.some((t) => hasTag(s.tags, t))
 }
 
-/** Tag filter on the History tab (kept while you open a workout and come back). */
-export const historyFilter = signal<{ tags: string[]; mode: TagMode }>({ tags: [], mode: 'any' })
+/** What the History tab shows (history-filter.ts): kept while you open a workout and come back. */
+export interface HistoryFilter {
+  names: string[]
+  tags: string[]
+  /** with several tags: the workouts with any of them, or only with all */
+  mode: TagMode
+  /** keys of BODY_GROUPS */
+  muscles: string[]
+  /** only the ones with records */
+  records: boolean
+}
+export const NO_FILTER: HistoryFilter = { names: [], tags: [], mode: 'any', muscles: [], records: false }
+export const historyFilter = signal<HistoryFilter>(NO_FILTER)
 
 function rewrite(fn: (tags: string[]) => string[] | null): { s: Session[]; r: Routine[] } {
   const s: Session[] = []

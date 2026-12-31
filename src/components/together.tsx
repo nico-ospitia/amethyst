@@ -38,15 +38,25 @@ export function withWho(all: Mate[]): string {
   return names ? tr('with you and {names}', { names }) : tr('with you')
 }
 
-/** …with their heads. */
+/** Their heads. */
+export function WithHeads({ all }: { all: Mate[] }) {
+  if (!all.length) return null
+  return (
+    <span class="with-heads" role="img" aria-label={withWho(all)}>
+      {all.slice(0, 4).map((m) => (
+        <MateFace key={m.id} m={m} size={24} />
+      ))}
+    </span>
+  )
+}
+
+/** …and who they are. */
 export function WithLine({ all }: { all: Mate[] }) {
   if (!all.length) return null
   return (
     <span class="with-line">
-      <span class="with-heads" aria-hidden="true">
-        {all.slice(0, 4).map((m) => (
-          <MateFace key={m.id} m={m} size={24} />
-        ))}
+      <span aria-hidden="true">
+        <WithHeads all={all} />
       </span>
       <span>{withWho(all)}</span>
     </span>

@@ -22,7 +22,7 @@ import { friends } from '../lib/friends'
 import { LANGUAGES, tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { history, latestWeight, memoryOnly, persistent, settings, updateSettings } from '../lib/state'
-import { allTags, historyFilter } from '../lib/tags'
+import { allTags, historyFilter, NO_FILTER } from '../lib/tags'
 import { cardSizeOf } from '../lib/share-card'
 import { fmtWeight, weightUnit } from '../lib/units'
 import { fmtDate, localStamp, plural } from '../lib/util'
@@ -307,7 +307,7 @@ export function SettingsScreen() {
         open={tagsOpen}
         onClose={() => setTagsOpen(false)}
         onShow={(tag) => {
-          historyFilter.value = { tags: [tag], mode: 'any' }
+          historyFilter.value = { ...NO_FILTER, tags: [tag] }
           setTagsOpen(false)
           go('history')
         }}

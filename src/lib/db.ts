@@ -83,3 +83,29 @@ export async function setKV<T>(key: string, value: T): Promise<void> {
 }
 
 export const usingMemoryFallback = () => memory !== null
+
+/**
+ * Keeps no more than `most` of something that can be made again, each under `key(id)`: the ones that went longest without
+ * being used leave first. The order is kept in `list`.
+ */
+export function shelf(list: string, most: number, key: (id: string) => string) {
+  let kept: Promise<string[]> | undefined
+  const all = () => (kept ??= getKV<string[]>(list).then((ids) => ids ?? []))
+  return {
+    ids: all,
+    async add(id: string, value: unknown) {
+      await setKV(key(id), value)
+      const ids = await all()
+      if (ids.includes(id)) ids.splice(ids.indexOf(id), 1)
+      ids.push(id)
+      for (const old of ids.splice(0, Math.max(0, ids.length - most))) void remove('kv', key(old))
+      await setKV(list, ids)
+    },
+    async take<T>(id: string): Promise<T | undefined> {
+      const value = await getKV<T>(key(id))
+      const ids = await all()
+      if (value && ids.includes(id)) ids.push(...ids.splice(ids.indexOf(id), 1))
+      return value
+    },
+  }
+}

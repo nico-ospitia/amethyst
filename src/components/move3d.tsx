@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { lookKey, lookOf } from '../lib/avatar'
 import { onLost } from '../lib/body-gl'
 import { exName } from '../lib/exercises'
@@ -6,7 +6,7 @@ import { tr } from '../lib/i18n'
 import { move as play, reducedMotion } from '../lib/motion'
 import { loadMoves, moveOf } from '../lib/moves'
 import type { Reel, Stage, View } from '../lib/reel'
-import { askStill, meshOf, savedStill, stillNow } from '../lib/stills'
+import { askStill, meshOf, moveShot, savedStill, type Shot, stillNow } from '../lib/stills'
 import { settings } from '../lib/state'
 import { type Tempo, tempoOf } from '../lib/tempo'
 import type { Exercise } from '../lib/types'
@@ -89,7 +89,7 @@ export function MovePlayer({ ex, big }: { ex: Exercise; big?: boolean }) {
   const [round, setRound] = useState(0)
 
   useEffect(() => {
-    if (!poster) void savedStill(id).then((s) => s && setPoster(s.url))
+    if (!poster) void savedStill(moveShot(id)).then((s) => s && setPoster(s.url))
   }, [id])
 
   useEffect(() => {
@@ -247,10 +247,10 @@ function watch(el: Element, tell: (seen: boolean) => void): () => void {
   }
 }
 
-/** The picture of an exercise without a photo. `children` until it's drawn, or if this phone can't draw 3D. */
-export function MoveStill({ id, ex, children }: { id: string; ex: Exercise; children: preact.ComponentChildren }) {
+/** One of the pictures of stills.ts, asked for when it's about to be on the screen. */
+export function useStill(shot: Shot) {
   const box = useRef<HTMLSpanElement>(null)
-  const [url, setUrl] = useState(() => stillNow(id))
+  const [url, setUrl] = useState(() => stillNow(shot.id))
   /** it wasn't there from the start: it comes into focus, like the photos */
   const [fresh] = useState(!url)
   const key = lookKey(lookOf(settings.value))
@@ -258,13 +258,19 @@ export function MoveStill({ id, ex, children }: { id: string; ex: Exercise; chil
     let stop: (() => void) | undefined
     const away = watch(box.current!, (seen) => {
       stop?.()
-      stop = seen ? askStill(id, setUrl) : undefined
+      stop = seen ? askStill(shot, setUrl) : undefined
     })
     return () => {
       away()
       stop?.()
     }
-  }, [id, key])
+  }, [shot, key])
+  return { box, url, fresh }
+}
+
+/** The picture of an exercise without a photo. `children` until it's drawn, or if this phone can't draw 3D. */
+export function MoveStill({ id, ex, children }: { id: string; ex: Exercise; children: preact.ComponentChildren }) {
+  const { box, url, fresh } = useStill(useMemo(() => moveShot(id), [id]))
   return (
     <span ref={box} class="thumb-3d">
       {url ? <img src={url} class={fresh ? 'fresh' : ''} alt="" draggable={false} data-photo={ex.id} /> : children}

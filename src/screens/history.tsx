@@ -1,176 +1,107 @@
-import { Clock, Dumbbell, Tag, Trophy, X } from 'lucide-preact'
+import { Dumbbell, Trophy } from 'lucide-preact'
 import { useMemo, useState } from 'preact/hooks'
+import { HistoryFilters } from '../components/history-filters'
+import { useStill } from '../components/move3d'
 import { ManageTags, TagChips } from '../components/tags'
-import { WithLine } from '../components/together'
-import { Chip, Empty, Segmented, Stat, TopBar } from '../components/ui'
-import { exById, exName, getEx } from '../lib/exercises'
+import { WithHeads } from '../components/together'
+import { Empty, TopBar } from '../components/ui'
+import { exById } from '../lib/exercises'
 import { matesOf } from '../lib/friends'
+import { matches, type Past, pastOf } from '../lib/history-filter'
 import { tr } from '../lib/i18n'
+import { pairs } from '../lib/pairs'
 import { go } from '../lib/router'
 import { history, settings } from '../lib/state'
-import { pairs } from '../lib/pairs'
-import { recordSets, sessionTotals } from '../lib/stats'
-import { allTags, hasTag, historyFilter, matchesTags, tagKey, type TagMode } from '../lib/tags'
-import { compact, kgTo, weightUnit } from '../lib/units'
-import { fmtDate, fmtLength, fmtMonth, plural, relativeDay, workoutName } from '../lib/util'
+import { recordSets } from '../lib/stats'
+import { afterShot } from '../lib/stills'
+import { historyFilter, NO_FILTER } from '../lib/tags'
+import { kgTo, weightUnit } from '../lib/units'
+import { capitalize, DAY, dateFormat, fmtMonth, fmtShortDate, plural, startOfDay } from '../lib/util'
 
-function TagFilterBar(props: { onManage: () => void }) {
-  const f = historyFilter.value
-  const tags = allTags.value.filter((t) => t.count > 0 || hasTag(f.tags, t.name))
-  if (!tags.length)
-    return (
-      <p class="muted small-text tag-tip">
-        <Tag size={14} aria-hidden="true" /> {tr('Tip: tag a workout (for example “Personal trainer” or who you trained with) to filter your history by it.')}
-      </p>
-    )
-  const toggle = (name: string) =>
-    (historyFilter.value = { ...f, tags: hasTag(f.tags, name) ? f.tags.filter((t) => tagKey(t) !== tagKey(name)) : [...f.tags, name] })
+/** "Today", "Yesterday", "Dec 28". */
+function dayOf(ts: number): string {
+  const ago = Math.round((startOfDay(Date.now()) - startOfDay(ts)) / DAY)
+  return capitalize(ago === 0 ? tr('today') : ago === 1 ? tr('yesterday') : fmtShortDate(ts))
+}
+
+/** "December", and the year if it isn't this one. */
+const monthOf = (ts: number) =>
+  new Date(ts).getFullYear() === new Date().getFullYear() ? capitalize(dateFormat({ month: 'long' }).format(ts)) : fmtMonth(ts)
+
+/** A workout: what it was, and the body as it left it. */
+function PastCard({ p }: { p: Past }) {
+  const { s } = p
+  const u = settings.value.units
+  const { box, url, fresh } = useStill(useMemo(() => afterShot(s), [s]))
+  const mates = matesOf(s)
   return (
-    <div class="tag-filter">
-      <div class="chips scroll-x" role="group" aria-label={tr('Filter workouts by tag')}>
-        <Chip onClick={props.onManage}>
-          <Tag size={14} /> {tr('Tags')}
-        </Chip>
-        {tags.map((t) => (
-          <Chip key={t.name} on={hasTag(f.tags, t.name)} onClick={() => toggle(t.name)}>
-            {t.name} <span class="chip-n">{t.count}</span>
-          </Chip>
-        ))}
-      </div>
-      {f.tags.length > 1 && (
-        <div class="row-gap">
-          <span class="muted small-text">{tr('Show workouts with')}</span>
-          <Segmented
-            small
-            label={tr('Match')}
-            value={f.mode}
-            options={[
-              { value: 'any' as TagMode, label: tr('any of these') },
-              { value: 'all' as TagMode, label: tr('all of these') },
-            ]}
-            onChange={(mode) => (historyFilter.value = { ...f, mode })}
-          />
-        </div>
-      )}
-    </div>
+    <button class="card hist with-body" onClick={() => go('summary', s.id)}>
+      <span class="hist-text">
+        <strong>{p.name}</strong>
+        <span class="muted small-text">{dayOf(s.start)}</span>
+        <span class="hist-volume">
+          {/* without weights, how long it took */}
+          <b>{p.volume > 0 ? Math.round(kgTo(p.volume, u)).toLocaleString('en-US') : Math.round(p.duration / 60000)}</b>
+          {p.volume > 0 ? weightUnit(u) : 'min'}
+          {p.records > 0 && <Trophy size={18} strokeWidth={2.2} role="img" aria-label={plural(p.records, 'new record')} />}
+        </span>
+        {(s.tags?.length || mates.length) ? (
+          <span class="hist-tags">
+            <WithHeads all={mates} />
+            <TagChips tags={s.tags} small />
+          </span>
+        ) : null}
+      </span>
+      <span ref={box} class="hist-body">
+        {url && <img src={url} class={fresh ? 'fresh' : ''} alt="" draggable={false} />}
+      </span>
+    </button>
   )
 }
 
 export function HistoryScreen() {
-  const lang = settings.value.lang
-  const u = settings.value.units
-  const [manage, setManage] = useState(false)
   const f = historyFilter.value
-  const records = useMemo(() => recordSets(history.value, exById.value), [history.value, exById.value])
-  const list = useMemo(() => history.value.filter((s) => matchesTags(s, f.tags, f.mode)), [history.value, f])
+  const { lang } = settings.value
+  const [editing, setEditing] = useState(false)
+  const all = useMemo(() => {
+    const records = recordSets(history.value, exById.value)
+    return history.value.map((s) => pastOf(s, exById.value, records))
+  }, [history.value, exById.value, pairs.value, lang])
+  const list = useMemo(() => all.filter((p) => matches(p, f)), [all, f])
   const months = useMemo(() => {
-    const m = new Map<string, typeof list>()
-    for (const s of list) {
-      const k = fmtMonth(s.start)
+    const m = new Map<string, Past[]>()
+    for (const p of list) {
+      const k = monthOf(p.s.start)
       if (!m.has(k)) m.set(k, [])
-      m.get(k)!.push(s)
+      m.get(k)!.push(p)
     }
     return [...m]
-  }, [list, lang])
-  const totals = useMemo(
-    () =>
-      list.reduce(
-        (a, s) => {
-          const t = sessionTotals(s)
-          return { sets: a.sets + t.sets, vol: a.vol + t.volume, dur: a.dur + t.duration }
-        },
-        { sets: 0, vol: 0, dur: 0 },
-      ),
-    [list, pairs.value],
-  )
-  const filtering = f.tags.length > 0
+  }, [list])
   return (
     <div>
-      <TopBar large title={tr('History')} sub={history.value.length ? plural(history.value.length, 'workout') : undefined} />
+      <TopBar
+        large
+        title={tr('History')}
+        sub={all.length ? <span aria-live="polite">{list.length < all.length ? tr('{n} of {all}', { n: list.length, all: plural(all.length, 'workout') }) : plural(all.length, 'workout')}</span> : undefined}
+      />
       <div class="page">
-        {!history.value.length ? (
-          <Empty title={tr('No workouts yet')} icon={<Dumbbell size={36} />}>
-            {tr('Finished workouts show up here, with their sets and the text for Strava.')}
-          </Empty>
-        ) : (
-          <TagFilterBar onManage={() => setManage(true)} />
-        )}
-        {filtering && (
-          <section class="card filter-summary" aria-live="polite">
-            <div class="row-between">
-              <h2>
-                {plural(list.length, 'workout')}{' '}
-                {f.tags.length === 1 ? tr('with “{tag}”', { tag: f.tags[0] }) : f.mode === 'all' ? tr('with all these tags') : tr('with any of these tags')}
-              </h2>
-              <button class="icon-btn small" aria-label={tr('Clear tag filter')} onClick={() => (historyFilter.value = { ...f, tags: [] })}>
-                <X size={18} />
-              </button>
-            </div>
-            {list.length > 0 && (
-              <div class="stats n3">
-                <Stat label={tr('Time')} value={fmtLength(totals.dur)} />
-                <Stat label={tr('Sets')} value={compact(totals.sets)} />
-                <Stat label={tr('Volume')} value={compact(kgTo(totals.vol, u))} unit={weightUnit(u)} />
-              </div>
-            )}
-            {list.length > 0 && (
-              <p class="muted small-text">{tr('Last one {when} · first {date}', { when: relativeDay(list[0].start), date: fmtDate(list[list.length - 1].start) })}</p>
-            )}
-          </section>
-        )}
-        {filtering && !list.length && <p class="muted">{tr('No workouts match these tags.')}</p>}
+        {all.length ? <HistoryFilters all={all} onEditTags={() => setEditing(true)} /> : <Empty title={tr('No workouts yet')} icon={<Dumbbell size={36} />} />}
+        {all.length > 0 && !list.length && <p class="muted">{tr('Nothing like that yet')}</p>}
         {months.map(([month, items]) => (
           <section key={month} class="hist-month">
-            <h2 class="month">
-              {month} <span class="muted">· {plural(items.length, 'workout')}</span>
-            </h2>
-            {items.map((s) => {
-              const t = sessionTotals(s)
-              const recs = s.entries.reduce((n, e) => n + e.sets.filter((x) => records.has(x.id)).length, 0)
-              return (
-                <button key={s.id} class="card hist" onClick={() => go('summary', s.id)}>
-                  <div class="row-between">
-                    <strong>{workoutName(s.name)}</strong>
-                    <span class="muted small-text">{fmtDate(s.start)}</span>
-                  </div>
-                  <WithLine all={matesOf(s)} />
-                  <TagChips tags={s.tags} small />
-                  <div class="hist-meta muted small-text">
-                    <span>
-                      <Clock size={14} /> {fmtLength(t.duration)}
-                    </span>
-                    <span>{plural(t.sets, 'set')}</span>
-                    {t.volume > 0 && (
-                      <span>
-                        {compact(kgTo(t.volume, u))} {weightUnit(u)}
-                      </span>
-                    )}
-                    {recs > 0 && (
-                      <span class="rec-count">
-                        <Trophy size={14} /> {recs}
-                      </span>
-                    )}
-                  </div>
-                  <ul class="hist-ex">
-                    {s.entries.slice(0, 4).map((e) => (
-                      <li key={e.id}>
-                        {e.sets.filter((x) => x.type !== 'w').length} × {exName(getEx(e.ex), lang)}
-                      </li>
-                    ))}
-                    {s.entries.length > 4 && <li class="muted">{tr('+{n} more', { n: s.entries.length - 4 })}</li>}
-                  </ul>
-                </button>
-              )
-            })}
+            <h2 class="month">{month}</h2>
+            {items.map((p) => (
+              <PastCard key={p.s.id} p={p} />
+            ))}
           </section>
         ))}
       </div>
       <ManageTags
-        open={manage}
-        onClose={() => setManage(false)}
+        open={editing}
+        onClose={() => setEditing(false)}
         onShow={(tag) => {
-          historyFilter.value = { tags: [tag], mode: 'any' }
-          setManage(false)
+          historyFilter.value = { ...NO_FILTER, tags: [tag] }
+          setEditing(false)
         }}
       />
     </div>

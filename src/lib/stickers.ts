@@ -1,5 +1,5 @@
 import { type Look, lookKey } from './avatar'
-import { getKV, remove, setKV } from './db'
+import { shelf } from './db'
 import { REACTION_KINDS, type ReactionKind } from './friend-data'
 import { reducedMotion } from './motion'
 import type { Stage } from './reel'
@@ -36,24 +36,12 @@ interface Kept {
   type: string
   data: ArrayBuffer
 }
-/** the keys of the ones that are kept, the last one used at the end */
-let kept: Promise<string[]> | undefined
-const keptKeys = () => (kept ??= getKV<string[]>('stickers').then((k) => k ?? []))
+const kept = shelf('stickers', KEEP, (key) => `sticker:${key}`)
 
-async function save(key: string, picture: Blob) {
-  await setKV<Kept>(`sticker:${key}`, { type: picture.type, data: await picture.arrayBuffer() })
-  const all = await keptKeys()
-  all.push(key)
-  for (const old of all.splice(0, Math.max(0, all.length - KEEP))) void remove('kv', `sticker:${old}`)
-  await setKV('stickers', all)
-}
+const save = async (key: string, picture: Blob) => kept.add(key, { type: picture.type, data: await picture.arrayBuffer() } satisfies Kept)
 async function saved(key: string): Promise<Blob | undefined> {
-  const have = await getKV<Kept>(`sticker:${key}`)
-  if (!have) return
-  const all = await keptKeys()
-  const i = all.indexOf(key)
-  if (i >= 0) all.push(...all.splice(i, 1))
-  return new Blob([have.data], { type: have.type })
+  const have = await kept.take<Kept>(key)
+  return have && new Blob([have.data], { type: have.type })
 }
 
 // ------------------------------------------------------------------ drawing them
@@ -151,7 +139,7 @@ async function strip(look: Look, kind: ReactionKind): Promise<Strip | null> {
 
 /** Draws what this avatar doesn't have yet, after everything somebody is waiting for. */
 export async function drawAhead(look: Look): Promise<void> {
-  const have = new Set(await keptKeys().catch(() => []))
+  const have = new Set(await kept.ids().catch(() => []))
   for (const kind of REACTION_KINDS) if (!have.has(keyOf(look, kind))) void order(look, kind, false)
 }
 

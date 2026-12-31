@@ -3738,6 +3738,143 @@ button.ex-name::after {
   overflow: hidden;
 }
 
+/* what History is filtered by (history-filters.tsx) */
+.chips.facets {
+  gap: 6px;
+  /* (room for the ring of the one with the keyboard) */
+  margin-block: -5px;
+  padding-block: 5px;
+}
+.facet {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.facet.on {
+  background: var(--brand);
+  color: #fff;
+}
+/* 44 to the touch */
+.facet button::after,
+.facet-records::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+.facet .facet-off::after {
+  left: auto;
+  width: 38px;
+}
+.facet-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 100%;
+  padding: 0 9px 0 13px;
+  border-radius: 999px;
+  font: inherit;
+  color: inherit;
+}
+.facet.on .facet-open {
+  padding-right: 6px;
+}
+.facet-open span {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.facet-off {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 100%;
+  padding-right: 6px;
+  border-radius: 999px;
+  color: inherit;
+}
+.facet-records {
+  justify-content: center;
+  width: 42px;
+}
+.facet-records.on {
+  background: var(--gold-mark);
+  color: #3d2b00;
+}
+/* a menu under what opened it */
+.dropped-away {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.dropped-menu {
+  position: fixed;
+  z-index: 41;
+  min-width: 232px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px;
+  transform-origin: 30px 0;
+  background: color-mix(in srgb, var(--sheet) 80%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-line);
+  box-shadow:
+    var(--glass-rims),
+    0 14px 44px var(--lift);
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 17px;
+  font-size: 16px;
+  color: var(--ink);
+  text-align: left;
+}
+.choice:active {
+  background: var(--card-2);
+}
+.choice span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choice small {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.choice svg {
+  color: var(--brand-text);
+}
+.choice[aria-pressed='true'] {
+  font-weight: 600;
+}
+.choice[aria-pressed='false'] svg {
+  visibility: hidden;
+}
+.dropped-menu .segmented {
+  margin: 6px 0 4px;
+}
+.choice-edit {
+  color: var(--brand-text);
+}
+
 /* history: a month's workouts, apart like the rest of the page */
 .hist-month {
   display: grid;
@@ -3755,6 +3892,69 @@ button.ex-name::after {
 }
 .hist strong {
   font: 650 16px var(--display);
+}
+/* mine: what it was, and the body as it left it, standing on the edge of the card */
+.hist.with-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 128px;
+  padding: 14px 16px 14px 18px;
+}
+.hist-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+}
+.with-body strong {
+  font: 600 17px/1.3 var(--display);
+  letter-spacing: -0.02em;
+}
+.hist-volume {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.hist-volume b {
+  font: 300 30px/1.15 var(--display);
+  letter-spacing: -0.045em;
+}
+.hist-volume svg {
+  align-self: center;
+  margin-left: 6px;
+  color: var(--gold);
+}
+.hist-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 8px;
+}
+.hist-tags .tag-chips {
+  display: contents;
+}
+.hist-tags .tag-chip svg {
+  display: none;
+}
+.hist-body {
+  flex: none;
+  align-self: end;
+  width: 84px;
+  height: 112px;
+  margin-bottom: -10px;
+}
+.hist-body img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hist-body .fresh {
+  animation: into-focus 0.35s var(--ease-out);
 }
 .hist-meta {
   display: flex;
@@ -5495,28 +5695,6 @@ tr.clickable {
 .manage-main:disabled {
   opacity: 1;
   cursor: default;
-}
-.tag-filter {
-  display: grid;
-  gap: 8px;
-}
-.chip-n {
-  font-size: 12px;
-  opacity: 0.75;
-  font-variant-numeric: tabular-nums;
-}
-.tag-tip {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  margin: 0;
-}
-.tag-tip svg {
-  flex: none;
-  transform: translateY(2px);
-}
-.filter-summary h2 {
-  font-size: 16px;
 }
 
 /* ------------------------------------------------------------------ photos: player + preview */
