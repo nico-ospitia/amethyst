@@ -910,6 +910,8 @@ export const ES: Record<string, string> = {
   'Version {version} · works offline · no ads, no tracking': 'Versión {version} · funciona sin conexión · sin anuncios ni rastreo',
   "Exercise names for Strava come from Strava's list of supported exercises. Extra exercises, photos and most instructions come from the public-domain": 'Los nombres de ejercicios para Strava vienen de la lista de ejercicios que Strava admite. Los ejercicios extra, las fotos y la mayoría de las instrucciones vienen de la base de dominio público',
   'Free Exercise DB': 'Free Exercise DB',
+  'Privacy': 'Privacidad',
+  'Terms': 'Condiciones',
   'Spanish names and instructions were written for this app.': 'Los nombres y las instrucciones en español se escribieron para esta app.',
   // Workout summary and Strava
   'Text for Strava': 'Texto para Strava',

@@ -46,5 +46,6 @@ export default defineConfig({
       },
     }),
   ],
-  build: { target: 'es2022', sourcemap: false },
+  // the app, and the pages anybody can read without an account (Google asks for them)
+  build: { target: 'es2022', sourcemap: false, rolldownOptions: { input: ['index.html', 'about.html', 'privacy.html', 'terms.html'] } },
 })

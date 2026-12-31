@@ -180,6 +180,9 @@ export function SettingsScreen() {
             </a>
             . {tr('Spanish names and instructions were written for this app.')}
           </p>
+          <p class="small-text">
+            <a href={`privacy.html#${st.lang}`}>{tr('Privacy')}</a> · <a href={`terms.html#${st.lang}`}>{tr('Terms')}</a>
+          </p>
         </section>
       </div>
       <ProfileSheet open={heightOpen} onClose={() => setHeightOpen(false)} />

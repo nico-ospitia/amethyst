@@ -126,4 +126,4 @@ python3 tools/build_images.py /path/to/free-exercise-db  # photos → WebP
 
 ## Deploy (GitHub Pages)
 
-Pushing to `main` runs `.github/workflows/pages.yml`, which tests, builds and publishes `dist/`. In the repository go to **Settings → Pages → Source: GitHub Actions** once. The build uses relative paths, so it works at `https://<user>.github.io/<repo>/`.
+Pushing to `main` runs `.github/workflows/pages.yml`, which tests, builds and publishes `dist/`: the app, and three pages anybody can read without an account, in both languages: `about.html` (what it is), `privacy.html` and `terms.html`. In the repository go to **Settings → Pages → Source: GitHub Actions** once. The build uses relative paths, so it works at `https://<user>.github.io/<repo>/`.

@@ -1,0 +1,137 @@
+/*
+ * The pages outside the app: about.html, privacy.html and terms.html, that Google (and anybody) can read without an
+ * account. Plain text in the app's own colours, in both languages: page.js shows the reader's.
+ */
+@import './fonts.css';
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f2f8, #0a0610);
+  --card: light-dark(#ffffff, #180f22);
+  --ink: light-dark(#160a20, #f7f1fc);
+  --ink-2: light-dark(#655a70, #ae9fbc);
+  --line: light-dark(rgb(66 54 76 / 14%), rgb(255 255 255 / 10%));
+  --brand-text: light-dark(#6418b6, #cfa6ff);
+  --hero:
+    radial-gradient(34% 60% at 101% 34%, light-dark(rgb(255 61 120 / 72%), rgb(255 58 112 / 61%)), transparent 72%),
+    radial-gradient(46% 40% at 62% 108%, light-dark(rgb(63 85 255 / 77%), rgb(58 80 255 / 69%)), transparent 72%),
+    radial-gradient(92% 86% at 84% -6%, light-dark(#984de3, #9946f5), transparent 64%), linear-gradient(light-dark(#5a14a8, #430f86), light-dark(#230a5c, #170640));
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+}
+body {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 20px calc(40px + env(safe-area-inset-bottom, 0px));
+  font:
+    17px/1.55 'Geist Variable',
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+}
+a {
+  color: var(--brand-text);
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 4px 20px;
+  font-size: 15px;
+}
+header a,
+footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  text-decoration: none;
+}
+header .home {
+  margin-right: auto;
+  font-weight: 600;
+  color: var(--ink);
+}
+header [aria-current] {
+  color: var(--ink-2);
+}
+footer {
+  flex-wrap: wrap;
+  margin-top: 36px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+h1 {
+  margin: 20px 0 0;
+  font-size: 40px;
+  font-weight: 560;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+h2 {
+  margin: 32px 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+p,
+ul {
+  margin: 0 0 10px;
+}
+ul {
+  padding-left: 20px;
+}
+li {
+  margin-bottom: 6px;
+}
+li::marker {
+  color: var(--brand-text);
+}
+.date {
+  margin: 6px 0 20px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+/* what matters, first */
+.short {
+  padding: 20px 22px;
+  border-radius: 22px;
+  background: var(--hero);
+  color: #fff;
+}
+.short p:last-child {
+  margin: 0;
+}
+.hero {
+  margin-top: 12px;
+  padding: 30px 26px 26px;
+}
+.hero svg {
+  display: block;
+  width: 116px;
+  margin-bottom: 20px;
+}
+.hero h1 {
+  margin: 0 0 8px;
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 50px;
+  margin-top: 12px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 600;
+  color: #45108a;
+  text-decoration: none;
+}
+[data-lang='en'] [lang='es'],
+[data-lang='es'] [lang='en'] {
+  display: none;
+}
