@@ -60,6 +60,7 @@ async function staysPut(page, what) {
       end: main.scrollHeight - main.clientHeight - main.scrollTop,
       wrong: [
         (frame.top || frame.bottom !== innerHeight) && 'frame',
+        [...main.querySelectorAll('.card')].some((c) => c.getBoundingClientRect().left < 0 || c.getBoundingClientRect().right > innerWidth) && 'a card, wider than the screen',
         bar && bar.top && 'top bar',
         tabs && (tabs.bottom > innerHeight || tabs.top < innerHeight - 110) && 'tabs',
         float && Math.abs(float.bottom - innerHeight) > 1 && 'floating button',
@@ -887,11 +888,11 @@ async function confirmDialog(page, ok) {
   await page.getByRole('radio', { name: 'Body', exact: true }).click()
   assert((await page.getByText('Workouts per week').count()) === 0, 'Progress: Body is its own half, without the training charts')
   assert(await page.getByText('Man, 176 cm.').isVisible(), 'the first run left a height, and there is nothing about the age nor the sign that were skipped')
-  // as on a phone from when the height could be left out
+  // as on a phone from when the height could be left out, and that still says on Home how to install the app
   await page.evaluate(async () => {
     const wait = (q) => new Promise((ok, no) => ((q.onsuccess = () => ok(q.result)), (q.onerror = () => no(q.error))))
     const db = await wait(indexedDB.open('amethyst'))
-    const { height, ...rest } = await wait(db.transaction('kv').objectStore('kv').get('settings'))
+    const { height, installDismissed, ...rest } = await wait(db.transaction('kv').objectStore('kv').get('settings'))
     await wait(db.transaction('kv', 'readwrite').objectStore('kv').put(rest, 'settings'))
     db.close()
   })

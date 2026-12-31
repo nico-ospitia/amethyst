@@ -1437,6 +1437,12 @@ button.link-like::after {
 .app.has-tabs .screen:has(> .home) {
   padding-bottom: calc(var(--tab-bottom) + 74px);
 }
+/* on a short screen, or with a friend's card on top, the body stands behind it: it's always at hand */
+.home > .cta {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
 /* soft lilac and pink light at the top (a violet aura in the dark) */
 .home::before {
   content: '';
@@ -1881,6 +1887,7 @@ button.link-like::after {
 }
 /* below what fits on the screen, tabs included */
 .home + .install {
+  width: auto;
   margin: calc(var(--tab-bottom) + 86px) 16px 0;
 }
 .notice {
