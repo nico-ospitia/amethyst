@@ -52,6 +52,7 @@ uniform vec3 uClothColor;
 uniform float uRed;
 uniform vec3 uRedColor;
 uniform float uLit;
+uniform float uTurn;
 float strand(vec3 t, vec3 h, float e) {
   float d = dot(t, h);
   return pow(max(0.0, 1.0 - d * d), e * 0.5);
@@ -83,9 +84,13 @@ void main() {
   vec3 n = normalize(vN);
   vec3 v = normalize(uEye - vWorld);
   if (dot(n, v) < 0.0) n = -n;
-  vec3 key = normalize(vec3(0.55, 0.75, 0.7));
-  vec3 fill = normalize(vec3(-0.8, 0.25, 0.35));
-  vec3 back = normalize(vec3(0.0, 0.4, -1.0));
+  // the lights go around it with the camera: its back is as bright as its front
+  float turned = sin(uTurn);
+  float ahead = cos(uTurn);
+  mat3 spin = mat3(ahead, 0.0, -turned, 0.0, 1.0, 0.0, turned, 0.0, ahead);
+  vec3 key = spin * normalize(vec3(0.55, 0.75, 0.7));
+  vec3 fill = spin * normalize(vec3(-0.8, 0.25, 0.35));
+  vec3 back = spin * normalize(vec3(0.0, 0.4, -1.0));
   float wrap = 0.4;
   float dk = max(0.0, (dot(n, key) + wrap) / (1.0 + wrap));
   float df = max(0.0, (dot(n, fill) + wrap) / (1.0 + wrap));
@@ -349,6 +354,8 @@ export function upload(st: GLState, mesh: Mesh, work: Map<string, number>, amoun
 /** The whole body with some air around it, closer (small, on a card) or only its head. */
 export type Framing = 'body' | 'card' | 'head'
 const FOV = (28 * Math.PI) / 180
+/** The angle the lights were set for: the one of its pictures. */
+const LIT_AT = 0.5
 
 export function cameraOf(st: GLState, angle: number, aspect: number, framing: Framing): Camera & { dist: number } {
   let target: Vec3
@@ -404,6 +411,7 @@ export function draw(st: GLState, angle: number, fixed = false, framing: Framing
   gl.uniform1f(gl.getUniformLocation(prog, 'uRed'), st.red)
   gl.uniform3fv(gl.getUniformLocation(prog, 'uRedColor'), RED)
   gl.uniform1f(gl.getUniformLocation(prog, 'uLit'), st.light)
+  gl.uniform1f(gl.getUniformLocation(prog, 'uTurn'), angle - LIT_AT)
   for (const [name, buf, size] of [
     ['aPos', st.pos, 3],
     ['aNormal', st.nrm, 3],

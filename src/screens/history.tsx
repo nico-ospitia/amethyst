@@ -41,9 +41,8 @@ function PastCard({ p }: { p: Past }) {
         <span class="muted small-text">{dayOf(s.start)}</span>
         <span class="hist-volume">
           {/* without weights, how long it took */}
-          <b>{p.volume > 0 ? Math.round(kgTo(p.volume, u)).toLocaleString('en-US') : Math.round(p.duration / 60000)}</b>
-          {p.volume > 0 ? weightUnit(u) : 'min'}
-          {p.records > 0 && <Trophy size={18} strokeWidth={2.2} role="img" aria-label={plural(p.records, 'new record')} />}
+          {p.volume > 0 ? `${Math.round(kgTo(p.volume, u)).toLocaleString('en-US')} ${weightUnit(u)}` : `${Math.round(p.duration / 60000)} min`}
+          {p.records > 0 && <Trophy size={16} strokeWidth={2.2} role="img" aria-label={plural(p.records, 'new record')} />}
         </span>
         {(s.tags?.length || mates.length) ? (
           <span class="hist-tags">

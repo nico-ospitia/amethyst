@@ -1,10 +1,10 @@
 import { type Look, lookKey, lookOf } from './avatar'
 import { buildMesh, draw, free, type GLState, type Mesh, setup, upload } from './body-gl'
-import { bodyState, looksOf, sessionDose } from './body-state'
 import { getKV, setKV, shelf } from './db'
 import { exById } from './exercises'
 import { loadHair } from './hair'
 import { loadMoves } from './moves'
+import { muscleWork } from './muscles'
 import type { Stage } from './reel'
 import { settings } from './state'
 import type { Session } from './types'
@@ -28,7 +28,7 @@ export interface Shot {
 }
 
 /** part of the key they're kept with: a new number draws them all again (after a change in how the body is drawn) */
-const VERSION = 2
+const VERSION = 3
 
 interface Still {
   key: string
@@ -74,27 +74,28 @@ let body: GLState | null = null
 /** What's only seen from the front, and from behind; the arms, from both sides. */
 const FRONT = ['chest', 'front delts', 'side delts', 'abdominals', 'obliques', 'quadriceps', 'hip flexors', 'adductors', 'shins']
 const BEHIND = ['lats', 'middle back', 'lower back', 'traps', 'rear delts', 'glutes', 'hamstrings', 'calves']
-/** Whether what a workout trained most is on the back. */
-export function fromBehind(dose: Map<string, number>): boolean {
-  const most = (of: string[]) => Math.max(0, ...of.map((m) => dose.get(m) ?? 0))
+/** Whether what a workout trained most is on the back, from its sets per muscle. */
+export function fromBehind(work: Map<string, number>): boolean {
+  const most = (of: string[]) => Math.max(0, ...of.map((m) => work.get(m) ?? 0))
   return most(BEHIND) > most(FRONT) * 1.25
 }
 
-/** The body right after a workout: what it trained, red and swollen as on Home. */
+/** The body a workout left, as at its end: what it trained huge, the rest thin. */
 export function afterShot(s: Session): Shot {
-  const looks = () => looksOf(bodyState([s], exById.peek(), s.end, { idle: false }))
+  const work = () => muscleWork([s], exById.peek())
   return {
     id: `after:${s.id}`,
     passing: true,
-    shows: async () => [...looks().pump].map(([m, v]) => `${m} ${v.toFixed(2)}`),
+    shows: async () => [...work()].map(([m, v]) => `${m} ${v.toFixed(2)}`),
     draw: async (mesh) => {
       body ??= setup(canvasOf(BW, BH), true)
       if (!body) return
-      upload(body, mesh, new Map(), 1, looks())
+      const trained = work()
+      upload(body, mesh, trained)
       // all of them as far from the camera, however wide the arms
-      body.height = 1.78
+      body.height = 1.86
       body.width = 0.5
-      draw(body, fromBehind(sessionDose(s, exById.peek())) ? Math.PI - TURN : TURN, true, 'card')
+      draw(body, fromBehind(trained) ? Math.PI - TURN : TURN, true, 'card')
       return body.gl
     },
   }

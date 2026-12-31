@@ -4,7 +4,7 @@ import { initStorage, getKV, shelf } from '../src/lib/db'
 import { choices, matches, pastOf, toggled } from '../src/lib/history-filter'
 import { fromBehind } from '../src/lib/stills'
 import { NO_FILTER } from '../src/lib/tags'
-import { sessionDose } from '../src/lib/body-state'
+import { muscleWork } from '../src/lib/muscles'
 import { recordSets } from '../src/lib/stats'
 import type { Exercise, Session, SetEntry } from '../src/lib/types'
 
@@ -70,7 +70,7 @@ describe('what History shows and is filtered by', () => {
 })
 
 describe('the body as a workout left it', () => {
-  const side = (ex: string[]) => fromBehind(sessionDose(past(9, 'x', ex.map((id) => [id, [set(50), set(50), set(50)]])), exById))
+  const side = (ex: string[]) => fromBehind(muscleWork([past(9, 'x', ex.map((id) => [id, [set(50), set(50), set(50)]]))], exById))
 
   it('is seen from behind when that is where the work was', () => {
     expect(side(['LAT_PULLDOWN', 'BARBELL_BICEPS_CURL'])).toBe(true)

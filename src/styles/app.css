@@ -3957,19 +3957,14 @@ button.ex-name::after {
 }
 .hist-volume {
   display: flex;
-  align-items: baseline;
-  gap: 4px;
-  margin-top: 6px;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
   font-size: 15px;
   font-weight: 500;
-}
-.hist-volume b {
-  font: 300 30px/1.15 var(--display);
-  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
 }
 .hist-volume svg {
-  align-self: center;
-  margin-left: 6px;
   color: var(--gold);
 }
 .hist-tags {
