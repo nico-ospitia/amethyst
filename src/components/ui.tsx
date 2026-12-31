@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, Info } from 'lucide-preact'
 import type { ComponentChildren, JSX } from 'preact'
 import { createPortal } from 'preact/compat'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { geodeSwitch, type GeodeSwitch } from '../lib/geode-switch'
 import { tr } from '../lib/i18n'
 import { onPageScroll, pageTop } from '../lib/page'
 import { back, type Route } from '../lib/router'
@@ -297,10 +298,6 @@ export function Chip(props: { on?: boolean; onClick?: () => void; children: Comp
   )
 }
 
-/** Marks an element as `.held` while a finger is on it; :active comes late or not at all with a quick tap. */
-const hold = (on: boolean) => (e: PointerEvent) => void (e.currentTarget as Element).classList.toggle('held', on)
-const held = { onPointerDown: hold(true), onPointerUp: hold(false), onPointerCancel: hold(false), onPointerLeave: hold(false) }
-
 /** The ⓘ next to a name, and the explanation it opens, which stays out of the way until asked for. */
 function useInfo(title: string, text: ComponentChildren) {
   const [open, setOpen] = useState(false)
@@ -332,23 +329,34 @@ function useInfo(title: string, text: ComponentChildren) {
 }
 
 /**
- * An iOS switch. Its box is Safari's own switch (hidden under ours), so it also gives the native tap on an iPhone.
- * What it does goes under its name (`hint`) or behind an ⓘ (`info`).
+ * A switch: a rock that opens into a geode (geode-switch.ts). Its box is Safari's own switch (hidden under ours), so it
+ * also gives the native tap on an iPhone. What it does goes under its name (`hint`) or behind an ⓘ (`info`).
  */
 export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; info?: string }) {
   const info = useInfo(props.label, props.info)
   // a label is for the first control in it, which would be the ⓘ
   const id = useId()
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const geode = useRef<GeodeSwitch | null>(null)
+  useLayoutEffect(() => {
+    const it = (geode.current = geodeSwitch(canvas.current!, props.checked))
+    return it.stop
+  }, [])
+  useLayoutEffect(() => geode.current!.aim(props.checked, false), [props.checked])
+  // :active comes late, or not at all with a quick tap
+  const hold = (on: boolean) => () => geode.current!.aim(props.checked, on)
   return (
     <>
-      <label class="toggle-row" for={id} {...held}>
+      <label class="toggle-row" for={id} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onPointerLeave={hold(false)}>
         <span class="grow">
           {props.label}
           {props.info && info.button}
           {props.hint && <small class="muted block">{props.hint}</small>}
         </span>
         <input id={id} type="checkbox" role="switch" {...{ switch: true }} aria-label={props.info && props.label} checked={props.checked} onChange={(e) => props.onChange(e.currentTarget.checked)} />
-        <span class="switch" aria-hidden="true" />
+        <span class="switch" aria-hidden="true">
+          <canvas ref={canvas} />
+        </span>
       </label>
       {props.info && info.note}
     </>

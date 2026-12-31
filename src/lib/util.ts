@@ -9,6 +9,16 @@ export function uid(): string {
 
 export const clone = <T>(v: T): T => structuredClone(v)
 
+/** Random numbers that are the same every time (mulberry32), so that what's drawn with them is too. */
+export function seeded(seed: number): () => number {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
+  }
+}
+
 export const DAY = 86_400_000
 
 export function startOfDay(ts: number): number {

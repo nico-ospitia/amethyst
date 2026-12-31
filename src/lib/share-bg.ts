@@ -5,6 +5,7 @@
  * so there is nothing else to choose.
  */
 import { isLight } from './avatar'
+import { seeded } from './util'
 
 type LCH = { L: number; C: number; h: number }
 
@@ -42,16 +43,6 @@ export function rgba(c: LCH, alpha = 1): string {
 /** the same colour, lighter/darker (dL) and more/less vivid (dC) */
 const tone = (c: LCH, dL = 0, dC = 0): LCH => ({ L: clamp(c.L + dL), C: Math.max(0, c.C + dC), h: c.h })
 
-/** small seeded random numbers, so every card gets the same crystal */
-function mulberry32(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
-  }
-}
-
 const VIOLET = '#6a1cc0'
 
 let noise: HTMLCanvasElement | null = null
@@ -62,7 +53,7 @@ function noiseTile(): HTMLCanvasElement {
   noise.width = noise.height = 256
   const g = noise.getContext('2d')!
   const img = g.createImageData(256, 256)
-  const rnd = mulberry32(7)
+  const rnd = seeded(7)
   for (let i = 0; i < img.data.length; i += 4) {
     img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.round(rnd() * 255)
     img.data[i + 3] = 255
@@ -91,7 +82,7 @@ export function drawCrystal(ctx: CanvasRenderingContext2D, bg: string, w: number
   ctx.fillRect(0, 0, w, h)
 
   // a jittered grid split into triangles, each one a facet with its own shade
-  const rnd = mulberry32(11)
+  const rnd = seeded(11)
   const cols = 7
   const rows = Math.round(h / 160)
   const cw = (w + 200) / cols

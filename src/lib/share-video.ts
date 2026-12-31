@@ -1,6 +1,7 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { bodyAnimator } from '../components/body3d'
 import { CARD, type CardAnim, CARD_W, type CardData, cardFonts, cardTheme, drawCardBase, drawCardInfo, easeOutCubic, FLOOR, span } from './share-card'
+import { seeded } from './util'
 
 /*
  * The share video: the workout card (share-card.ts), in either size, for 8 seconds. The body starts untrained
@@ -54,19 +55,9 @@ function timeline(t: number): { amount: number; grown: number; angle: number; gl
   }
 }
 
-/** A small seeded random generator, so the confetti falls the same way every time. */
-function mulberry32(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
-  }
-}
-
 /** Confetti bursting out of the Records tile, as a function of time (no state, so any frame can be drawn). */
 function confetti(x0: number, y0: number, bottom: number, colors: string[]) {
-  const rnd = mulberry32(20)
+  const rnd = seeded(20)
   const g = 2300
   const bits = Array.from({ length: 110 }, () => {
     const dir = -Math.PI / 2 - 0.35 + (rnd() - 0.5) * 1.6

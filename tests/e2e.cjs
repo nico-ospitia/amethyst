@@ -1402,14 +1402,26 @@ async function confirmDialog(page, ok) {
   const hidden = !(await about.isVisible())
   await page.getByRole('button', { name: 'About “Texts for Strava”' }).click()
   assert(hidden && (await about.isVisible()) && (await stravaSwitch.isChecked()), 'its ⓘ opens what it does, without touching the switch')
+  /** the drawing of that switch, once it's still */
+  const drawn = async () => {
+    const now = () => stravaSwitch.evaluate((el) => el.nextElementSibling.firstElementChild.toDataURL())
+    for (let was = await now(); ; ) {
+      await page.waitForTimeout(120)
+      const is = await now()
+      if (is === was) return is
+      was = is
+    }
+  }
+  const geode = await drawn()
   await page.locator('label.toggle-row', { hasText: 'Texts for Strava' }).click()
   assert(!(await stravaSwitch.isChecked()), 'and a tap turns them off')
+  assert((await drawn()) !== geode, 'the geode closes into a rock')
   await page.evaluate((id) => (location.hash = `#/summary/${id}`), ids.past)
   await page.locator('.ex-cards').waitFor()
   assert((await page.locator('.strava-fold').count()) === 0 && (await page.getByRole('heading', { name: 'Description', exact: true }).count()) === 0, 'and a summary comes without the two')
   await page.goBack()
   await page.locator('label.toggle-row', { hasText: 'Texts for Strava' }).click()
-  assert(await stravaSwitch.isChecked(), 'and back on')
+  assert((await stravaSwitch.isChecked()) && (await drawn()) === geode, 'and back on: the rock opens into the same geode')
   await shot(page, 'settings', true)
 
   console.log('13. Offline')

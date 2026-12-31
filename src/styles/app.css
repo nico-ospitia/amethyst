@@ -58,8 +58,7 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --danger: light-dark(#d92d3a, #ff6b6b);
   --warm: light-dark(#8a5a00, #ffd56b);
   --warm-bg: light-dark(#fff1cc, rgb(255 213 107 / 16%));
-  --switch-off: light-dark(rgb(120 120 128 / 18%), rgb(120 120 128 / 36%));
-  --switch-on: light-dark(#34c759, #30d158);
+  --live: light-dark(#34c759, #30d158);
   --seg-thumb: light-dark(#ffffff, #4a3d56);
   --series: light-dark(#6a1cc0, #b883ff);
   --grid: light-dark(rgb(66 54 76 / 10%), rgb(255 255 255 / 8%));
@@ -878,7 +877,7 @@ html[data-flight='land']::view-transition-new(photo) {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--switch-on);
+  background: var(--live);
   flex: none;
 }
 .pulse::after {
@@ -1329,48 +1328,20 @@ button.link-like::after {
   opacity: 0;
   pointer-events: none;
 }
-/* iOS switch */
+/* the rock that opens (geode-switch.ts), with room around it for the pieces that fly */
 .switch {
-  width: 51px;
-  height: 31px;
-  border-radius: 99px;
-  background: var(--switch-off);
   position: relative;
   flex: none;
-  transition: background 0.2s;
+  width: 60px;
+  height: 31px;
+  border-radius: 99px;
 }
-.switch::after {
-  content: '';
+.switch > canvas {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow:
-    0 3px 8px rgb(0 0 0 / 15%),
-    0 1px 1px rgb(0 0 0 / 16%);
-  /* let go: it slides first and then gets its shape back */
-  transition:
-    transform 0.28s var(--ease-out),
-    width 0.24s var(--ease-out) 0.09s;
-}
-.toggle-row input:checked + .switch {
-  background: var(--switch-on);
-}
-.toggle-row input:checked + .switch::after {
-  transform: translateX(20px);
-}
-/* under the finger the knob stretches towards the middle */
-.toggle-row.held .switch::after {
-  width: 34px;
-  transition:
-    transform 0.2s var(--ease-out),
-    width 0.2s var(--ease-out);
-}
-.toggle-row.held input:checked + .switch::after {
-  transform: translateX(13px);
+  inset: -16px;
+  width: 92px;
+  height: 63px;
+  pointer-events: none;
 }
 .toggle-row input:focus-visible + .switch {
   outline: 2px solid var(--brand);
@@ -4277,14 +4248,6 @@ button.ex-name::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .switch::after,
-  .toggle-row.held .switch::after {
-    width: 27px;
-    transition: none;
-  }
-  .toggle-row.held input:checked + .switch::after {
-    transform: translateX(20px);
-  }
   .sheet {
     animation: fade 0.15s ease-out;
   }
