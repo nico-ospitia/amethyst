@@ -13,6 +13,8 @@ const { answer, asked, begin, complaint, field, PASSWORD, press, serve, signUp, 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/amethyst/'
 const SHOTS = process.env.SHOTS || ''
 const DPR = Number(process.env.DPR || 1)
+/** it runs in dark, as the app comes, unless it's asked for this */
+const LIGHT = process.env.SCHEME === 'light'
 
 let step = 0
 function assert(cond, msg) {
@@ -138,7 +140,7 @@ async function confirmDialog(page, ok) {
 ;(async () => {
   const server = await createServer()
   const browser = await chromium.launch()
-  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR, colorScheme: process.env.SCHEME || 'light', acceptDownloads: true })
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR, acceptDownloads: true })
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin })
   await serve(ctx, server)
   // tests can make the exercise list arrive late (sessionStorage flag), as on a slow connection
@@ -163,10 +165,21 @@ async function confirmDialog(page, ok) {
   }
 
   console.log('1. Home')
-  await page.goto(BASE, { waitUntil: 'networkidle' })
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme)
+  /** as soon as there's something to paint, before the app has read its settings */
+  const themeAtOnce = () => page.waitForFunction(() => document.body).then(theme)
+  await page.goto(BASE, { waitUntil: 'commit' })
+  assert((await themeAtOnce()) === 'dark', 'the first time it opens in dark, on a phone in light too')
+  await page.waitForLoadState('networkidle')
   await signUp(page, 'eva')
   const startBtn = () => page.getByRole('button', { name: 'Start workout', exact: true })
   await startBtn().waitFor()
+  if (LIGHT) {
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('radio', { name: 'Light' }).click()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await startBtn().waitFor()
+  }
   await shot(page, 'home-empty')
   assert(await page.evaluate(() => { const m = document.querySelector('main'); const b = document.querySelector('.cta').getBoundingClientRect(); return m.scrollTop === 0 && b.bottom < document.querySelector('.tabbar').getBoundingClientRect().top }), 'Home: the week, the body and the button fit on the screen')
 
@@ -1371,10 +1384,14 @@ async function confirmDialog(page, ok) {
     page
       .waitForFunction((w) => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content).join() === w, want, { timeout: 3000 })
       .then(() => true, () => false)
-  await page.getByRole('radio', { name: 'Dark' }).click()
-  assert((await barsAre('#0a0610,#0a0610')) && (await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'Theme → Dark: the app and the browser bars turn dark')
   await page.getByRole('radio', { name: 'Auto' }).click()
-  assert(await barsAre('#f6f2f8,#0a0610'), 'Theme → Auto: the browser bars follow the system again')
+  assert((await barsAre('#f6f2f8,#0a0610')) && !(await theme()), "Theme → Auto: the app and the browser bars follow the phone's")
+  await page.getByRole('radio', { name: 'Light' }).click()
+  assert((await barsAre('#f6f2f8,#f6f2f8')) && (await theme()) === 'light', 'Theme → Light: they are light')
+  await page.reload({ waitUntil: 'commit' })
+  assert((await themeAtOnce()) === 'light', 'and it opens like that the next time')
+  await page.getByRole('radio', { name: LIGHT ? 'Light' : 'Dark' }).click()
+  assert(LIGHT || (await barsAre('#0a0610,#0a0610')), 'Theme → Dark: they are dark')
   const restSeg = page.getByRole('radiogroup', { name: 'Rest timer after each set' })
   assert((await restSeg.getByRole('radio', { name: 'Off' }).getAttribute('aria-checked')) === 'true' && (await page.getByText('Sound when rest is over').count()) === 0, 'Settings → Workout shows the rest timer off, without its sound option')
   await restSeg.getByRole('radio', { name: '2:00' }).click()
@@ -1416,7 +1433,7 @@ async function confirmDialog(page, ok) {
   await ctx.setOffline(false)
 
   console.log('14. The first run, on a new phone')
-  const ctx2 = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR, colorScheme: process.env.SCHEME || 'light' })
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR })
   await serve(ctx2, server)
   const p2 = await ctx2.newPage()
   watch(p2)

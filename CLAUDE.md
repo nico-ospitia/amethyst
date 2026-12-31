@@ -41,7 +41,7 @@ node tests/e2e-account.cjs > /tmp/acc.txt 2>&1; tail -3 /tmp/acc.txt      # the 
 node tests/e2e-friends.cjs > /tmp/pals.txt 2>&1; tail -3 /tmp/pals.txt    # Friends
 ```
 
-After a visual change, `SHOTS=<folder>` on the first one saves a picture of each screen: look only at the ones that changed. One theme is enough; `SCHEME=dark` runs it in dark.
+After a visual change, `SHOTS=<folder>` on the first one saves a picture of each screen: look only at the ones that changed. One theme is enough: they run in dark, as the app comes, and `SCHEME=light` runs the first one in light.
 
 The whole server is inside the tests (`tests/account-server.cjs`: the SQL on a real Postgres, and the Edge Function's code). **The real project is in use, with people's only copies**: on it, only accounts made for the test, deleted afterwards.
 
@@ -112,7 +112,7 @@ One project, `amethyst` (`hqbixzagwbttxqropqgr`), for the backup and Friends. Ne
 
 ## Design and content decisions
 
-- **Style**: Purple Liquid Glass, after Apple's guidelines (also liked: Opal, Uber, ARQ), nothing that looks made by an AI. Glass only on controls that float over content, solid cards underneath, one violet hero per screen, Geist type, the tokens in `app.css` (light and dark through `light-dark()`). One column, 44px touch targets.
+- **Style**: Purple Liquid Glass, after Apple's guidelines (also liked: Opal, Uber, ARQ), nothing that looks made by an AI. Glass only on controls that float over content, solid cards underneath, one violet hero per screen, Geist type, the tokens in `app.css` (light and dark through `light-dark()`; a new phone starts in dark, the owner's choice). One column, 44px touch targets.
 - **Colour**: the owner's choice, the amethyst of Siberia: a deep violet lit from above (`--hero`), with glints of red and blue only at its edges, where there's no text. The logo is still the one from before.
 - **Short screens**: as few words as possible (the owner keeps taking explanations out); one that's needed goes behind the (i) next to its title (`InfoHeading`, or `info` in a `Toggle`). Prefer a good default to another option, and don't offer the same setting in two places.
 - **Movement**: 150 to 350 ms, `transform` and `opacity`, nothing holds up the next tap; `prefers-reduced-motion` keeps only the fades.

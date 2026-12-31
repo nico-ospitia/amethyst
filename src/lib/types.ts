@@ -213,7 +213,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   units: 'metric',
   lang: 'en',
-  theme: 'system',
+  theme: 'dark',
   rpe: true,
   keepAwake: true,
   restSecs: 90,

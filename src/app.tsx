@@ -104,16 +104,23 @@ export function App() {
   // nothing here yet, or not in an account: that, and nothing else
   const alone = ready.value && (firstRun.value || gate.value)
   useEffect(() => {
+    // until the settings are read, the one index.html put
+    if (!ready.value) return
     const root = document.documentElement
     if (st.theme === 'system') delete root.dataset.theme
     else root.dataset.theme = st.theme
+    try {
+      localStorage.setItem('theme', st.theme)
+    } catch {
+      /* without storage it opens in dark */
+    }
     // Browser bars follow the app's theme: each theme-color meta answers one system scheme,
     // so a forced theme sets both to its own colour.
     for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
       const scheme = m.media.includes('dark') ? 'dark' : 'light'
       m.content = (alone ? VIOLET_BAR : BAR_COLOR)[st.theme === 'system' ? scheme : st.theme]
     }
-  }, [st.theme, alone])
+  }, [ready.value, st.theme, alone])
   useWakeLock(r.name === 'session' && !!activeSession.value && activeSession.value.id === r.id && st.keepAwake)
   const activeId = activeSession.value?.id
   useEffect(() => {

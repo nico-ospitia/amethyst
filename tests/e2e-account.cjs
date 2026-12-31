@@ -39,7 +39,7 @@ let server
 const errors = []
 
 async function phone(browser, before) {
-  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR, colorScheme: process.env.SCHEME || 'light' })
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR })
   await serve(ctx, server)
   const page = await ctx.newPage()
   page.setDefaultTimeout(10_000)

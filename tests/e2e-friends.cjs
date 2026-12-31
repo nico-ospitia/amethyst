@@ -38,7 +38,7 @@ async function shot(page, name) {
 let server
 
 async function phone(browser, errors, hash = '') {
-  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR, colorScheme: process.env.SCHEME || 'light' })
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR })
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin })
   await serve(ctx, server)
   const page = await ctx.newPage()
