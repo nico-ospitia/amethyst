@@ -114,21 +114,18 @@ export interface BodyState {
 export const MINOR = new Set(['neck', 'shins', 'hip flexors', 'adductors', 'abductors'])
 
 /** How a muscle with this much fatigue is at `now`, last trained at `last` (`first`: the first workout logged). */
-function muscleState(m: string, fatigue: number, last: number | null, first: number | null, now: number, shows: boolean): MuscleState {
+function muscleState(m: string, fatigue: number, last: number | null, first: number | null, now: number): MuscleState {
   const tired = fatigue > READY
   const hoursLeft = tired ? tauOf(m) * Math.log(fatigue / READY) : 0
   const pump = tired ? Math.min(1, Math.log(fatigue / READY) / Math.log(FULL / READY)) : 0
   const days = Math.max(0, (now - (last ?? first ?? now)) / DAY)
   const t = Math.min(1, Math.max(0, (days - IDLE_FROM) / (IDLE_FULL - IDLE_FROM)))
-  const idle = !shows || MINOR.has(m) || tired ? 0 : 1 - (1 - t) * (1 - t)
+  const idle = MINOR.has(m) || tired ? 0 : 1 - (1 - t) * (1 - t)
   return { fatigue, hoursLeft, pump, last, days, idle }
 }
 
-/**
- * The state of every muscle at `now`: finished workouts count from when they ended, the one in progress as of now.
- * `idle: false` keeps untrained muscles at their normal size.
- */
-export function bodyState(sessions: Session[], exById: Map<string, Exercise>, now = Date.now(), opts: { idle?: boolean } = {}): BodyState {
+/** The state of every muscle at `now`: finished workouts count from when they ended, the one in progress as of now. */
+export function bodyState(sessions: Session[], exById: Map<string, Exercise>, now = Date.now()): BodyState {
   const fatigue = new Map<string, number>()
   const last = new Map<string, number>()
   let first = Infinity
@@ -145,16 +142,14 @@ export function bodyState(sessions: Session[], exById: Map<string, Exercise>, no
     }
   }
   const since = first < Infinity ? first : null
-  const muscles = new Map(MUSCLE_ORDER.map((m) => [m as string, muscleState(m, fatigue.get(m) ?? 0, last.get(m) ?? null, since, now, opts.idle !== false)]))
+  const muscles = new Map(MUSCLE_ORDER.map((m) => [m as string, muscleState(m, fatigue.get(m) ?? 0, last.get(m) ?? null, since, now)]))
   return { now, first: since, muscles }
 }
 
 /** The same body `hours` later if it only rests: its fatigue goes on fading at each muscle's pace. */
-export function stateIn(state: BodyState, hours: number, opts: { idle?: boolean } = {}): BodyState {
+export function stateIn(state: BodyState, hours: number): BodyState {
   const now = state.now + hours * HOUR
-  const muscles = new Map(
-    [...state.muscles].map(([m, s]) => [m, muscleState(m, s.fatigue * Math.exp(-hours / tauOf(m)), s.last, state.first, now, opts.idle !== false)]),
-  )
+  const muscles = new Map([...state.muscles].map(([m, s]) => [m, muscleState(m, s.fatigue * Math.exp(-hours / tauOf(m)), s.last, state.first, now)]))
   return { now, first: state.first, muscles }
 }
 

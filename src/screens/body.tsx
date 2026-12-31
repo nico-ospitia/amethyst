@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'preact/hooks'
 import { AheadSlider, whenAhead } from '../components/ahead'
-import { bodyOn, EquipmentRow, fmtLeft, fmtSince, groupName, readyGroups, recoveringGroups, Suggestions, useBodyIn, useBodyNow } from '../components/body-state-ui'
+import { EquipmentRow, fmtLeft, fmtSince, groupName, readyGroups, recoveringGroups, Suggestions, useBodyIn, useBodyNow } from '../components/body-state-ui'
 import { RestingBody } from '../components/resting-body'
 import { InfoHeading, TopBar } from '../components/ui'
 import { listAnd, tr } from '../lib/i18n'
-import { settings, updateSettings } from '../lib/state'
 
 /**
  * How the body is doing now: the avatar with the muscles still recovering in red (and swollen), each with how long it
@@ -12,7 +11,6 @@ import { settings, updateSettings } from '../lib/state'
  * will be; and exercises to do next. The slider under the body moves all of it up to three days ahead.
  */
 export function BodyScreen() {
-  const st = settings.value
   const now = useBodyNow()
   const [ahead, setAhead] = useState(0)
   const { state, groups, looks } = useBodyIn(ahead)
@@ -22,28 +20,13 @@ export function BodyScreen() {
     const t = setTimeout(() => settle(groups), ahead ? 200 : 0)
     return () => clearTimeout(t)
   }, [groups])
-  if (!bodyOn.value)
-    return (
-      <div>
-        <TopBar large back title={tr('Body status')} />
-        <div class="page">
-          <section class="card">
-            <p>{tr('Body status is turned off.')}</p>
-            <button class="btn btn-primary btn-sm" onClick={() => updateSettings({ bodyState: true })}>
-              {tr('Turn on')}
-            </button>
-          </section>
-        </div>
-      </div>
-    )
   const ready = readyGroups(groups)
   const recovering = recoveringGroups(groups)
-  const idleOn = st.bodyThin !== false
   const red = recovering.filter((g) => !g.minor).map((g) => groupName(g.key))
   const due = ready.filter((g) => g.status === 'due').map((g) => groupName(g.key))
   const label = [
     red.length ? tr('Body with {muscles} in red, still recovering', { muscles: listAnd(red) }) : tr('Body with every muscle rested'),
-    idleOn && due.length
+    due.length
       ? looks.fat
         ? tr('{muscles} fatter, 7+ days without training', { muscles: listAnd(due) })
         : tr('{muscles} thinner, 7+ days without training', { muscles: listAnd(due) })
@@ -66,11 +49,7 @@ export function BodyScreen() {
 
         <section class="card">
           {when}
-          {idleOn ? (
-            <InfoHeading title={tr('Ready to train')}>{looks.fat ? tr('Fatter: 7+ days without training') : tr('Thinner: 7+ days without training')}</InfoHeading>
-          ) : (
-            <h2>{tr('Ready to train')}</h2>
-          )}
+          <InfoHeading title={tr('Ready to train')}>{looks.fat ? tr('Fatter: 7+ days without training') : tr('Thinner: 7+ days without training')}</InfoHeading>
           {ready.length ? (
             <ul class="group-list">
               {ready.map((g) => (

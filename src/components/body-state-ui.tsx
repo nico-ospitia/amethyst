@@ -42,16 +42,13 @@ function startClock() {
   })
 }
 
-/** Body status is on (Settings). */
-export const bodyOn = computed(() => settings.value.bodyState !== false)
-
 /** The muscles left alone get fat on the avatar instead of thin, from the weight, the height and the body fat logged. */
 const fat = computed(() => isFat(settings.value.sex ?? 'male', latestWeight.value, settings.value.height, latestFat.value, ageOf(settings.value.born)))
 
 /** Every muscle now, from every workout logged (the one in progress counts as of now), by groups and for the 3D body. */
 export const bodyNow = computed(() => {
   const all = sessions.value
-  const state = bodyState(all, exById.value, clock.value, { idle: settings.value.bodyThin !== false })
+  const state = bodyState(all, exById.value, clock.value)
   return { state, groups: groupStates(state, all, exById.value), looks: looksOf(state, fat.value) }
 })
 
@@ -65,7 +62,7 @@ export function useBodyIn(hours: number) {
   const now = useBodyNow()
   return useMemo(() => {
     if (!hours) return now
-    const state = stateIn(now.state, hours, { idle: settings.value.bodyThin !== false })
+    const state = stateIn(now.state, hours)
     return { state, groups: groupStates(state, sessions.value, exById.value), looks: looksOf(state, now.looks.fat) }
   }, [now, hours])
 }
@@ -82,12 +79,10 @@ export function MuscleTip({ muscle }: { muscle: string }) {
     <>
       <strong>{label(MUSCLE_LABEL, muscle, settings.value.lang)}</strong>
       <span>{!sets ? tr('No sets this week') : sets <= 1 ? tr('{n} set this week', { n: fmtSets(sets) }) : tr('{n} sets this week', { n: fmtSets(sets) })}</span>
-      {bodyOn.value && (
-        <span>
-          <i class={`dot ${left ? 'dot-red' : 'dot-ready'}`} aria-hidden="true" />
-          {left ? tr('Recovered in {time}', { time: fmtLeft(left) }) : tr('Recovered')}
-        </span>
-      )}
+      <span>
+        <i class={`dot ${left ? 'dot-red' : 'dot-ready'}`} aria-hidden="true" />
+        {left ? tr('Recovered in {time}', { time: fmtLeft(left) }) : tr('Recovered')}
+      </span>
     </>
   )
 }
@@ -206,7 +201,7 @@ export function PickerSuggestions(props: { sessionId: string; pick: (ex: Exercis
   const ids = session?.entries.map((e) => e.ex).join() ?? ''
   const have = useMemo(() => (session?.entries ?? []).map((e) => byId.get(e.ex)).filter((ex): ex is Exercise => !!ex), [ids, byId])
   const { list, swap } = useSuggestions(groups, 4, have)
-  if (!bodyOn.value || !list.length) return null
+  if (!list.length) return null
   const ready = readyGroups(groups)
   return (
     <section class="picker-suggest" aria-labelledby="suggest-title">

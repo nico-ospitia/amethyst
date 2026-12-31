@@ -55,7 +55,7 @@ function setLine(i: number, s: SetEntry, ex: Exercise, u: Settings['units']): st
 export function stravaExport(
   session: Session,
   getEx: (id: string) => Exercise,
-  opts: { units: Settings['units']; warmups: boolean; notes?: boolean },
+  opts: { units: Settings['units']; notes?: boolean },
 ): StravaExport {
   const blocks: string[] = []
   const mapped = new Map<string, string>()
@@ -64,7 +64,7 @@ export function stravaExport(
   const sets = new Map<string, SetEntry[]>()
   const notes = new Map<string, string[]>()
   for (const e of session.entries) {
-    const done = e.sets.filter((s) => s.done && (opts.warmups || s.type !== 'w'))
+    const done = e.sets.filter((s) => s.done)
     if (!done.length) continue
     if (!sets.has(e.ex)) {
       order.push(e.ex)

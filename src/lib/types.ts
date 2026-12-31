@@ -169,7 +169,6 @@ export interface Settings {
   lang: 'en' | 'es'
   theme: 'system' | 'light' | 'dark'
   rpe: boolean
-  stravaWarmups: boolean
   keepAwake: boolean
   lastBackup?: number
   installDismissed?: boolean
@@ -198,10 +197,6 @@ export interface Settings {
   shareBg?: string
   /** their shape: a phone story unless it says a post */
   shareSize?: '9:16' | '4:5'
-  /** how each muscle is doing (Home, its own screen) and exercises to train next: on unless false */
-  bodyState?: boolean
-  /** the avatar thins the muscles left untrained for a week or more, or fattens them (isFat): on unless false */
-  bodyThin?: boolean
   /** the description and the text for Strava at the end of a workout's summary: shown unless false */
   stravaCards?: boolean
   /** equipment at hand, for the suggested exercises (unset = a full gym; bodyweight is always there) */
@@ -221,7 +216,6 @@ export const DEFAULT_SETTINGS: Settings = {
   lang: 'en',
   theme: 'system',
   rpe: true,
-  stravaWarmups: false,
   keepAwake: true,
   restSecs: 90,
   restSound: true,

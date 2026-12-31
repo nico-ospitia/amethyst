@@ -66,11 +66,11 @@ describe('Strava export', () => {
       { id: 'e4', ex: 'PLANK_GENERIC', sets: [{ id: 'p', type: 'n', t: 75, done: true }] },
     ],
   }
-  it('writes Strava names, one line per set, without warm-ups', () => {
-    const { text, mapped } = stravaExport(session, get, { units: 'metric', warmups: false })
+  it('writes Strava names, one line per set, warm-ups too', () => {
+    const { text, mapped } = stravaExport(session, get, { units: 'metric' })
     expect(text).toBe(
       [
-        'Barbell Bench Press\nSet 1: 8 reps, 60 kg\nSet 2: 6 reps, 62.5 kg',
+        'Barbell Bench Press\nSet 1: 10 reps, 40 kg\nSet 2: 8 reps, 60 kg\nSet 3: 6 reps, 62.5 kg',
         'Pull Up\nSet 1: 10 reps, bodyweight\nSet 2: 6 reps, +10 kg',
         'Barbell Bench Press\nSet 1: 10 reps, 50 kg',
         'Plank\nSet 1: 1:15',
@@ -83,13 +83,13 @@ describe('Strava export', () => {
       ...session,
       entries: [{ id: 'n1', ex: 'BARBELL_BENCH_PRESS', note: 'Tempo 3-1-1', sets: [set(60, 8), { ...set(50, 10), type: 'd', note: '60 → 50' }] }],
     }
-    expect(stravaExport(noted, get, { units: 'metric', warmups: false }).text).toBe('Barbell Bench Press\nSet 1: 8 reps, 60 kg\nSet 2: 10 reps, 50 kg')
-    expect(stravaExport(noted, get, { units: 'metric', warmups: false, notes: true }).text).toBe(
+    expect(stravaExport(noted, get, { units: 'metric' }).text).toBe('Barbell Bench Press\nSet 1: 8 reps, 60 kg\nSet 2: 10 reps, 50 kg')
+    expect(stravaExport(noted, get, { units: 'metric', notes: true }).text).toBe(
       'Barbell Bench Press (Tempo 3-1-1)\nSet 1: 8 reps, 60 kg\nSet 2: 10 reps, 50 kg (60 → 50)',
     )
   })
-  it('converts to pounds and can include warm-ups', () => {
-    const { text } = stravaExport(session, get, { units: 'imperial', warmups: true })
+  it('converts to pounds', () => {
+    const { text } = stravaExport(session, get, { units: 'imperial' })
     expect(text.split('\n').slice(0, 2)).toEqual(['Barbell Bench Press', 'Set 1: 10 reps, 88.2 lb'])
   })
 })
@@ -281,7 +281,7 @@ describe('two dumbbells: weight per dumbbell or for both', () => {
       expect([fmtWeight(w, loggedIn(done.entries[0], 'metric')), fmtWeight(w, 'metric')]).toEqual(['135', '61.2'])
       // the volume and the text for Strava don't know about it
       expect(sessionTotals(done).volume).toBeCloseTo(612.35, 1)
-      expect(stravaExport(done, get, { units: 'metric', warmups: false }).text).toContain('61.2 kg')
+      expect(stravaExport(done, get, { units: 'metric' }).text).toContain('61.2 kg')
     } finally {
       library.value = []
       sessions.value = []

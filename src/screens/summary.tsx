@@ -39,8 +39,8 @@ import { fmtSetShort } from './session'
 export function StravaCard({ sessionId }: { sessionId: string }) {
   const s = sessions.value.find((x) => x.id === sessionId)
   const st = settings.value
-  // warm-ups only when Settings says so; notes stay out (they are in the description)
-  const exp = useMemo(() => (s ? stravaExport(s, getEx, { units: st.units, warmups: st.stravaWarmups, notes: false }) : null), [s, st.units, st.stravaWarmups])
+  // notes stay out (they are in the description)
+  const exp = useMemo(() => (s ? stravaExport(s, getEx, { units: st.units, notes: false }) : null), [s, st.units])
   const [copied, setCopied] = useState(false)
   if (!s || !exp) return null
   return (

@@ -1,4 +1,4 @@
-import { Download, FileSpreadsheet, ImageDown, Ruler, Scale, Tag, Upload } from 'lucide-preact'
+import { Download, FileSpreadsheet, ImageDown, Ruler, Scale, Upload } from 'lucide-preact'
 import { useRef, useState } from 'preact/hooks'
 import { AccountCard } from '../components/account'
 import { AvatarRow } from '../components/avatar-editor'
@@ -11,7 +11,6 @@ import { fmtHeight, ProfileSheet } from '../components/health'
 import { PhotoButton } from '../components/photo'
 import { sexOptions, WeightSheet } from '../components/profile'
 import { RestSettings } from '../components/rest-ui'
-import { ManageTags } from '../components/tags'
 import { changeLanguage } from '../components/language'
 import { Pick, Segmented, toast, Toggle, TopBar } from '../components/ui'
 import { signedIn } from '../lib/account'
@@ -22,10 +21,9 @@ import { friends } from '../lib/friends'
 import { LANGUAGES, tr } from '../lib/i18n'
 import { go } from '../lib/router'
 import { history, latestWeight, memoryOnly, persistent, settings, updateSettings } from '../lib/state'
-import { allTags, historyFilter, NO_FILTER } from '../lib/tags'
 import { cardSizeOf } from '../lib/share-card'
 import { fmtWeight, weightUnit } from '../lib/units'
-import { fmtDate, localStamp, plural } from '../lib/util'
+import { fmtDate, localStamp } from '../lib/util'
 import { ageOf, bornAround, isSign, OLDEST, SIGN_LABEL, SIGNS, YOUNGEST } from '../lib/zodiac'
 
 async function cachePhotos(onProgress: (done: number, total: number) => void): Promise<number> {
@@ -81,7 +79,6 @@ export function SettingsScreen() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [photoProgress, setPhotoProgress] = useState<string | null>(null)
   const [photosDone, setPhotosDone] = useState(false)
-  const [tagsOpen, setTagsOpen] = useState(false)
   const [heightOpen, setHeightOpen] = useState(false)
   const [weightOpen, setWeightOpen] = useState(false)
   const stamp = localStamp(Date.now()).slice(0, 10)
@@ -139,26 +136,10 @@ export function SettingsScreen() {
 
         <section class="card">
           <h2>{tr('Body status')}</h2>
-          <Toggle
-            label={tr('Show how your muscles are doing')}
-            hint={tr('Which ones are recovering and which you can train, with exercises to do next. On Home and when adding exercises.')}
-            checked={st.bodyState !== false}
-            onChange={(v) => updateSettings({ bodyState: v })}
-          />
-          {st.bodyState !== false && (
-            <>
-              <Toggle
-                label={tr('Show the muscles you skip')}
-                hint={tr('After 7 days, the avatar shows them thinner, or fatter if your BMI is 25 or more.')}
-                checked={st.bodyThin !== false}
-                onChange={(v) => updateSettings({ bodyThin: v })}
-              />
-              <EquipmentRow />
-              <button class="btn btn-ghost btn-sm" onClick={() => go('body')}>
-                {tr('See body status')}
-              </button>
-            </>
-          )}
+          <EquipmentRow />
+          <button class="btn btn-ghost btn-sm" onClick={() => go('body')}>
+            {tr('See body status')}
+          </button>
         </section>
 
         <section class="card">
@@ -196,10 +177,6 @@ export function SettingsScreen() {
 
         <section class="card">
           <h2>{tr('Workout')}</h2>
-          <div class="setting">
-            <span>{tr('Workouts a week')}</span>
-            <Pick label={tr('Workouts a week')} value={String(st.goal ?? '')} options={['', '1', '2', '3', '4', '5', '6', '7'].map((n) => ({ value: n, label: n || '–' }))} onChange={(v) => updateSettings({ goal: Number(v) || undefined })} />
-          </div>
           <RestSettings />
           <Toggle label={tr('Log effort (RPE)')} hint={tr('Adds an RPE column to every set')} checked={st.rpe} onChange={(v) => updateSettings({ rpe: v })} />
           <Toggle label={tr('Keep screen on during workouts')} checked={st.keepAwake} onChange={(v) => updateSettings({ keepAwake: v })} />
@@ -209,9 +186,6 @@ export function SettingsScreen() {
             checked={st.stravaCards !== false}
             onChange={(v) => updateSettings({ stravaCards: v })}
           />
-          {st.stravaCards !== false && (
-            <Toggle label={tr('Include warm-ups in the Strava text')} checked={st.stravaWarmups} onChange={(v) => updateSettings({ stravaWarmups: v })} />
-          )}
           <div class="setting">
             <span class="grow">{tr('Shared image proportions')}</span>
             <Segmented
@@ -224,21 +198,6 @@ export function SettingsScreen() {
               onChange={(v) => updateSettings({ shareSize: v })}
             />
           </div>
-        </section>
-
-        <section class="card">
-          <h2>{tr('Tags')}</h2>
-          <p class="muted small-text">
-            {allTags.value.length
-              ? `${plural(allTags.value.length, 'tag')}: ${allTags.value
-                  .slice(0, 6)
-                  .map((t) => t.name)
-                  .join(', ')}${allTags.value.length > 6 ? '…' : ''}`
-              : tr('Tag workouts with who you trained with, the place or anything else, then filter your history by tag.')}
-          </p>
-          <button class="btn btn-ghost" onClick={() => setTagsOpen(true)}>
-            <Tag size={18} /> {tr('Manage tags')}
-          </button>
         </section>
 
         <section class="card">
@@ -330,15 +289,6 @@ export function SettingsScreen() {
       </div>
       <ProfileSheet open={heightOpen} onClose={() => setHeightOpen(false)} />
       <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} units={st.units} />
-      <ManageTags
-        open={tagsOpen}
-        onClose={() => setTagsOpen(false)}
-        onShow={(tag) => {
-          historyFilter.value = { ...NO_FILTER, tags: [tag] }
-          setTagsOpen(false)
-          go('history')
-        }}
-      />
     </div>
   )
 }

@@ -72,10 +72,6 @@ describe('the body in the next days', () => {
     expect(now.muscles.get('chest')!.hoursLeft).toBeGreaterThan(40)
     expect(stateIn(now, 60).muscles.get('chest')!.hoursLeft).toBe(0)
   })
-  it('keeps every muscle at its size with the switch off', () => {
-    const now = bodyState(list, exById, NOW, { idle: false })
-    expect([...stateIn(now, 72, { idle: false }).muscles.values()].every((s) => s.idle === 0)).toBe(true)
-  })
 })
 
 describe('recovery', () => {
@@ -159,11 +155,10 @@ describe('muscles left alone', () => {
     expect(bodyState(s, exById, NOW).muscles.get('triceps')!.last).toBeNull()
   })
 
-  it('show in no small muscle, nor in any with the switch off or before the first workout', () => {
+  it('show in no small muscle, nor in any before the first workout', () => {
     const s = [legDay(20)]
     expect(bodyState(s, exById, NOW).muscles.get('neck')!.idle).toBe(0)
     expect(bodyState(s, exById, NOW).muscles.get('shins')!.idle).toBe(0)
-    expect(bodyState(s, exById, NOW, { idle: false }).muscles.get('chest')!.idle).toBe(0)
     const empty = bodyState([], exById, NOW)
     expect(empty.first).toBeNull()
     for (const m of empty.muscles.values()) expect(m.idle).toBe(0)

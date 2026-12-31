@@ -5,7 +5,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { choices, type Facet, type Past, toggled } from '../lib/history-filter'
 import { tr } from '../lib/i18n'
 import { clamp, EASE, move } from '../lib/motion'
-import { historyFilter, type HistoryFilter, type TagMode } from '../lib/tags'
+import { allTags, historyFilter, type HistoryFilter, type TagMode } from '../lib/tags'
 import { plural } from '../lib/util'
 import { groupName } from './body-state-ui'
 import { Segmented } from './ui'
@@ -29,8 +29,8 @@ export function HistoryFilters({ all, onEditTags }: { all: Past[]; onEditTags: (
   const row = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState<Facet | null>(null)
   const names: Record<Facet, string> = { names: tr('Name'), tags: tr('Tag'), muscles: tr('Muscle') }
-  // a pill only if there's something to choose
-  const shown = (['names', 'tags', 'muscles'] as const).filter((k) => f[k].length || there[k].length > (k === 'names' ? 1 : 0))
+  // a pill only if there's something to choose; and the one for tags, to edit them, also when no workout has any
+  const shown = (['names', 'tags', 'muscles'] as const).filter((k) => f[k].length || (k === 'tags' ? allTags.value : there[k]).length > (k === 'names' ? 1 : 0))
   return (
     <>
       <div ref={row} class="chips scroll-x facets" role="group" aria-label={tr('Filters')}>

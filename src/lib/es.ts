@@ -645,7 +645,6 @@ export const ES: Record<string, string> = {
   'first|Start': 'Empezar',
   'Age': 'Edad',
   'Sign': 'Signo',
-  'Workouts a week': 'Entrenamientos por semana',
   'Units': 'Unidades',
   // Plates
   'Kilograms': 'Kilogramos',
@@ -922,9 +921,6 @@ export const ES: Record<string, string> = {
   'Keep screen on during workouts': 'Mantener la pantalla encendida al entrenar',
   'Texts for Strava': 'Textos para Strava',
   'The description and the text for Strava, at the end of each workout': 'La descripción y el texto para Strava, al final de cada entrenamiento',
-  'Include warm-ups in the Strava text': 'Incluir calentamientos en el texto para Strava',
-  'Tag workouts with who you trained with, the place or anything else, then filter your history by tag.': 'Etiqueta tus entrenamientos con quién entrenaste, el lugar o lo que quieras, y luego filtra tu historial por etiqueta.',
-  'Manage tags': 'Administrar etiquetas',
   'Your data': 'Tus datos',
   'Everything is stored on this device — but this browser blocks storage, so data will be lost when the app closes.': 'Todo se guarda en este dispositivo, pero este navegador bloquea el almacenamiento, así que los datos se perderán cuando cierres la app.',
   'Everything is stored on this device, with a copy in your account.': 'Todo se guarda en este dispositivo, con una copia en tu cuenta.',
@@ -1056,13 +1052,7 @@ export const ES: Record<string, string> = {
 
   // Body status: what's recovering, what's ready, what to train
   'Body status': 'Estado del cuerpo',
-  'Show how your muscles are doing': 'Mostrar cómo están tus músculos',
-  'Which ones are recovering and which you can train, with exercises to do next. On Home and when adding exercises.': 'Cuáles se están recuperando y cuáles puedes entrenar, con ejercicios para hacer. En Inicio y al agregar ejercicios.',
-  'Show the muscles you skip': 'Mostrar los músculos que no entrenas',
-  'After 7 days, the avatar shows them thinner, or fatter if your BMI is 25 or more.': 'Tras 7 días, el avatar los muestra más delgados, o más gordos si tu IMC es de 25 o más.',
   'See body status': 'Ver estado del cuerpo',
-  'Body status is turned off.': 'El estado del cuerpo está desactivado.',
-  'Turn on': 'Activar',
   'Your body today': 'Tu cuerpo hoy',
   '{n} h': '{n} h',
   'Arms': 'Brazos',
