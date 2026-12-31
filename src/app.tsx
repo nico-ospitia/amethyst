@@ -101,11 +101,13 @@ const VIOLET_BAR = { light: '#5a14a8', dark: '#430f86' } as const
 export function App() {
   const r = route.value
   const st = settings.value
+  // read here, with the settings: an effect can come later than them, and would put the theme of the defaults for a moment
+  const isRead = ready.value
   // nothing here yet, or not in an account: that, and nothing else
-  const alone = ready.value && (firstRun.value || gate.value)
+  const alone = isRead && (firstRun.value || gate.value)
   useEffect(() => {
     // until the settings are read, the one index.html put
-    if (!ready.value) return
+    if (!isRead) return
     const root = document.documentElement
     if (st.theme === 'system') delete root.dataset.theme
     else root.dataset.theme = st.theme
@@ -120,7 +122,7 @@ export function App() {
       const scheme = m.media.includes('dark') ? 'dark' : 'light'
       m.content = (alone ? VIOLET_BAR : BAR_COLOR)[st.theme === 'system' ? scheme : st.theme]
     }
-  }, [ready.value, st.theme, alone])
+  }, [isRead, st.theme, alone])
   useWakeLock(r.name === 'session' && !!activeSession.value && activeSession.value.id === r.id && st.keepAwake)
   const activeId = activeSession.value?.id
   useEffect(() => {
