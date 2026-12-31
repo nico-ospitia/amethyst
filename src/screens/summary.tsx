@@ -19,6 +19,7 @@ import { type Equivalent, workoutEquivalents } from '../lib/equivalents'
 import { exById, exName, getEx } from '../lib/exercises'
 import { matesOf } from '../lib/friends'
 import { countAt, Finale, HURRY, recordAt } from '../lib/finale'
+import { bodyAfter } from '../lib/flight'
 import { listAnd, tr } from '../lib/i18n'
 import { EASE, move, reducedMotion, shards } from '../lib/motion'
 import { muscleWork } from '../lib/muscles'
@@ -27,6 +28,7 @@ import { appAddress, type CardData, cardSizeOf } from '../lib/share-card'
 import { go } from '../lib/router'
 import { activeSession, deleteSession, editSession, history, sessions, settings } from '../lib/state'
 import { againstLast, type RecordKind, recordSets, sessionTotals } from '../lib/stats'
+import { bigAfter, stillNow, turnAfter } from '../lib/stills'
 import { stravaExport } from '../lib/strava'
 import { stravaDescription } from '../lib/strava-description'
 import { compact, kgTo, weightUnit } from '../lib/units'
@@ -214,6 +216,11 @@ export function SummaryScreen({ id }: { id: string }) {
   const records = useMemo(() => recordSets(sessions.value, exById.value), [sessions.value, exById.value])
   const before = useMemo(() => s && againstLast(s, sessions.value, exById.value), [s, sessions.value, exById.value, pairs.value])
   const work = useMemo(() => (s ? muscleWork([s], exById.value) : new Map<string, number>()), [s, exById.value])
+  // from History it comes flying from its card, and until it's drawn here it's a picture
+  const [first] = useState(() => {
+    const pic = s && !fresh && (bigAfter(s) ?? stillNow(bodyAfter(id)))
+    return pic ? { pic, angle: turnAfter(work) } : null
+  })
   // a different comparison every workout: picked over the whole history so recent ones don't repeat
   const equiv = useMemo(() => workoutEquivalents(history.value).get(id), [history.value, id, pairs.value])
   if (!s)
@@ -295,7 +302,7 @@ export function SummaryScreen({ id }: { id: string }) {
       />
       {work.size > 0 && (
         <div class="sum-hero">
-          <MuscleMap work={work} lang={lang} list={false} finale={finale} />
+          <MuscleMap work={work} lang={lang} list={false} finale={finale} first={first} photo={bodyAfter(id)} />
         </div>
       )}
       <div ref={page} class={`page ${fresh ? 'has-float' : ''} ${waiting ? 'waiting' : ''}`}>

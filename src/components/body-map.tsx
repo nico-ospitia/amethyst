@@ -6,7 +6,7 @@ import { fmtSets, MUSCLE_ORDER } from '../lib/muscles'
 import { settings } from '../lib/state'
 import type { Settings } from '../lib/types'
 import { muscleTip } from './body-state-ui'
-import { Body3D } from './body3d'
+import { Body3D, type First } from './body3d'
 
 /**
  * The muscles worked, as a 3D body that bulks up where you trained and shrinks where you didn't,
@@ -22,6 +22,9 @@ export function MuscleMap(props: {
   roles?: boolean
   /** the end of a workout: the body grows into it */
   finale?: Finale | null
+  /** see Body3D */
+  first?: First | null
+  photo?: string
 }) {
   const { work, lang } = props
   // a man unless Settings → Your body says otherwise, dressed as chosen there
@@ -35,7 +38,7 @@ export function MuscleMap(props: {
     : tr('Body with no muscles worked')
   return (
     <div class="muscle-map">
-      {props.body !== false && <Body3D work={work} look={look} label={summary} finale={props.finale} tip={muscleTip} />}
+      {props.body !== false && <Body3D work={work} look={look} label={summary} finale={props.finale} first={props.first} photo={props.photo} tip={muscleTip} />}
       {props.list !== false && rows.length > 0 && (
         <ul class="mm-list" aria-label={tr('Sets per muscle')}>
           {rows.map((m) => (

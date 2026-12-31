@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals'
 import { flushSync } from 'preact/compat'
-import { BODY, fly } from './flight'
+import { BODY, bodyAfter, fly } from './flight'
 import { pageTo, pageTop } from './page'
 
 /**
@@ -78,11 +78,12 @@ function show(next: Route, top: number) {
 
 /** The last page asked for. */
 let wanted = route.peek()
-/** Between the page of an exercise and where its photo was tapped, the photo flies; between Home and the body's, the body. */
-const change = (next: Route, back: boolean, top: number) => {
+/** What flies between a page and the one it was opened from: the photo of an exercise, the body on Home, the one of a past workout. */
+const flies = ({ name, id }: Route) => (name === 'exercise' ? id! : name === 'body' ? BODY : name === 'summary' ? bodyAfter(id!) : null)
+/** `instead`: it takes the place of the page in view, as the summary does when a workout ends. */
+const change = (next: Route, back: boolean, top: number, instead = false) => {
   wanted = next
-  const page = back ? route.peek() : next
-  const photo = page.name === 'exercise' ? page.id! : page.name === 'body' && BODY
+  const photo = instead ? null : flies(back ? route.peek() : next)
   // it takes off a moment later: someone in a hurry may have gone back by then
   if (photo) fly(photo, back, () => wanted === next && show(next, top))
   else show(next, top)
@@ -114,7 +115,7 @@ export function go(name: Route['name'], id?: string, replace = false): void {
   at = idx()
   trail.set(at, hash)
   cameBack = false
-  change(parse(hash), false, 0)
+  change(parse(hash), false, 0, replace)
 }
 
 /** How many pages back the last one like that is, 0 if there's none behind this one. */

@@ -1,13 +1,15 @@
-import { reducedMotion } from './motion'
+import { move, reducedMotion } from './motion'
 
 /**
- * The photo of an exercise grows into its page, and goes back to its place in the list; so does the body on Home. It's a
- * view transition (iOS 18, Chrome 111); where there is none, the page just changes. `data-photo` says what each one is:
- * the id of the exercise, or this.
+ * The photo of an exercise grows into its page, and goes back to its place in the list; so do the body on Home and the one
+ * of a past workout. It's a view transition (iOS 18, Chrome 111); where there is none, the page fades in around it.
+ * `data-photo` says what each one is: the id of the exercise, or one of these.
  */
 export const BODY = 'body'
+/** The body a workout left (stills.ts calls its picture the same). */
+export const bodyAfter = (session: string) => `after:${session}`
 /** app.css moves each kind in its own way. */
-const kind = (id: string) => (id === BODY ? 'figure' : 'photo')
+const kind = (id: string) => (id === BODY ? 'figure' : id.startsWith(bodyAfter('')) ? 'past' : 'photo')
 
 let finger = { x: 0, y: 0 }
 if (typeof addEventListener !== 'undefined') addEventListener('pointerdown', (e) => (finger = { x: e.clientX, y: e.clientY }), { capture: true, passive: true })
@@ -37,16 +39,30 @@ export function crossFade(change: () => Promise<void>): void {
   t.finished.catch(() => {})
 }
 
-/** Runs `change` (which changes the screen at once) while the photo `id` flies from where it is to where it ends up. */
+const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
+
+/** The same without view transitions: the page fades in, and the photo comes from where it was. */
+function glideTo(id: string, near: { x: number; y: number } | undefined, start: HTMLElement | null, change: () => void) {
+  const was = start?.getBoundingClientRect()
+  change()
+  move(document.querySelector('main.screen'), [{ opacity: 0 }, { opacity: 1 }], 260)
+  const end = was && near ? photoOf(id, near) : null
+  if (!was || !end) return
+  const is = end.getBoundingClientRect()
+  const [a, b] = [middle(was), middle(is)]
+  move(end, [{ transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${was.height / is.height})` }, { transform: 'none' }], 400)
+}
+
+/**
+ * Runs `change` (which changes the screen at once) while the photo `id` flies from where it is to where it ends up. If
+ * it isn't in one of the two, the pages only fade.
+ */
 export function fly(id: string, back: boolean, change: () => void): void {
   const doc = document as Doc
   const near = back ? from.get(id) : finger
-  const start = near && photoOf(id, near)
-  if (!doc.startViewTransition || !start) return change()
-  if (!back) {
-    const r = start.getBoundingClientRect()
-    from.set(id, { x: r.left + r.width / 2, y: r.top + r.height / 2 })
-  }
+  const start = near ? photoOf(id, near) : null
+  if (start && !back) from.set(id, middle(start.getBoundingClientRect()))
+  if (!doc.startViewTransition) return glideTo(id, near, start, change)
   const calm = reducedMotion()
   const root = document.documentElement
   const way = back ? 'land' : 'fly'
@@ -57,7 +73,7 @@ export function fly(id: string, back: boolean, change: () => void): void {
   const t = doc.startViewTransition(() => {
     name(start, false)
     change()
-    end = photoOf(id, near)
+    end = near ? photoOf(id, near) : null
     if (!calm) name(end, true)
   })
   // a tap on the way skips it, which isn't an error

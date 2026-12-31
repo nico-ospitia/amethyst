@@ -563,6 +563,34 @@ html[data-flight='fly']::view-transition-new(root) {
   animation-duration: 0.4s;
   animation-timing-function: var(--ease-photo);
 }
+/* the one of a past workout is as tall as its place, which on its page has room at the sides */
+::view-transition-group(past) {
+  z-index: 1;
+  animation-duration: 0.4s;
+  animation-timing-function: var(--ease-photo);
+}
+::view-transition-old(past),
+::view-transition-new(past) {
+  left: 50%;
+  width: auto;
+  height: 100%;
+  translate: -50%;
+}
+/* going, the big one was drawn while the finger was on the card: it's the only one seen */
+html[data-flight='fly']::view-transition-old(past) {
+  animation: none;
+  opacity: 0;
+}
+html[data-flight='fly']::view-transition-new(past) {
+  animation: none;
+}
+/* coming back, it may have turned: it changes near the end */
+html[data-flight='land']::view-transition-old(past) {
+  animation: vt-out 0.16s 0.12s linear both;
+}
+html[data-flight='land']::view-transition-new(past) {
+  animation: vt-in 0.16s 0.12s linear both;
+}
 ::view-transition-image-pair(photo) {
   overflow: clip;
   animation: vt-round 0.4s var(--ease-photo) both;
@@ -6030,6 +6058,20 @@ body:has(.violet) {
   .muscle-tip > div {
     animation: none;
   }
+}
+/* what stands in for it until it's drawn, as tall as it is whatever the width */
+.body3d-first {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.body3d-first canvas {
+  width: auto;
+}
+.body3d img.body3d-first {
+  position: absolute;
+  object-fit: contain;
 }
 .body3d-msg {
   position: absolute;

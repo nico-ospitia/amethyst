@@ -1,11 +1,12 @@
 import { Dumbbell, Trophy } from 'lucide-preact'
-import { useMemo, useState } from 'preact/hooks'
+import { useMemo, useRef, useState } from 'preact/hooks'
 import { HistoryFilters } from '../components/history-filters'
 import { useStill } from '../components/move3d'
 import { ManageTags, TagChips } from '../components/tags'
 import { WithHeads } from '../components/together'
 import { Empty, TopBar } from '../components/ui'
 import { exById } from '../lib/exercises'
+import { bodyAfter } from '../lib/flight'
 import { matesOf } from '../lib/friends'
 import { matches, type Past, pastOf } from '../lib/history-filter'
 import { tr } from '../lib/i18n'
@@ -13,7 +14,7 @@ import { pairs } from '../lib/pairs'
 import { go } from '../lib/router'
 import { history, settings } from '../lib/state'
 import { recordSets } from '../lib/stats'
-import { afterShot } from '../lib/stills'
+import { afterShot, drawBigAfter } from '../lib/stills'
 import { historyFilter, NO_FILTER } from '../lib/tags'
 import { kgTo, weightUnit } from '../lib/units'
 import { capitalize, DAY, dateFormat, fmtMonth, fmtShortDate, plural, startOfDay } from '../lib/util'
@@ -34,8 +35,19 @@ function PastCard({ p }: { p: Past }) {
   const u = settings.value.units
   const { box, url, fresh } = useStill(useMemo(() => afterShot(s), [s]))
   const mates = matesOf(s)
+  /** while the finger is on it, its body is drawn as big as on its page */
+  const press = useRef(0)
+  const lift = () => {
+    clearTimeout(press.current)
+    press.current = 0
+  }
   return (
-    <button class="card hist with-body" onClick={() => go('summary', s.id)}>
+    <button
+      class="card hist with-body"
+      onPointerDown={() => (press.current = window.setTimeout(drawBigAfter, 60, s, () => press.current > 0))}
+      onPointerCancel={lift}
+      onClick={() => (lift(), go('summary', s.id))}
+    >
       <span class="hist-text">
         <strong>{p.name}</strong>
         <span class="muted small-text">{dayOf(s.start)}</span>
@@ -51,7 +63,7 @@ function PastCard({ p }: { p: Past }) {
           </span>
         ) : null}
       </span>
-      <span ref={box} class="hist-body">
+      <span ref={box} class="hist-body" data-photo={bodyAfter(s.id)}>
         {url && <img src={url} class={fresh ? 'fresh' : ''} alt="" draggable={false} />}
       </span>
     </button>

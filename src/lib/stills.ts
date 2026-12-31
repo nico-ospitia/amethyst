@@ -2,7 +2,9 @@ import { type Look, lookKey, lookOf } from './avatar'
 import { buildMesh, draw, free, type GLState, type Mesh, setup, upload } from './body-gl'
 import { getKV, setKV, shelf } from './db'
 import { exById } from './exercises'
+import { bodyAfter } from './flight'
 import { loadHair } from './hair'
+import { clamp } from './motion'
 import { loadMoves } from './moves'
 import { muscleWork } from './muscles'
 import type { Stage } from './reel'
@@ -80,13 +82,19 @@ export function fromBehind(work: Map<string, number>): boolean {
   return most(BEHIND) > most(FRONT) * 1.25
 }
 
+/** How far it's turned, so that what the workout trained most is seen. */
+export const turnAfter = (work: Map<string, number>): number => (fromBehind(work) ? Math.PI - TURN : TURN)
+
+const workOf = (s: Session) => muscleWork([s], exById.peek())
+const asText = (work: Map<string, number>) => [...work].map(([m, v]) => `${m} ${v.toFixed(2)}`)
+
 /** The body a workout left, as at its end: what it trained huge, the rest thin. */
 export function afterShot(s: Session): Shot {
-  const work = () => muscleWork([s], exById.peek())
+  const work = () => workOf(s)
   return {
-    id: `after:${s.id}`,
+    id: bodyAfter(s.id),
     passing: true,
-    shows: async () => [...work()].map(([m, v]) => `${m} ${v.toFixed(2)}`),
+    shows: async () => asText(work()),
     draw: async (mesh) => {
       body ??= setup(canvasOf(BW, BH), true)
       if (!body) return
@@ -95,10 +103,39 @@ export function afterShot(s: Session): Shot {
       // all of them as far from the camera, however wide the arms
       body.height = 1.86
       body.width = 0.5
-      draw(body, fromBehind(trained) ? Math.PI - TURN : TURN, true, 'card')
+      draw(body, turnAfter(trained), true, 'card')
       return body.gl
     },
   }
+}
+
+/** The last one drawn as big as at the top of its page, where it flies from its card. */
+let big: { key: string; gl: WebGLRenderingContext; canvas: HTMLCanvasElement } | null = null
+const keyOfBig = (s: Session, work: Map<string, number>) => `${s.id} ${lookKey(lookOf(settings.peek()))} ${asText(work)}`
+export const bigAfter = (s: Session): HTMLCanvasElement | null => (big?.key === keyOfBig(s, workOf(s)) && !big.gl.isContextLost() ? big.canvas : null)
+
+/** Draws it, if it's still wanted by then: while the finger is on the card, there's time. */
+export async function drawBigAfter(s: Session, wanted: () => boolean): Promise<void> {
+  const work = workOf(s)
+  if (!work.size || bigAfter(s)) return
+  const { mesh } = await meshOf(lookOf(settings.peek()))
+  if (!wanted()) return
+  // as in app.css (`.sum-hero .body3d`)
+  const dpr = Math.min(devicePixelRatio || 1, 2)
+  const canvas = canvasOf(Math.round(Math.min(innerWidth, 640) * dpr), Math.round(clamp(innerHeight * 0.39, 230, 330) * dpr))
+  const st = setup(canvas, true)
+  if (!st) return
+  upload(st, mesh, work)
+  draw(st, turnAfter(work), true)
+  if (big) free(big.gl)
+  big = { key: keyOfBig(s, work), gl: st.gl, canvas }
+  const tidy = () => {
+    if (big?.canvas !== canvas) return
+    if (canvas.isConnected) return void setTimeout(tidy, 10_000)
+    free(st.gl)
+    big = null
+  }
+  setTimeout(tidy, 10_000)
 }
 
 // ------------------------------------------------------------------ asking for them

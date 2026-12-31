@@ -139,7 +139,14 @@ export async function hairThumbnails(look: Look, styles: readonly HairStyle[], o
 /** Where some muscles are in the picture now, at the left and at the right of the body. */
 export type Where = (muscles: string[]) => [Spot | null, Spot | null]
 
-/** The one who breathes: how long after its picture it takes its place, and between two frames of it (ms). */
+/** What stands in for the body until it's drawn: the same body from the same side. */
+export interface First {
+  /** as big as the body, or a small one */
+  pic: HTMLCanvasElement | string
+  angle: number
+}
+
+/** How long after its picture the body takes its place, and, for the one who breathes, between two frames of it (ms). */
 const WAKE = 450
 const FRAME = 30
 
@@ -154,6 +161,7 @@ const SLOP = 7
  * With `tip`, tapping a muscle lights it up and shows what `tip` says about it in a bubble, which follows it as it turns.
  * With `poster`, that picture (bodyPoster) stands in for it until it's touched, and it doesn't turn by itself. If it's
  * also `alive`, it stands like somebody alive, and takes the place of its picture by itself to breathe (stance.ts).
+ * With `first`, that picture is there until the body is, which waits for it to get to its place (flight.ts).
  * `onTap`, in place of `tip`, gets a tap anywhere. `onTurn` is told when a finger starts to turn it, and `onStill` when
  * it's drawn and each time it stops turning, with how to find the muscles in the picture (null: there's no 3D).
  */
@@ -167,6 +175,9 @@ export function Body3D(props: {
   tip?: (muscle: string) => ComponentChildren
   poster?: string | null
   alive?: boolean
+  first?: First | null
+  /** what it's called when it flies from one page to another */
+  photo?: string
   onTap?: () => void
   onTurn?: () => void
   onStill?: (where: Where | null) => void
@@ -179,7 +190,7 @@ export function Body3D(props: {
   const st = useRef<GLState | null>(null)
   const card = props.poster !== undefined
   const framing: Framing = card ? 'card' : 'body'
-  const angle = useRef(card ? CARD_ANGLE : 0.35)
+  const angle = useRef(props.first?.angle ?? (card ? CARD_ANGLE : 0.35))
   /** the finale is on: the size of the finished body, which the camera keeps, and how much of it is drawn now */
   const growing = useRef<{ height: number; width: number; amount: number } | null>(null)
   /** the muscle under the finger, where it was touched and how lit it is */
@@ -194,15 +205,15 @@ export function Body3D(props: {
   /** when it may go on turning by itself */
   const idleUntil = useRef(0)
   const dragging = useRef(false)
-  const [live, setLive] = useState(!card || !!props.onStill)
+  const [live, setLive] = useState((!card && !props.first) || !!props.onStill)
   /** it's breathing by itself */
   const breathes = props.alive && !reducedMotion()
-  const pictured = !!props.poster
+  const wakes = props.poster ? breathes : !!props.first
   useEffect(() => {
-    if (!breathes || !pictured) return
+    if (!wakes) return
     const t = setTimeout(setLive, WAKE, true)
     return () => clearTimeout(t)
-  }, [breathes, pictured])
+  }, [wakes])
   const [failed, setFailed] = useState<string | null>(null)
   const fail = (why: string) => {
     setFailed(why)
@@ -451,11 +462,12 @@ export function Body3D(props: {
   }, [ready])
 
   return (
-    <div ref={box} class={`body3d ${card ? 'on-card' : ''}`}>
+    <div ref={box} class={`body3d ${card ? 'on-card' : ''}`} data-photo={props.photo}>
       {card && !shown && props.poster && <img src={props.poster} alt="" draggable={false} />}
+      {!shown && props.first && <FirstPicture pic={props.first.pic} />}
       {live && <canvas key={round} ref={canvas} role="img" aria-label={props.label} />}
-      {!shown && !failed && !card && <p class="body3d-msg muted small-text">{tr('Loading the 3D body…')}</p>}
-      {failed && !card && <p class="body3d-msg muted small-text">{failed}</p>}
+      {!shown && !failed && !card && !props.first && <p class="body3d-msg muted small-text">{tr('Loading the 3D body…')}</p>}
+      {failed && !card && !props.first && <p class="body3d-msg muted small-text">{failed}</p>}
       {muscle && props.tip && (
         <div ref={bubble} class="muscle-tip" key={muscle}>
           <div role="status">{props.tip(muscle)}</div>
@@ -464,6 +476,10 @@ export function Body3D(props: {
     </div>
   )
 }
+
+/** That picture as it is: a canvas goes in by hand. */
+const FirstPicture = ({ pic }: { pic: First['pic'] }) =>
+  typeof pic === 'string' ? <img class="body3d-first small" src={pic} alt="" draggable={false} /> : <span class="body3d-first" ref={(el) => void el?.replaceChildren(pic)} />
 
 /** Puts the bubble's pin at `at` (0–1 of the picture), with the bubble over it, or under it when there's no room above. */
 function follow(tip: HTMLElement, el: HTMLElement, at: [number, number]) {

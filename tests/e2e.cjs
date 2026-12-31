@@ -712,6 +712,23 @@ async function confirmDialog(page, ok) {
   await page.locator('.hist-body img').nth(1).waitFor({ timeout: 60_000 })
   assert(true, 'and shows the body as each one left it')
   await shot(page, 'history')
+  // a page that opens from another isn't a jump: what they share flies from one to the other
+  await page.evaluate(() => {
+    const real = document.startViewTransition.bind(document)
+    window.flown = []
+    document.startViewTransition = (run) => {
+      const t = real(run)
+      t.ready.then(() => window.flown.push(document.getAnimations().some((a) => a.effect?.pseudoElement === '::view-transition-group(past)')), () => {})
+      return t
+    }
+  })
+  await page.locator('.card.hist').first().click({ delay: 500 })
+  await page.locator('.sum-hero .body3d > canvas').waitFor({ timeout: 60_000 })
+  await page.locator('.body3d-first').waitFor({ state: 'detached', timeout: 60_000 })
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.locator('.card.hist').first().waitFor()
+  await page.waitForFunction(() => window.flown.length === 2)
+  assert((await page.evaluate(() => window.flown.join())) === 'true,true', 'opening one, its body flies to its page, and back to its card')
   const by = page.getByRole('group', { name: 'Filters' })
   const menu = page.locator('.dropped-menu')
   const away = () => page.locator('.dropped-away').click({ position: { x: 30, y: 600 } })
@@ -1197,6 +1214,7 @@ async function confirmDialog(page, ok) {
   for (const [what, hash] of places) {
     await page.evaluate((h) => (location.hash = h), hash)
     await page.waitForTimeout(250)
+    await page.waitForFunction(() => !document.documentElement.dataset.flight)
     await staysPut(page, what)
   }
   await page.evaluate((n) => history.go(-n), places.length)
