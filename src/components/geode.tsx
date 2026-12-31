@@ -1,4 +1,5 @@
 import { Gem } from 'lucide-preact'
+import type { ComponentChildren } from 'preact'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { type Geode, geodes, grown, type Point, pointsOf, POINTS } from '../lib/geode'
 import { tr } from '../lib/i18n'
@@ -16,7 +17,7 @@ import { Sheet } from './sheet'
 /** Amethyst goes from lilac to deep violet: the colour of each geode. */
 const TINTS: Tint[] = [SIBERIA, [34, 0.86, -3], [7, 1, -9], [25, 0.62, 1], [44, 0.9, -10]]
 /** Where the points stand. */
-const FLOOR = 204
+export const FLOOR = 204
 
 /** The rock they grow on: its corners, then its faces (corner numbers, colour). */
 const ROCK: [number, number][] = [
@@ -35,7 +36,43 @@ const BUDS: [number, number, number, number][] = [
   [44, 201, 17, -26], [60, 202, 8, -6], [77, 200, 13, 7], [96, 202, 8, -9], [119, 201, 13, -7], [139, 202, 9, 8], [156, 202, 14, 27],
 ]
 
-const at = (p: Point, k: number) => `translate(${p.x.toFixed(1)}px, ${FLOOR}px) rotate(${p.angle.toFixed(1)}deg) scale(${k ? (0.55 + 0.45 * k).toFixed(3) : 0.2}, ${k.toFixed(3)})`
+/** Where a point is when `k` of it (0–1) has come out. `y`: where it stands, if it isn't on the rock's floor. */
+export const at = (p: Pick<Point, 'x' | 'angle'> & { y?: number }, k: number) =>
+  `translate(${p.x.toFixed(1)}px, ${p.y ?? FLOOR}px) rotate(${p.angle.toFixed(1)}deg) scale(${k ? (0.55 + 0.45 * k).toFixed(3) : 0.2}, ${k.toFixed(3)})`
+
+/** The rock, with its small crystals. `children`: what grows behind those. */
+export function Rock({ tint, children }: { tint: Tint; children?: ComponentChildren }) {
+  return (
+    <>
+      {FACES.map(([corners, tone], i) => (
+        <polygon key={i} points={pts(...corners.map((n) => ROCK[n]))} fill={tone} stroke={tone} stroke-width=".7" stroke-linejoin="round" />
+      ))}
+      {children}
+      {BUDS.map(([x, y, h, lean]) => (
+        <g key={x} transform={`translate(${x} ${y + 3}) rotate(${lean})`}>
+          <path d={`M${-h * 0.36} 0L0.6 ${-h}V1z`} fill={inTint(tint, 256, 100, 86)} />
+          <path d={`M0.6 1V${-h}L${h * 0.36} 0z`} fill={inTint(tint, 256, 70, 60)} />
+        </g>
+      ))}
+    </>
+  )
+}
+
+/** The glint at the tip of one that has just come out: its shape, and how it's played at a place. */
+export const Spark = () => <path class="geode-spark" d="M0-13Q1.6-1.6 13 0 1.6 1.6 0 13-1.6 1.6-13 0-1.6-1.6 0-13Z" fill="#fff" opacity="0" />
+export const glint = (x: number, y: number, size = 1): Keyframe[] => {
+  const put = `translate(${x}px, ${y}px)`
+  return [
+    { transform: `${put} scale(0)`, opacity: 1 },
+    { transform: `${put} scale(${size}) rotate(40deg)`, opacity: 1, offset: 0.4 },
+    { transform: `${put} scale(0) rotate(90deg)`, opacity: 1 },
+  ]
+}
+/** Where the tip of a point is when `k` of it is out. */
+export const tipOf = (p: Pick<Point, 'x' | 'angle' | 'length'> & { y?: number }, k: number): [number, number] => {
+  const r = (p.angle * Math.PI) / 180
+  return [p.x + Math.sin(r) * p.length * k, (p.y ?? FLOOR) - Math.cos(r) * p.length * k]
+}
 
 export function GeodeArt(props: {
   /** 0 = the first geode; each has its own points and tint */
@@ -68,20 +105,9 @@ export function GeodeArt(props: {
     }
     // a glint at the tip of the newest one
     if (reducedMotion()) return
-    const p = points[last]
-    const r = (p.angle * Math.PI) / 180
-    const l = p.length * grown(weeks, last)
-    const put = `translate(${p.x + Math.sin(r) * l}px, ${FLOOR - Math.cos(r) * l}px)`
     svg.current!
       .querySelector('.geode-spark')!
-      .animate(
-        [
-          { transform: `${put} scale(0)`, opacity: 1 },
-          { transform: `${put} scale(1) rotate(40deg)`, opacity: 1, offset: 0.4 },
-          { transform: `${put} scale(0) rotate(90deg)`, opacity: 1 },
-        ],
-        { duration: 620, delay: (props.delay ?? 0) + Math.max(0, last - from) * gap + 380, easing: 'ease-out' },
-      )
+      .animate(glint(...tipOf(points[last], grown(weeks, last))), { duration: 620, delay: (props.delay ?? 0) + Math.max(0, last - from) * gap + 380, easing: 'ease-out' })
   }, [from, weeks])
 
   const tint = TINTS[props.index % TINTS.length]
@@ -94,16 +120,8 @@ export function GeodeArt(props: {
     <svg ref={svg} class={`geode ${props.class ?? ''}`} viewBox="0 0 200 231" aria-hidden="true">
       <CrystalInk id={id} tint={tint} />
       {[0, 1, 2].map(layer)}
-      {FACES.map(([corners, tone], i) => (
-        <polygon key={i} points={pts(...corners.map((n) => ROCK[n]))} fill={tone} stroke={tone} stroke-width=".7" stroke-linejoin="round" />
-      ))}
-      {BUDS.map(([x, y, h, lean]) => (
-        <g key={x} transform={`translate(${x} ${y + 3}) rotate(${lean})`}>
-          <path d={`M${-h * 0.36} 0L0.6 ${-h}V1z`} fill={inTint(tint, 256, 100, 86)} />
-          <path d={`M0.6 1V${-h}L${h * 0.36} 0z`} fill={inTint(tint, 256, 70, 60)} />
-        </g>
-      ))}
-      <path class="geode-spark" d="M0-13Q1.6-1.6 13 0 1.6 1.6 0 13-1.6 1.6-13 0-1.6-1.6 0-13Z" fill="#fff" opacity="0" />
+      <Rock tint={tint} />
+      <Spark />
     </svg>
   )
 }

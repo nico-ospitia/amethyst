@@ -1,5 +1,7 @@
 import type { Avatar } from './avatar'
 import type { PlateSetup } from './plates'
+import type { Level } from './templates'
+import type { Sign } from './zodiac'
 
 /** How an exercise is measured. */
 export type Tracking =
@@ -204,6 +206,14 @@ export interface Settings {
   stravaCards?: boolean
   /** equipment at hand, for the suggested exercises (unset = a full gym; bodyweight is always there) */
   equipment?: string[]
+  /** a birthday that fits the age they said ("1997-05-05", zodiac.ts), for the body fat ranges */
+  born?: string
+  /** their sign of the zodiac */
+  sign?: Sign
+  /** how long they had trained when they came, 1 to 3: the level the library of routines opens on, until their workouts say more */
+  level?: Level
+  /** workouts a week they're after */
+  goal?: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {

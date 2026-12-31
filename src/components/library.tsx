@@ -25,17 +25,19 @@ import { Pick } from './ui'
 const size = (r: Routine) => (r.items.length ? tr('{exercises}, {n} min', { exercises: plural(r.items.length, 'exercise'), n: routineMinutes(r) }) : tr('No exercises yet'))
 
 // ------------------------------------------------------------------ the library
-/** What was picked last; at first, the place that goes with the equipment and the level that goes with the workouts. */
+/** What was picked last; at first, the place that goes with the equipment, and the level they said or the one of their workouts, the higher. */
 const placeNow = signal<Place | null>(null)
 const levelNow = signal<Level | null>(null)
 const usualPlace = (): Place => {
   const have = settings.value.equipment
-  return !have ? 'gym' : have.length ? 'basic' : 'home'
+  const any = (...kinds: string[]) => kinds.some((q) => have?.includes(q))
+  return !have || any('machine', 'cable') ? 'gym' : any('dumbbell', 'barbell', 'kettlebell') ? 'basic' : 'home'
 }
 const usualLevel = (): Level => {
   const all = history.value
   const since = (Date.now() - (all[all.length - 1]?.start ?? Date.now())) / DAY
-  return all.length < 12 || since < 60 ? 1 : all.length < 60 || since < 365 ? 2 : 3
+  const theirs = all.length < 12 || since < 60 ? 1 : all.length < 60 || since < 365 ? 2 : 3
+  return Math.max(theirs, settings.value.level ?? 1) as Level
 }
 
 /** The library: a place, a level, and a routine of each kind for them. */

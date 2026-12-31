@@ -4,7 +4,8 @@ import { msg } from './i18n'
  * Healthy ranges for body measurements.
  *   BMI: WHO adult categories (severe thinness < 16, underweight < 18.5, normal < 25, pre-obese < 30,
  *        obese class I < 35, class II < 40, class III).
- *   Body fat: American Council on Exercise chart (men / women): essential 2–5 / 10–13 %,
+ *   Body fat, from the age of 20: Gallagher et al. (2000), by age and sex (BY_AGE).
+ *   Without an age: American Council on Exercise chart (men / women): essential 2–5 / 10–13 %,
  *        athletes 6–13 / 14–20 %, fitness 14–17 / 21–24 %, average 18–24 / 25–31 %, obese 25+ / 32+ %.
  *   Waist-to-height ratio: NICE (2022): 0.4–0.49 healthy, 0.5–0.59 increased risk, 0.6+ high risk.
  * BMI can't tell muscle from fat, so a muscular lifter can read "overweight"; body fat settles it (isMuscle).
@@ -32,15 +33,26 @@ export const BMI_ZONES: Zone[] = [
   { to: Infinity, label: msg('Has Its Own Gravity'), tone: 'bad' },
 ]
 
-export function bodyFatZones(sex: Sex): Zone[] {
-  const [essential, athletes, fitness, average, obese] = sex === 'male' ? [2, 6, 14, 18, 25] : [10, 14, 21, 25, 32]
-  // ACE: below essential, essential fat, athletes, fitness, average, obese
+/** The body fat (%) where healthy begins, where there's too much and where it's obesity. */
+const BY_AGE: ({ from: number; to: number } & Record<Sex, [number, number, number]>)[] = [
+  { from: 20, to: 39, male: [8, 20, 25], female: [21, 33, 39] },
+  { from: 40, to: 59, male: [11, 22, 28], female: [23, 34, 40] },
+  { from: 60, to: 79, male: [13, 25, 30], female: [24, 36, 42] },
+]
+/** The ages whose ranges go for somebody that old (the last ones, for who's over them). None under 20. */
+export const ageBand = (age?: number) => BY_AGE.filter((b) => (age ?? 0) >= b.from).at(-1)
+
+/** By age when it's known. Without it, ACE: below essential, essential fat, athletes, fitness, average, obese. */
+export function bodyFatZones(sex: Sex, age?: number): Zone[] {
+  const band = ageBand(age)?.[sex]
+  const least = sex === 'male' ? 2 : 10
+  const [low, half, healthy, over] = band ? [band[0], Math.round((band[0] + band[1]) / 2), band[1], band[2]] : sex === 'male' ? [6, 14, 18, 25] : [14, 21, 25, 32]
   return [
-    { to: essential, label: msg('Anatomy Poster'), tone: 'bad' },
-    { to: athletes, label: msg('Chicken Breast'), tone: 'warn' },
-    { to: fitness, label: msg('Greek Statue'), tone: 'good' },
-    { to: average, label: msg('Beach Ready'), tone: 'good' },
-    { to: obese, label: msg('Dad Bod'), tone: 'fair' },
+    { to: least, label: msg('Anatomy Poster'), tone: 'bad' },
+    { to: low, label: msg('Chicken Breast'), tone: 'warn' },
+    { to: half, label: msg('Greek Statue'), tone: 'good' },
+    { to: healthy, label: msg('Beach Ready'), tone: 'good' },
+    { to: over, label: msg('Dad Bod'), tone: 'fair' },
     { to: Infinity, label: msg('Pork Belly'), tone: 'bad' },
   ]
 }
@@ -68,14 +80,14 @@ export const weightAtBmi = (value: number, heightCm: number) => value * (heightC
 export const FAT_BMI = 25
 
 /** With that BMI, what's to spare is muscle: the body fat is no more than "Beach Ready". */
-export function isMuscle(sex: Sex, kg: number, heightCm: number, fat: number): boolean {
-  const zones = bodyFatZones(sex)
+export function isMuscle(sex: Sex, kg: number, heightCm: number, fat: number, age?: number): boolean {
+  const zones = bodyFatZones(sex, age)
   return bmi(kg, heightCm) >= FAT_BMI && zones.indexOf(zoneOf(zones, fat)) <= 3
 }
 
 /** Fat or thin, for what the avatar does with the muscles left alone: a BMI of 25 or more, unless it's muscle. Thin when it isn't known. */
-export const isFat = (sex: Sex, kg?: number, heightCm?: number, fat?: number): boolean =>
-  kg != null && !!heightCm && bmi(kg, heightCm) >= FAT_BMI && !(fat != null && isMuscle(sex, kg, heightCm, fat))
+export const isFat = (sex: Sex, kg?: number, heightCm?: number, fat?: number, age?: number): boolean =>
+  kg != null && !!heightCm && bmi(kg, heightCm) >= FAT_BMI && !(fat != null && isMuscle(sex, kg, heightCm, fat, age))
 
 /**
  * U.S. Navy body fat estimate (Hodgdon & Beckett), from tape measurements in cm.

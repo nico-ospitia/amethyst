@@ -301,7 +301,11 @@ export function uploadStatic(st: GLState, mesh: Mesh, levels: Float32Array) {
 }
 
 /** The body's shape for these scales, and how far each vertex goes from there (body-fat.ts), in the same memory as the last one. */
-export function uploadShape(st: GLState, scales: Record<string, Scale>, shift?: Float32Array | null) {
+export const uploadShape = (st: GLState, scales: Record<string, Scale>, shift?: Float32Array | null) =>
+  uploadPositions(st, (out) => deform(st.mesh!.body, st.mesh!.look.sex, scales, out, shift))
+
+/** A shape that `put` writes, vertex by vertex, in the memory of the last one. */
+export function uploadPositions(st: GLState, put: (out: Float32Array<ArrayBuffer>) => void) {
   const { gl } = st
   const mesh = st.mesh!
   const n = mesh.body.vertices * 3
@@ -309,7 +313,8 @@ export function uploadShape(st: GLState, scales: Record<string, Scale>, shift?: 
     st.shape = new Float32Array(n)
     st.normals = new Float32Array(n)
   }
-  const pos = deform(mesh.body, mesh.look.sex, scales, st.shape, shift)
+  const pos = st.shape
+  put(pos)
   for (const [buf, data] of [
     [st.pos, pos],
     [st.nrm, vertexNormals(pos, mesh.body.tris, st.normals)],

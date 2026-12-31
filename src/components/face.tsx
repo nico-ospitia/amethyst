@@ -13,10 +13,10 @@ import { hairThumbnails } from './body3d'
 const faceKey = (l: Look) => `1:${l.sex}:${l.hair}:${l.hairColor}:${l.outfit === 'body' ? l.outfitColor : ''}${skinKey(l)}`
 
 /** Draws the head of an avatar. Fails without its hair file (offline the first time); nothing comes if this phone can't draw 3D. */
-async function drawHead(look: Look, onDone: (url: string) => void, signal?: AbortSignal) {
+export async function drawHead(look: Look, onDone: (url: string) => void, { signal, size = 150, angle = 0.72 }: { signal?: AbortSignal; size?: number; angle?: number } = {}) {
   await loadHair(look.hair, look.sex)
   if (signal?.aborted) return
-  await hairThumbnails(look, [look.hair], { size: 150, work: evenWork(), amount: 0.3, angle: 0.72, signal }, (_, url) => onDone(url))
+  await hairThumbnails(look, [look.hair], { size, work: evenWork(), amount: 0.3, angle, signal }, (_, url) => onDone(url))
 }
 
 const Picture = ({ url }: { url: string }) => (
@@ -45,7 +45,7 @@ export function AvatarFace({ children }: { children?: ComponentChildren }) {
     // after the screen is in place, and once a color stops changing
     const wait = setTimeout(async () => {
       try {
-        await drawHead(look, (url) => saveFace({ key, url }), stop.signal)
+        await drawHead(look, (url) => saveFace({ key, url }), stop)
       } catch {
         // next time
       }

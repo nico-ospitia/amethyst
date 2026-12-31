@@ -9,7 +9,7 @@ import { fmtHeight, ProfileSheet, RangeBar } from '../components/health'
 import { confirm, Empty, InfoHeading, Segmented, Sheet, Stat, toast, TopBar } from '../components/ui'
 import { pickEquivalent } from '../lib/equivalents'
 import { exById, exName, getEx, label, MUSCLE_LABEL } from '../lib/exercises'
-import { bmi, BMI_ZONES, bodyFatZones, isMuscle, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, type Zone, zoneFrom, zoneOf } from '../lib/health'
+import { ageBand, bmi, BMI_ZONES, bodyFatZones, isMuscle, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, type Zone, zoneFrom, zoneOf } from '../lib/health'
 import { msg, tr } from '../lib/i18n'
 import { move } from '../lib/motion'
 import { go } from '../lib/router'
@@ -19,7 +19,8 @@ import { asLoad, e1rm, isWorking, RECORD_LABEL, recordSets, sessionTotals, weekl
 import { loadFactor, pairs } from '../lib/pairs'
 import type { BodyEntry } from '../lib/types'
 import { cmTo, compact, fmtWeight, kgTo, lengthUnit, parseNum, toCm, toKg, weightUnit } from '../lib/units'
-import { DAY, dateFormat, fmtDate, fmtLength, fmtShortDate, localStamp, plural, startOfDay, startOfWeek, uid, WEEK_START } from '../lib/util'
+import { capitalize, DAY, dateFormat, fmtDate, fmtLength, fmtShortDate, localStamp, plural, startOfDay, startOfWeek, uid, WEEK_START } from '../lib/util'
+import { ageOf, SIGN_LABEL } from '../lib/zodiac'
 import { fmtSetShort } from './session'
 
 type Range = '4w' | '12w' | '6m' | '1y' | 'all'
@@ -229,7 +230,7 @@ const range = (zones: Zone[], z: Zone, unit: string) => {
 }
 
 function HealthyRanges({ all, onProfile }: { all: BodyEntry[]; onProfile: () => void }) {
-  const { units: u, height: h, sex } = settings.value
+  const { units: u, height: h, sex, born, sign } = settings.value
   if (!h || !sex)
     return (
       <div class="callout">
@@ -242,8 +243,12 @@ function HealthyRanges({ all, onProfile }: { all: BodyEntry[]; onProfile: () => 
   const w = latest(all, (b) => b.weight)
   const fat = latest(all, (b) => b.fat)
   const waist = latest(all, (b) => b.m.waist)
-  const fatZones = bodyFatZones(sex)
-  const muscleNotFat = w != null && fat != null && isMuscle(sex, w, h, fat)
+  const age = ageOf(born)
+  const band = ageBand(age)
+  const fatZones = bodyFatZones(sex, age)
+  const here = fat == null ? '' : range(fatZones, zoneOf(fatZones, fat), '%')
+  const muscleNotFat = w != null && fat != null && isMuscle(sex, w, h, fat, age)
+  const who = sex === 'male' ? tr('man') : tr('woman')
   return (
     <>
       {w == null && fat == null && waist == null && <p class="muted">{tr('Log your weight, body fat or waist to see where you are.')}</p>}
@@ -265,9 +270,13 @@ function HealthyRanges({ all, onProfile }: { all: BodyEntry[]; onProfile: () => 
           zones={fatZones}
           domain={sex === 'male' ? [0, 40] : [5, 50]}
           detail={
-            sex === 'male'
-              ? tr('{range} for men (ACE chart)', { range: range(fatZones, zoneOf(fatZones, fat), '%') })
-              : tr('{range} for women (ACE chart)', { range: range(fatZones, zoneOf(fatZones, fat), '%') })
+            band
+              ? sex === 'male'
+                ? tr('{range} for men aged {from} to {to}', { range: here, from: band.from, to: band.to })
+                : tr('{range} for women aged {from} to {to}', { range: here, from: band.from, to: band.to })
+              : sex === 'male'
+                ? tr('{range} for men (ACE chart)', { range: here })
+                : tr('{range} for women (ACE chart)', { range: here })
           }
         />
       )}
@@ -284,7 +293,7 @@ function HealthyRanges({ all, onProfile }: { all: BodyEntry[]; onProfile: () => 
       )}
       {muscleNotFat && <p class="muted small-text">{tr('BMI can\'t tell muscle from fat. Your body fat says the extra weight is muscle.')}</p>}
       <p class="muted small-text profile-line">
-        {sex === 'male' ? tr('For a {height} man.', { height: fmtHeight(h, u) }) : tr('For a {height} woman.', { height: fmtHeight(h, u) })}{' '}
+        {[capitalize(age ? tr('{age}-year-old {who}', { age, who }) : who), fmtHeight(h, u), sign && tr('Sun in {sign}', { sign: tr(SIGN_LABEL[sign]) })].filter(Boolean).join(', ')}.{' '}
         <button class="link-like" onClick={onProfile}>
           {tr('Change')}
         </button>
@@ -323,7 +332,7 @@ function BodyPart({ from }: { from: number }) {
   const weightBands: Band[] | undefined = h
     ? BMI_ZONES.map((z) => ({ from: kgTo(weightAtBmi(zoneFrom(BMI_ZONES, z), h), u), to: kgTo(weightAtBmi(z.to, h), u), tone: z.tone, label: tr(z.label) }))
     : undefined
-  const fatZones = sex ? bodyFatZones(sex) : undefined
+  const fatZones = sex ? bodyFatZones(sex, ageOf(st.born)) : undefined
   const fatBands: Band[] | undefined = fatZones?.map((z) => ({ from: zoneFrom(fatZones, z), to: z.to, tone: z.tone, label: tr(z.label) }))
   const waistBands: Band[] | undefined = h
     ? WAIST_HEIGHT_ZONES.map((z) => ({ from: cmTo(zoneFrom(WAIST_HEIGHT_ZONES, z) * h, u), to: cmTo(z.to * h, u), tone: z.tone, label: tr(z.label) }))

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { bmi, BMI_ZONES, bodyFatZones, isFat, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, zoneFrom, zoneOf } from '../src/lib/health'
+import { ageBand, bmi, BMI_ZONES, bodyFatZones, isFat, navyBodyFat, WAIST_HEIGHT_ZONES, weightAtBmi, zoneFrom, zoneOf } from '../src/lib/health'
 import { fmtSets, MUSCLE_ORDER, muscleLevel, muscleShare, muscleWork } from '../src/lib/muscles'
 import type { Exercise, Session } from '../src/lib/types'
 
@@ -31,6 +31,23 @@ describe('healthy ranges', () => {
     expect(zoneOf(men, 1).label).toBe('Anatomy Poster')
     expect(zoneFrom(men, zoneOf(men, 16))).toBe(14)
     expect(zoneFrom(men, men[0])).toBe(-Infinity)
+  })
+  it('body fat goes by age from the age of 20 on, and by the ACE chart when it is not known', () => {
+    const from = (sex: 'male' | 'female', age?: number) => {
+      const zones = bodyFatZones(sex, age)
+      return ['Greek Statue', 'Dad Bod', 'Pork Belly'].map((name) => zoneFrom(zones, zones.find((z) => z.label === name)!))
+    }
+    expect(from('male', 29)).toEqual([8, 20, 25])
+    expect(from('male', 45)).toEqual([11, 22, 28])
+    expect(from('female', 39)).toEqual([21, 33, 39])
+    expect(from('female', 84)).toEqual([24, 36, 42])
+    expect(from('male', 17)).toEqual(from('male'))
+    expect([ageBand(19), ageBand(20)?.to, ageBand(40)?.from, ageBand(90)?.from]).toEqual([undefined, 39, 40, 60])
+    for (const sex of ['male', 'female'] as const)
+      for (const age of [undefined, 25, 50, 70]) bodyFatZones(sex, age).reduce((was, z) => (expect(z.to).toBeGreaterThan(was), z.to), 0)
+    // the same body, fat at 30 and muscle at 65
+    const kg = weightAtBmi(27, 178)
+    expect([isFat('male', kg, 178, 23, 30), isFat('male', kg, 178, 23, 65)]).toEqual([true, false])
   })
   it('fat from a BMI of 25, unless the body fat says that it is muscle; thin when it is not known', () => {
     const at = (value: number) => weightAtBmi(value, 178)

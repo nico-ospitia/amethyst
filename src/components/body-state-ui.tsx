@@ -20,6 +20,7 @@ import { fmtSets, muscleWork } from '../lib/muscles'
 import { latestFat, latestWeight, listed, sessions, settings, updateSettings, usage } from '../lib/state'
 import type { Exercise } from '../lib/types'
 import { startOfWeek, WEEK_START } from '../lib/util'
+import { ageOf } from '../lib/zodiac'
 import { ExerciseRow } from './exercise-ui'
 import { openPreview } from './photos'
 import { Chip, Sheet, toast } from './ui'
@@ -45,7 +46,7 @@ function startClock() {
 export const bodyOn = computed(() => settings.value.bodyState !== false)
 
 /** The muscles left alone get fat on the avatar instead of thin, from the weight, the height and the body fat logged. */
-const fat = computed(() => isFat(settings.value.sex ?? 'male', latestWeight.value, settings.value.height, latestFat.value))
+const fat = computed(() => isFat(settings.value.sex ?? 'male', latestWeight.value, settings.value.height, latestFat.value, ageOf(settings.value.born)))
 
 /** Every muscle now, from every workout logged (the one in progress counts as of now), by groups and for the 3D body. */
 export const bodyNow = computed(() => {

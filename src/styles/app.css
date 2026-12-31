@@ -1568,6 +1568,10 @@ button.link-like::after {
   font: 300 44px/1 var(--display);
   letter-spacing: -0.04em;
 }
+.week-stats small {
+  font-size: 0.56em;
+  letter-spacing: -0.03em;
+}
 .week-stats span {
   display: block;
   margin-top: 4px;
@@ -4956,40 +4960,707 @@ tr.clickable {
 }
 
 
-/* ------------------------------------------------------------------ first run */
-.screen:has(> .onboarding) {
+/* ------------------------------------------------------------------ over the violet */
+/* the first run and the way into the account: white on the stone's own light, in both themes */
+body:has(.violet) {
+  /* --hero, with its glints as small as a whole screen needs them */
+  background:
+    radial-gradient(30% 25% at 105% 25%, var(--hero-red), transparent 74%), radial-gradient(56% 15% at 64% 105%, var(--hero-blue), transparent 74%),
+    radial-gradient(96% 58% at 84% -6%, var(--hero-light), transparent 66%), radial-gradient(80% 46% at -8% 108%, var(--hero-1), transparent 66%),
+    linear-gradient(var(--hero-2), var(--hero-3));
+}
+.screen:has(> .violet) {
   padding-bottom: 0;
 }
-.onboarding {
-  position: relative;
+.violet {
+  --ink: #fff;
+  --ink-2: rgb(255 255 255 / 88%);
+  --ink-3: rgb(255 255 255 / 80%);
+  --line: rgb(255 255 255 / 24%);
+  --card: rgb(255 255 255 / 14%);
+  --card-2: rgb(255 255 255 / 14%);
+  --card-line: transparent;
+  --field: rgb(255 255 255 / 14%);
+  --shade: transparent;
+  --brand: #fff;
+  --brand-hover: rgb(255 255 255 / 82%);
+  --brand-ink: #4a1090;
+  --brand-soft: rgb(255 255 255 / 26%);
+  --brand-text: #fff;
+  --brand-glow: transparent;
+  --seg-thumb: #fff;
+  --bad: #ffd0dc;
+  --danger: #ffd0dc;
   min-height: 100%;
-  display: grid;
-  align-items: center;
-  padding: calc(24px + var(--safe-t)) 24px calc(24px + var(--safe-b));
-  background:
-    radial-gradient(120% 60% at 50% 0%, var(--brand-soft), transparent 70%),
-    var(--bg);
+  color: var(--ink);
 }
-.ob-skip {
+.violet input {
+  color-scheme: dark;
+}
+.violet .segmented button.on {
+  color: var(--brand-ink);
+}
+
+/* ------------------------------------------------------------------ first run */
+.first {
+  /* the geode takes the height that's left */
+  --art: clamp(104px, 100dvh - 462px - var(--safe-t) - var(--safe-b), min(290px, 74vw));
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: calc(8px + var(--safe-t)) 22px calc(16px + var(--safe-b));
+}
+/* (with an invitation to read, or another button at the bottom, it gives) */
+.first:has(.first-link + .card) {
+  --art: clamp(72px, 100dvh - 640px - var(--safe-t) - var(--safe-b), 290px);
+}
+.first.away {
+  --art: clamp(64px, 100dvh - 584px - var(--safe-t) - var(--safe-b), 200px);
+}
+.first-bar {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 46px;
+  margin: 0 -8px;
+}
+.first-back {
+  background: var(--card);
+  color: var(--ink);
+}
+.first-back:active {
+  background: var(--brand-soft);
+}
+.first-way {
+  width: 108px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--card);
+  overflow: hidden;
+}
+.first-way i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transform-origin: 0 50%;
+  transition: transform 0.45s var(--ease-out);
+}
+.first-skip {
+  justify-self: end;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 16px;
+}
+.first-art {
+  position: relative;
+  height: var(--art);
+  margin-bottom: 14px;
+  pointer-events: none;
+  transition: height 0.3s var(--ease-out);
+}
+.first-glow {
   position: absolute;
-  top: calc(16px + var(--safe-t));
-  right: 20px;
-  padding: 10px;
+  left: 50%;
+  top: 50%;
+  width: 360px;
+  height: 360px;
+  margin: -190px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--hero-light) 62%, transparent), transparent);
+  transition:
+    opacity 0.4s,
+    scale 1.2s var(--ease-out);
+}
+.whole .first-glow {
+  scale: 1.3;
+}
+.stones {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: opacity 0.4s;
+}
+.night .stones {
+  opacity: 0.26;
+}
+.night .first-glow {
+  opacity: 0.3 !important;
+}
+/* its stars and the lines between them (sky.tsx) */
+.sky,
+.stars {
+  overflow: visible;
+  fill: #fff;
+  stroke: #fff;
+}
+.sky {
+  position: absolute;
+  inset: 6% 0 14%;
+  width: 100%;
+  height: 80%;
+  transform-origin: 50% 50%;
+}
+.sky circle {
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 2.5px rgb(255 255 255 / 90%));
+}
+.sky line {
+  stroke-width: 0.5;
+  stroke-opacity: 0.6;
+  stroke-dasharray: 1;
+}
+.stars circle {
+  stroke: none;
+}
+.stars line {
+  stroke-width: 1.4;
+  stroke-opacity: 0.55;
+}
+.first-pages {
+  position: relative;
+}
+.first-gone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.first-page {
+  padding-bottom: 16px;
+}
+.first-page h1 {
+  margin: 0 0 18px;
+  font-size: 29px;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-align: center;
+  text-wrap: balance;
+}
+.first-page h1:focus {
+  outline: none;
+}
+.first-foot {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+.first-foot .btn {
+  min-height: 58px;
+  font-size: 18px;
+  box-shadow: none;
+}
+.first-foot .form-error {
+  margin: 0;
+  text-align: center;
+}
+
+/* one of several: what's picked is white */
+.first-options {
+  display: grid;
+  gap: 9px;
+}
+.first-options button {
+  position: relative;
+  min-height: 58px;
+  padding: 0 20px;
+  border-radius: 20px;
+  background: var(--card);
+  font-size: 18px;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: left;
+  transition:
+    background-color 0.22s,
+    color 0.22s,
+    transform 0.2s var(--ease-out);
+}
+.first-options button:active {
+  transform: scale(0.97);
+}
+.first-options button[aria-checked='true'] {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.with-check svg {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  margin-top: -10px;
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 0.2s,
+    transform 0.25s var(--ease-back);
+}
+.with-check [aria-checked='true'] svg {
+  opacity: 1;
+  transform: none;
+}
+.first-options.across {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.first-options.across button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: 0 6px 13px;
+  text-align: center;
+}
+.first-options.big button {
+  padding: 17px 8px 15px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.first-options.big b {
+  font-size: 38px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+.first-head {
+  width: 128px;
+  height: 116px;
+  margin: 8px 0;
+  max-width: 100%;
+}
+.first-head img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  -webkit-mask: linear-gradient(#000 82%, transparent);
+  mask: linear-gradient(#000 82%, transparent);
+}
+.first-options.levels button {
+  align-content: start;
+  padding: 12px 6px 14px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.first-options.signs {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.first-options.signs button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 0;
+  padding: 9px 0 8px;
+  border-radius: 17px;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+}
+.stars {
+  width: 46px;
+  height: 34px;
+}
+.signs [aria-checked='true'] .stars {
+  fill: var(--brand-ink);
+  stroke: var(--brand-ink);
+}
+.first-link {
+  display: block;
+  margin: 6px auto 0;
+  padding: 11px 14px;
+  font-size: 16px;
+}
+.first-link + .card {
+  margin-top: 10px;
+}
+.first-steps {
+  display: grid;
+  gap: 4px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.first-steps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+}
+.first-steps span,
+.first-install span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--card);
+}
+.first-install {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.first-install span {
+  width: 76px;
+  height: 76px;
+  border-radius: 19px;
+  background: #150f2b;
+}
+.first-install p {
+  margin: 0;
   color: var(--ink-2);
+  text-wrap: balance;
+}
+
+/* its fields: the label goes inside, over what's typed */
+.first .field {
+  position: relative;
+  margin: 0 0 8px;
+}
+.first .field > label {
+  position: absolute;
+  z-index: 1;
+  left: 19px;
+  top: 9px;
+  font-size: 13px;
+  pointer-events: none;
+}
+.first .field input,
+.first .pass {
+  border: 0;
+  border-radius: 20px;
+  font-size: 18px;
+}
+.first .field input {
+  min-height: 58px;
+  padding: 24px 18px 6px;
+}
+.first .field .pass input {
+  padding: 24px 62px 6px 30px;
+}
+.first .pass .icon-btn {
+  top: 7px;
+  right: 6px;
+}
+.first :is(.field.wrong input, .field.wrong .pass) {
+  box-shadow: inset 0 0 0 1.5px var(--bad);
+}
+.first .field.wrong .pass input {
+  box-shadow: none;
+}
+.first :is(.field-hint, .field > .form-error) {
+  padding: 0 19px;
+}
+/* the title already says it's the name */
+.first [data-page='name'] label {
+  clip-path: inset(50%);
+}
+.first [data-page='name'] input {
+  min-height: 68px;
+  padding: 0 18px;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+.first [data-page='name'] p {
+  text-align: center;
+}
+
+/* how much: the number, and the ruler under it (ruler.tsx) */
+.first-figure {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 6px;
+  margin: -4px 0 0;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.first-figure b {
+  font-size: 66px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.ruler {
+  position: relative;
+  height: 96px;
+  margin: 8px -22px 0;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+}
+.ruler:active {
+  cursor: grabbing;
+}
+.ruler:focus-visible {
+  outline: none;
+}
+.ruler:focus-visible .ruler-needle {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.ruler-tape {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  will-change: transform;
+}
+.ruler-tape i {
+  position: absolute;
+  top: 10px;
+  width: 2px;
+  height: 22px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+  opacity: 0.34;
+  transform: scaleY(calc(1 + var(--z, 0) * 0.55));
+  transform-origin: 50% 0;
+}
+.ruler-tape .mid {
+  height: 30px;
+  opacity: 0.55;
+}
+.ruler-tape .big {
+  height: 38px;
+  opacity: 0.9;
+}
+.ruler-tape b {
+  position: absolute;
+  top: 74px;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.ruler-needle {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 4px;
+  height: 62px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--ink);
+  pointer-events: none;
+}
+/* the avatar stands on the button, at one side (small-body.tsx) */
+.small-body {
+  position: absolute;
+  z-index: 1;
+  right: 1px;
+  bottom: calc(100% - 9px);
+  width: 96px;
+  height: 118px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.18s,
+    transform 0.3s var(--ease-out);
+}
+.small-body.on {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.3s 0.14s,
+    transform 0.6s var(--ease-out) 0.14s;
+}
+.small-body canvas {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 95%;
+  transition: transform 0.45s var(--ease-out);
+}
+.small-floor {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 52px;
+  height: 11px;
+  margin-left: -26px;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 40%), transparent);
+}
+.bubble {
+  position: absolute;
+  right: 84px;
+  bottom: calc(var(--head) - 34px);
+  width: max-content;
+  max-width: calc(100vw - 128px);
+  margin: 0;
+  padding: 9px 15px 10px;
+  border-radius: 20px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-wrap: balance;
+  transform-origin: 100% 60%;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  margin-top: -6px;
+  border-radius: 3px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+/* crystals in a row (stones.tsx) */
+.bunch {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 58px;
+  margin-bottom: 8px;
+}
+.bunch svg {
+  width: 30px;
+  height: 58px;
+  margin: 0 -6px;
+  overflow: visible;
+  transform-origin: 50% 96%;
+}
+.bunch.week {
+  height: 108px;
+  margin: 14px 0 0;
+}
+.bunch.week svg {
+  width: 62px;
+  height: 108px;
+  margin: 0 -8px;
+}
+.first-days {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+}
+.first-days button {
+  flex: 1;
+  max-width: 44px;
+  height: 60px;
+  border-radius: 22px;
+  background: var(--card);
+  font-size: 19px;
+  font-weight: 600;
+  transition:
+    background-color 0.22s,
+    color 0.22s,
+    transform 0.3s var(--ease-back);
+}
+.first-days button:active {
+  transform: scale(0.94);
+}
+.first-days .on {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.first .segmented {
+  border-radius: 25px;
+}
+.first .segmented button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 16px;
+}
+.first-gear {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.first-gear button {
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 15.5px;
+  font-weight: 500;
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+.first-gear [aria-pressed='true'] {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  font-weight: 600;
+}
+.first [data-page='ready'] h1 {
+  margin-bottom: 7px;
+  font-size: 38px;
+}
+.first-week {
+  margin: 0;
+  text-align: center;
+  color: var(--ink-2);
+}
+@media (max-width: 374px) {
+  .first-options.signs button {
+    font-size: 12px;
+  }
+}
+/* an iPhone mini with the display zoomed */
+@media (max-width: 340px) {
+  .first {
+    padding-inline: 16px;
+  }
+  .first-page h1 {
+    font-size: 25px;
+  }
+  .first-options.signs button {
+    font-size: 11.5px;
+  }
+  .first .segmented button {
+    font-size: 15px;
+  }
+}
+
+/* ------------------------------------------------------------------ getting into the account */
+/* its forms start at the top, so the keyboard doesn't move them */
+.enter {
+  padding: calc(24px + var(--safe-t)) 24px calc(24px + var(--safe-b));
 }
 .ob-step {
   width: 100%;
   max-width: 420px;
   margin: 0 auto;
+  padding-top: 10vh;
   display: grid;
   gap: 14px;
 }
 .ob-step h1 {
   margin: 8px 0 0;
-  font-family: var(--display);
   font-size: 34px;
-  letter-spacing: -0.02em;
 }
 .ob-lead {
   margin: 0 0 8px;
@@ -5002,36 +5673,25 @@ tr.clickable {
   gap: 10px;
   margin-top: 16px;
 }
-.ob-lang {
-  justify-self: start;
-}
-.ob-form .field {
-  margin: 0;
-}
-
-/* ------------------------------------------------------------------ getting into the account */
-.enter {
-  /* its forms start at the top, so the keyboard doesn't move them */
-  align-items: start;
-}
-.enter .ob-step {
-  padding-top: 10vh;
-}
-.enter .ob-form {
+.ob-form {
   padding-top: 0;
 }
-.enter .ob-form h1 {
+.ob-form h1 {
   margin: 4px 0 2px;
   font-size: 30px;
 }
-.enter .ob-form .ob-lead {
+.ob-form .ob-lead {
   font-size: 15px;
+}
+.ob-form .field {
+  margin: 0;
 }
 .enter .form-error {
   margin: 0;
 }
 .enter-back {
   margin-left: -12px;
+  color: var(--ink);
 }
 .enter-link {
   justify-self: center;
@@ -7112,6 +7772,10 @@ button.fr-pal:active {
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
+}
+.setting .pick {
+  background: var(--card-2);
+  color: var(--ink);
 }
 .pick select {
   position: absolute;

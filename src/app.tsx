@@ -8,20 +8,21 @@ import { TickSwitch } from './components/tick'
 import { Dialogs, Toasts } from './components/ui'
 import { gate } from './lib/enter'
 import { library, libraryError } from './lib/exercises'
+import { firstRun } from './lib/first-run'
 import { tr } from './lib/i18n'
 import { holdPage } from './lib/page'
 import { go, route, TABS } from './lib/router'
 import { stopRest } from './lib/rest'
 import { endSplash } from './lib/splash'
-import { activeSession, body, memoryOnly, ready, sessions, settings } from './lib/state'
+import { activeSession, memoryOnly, ready, settings } from './lib/state'
 import { BodyScreen } from './screens/body'
 import { EnterScreen } from './screens/enter'
 import { ExerciseScreen, LibraryScreen } from './screens/exercise'
+import { FirstRun } from './screens/first'
 import { FriendScreen, FriendWorkoutScreen } from './screens/friend'
 import { FriendsScreen } from './screens/friends'
 import { HistoryScreen } from './screens/history'
 import { HomeScreen } from './screens/home'
-import { Onboarding } from './screens/onboarding'
 import { ProgressScreen } from './screens/progress'
 import { RoutineScreen } from './screens/routine'
 import { RoutinePreviewScreen } from './screens/routine-preview'
@@ -93,12 +94,15 @@ function useWakeLock(on: boolean) {
   }, [on])
 }
 
-/** page background per theme (--bg), for the browser's own bars */
+/** page background per theme (--bg), for the browser's own bars; and over the violet (--hero-2) */
 const BAR_COLOR = { light: '#f6f2f8', dark: '#0a0610' } as const
+const VIOLET_BAR = { light: '#5a14a8', dark: '#430f86' } as const
 
 export function App() {
   const r = route.value
   const st = settings.value
+  // nothing here yet, or not in an account: that, and nothing else
+  const alone = ready.value && (firstRun.value || gate.value)
   useEffect(() => {
     const root = document.documentElement
     if (st.theme === 'system') delete root.dataset.theme
@@ -107,9 +111,9 @@ export function App() {
     // so a forced theme sets both to its own colour.
     for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
       const scheme = m.media.includes('dark') ? 'dark' : 'light'
-      m.content = BAR_COLOR[st.theme === 'system' ? scheme : st.theme]
+      m.content = (alone ? VIOLET_BAR : BAR_COLOR)[st.theme === 'system' ? scheme : st.theme]
     }
-  }, [st.theme])
+  }, [st.theme, alone])
   useWakeLock(r.name === 'session' && !!activeSession.value && activeSession.value.id === r.id && st.keepAwake)
   const activeId = activeSession.value?.id
   useEffect(() => {
@@ -134,15 +138,13 @@ export function App() {
   if (!loaded) return null
 
   const memory = memoryOnly.value && <div class="warn-banner">{tr('This browser is blocking storage — workouts won\'t be saved after you close it.')}</div>
-  // not in an account; then, the first time and with nothing here yet, the basics
-  const first = !st.onboarded && !st.height && !sessions.value.length && !body.value.length
-  if (gate.value || first)
+  if (alone)
     return (
       <>
-        <main key={gate.value ? 'enter' : 'first'} class="screen" ref={holdPage}>
+        <main key={firstRun.value ? 'first' : 'enter'} class="screen" ref={holdPage}>
           <UpdateBanner />
           {memory}
-          {gate.value ? <EnterScreen /> : <Onboarding />}
+          {firstRun.value ? <FirstRun /> : <EnterScreen />}
         </main>
         <Toasts />
         <Dialogs />

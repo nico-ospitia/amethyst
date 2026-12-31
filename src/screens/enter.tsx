@@ -7,13 +7,13 @@ import { toastRestored } from '../components/cloud'
 import { EmailField, Field, type Form, PasswordField, passwordRule, PLAIN, Submit, useForm, useNewPassword, UsernameField, WhoField } from '../components/fields'
 import { OpenInApp } from '../components/friends-ui'
 import { Gem } from '../components/gem'
-import { changeLanguage } from '../components/language'
-import { confirm, Segmented, toast } from '../components/ui'
+import { confirm, toast } from '../components/ui'
 import { accountErrorText, forgot } from '../lib/account'
 import { isInstalled, onIPhone } from '../lib/device'
-import { gate, keepData, later, logIn, resetPassword, settle, signUp } from '../lib/enter'
+import { keepData, later, logIn, resetPassword, settle, signUp } from '../lib/enter'
+import { entered, entering } from '../lib/first-run'
 import { at, readFriend } from '../lib/friends'
-import { LANGUAGES, tr } from '../lib/i18n'
+import { tr } from '../lib/i18n'
 import { move } from '../lib/motion'
 import { route } from '../lib/router'
 import { account, hasData, history, settings } from '../lib/state'
@@ -21,12 +21,15 @@ import { plural } from '../lib/util'
 
 /**
  * In place of the app while this phone isn't in an account: making one, getting into it, and getting back in without
- * the password. What each thing does to the data on the phone is in lib/enter.ts.
+ * the password. What each thing does to the data on the phone is in lib/enter.ts. A phone with nothing on it begins with
+ * the first run (screens/first.tsx), which comes here only for who already has an account.
  */
 type Step = 'hello' | 'create' | 'login' | 'forgot' | 'code' | 'whose' | 'settle'
 
 export function EnterScreen() {
-  const [step, setStep] = useState<Step>(() => (account.peek().whose ? 'whose' : account.peek().secret ? 'settle' : account.peek().username ? 'login' : 'hello'))
+  const [step, set] = useState<Step>(() => (account.peek().whose ? 'whose' : account.peek().secret ? 'settle' : account.peek().username || entering.peek() ? 'login' : 'hello'))
+  // back to where they came from: the first run has its own hello
+  const setStep = (s: Step) => (s === 'hello' && entering.peek() ? void (entering.value = false) : set(s))
   // the username or the email goes along from one step to the next
   const [who, setWho] = useState(account.peek().username ?? '')
   const inside = () => setStep(account.peek().whose ? 'whose' : 'settle')
@@ -37,7 +40,7 @@ export function EnterScreen() {
     move(box.current, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 260)
   }, [step])
   return (
-    <div class="onboarding enter">
+    <div class="enter violet">
       <div ref={box}>
         {step === 'hello' && <Hello go={setStep} />}
         {step === 'create' && <Create go={setStep} onDone={inside} />}
@@ -66,30 +69,30 @@ function Head({ title, back, children }: { title: string; back?: () => void; chi
 }
 
 /** When it's the server that isn't there, nobody has to wait for it to use the app. */
-const Later = ({ form }: { form: Form }) =>
+export const Later = ({ form, onLeave = () => (later(), (entering.value = false)) }: { form: Form; onLeave?: () => void }) =>
   form.wrong?.away ? (
-    <button type="button" class="btn btn-ghost wide" onClick={later}>
+    <button type="button" class="btn btn-ghost wide" onClick={onLeave}>
       {tr('Continue without it for now')}
     </button>
   ) : null
 
-function Hello({ go }: { go: (s: Step) => void }) {
-  // from before accounts
-  const old = hasData() && !account.value.id
+/** The app was opened with somebody's invitation to Friends. */
+export function Invited() {
   const invite = route.value.name === 'friends' && route.value.id ? readFriend(route.value.id) : ''
+  if (!invite) return null
+  return onIPhone() && !isInstalled() ? <OpenInApp who={invite} /> : <p class="card enter-invite">{tr('{who} invited you to Friends. Make your account and you can send them your request.', { who: at(invite) })}</p>
+}
+
+/** For who already uses the app on this phone. */
+function Hello({ go }: { go: (s: Step) => void }) {
+  // from before accounts, and not from a first run that left it for later
+  const old = hasData() && !account.value.id && !settings.value.level
   return (
     <div class="ob-step">
       <Gem size={64} />
       <h1>Amethyst</h1>
-      <p class="ob-lead">
-        {old
-          ? tr('Amethyst now has accounts')
-          : tr('Log every set, watch your body grow where you train, and paste your workouts into Strava.')}
-      </p>
-      {invite && (onIPhone() && !isInstalled() ? <OpenInApp who={invite} /> : <p class="card enter-invite">{tr('{who} invited you to Friends. Make your account and you can send them your request.', { who: at(invite) })}</p>)}
-      <div class="ob-lang">
-        <Segmented small label={tr('Language')} value={settings.value.lang} options={LANGUAGES} onChange={changeLanguage} />
-      </div>
+      {old && <p class="ob-lead">{tr('Amethyst now has accounts')}</p>}
+      <Invited />
       <div class="ob-actions">
         <button class="btn btn-primary wide" onClick={() => go('create')}>
           {tr('Create my account')} <ArrowRight size={18} />
@@ -267,10 +270,10 @@ function Settle() {
     try {
       const came = await settle()
       if (came && (came.sessions || came.routines)) toastRestored(came)
-      gate.value = false
+      entered()
     } catch (e) {
       // it's no longer in: the password was changed just now
-      if (!account.peek().secret) return void (gate.value = false)
+      if (!account.peek().secret) return entered()
       setErr(accountErrorText(e))
     }
   }
@@ -286,7 +289,7 @@ function Settle() {
             <button class="btn btn-primary wide" onClick={run}>
               {tr('Try again')}
             </button>
-            <button class="btn btn-ghost wide" onClick={() => (gate.value = false)}>
+            <button class="btn btn-ghost wide" onClick={entered}>
               {tr('Continue')}
             </button>
           </div>

@@ -3,7 +3,7 @@ import type { Settings, Tracking } from './types'
 const KG_PER_LB = 0.45359237
 const M_PER_MI = 1609.344
 const M_PER_YD = 0.9144
-const CM_PER_IN = 2.54
+export const CM_PER_IN = 2.54
 
 type Units = Settings['units']
 

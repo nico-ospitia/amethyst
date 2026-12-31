@@ -13,7 +13,7 @@ import { sexOptions, WeightSheet } from '../components/profile'
 import { RestSettings } from '../components/rest-ui'
 import { ManageTags } from '../components/tags'
 import { changeLanguage } from '../components/language'
-import { Segmented, toast, Toggle, TopBar } from '../components/ui'
+import { Pick, Segmented, toast, Toggle, TopBar } from '../components/ui'
 import { signedIn } from '../lib/account'
 import { backupJson, importBackup, saveFile, setsCsv } from '../lib/backup'
 import { library } from '../lib/exercises'
@@ -26,6 +26,7 @@ import { allTags, historyFilter, NO_FILTER } from '../lib/tags'
 import { cardSizeOf } from '../lib/share-card'
 import { fmtWeight, weightUnit } from '../lib/units'
 import { fmtDate, localStamp, plural } from '../lib/util'
+import { ageOf, bornAround, isSign, OLDEST, SIGN_LABEL, SIGNS, YOUNGEST } from '../lib/zodiac'
 
 async function cachePhotos(onProgress: (done: number, total: number) => void): Promise<number> {
   const folders = [...new Set(library.value.map((e) => e.img).filter(Boolean))] as string[]
@@ -76,6 +77,7 @@ function FirstName() {
 
 export function SettingsScreen() {
   const st = settings.value
+  const age = ageOf(st.born)
   const fileRef = useRef<HTMLInputElement>(null)
   const [photoProgress, setPhotoProgress] = useState<string | null>(null)
   const [photosDone, setPhotosDone] = useState(false)
@@ -111,6 +113,27 @@ export function SettingsScreen() {
             <button class="btn btn-ghost btn-sm" onClick={() => setWeightOpen(true)}>
               <Scale size={16} /> {lw != null ? `${fmtWeight(lw, st.units)} ${weightUnit(st.units)}` : tr('Add')}
             </button>
+          </div>
+          <div class="setting">
+            <span>{tr('Age')}</span>
+            <Pick
+              label={tr('Age')}
+              value={String(age ?? '')}
+              options={[{ value: '', label: '–' }, ...Array.from({ length: OLDEST - YOUNGEST + 1 }, (_, i) => String(YOUNGEST + i)).map((n) => ({ value: n, label: n }))]}
+              onChange={(v) => updateSettings({ born: v ? bornAround(Number(v), st.sign) : undefined })}
+            />
+          </div>
+          <div class="setting">
+            <span>{tr('Sign')}</span>
+            <Pick
+              label={tr('Sign')}
+              value={st.sign ?? ''}
+              options={[{ value: '', label: '–' }, ...SIGNS.map((s) => ({ value: s, label: tr(SIGN_LABEL[s]) }))]}
+              onChange={(v) => {
+                const sign = isSign(v) ? v : undefined
+                return updateSettings({ sign, born: age != null ? bornAround(age, sign) : undefined })
+              }}
+            />
           </div>
         </section>
 
@@ -173,6 +196,10 @@ export function SettingsScreen() {
 
         <section class="card">
           <h2>{tr('Workout')}</h2>
+          <div class="setting">
+            <span>{tr('Workouts a week')}</span>
+            <Pick label={tr('Workouts a week')} value={String(st.goal ?? '')} options={['', '1', '2', '3', '4', '5', '6', '7'].map((n) => ({ value: n, label: n || '–' }))} onChange={(v) => updateSettings({ goal: Number(v) || undefined })} />
+          </div>
           <RestSettings />
           <Toggle label={tr('Log effort (RPE)')} hint={tr('Adds an RPE column to every set')} checked={st.rpe} onChange={(v) => updateSettings({ rpe: v })} />
           <Toggle label={tr('Keep screen on during workouts')} checked={st.keepAwake} onChange={(v) => updateSettings({ keepAwake: v })} />

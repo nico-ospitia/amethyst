@@ -21,9 +21,22 @@ function photoOf(id: string, near: { x: number; y: number }): HTMLElement | null
 /** Where each photo took off from, to land there again. */
 const from = new Map<string, { x: number; y: number }>()
 
+type Doc = Document & { startViewTransition?: (run: () => unknown) => { finished: Promise<void>; ready: Promise<void> } }
+
+/** Runs `change`, and the screen fades into what it leaves. */
+export function crossFade(change: () => Promise<void>): void {
+  const doc = document as Doc
+  // what it changes is on the screen a moment later
+  const run = () => change().then(() => new Promise((done) => setTimeout(done)))
+  if (!doc.startViewTransition) return void run()
+  const t = doc.startViewTransition(run)
+  t.ready.catch(() => {})
+  t.finished.catch(() => {})
+}
+
 /** Runs `change` (which changes the screen at once) while the photo of exercise `id` flies from where it is to where it ends up. */
 export function fly(id: string, back: boolean, change: () => void): void {
-  const doc = document as Document & { startViewTransition?: (run: () => void) => { finished: Promise<void>; ready: Promise<void> } }
+  const doc = document as Doc
   const near = back ? from.get(id) : finger
   const start = near && photoOf(id, near)
   if (!doc.startViewTransition || !start) return change()

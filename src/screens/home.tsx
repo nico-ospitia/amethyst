@@ -10,6 +10,7 @@ import { TaggedCards } from '../components/together'
 import { useScrolled } from '../components/ui'
 import { isInstalled, onIPhone } from '../lib/device'
 import { listAnd, msg, tr, trIn } from '../lib/i18n'
+import { install, offer } from '../lib/install'
 import { cameBack, go } from '../lib/router'
 import { activeSession, history, settings, updateSettings } from '../lib/state'
 import { sessionTotals } from '../lib/stats'
@@ -17,20 +18,7 @@ import { fmtDuration } from '../lib/units'
 import { dateFormat, startOfWeek, WEEK_START, weekdayLetter } from '../lib/util'
 import { progressPart } from './progress'
 
-type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
-let deferredPrompt: BIPEvent | null = null
-addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault()
-  deferredPrompt = e as BIPEvent
-})
-
 function InstallCard() {
-  const [, force] = useState(0)
-  useEffect(() => {
-    const on = () => force((n) => n + 1)
-    addEventListener('beforeinstallprompt', on)
-    return () => removeEventListener('beforeinstallprompt', on)
-  }, [])
   if (isInstalled() || settings.value.installDismissed) return null
   const ios = onIPhone()
   return (
@@ -42,20 +30,13 @@ function InstallCard() {
         <h2>{tr('Install on your phone')}</h2>
         {ios ? (
           <p class="muted small-text">{tr('In Safari, tap Share, then “Add to Home Screen”. It then opens like an app and works without internet: log in there with your account.')}</p>
-        ) : deferredPrompt ? (
+        ) : offer.value ? (
           <p class="muted small-text">{tr('Add Amethyst to your home screen. It works without internet.')}</p>
         ) : (
           <p class="muted small-text">{tr('In your browser menu, choose “Install app” or “Add to Home screen”. It works without internet.')}</p>
         )}
-        {deferredPrompt && (
-          <button
-            class="btn btn-primary btn-sm"
-            onClick={async () => {
-              await deferredPrompt?.prompt()
-              deferredPrompt = null
-              force((n) => n + 1)
-            }}
-          >
+        {offer.value && (
+          <button class="btn btn-primary btn-sm" onClick={install}>
             <Download size={16} /> {tr('Install')}
           </button>
         )}
@@ -119,8 +100,11 @@ function WeekCard() {
       </div>
       <div class="week-stats">
         <div>
-          <b class="tnum">{thisWeek.length}</b>
-          <span>{thisWeek.length === 1 ? tr('Workout') : tr('Workouts')}</span>
+          <b class="tnum">
+            {thisWeek.length}
+            {settings.value.goal && <small>/{settings.value.goal}</small>}
+          </b>
+          <span>{(settings.value.goal ?? thisWeek.length) === 1 ? tr('Workout') : tr('Workouts')}</span>
         </div>
         <div>
           <b class="tnum">{sets}</b>
