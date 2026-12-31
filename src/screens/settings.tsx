@@ -10,7 +10,7 @@ import { PhotoButton } from '../components/photo'
 import { sexOptions, WeightSheet } from '../components/profile'
 import { RestSettings } from '../components/rest-ui'
 import { changeLanguage } from '../components/language'
-import { Pick, Segmented, Toggle, TopBar } from '../components/ui'
+import { confirm, Pick, Segmented, Toggle, TopBar } from '../components/ui'
 import { isName, tidyName } from '../lib/friend-data'
 import { LANGUAGES, tr } from '../lib/i18n'
 import { go } from '../lib/router'
@@ -40,6 +40,25 @@ function FirstName() {
       error={short && left ? nameRule() : undefined}
     />
   )
+}
+
+/** How many workouts a week. Asking less of oneself isn't that easy: it has to be said twice. */
+async function changeGoal(goal: number | undefined) {
+  const was = settings.value.goal
+  if (was && (goal ?? 0) < was) {
+    const sure = await confirm(tr('Are you sure you want to train less?'), {
+      body: !goal
+        ? tr("Without a goal, “I'll go tomorrow” always wins. It has been undefeated since gyms were invented.")
+        : goal === 1
+          ? tr("Once a week is how often you water a cactus. And the cactus doesn't skip leg day.")
+          : tr('Your muscles just read this and are packing their bags. The couch sends its regards.'),
+      ok: goal ? tr('Lower it to {n}', { n: goal }) : tr('Remove the goal'),
+      cancel: tr('Stay at {n}', { n: was }),
+      preferCancel: true,
+    })
+    if (!sure) return
+  }
+  await updateSettings({ goal })
 }
 
 export function SettingsScreen() {
@@ -142,6 +161,15 @@ export function SettingsScreen() {
 
         <section class="card">
           <h2>{tr('Workout')}</h2>
+          <div class="setting">
+            <span>{tr('Workouts a week')}</span>
+            <Pick
+              label={tr('Workouts a week')}
+              value={String(st.goal ?? '')}
+              options={['', '1', '2', '3', '4', '5', '6', '7'].map((n) => ({ value: n, label: n || '–' }))}
+              onChange={(v) => changeGoal(Number(v) || undefined)}
+            />
+          </div>
           <RestSettings />
           <Toggle label={tr('Log effort (RPE)')} hint={tr('Adds an RPE column to every set')} checked={st.rpe} onChange={(v) => updateSettings({ rpe: v })} />
           <Toggle label={tr('Keep screen on during workouts')} checked={st.keepAwake} onChange={(v) => updateSettings({ keepAwake: v })} />

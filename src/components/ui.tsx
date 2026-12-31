@@ -278,7 +278,16 @@ export function Pick<T extends string>(props: { label: string; value: T; options
     <span class={`pick ${props.on ? 'on' : ''}`}>
       <span>{props.options.find((o) => o.value === props.value)?.label}</span>
       <ChevronDown size={17} aria-hidden="true" />
-      <select aria-label={props.label} value={props.value} onChange={(e) => props.onChange(e.currentTarget.value as T)}>
+      <select
+        aria-label={props.label}
+        value={props.value}
+        onChange={(e) => {
+          const v = e.currentTarget.value as T
+          // back to what it was until it's changed: whoever asks first can be told no
+          e.currentTarget.value = props.value
+          props.onChange(v)
+        }}
+      >
         {props.options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
