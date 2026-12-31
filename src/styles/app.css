@@ -1758,6 +1758,14 @@ button.link-like::after {
   aspect-ratio: 3 / 4;
   margin: 0 auto;
 }
+/* out of the flow: until iOS 26, a height in percent says nothing inside a box that is only as tall as the page leaves it,
+   and the body took all the width */
+.home-body > .home-figure {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50%;
+}
 .home-figure .body3d::before {
   left: 10%;
   right: 10%;
