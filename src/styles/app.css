@@ -357,7 +357,7 @@ html:has(.splash:not(.out)) {
   aspect-ratio: 1;
   translate: -50% -50%;
 }
-/* bigger than the screen: everything shakes when the stone breaks */
+/* a bit more than the screen, as in what an iPhone shows before the page is there (tools/build_launch.cjs) */
 .splash-all > .splash-ground,
 .splash-all > .splash-dusk {
   inset: -24px;
@@ -379,15 +379,27 @@ html:has(.splash:not(.out)) {
 .splash-light {
   background: radial-gradient(closest-side, rgb(222 180 255 / 0.9), rgb(168 98 255 / 0.42) 45%, transparent);
 }
-.splash-all > .splash-flash {
-  width: min(150cqmin, 950px);
+/* it goes out over the shape of the dumbbell, wider than it's tall */
+.splash-ring {
+  scale: 1 0.77;
+  background: radial-gradient(closest-side, transparent 58%, rgb(236 216 255 / 0.95) 80%, transparent);
+}
+.splash-flash {
+  position: absolute;
+  inset: 0;
   background: radial-gradient(closest-side, #fff, rgb(240 222 255 / 0.85) 28%, rgb(190 120 255 / 0.34) 58%, transparent);
 }
-.splash-all > .splash-bits {
-  width: min(112.2cqmin, 714px);
-  aspect-ratio: 436 / 898;
+.splash-seed {
+  position: absolute;
+  inset: 38%;
+  background: radial-gradient(closest-side, #fff 8%, rgb(238 220 255 / 0.8) 18%, rgb(190 130 255 / 0.25) 45%, transparent);
 }
-.splash-stone,
+.splash-grain {
+  position: absolute;
+  inset: 48.1%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, #e2c4ff 45%, transparent);
+}
 .splash-gem,
 .splash-stage :is(img, canvas) {
   position: absolute;

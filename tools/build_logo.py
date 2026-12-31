@@ -2,17 +2,17 @@
 
 It's a 3D scene, drawn by Blender (bpy). What there is to draw:
 
-  logo     the gem, big. Output: every icon, on its violet, and public/img/opening/logo.webp, without it
-  stills   the same dumbbell made of stone, its three cracks, and the gem lit from three sides
-  spin     the gem turning once until it stops as the logo: 37 pictures, thirty a second
-  bits     the pieces of the stone as it breaks, around that gem: 19 pictures
+  logo    the gem, big. Output: every icon, on its violet, and public/img/opening/logo.webp, without it
+  light   the gem lit from three sides, for the light that goes over it at the end: lit1, lit2 and lit3
+  grow    how it comes to be: a splinter of quartz grows into the bar, more of them bloom at its ends, and the heads close over
+          them. 68 pictures, sixty a second
 
-Output (committed): public/icons/logo-*.png and public/img/opening/*.webp. public/opening.js puts them together, and says how
-many pictures a reel has and how many go in each strip: change both at once.
+Output (committed): public/icons/logo-*.png and public/img/opening/*.webp. public/opening.js puts them together, and
+public/opening-reel.js, which gets the growth ready, says how many pictures it has: change both at once.
 
-  python3 tools/build_logo.py              # everything: about half an hour with four cores
-  python3 tools/build_logo.py logo spin    # only those
-  python3 tools/build_logo.py --draft /tmp/logo spin    # quick and rough, in that folder, to look at a change
+  python3 tools/build_logo.py              # everything: about an hour with four cores
+  python3 tools/build_logo.py logo grow    # only those
+  python3 tools/build_logo.py --draft /tmp/logo grow    # quick and rough, in that folder, to look at a change
 
 The pictures as they come out of Blender stay in tools/.cache/logo, and those that are there aren't drawn again: after changing
 the scene, take them away. Needs bpy (from PyPI, 400 MB, for one exact version of Python), numpy, scipy and pillow.
@@ -25,17 +25,16 @@ import random
 from pathlib import Path
 from typing import Callable
 
-import bpy  # first: the next two come inside it
-import bmesh
-from mathutils import Matrix, Vector, noise
+import bpy  # first: the next one comes inside it
+from mathutils import Matrix, Vector
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.spatial import ConvexHull, HalfspaceIntersection
 
 ROOT = Path(__file__).resolve().parent.parent
-FPS = 30
+FPS = 60
+PIXELS = 896  # of the pictures of the opening: what the biggest iPhone shows
 AMETHYST = ["#1a0350", "#330a8c", "#4f12b4", "#7022e0", "#8f3dff", "#ab66ff", "#c48cff", "#d9b3ff", "#ecd8ff", "#ffffff"]
-STONE = "#8e8b7a"
 
 # the dumbbell lies along z, from -(GAP + HEAD) to GAP + HEAD, and TILT turns it as the logo is
 RADIUS, HEAD, GAP, BAR = 0.55, 0.5, 0.27, 0.17
@@ -189,23 +188,6 @@ def gem(share=0.45, light=(-0.4, 0.8, 0.45), power=1.4):
     return m
 
 
-def solid(color: str, rough: float, bump=0.0, grain=8.0, shine=0.5, glow=0.0):
-    m = bpy.data.materials.new("solid")
-    m.use_nodes = True
-    n = Nodes(m.node_tree)
-    p = n.new("BsdfPrincipled", Base_Color=rgba(color), Roughness=rough, Specular_IOR_Level=shine)
-    if glow:
-        p.inputs["Emission Color"].default_value, p.inputs["Emission Strength"].default_value = rgba(color), glow
-    if bump:
-        height = n.new("TexNoise", Scale=grain, Detail=8).outputs[0]
-        n.tree.links.new(n.new("Bump", Strength=bump, Distance=0.05, Height=height).outputs[0], p.inputs["Normal"])
-    n.new("OutputMaterial", _0=p.outputs[0])
-    return m
-
-
-rock = lambda: solid(STONE, 0.85, bump=0.5, grain=9, shine=0.25)
-
-
 # --- solids -------------------------------------------------------------------------------------------------------------
 
 
@@ -245,21 +227,11 @@ def hull(points):
     return p, [loop(p, list(ids), plane[:3]) for plane, ids in groups]
 
 
-def splinter(length: float, width: float, seed: int):
-    """A crystal of quartz with a tip at each end: six sides, and six faces on each tip, three of them bigger, none quite alike."""
-    r = random.Random(seed)
-    s, c = math.sin(math.radians(51.8)), math.cos(math.radians(51.8))
-    w = width / 2
-    planes = []
-    for k in range(6):
-        x, y = math.cos(math.pi * k / 3), math.sin(math.pi * k / 3)
-        planes.append(((x, y, 0), w * (1 + r.uniform(-0.1, 0.1))))
-        big = -w * 0.16 if k % 2 else w * 0.1
-        for end in (1, -1):
-            planes.append(((x * s, y * s, end * c), length * c + (big + w * r.uniform(-0.1, 0.1) * 1.2) * s))
-    normals, far = np.array([unit(n) for n, _ in planes]), np.array([d for _, d in planes])
+def cut(planes, inside=(0, 0, 0)):
+    """What's left between those planes, (which way it looks, how far it is): its corners and its faces. `inside`: a point of it."""
+    normals, far = np.array([unit(n) for n, _ in planes]), np.array([d for _, d in planes], float)
     points: list = []
-    for a in HalfspaceIntersection(np.c_[normals, -far], np.array([0, 0, length * 0.3])).intersections:
+    for a in HalfspaceIntersection(np.c_[normals, -far], np.array(inside, float)).intersections:
         if not any(np.linalg.norm(a - b) < 1e-5 for b in points):
             points.append(a)
     p = np.array(points)
@@ -269,6 +241,24 @@ def splinter(length: float, width: float, seed: int):
         if len(ids) > 2:
             faces.append(loop(p, ids, n))
     return p, faces
+
+
+def quartz(length: float, width: float, seed: int, wild=0.1, start=0, both=False):
+    """A point of quartz along z: six sides, and six faces on its tip, three of them bigger, none quite alike (`wild`). `both`: with a
+    tip at each end, from -length to length."""
+    r = random.Random(seed)
+    s, c = math.sin(math.radians(51.8)), math.cos(math.radians(51.8))
+    w = width / 2
+    planes = []
+    for k in range(6):
+        x, y = math.cos(math.radians(start + 60 * k)), math.sin(math.radians(start + 60 * k))
+        planes.append(((x, y, 0), w * (1 + r.uniform(-wild, wild))))
+        big = -w * 0.16 if k % 2 else w * 0.1
+        for end in (1, -1) if both else (1,):
+            planes.append(((x * s, y * s, end * c), length * c + ((big + w * r.uniform(-wild, wild) * 1.2) * s if wild else 0)))
+    if not both:
+        planes.append(((0, 0, -1), 0))
+    return cut(planes, (0, 0, length * 0.3))
 
 
 def rings(*rows):
@@ -296,131 +286,142 @@ def dumbbell(material, by=None) -> list:
     return out
 
 
-# --- the stone ----------------------------------------------------------------------------------------------------------
+# --- the growth ---------------------------------------------------------------------------------------------------------
+
+GROWTH, LONG = range(68), 1.25  # its pictures, and when it stops for good (s): the last ones hardly change, and the logo takes over
 
 
-def baked(o):
-    """The mesh it is with its modifiers on."""
+def fast(t: float, start: float, end: float, p=2.0) -> float:
+    """From 0 to 1 between those two moments, slower and slower."""
+    return 1 - (1 - min(1, max(0, (t - start) / (end - start)))) ** p
+
+
+def soft(t: float, start: float, end: float) -> float:
+    """From 0 to 1 between those two moments, slow at both ends."""
+    x = min(1, max(0, (t - start) / (end - start)))
+    return x * x * (3 - 2 * x)
+
+
+def turning(t: float) -> Matrix:
+    """It turns while it grows, and stops as the logo."""
+    return Matrix.Rotation(math.radians(-128 * (1 - fast(t, 0, LONG, 2.1))), 4, Vector((0.1, 1, 0.16)).normalized())
+
+
+def baked(points, faces, bevel: float):
+    """The solid with its edges already cut, as a mesh."""
+    o = mesh(points, faces, None, bevel)
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    bpy.data.objects.remove(o)
+    away(o)
     return me
 
 
-def rough(seed=4, amount=0.05):
-    """The dumbbell as somebody would hack it out of a rock, in one piece: a bit bigger than the gem, pushed in and out, and then
-    chipped into flat faces."""
-    points, faces = [], []
-    parts = [tube(0.25, GAP + 0.1, 8)]
-    for z0, z1 in reversed(ENDS):
-        p, f = weight(z0, z1, 0.62)
-        middle = np.array([0, 0, (z0 + z1) / 2])
-        parts.insert(0, ((p - middle) * 1.1 + middle, f))
-    for p, f in parts:
-        faces += [[i + len(points) for i in q] for q in f]
-        points += [tuple(a) for a in p]
-    me = bpy.data.meshes.new("stone")
-    me.from_pydata(points, [], faces)
-    o = add("stone", me)
-    whole = o.modifiers.new("whole", "REMESH")
-    whole.mode, whole.voxel_size = "VOXEL", 0.032
-    me = baked(o)
-    off = Vector((seed * 7.3, seed * 3.1, seed * 1.7))
-    b = bmesh.new()
-    b.from_mesh(me)
-    b.normal_update()
-    for v in b.verts:
-        k = noise.fractal(v.co * 2.1 + off, 1.0, 2.0, 4) * amount + noise.noise(v.co * 5.5 + off) * amount * 0.55
-        v.co = v.co + v.normal * (k + 0.012)
-    b.to_mesh(me)
-    b.free()
-    o = add("stone", me)
-    o.modifiers.new("chips", "DECIMATE").ratio = 0.09
-    me = baked(o)
-    return np.array([tuple(p.co) for p in me.vertices]), [list(p.vertices) for p in me.polygons]
+def away(o) -> None:
+    me = o.data
+    bpy.data.objects.remove(o)
+    bpy.data.meshes.remove(me)
 
 
-def shared(points, faces, n: int, seed=3):
-    """Its faces shared out among `n` places far from each other: the pieces it breaks into."""
-    rng = np.random.default_rng(seed)
-    c = np.array([points[f].mean(0) for f in faces])
-    places = [int(rng.integers(len(c)))]
-    far = np.linalg.norm(c - c[places[0]], axis=1)
-    while len(places) < n:
-        places.append(int(np.argmax(far * rng.uniform(0.75, 1, len(far)))))
-        far = np.minimum(far, np.linalg.norm(c - c[places[-1]], axis=1))
-    jagged = np.array([[noise.noise(Vector(p * 4) + Vector((9 * k, 3, 1))) * 0.09 for k in range(n)] for p in c])
-    own = np.argmin(np.linalg.norm(c[:, None] - c[places][None], axis=2) + jagged, axis=1)
-    return [[faces[i] for i in np.where(own == k)[0]] for k in range(n)]
+def joined(meshes: list, material, by):
+    """All of them as one crystal, so that nothing of one is seen inside another."""
+    scene = bpy.context.scene
+    others = bpy.data.collections.get("others") or bpy.data.collections.new("others")
+    parts = []
+    for k, me in enumerate(meshes):
+        o = bpy.data.objects.new("part", me)
+        (others if k else scene.collection).objects.link(o)
+        parts.append(o)
+    size = lambda *of: np.ptp(np.array([tuple(v.co) for me in of for v in me.vertices] or [(0, 0, 0)]), axis=0)
+    whole = None
+    for solver in ("MANIFOLD", "EXACT"):  # the first one is fast, and once in a while it loses a piece
+        parts[0].modifiers.clear()
+        union = parts[0].modifiers.new("union", "BOOLEAN")
+        union.operation, union.solver, union.operand_type, union.collection = "UNION", solver, "COLLECTION", others
+        whole = bpy.data.meshes.new_from_object(parts[0].evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        if np.abs(size(whole) - size(*meshes)).max() < 0.02:
+            break
+    for o in parts:
+        away(o)
+    whole.materials.clear()
+    whole.materials.append(material)
+    o = add("crystal", whole, TILT)
+    o.parent = by
+    return o
 
 
-def pieces(apart=0.0) -> list:
-    """The stone, in its pieces: (object, the way it goes, where it is). Each is a slab, grey outside, white where it broke and
-    violet inside. `apart`: how far they've come out."""
-    points, faces = rough()
-    materials = [rock(), solid("#efe7ff", 0.35, bump=0.05, grain=30), solid("#5a1fc8", 0.35, glow=0.35)]
-    out = []
-    for own in shared(points, faces, 26):
-        ids = sorted({i for f in own for i in f})
-        p = points[ids]
-        middle = p.mean(0)
-        way = unit(middle - np.array([0, 0, np.clip(middle[2], -0.52, 0.52)]))
-        me = bpy.data.meshes.new("piece")
-        me.from_pydata([tuple(a + way * apart) for a in p], [], [[ids.index(i) for i in f] for f in own])
-        me.update()
-        for m in materials:
-            me.materials.append(m)
-        o = add("piece", me, TILT)
-        s = o.modifiers.new("slab", "SOLIDIFY")
-        s.thickness, s.offset, s.use_even_offset, s.material_offset, s.material_offset_rim = 0.075, -1, False, 2, 1
-        out.append((o, turned(way), turned(middle)))
-    return out
+class Growth:
+    """What there is at each moment (s), in the space of the dumbbell: the bar, the points at its ends and the heads."""
 
+    def __init__(self, seed=5, each=13):
+        r = random.Random(seed)
+        # of each head: where its faces come out from; and of each face, which way it looks, how far it gets, when it starts and how
+        self.heads: list = []
+        for side in (-1, 1):
+            planes: list = []
+            for plane in ConvexHull(weight(GAP, GAP + HEAD)[0] * (1, 1, side)).equations:
+                if not any(np.allclose(plane, other, atol=1e-3) for other in planes):
+                    planes.append(plane)
+            heart = np.array([0, 0, side * (GAP + 0.1)])
+            self.heads.append((side, heart, [(q[:3], -q[3] - q[:3] @ heart, r.uniform(0, 0.24), r.uniform(1.7, 2.8)) for q in planes]))
+        # of each point: on which end, where to, how long, how wide, when it starts, and its shape
+        self.points: list = []
+        for side in (-1, 1):
+            for i in range(each):
+                down, round_ = math.radians(108) * ((i + 0.2) / each) ** 0.6, i * math.pi * (3 - 5**0.5) + (side > 0)
+                length = (0.44 + 0.34 * (1 - down / 2)) * r.uniform(0.85, 1.15)
+                to = unit((math.cos(round_) * math.sin(down), math.sin(round_) * math.sin(down), side * math.cos(down)))
+                wide, start = length * r.uniform(0.3, 0.42), 0.1 + 0.2 * i / each + r.uniform(0, 0.05)
+                # none of them leaves the picture, at any moment
+                for t in np.arange(0.25, 1, 0.02):
+                    seen = np.array(turning(t).to_3x3()) @ np.array(TILT.to_3x3())
+                    root, go, k = seen @ (0, 0, side * (GAP + 0.08)), seen @ to, self.out(t, start)
+                    for axis in (0, 1):
+                        if k > 0.05 and abs(root[axis] + go[axis] * length * k) > 0.955:
+                            length = min(length, (0.955 - abs(root[axis])) / (abs(go[axis]) * k))
+                self.points.append((side, to, length, wide, start, i + 20 * (side > 0)))
 
-# --- what moves ---------------------------------------------------------------------------------------------------------
+    @staticmethod
+    def out(t: float, start: float) -> float:
+        """How much of a point is out: they grow, and go back in when the heads close."""
+        return fast(t, start, start + 0.32, 2.4) * (1 - soft(t, 0.6, 1.04))
+
+    def at(self, t: float) -> list:
+        half = 0.03 + (GAP + 0.27) * fast(t, 0, 0.36, 2.2) - 0.17 * soft(t, 0.55, 0.9)
+        wide = 0.06 + (2 * BAR * math.cos(math.pi / 6) - 0.06) * fast(t, 0, 0.5)
+        bar = quartz(half, wide, 3, 0.06 * (1 - soft(t, 0.3, 0.8)), 30, both=True) if t < 0.95 else tube(BAR, GAP + 0.02)
+        out = [baked(*bar, 0.004 + 0.001 * soft(t, 0.5, 0.9))]
+        for side, to, length, width, start, seed in self.points:
+            k = self.out(t, start)
+            if k > 0.03:
+                p, faces = quartz(length * k, width * min(1, k * 1.3), seed)
+                m = np.array(Matrix.Translation((0, 0, side * (GAP + 0.08))) @ aim(to, seed * 40))
+                out.append(baked(p @ m[:3, :3].T + m[:3, 3], faces, 0.003))
+        for side, heart, planes in self.heads:
+            k = (t - 0.4) / 0.72
+            if k >= 0.97:
+                out.append(baked(*weight(*ENDS[side > 0]), 0.006))
+            elif k > 0:
+                p, faces = cut([(n, max(0.012, d * fast(k, start, 1, slow))) for n, d, start, slow in planes])
+                out.append(baked(p + heart, faces, 0.006 * k))
+        return out
 
 
 def move(o, frames: int, where: Callable[[float], Matrix]) -> None:
-    """Where it is at each moment (s). Four times in each picture with straight lines in between, so that it blurs as in a film."""
+    """How it's turned at each moment (s). Four times in each picture with straight lines in between, so that it blurs as in a film."""
     r = bpy.context.scene.render
     r.use_motion_blur, r.motion_blur_shutter = True, 0.5
     o.rotation_mode = "QUATERNION"
     last = None
     for k in range(-4, 4 * frames + 12):
-        at, turn, size = where(k / 4 / FPS).decompose()
+        turn = where(k / 4 / FPS).to_quaternion()
         if last and turn.dot(last) < 0:
             turn.negate()
         last = turn.copy()
-        o.location, o.rotation_quaternion, o.scale = at, turn, size
-        for path in ("location", "rotation_quaternion", "scale"):
-            o.keyframe_insert(path, frame=k / 4)
+        o.rotation_quaternion = turn
+        o.keyframe_insert("rotation_quaternion", frame=k / 4)
     for layer in o.animation_data.action.layers:
         for bag in (b for strip in layer.strips for b in strip.channelbags):
             for key in (p for curve in bag.fcurves for p in curve.keyframe_points):
                 key.interpolation = "LINEAR"
-
-
-def turning(t: float) -> Matrix:
-    """The gem: once around, slower and slower, in 1.2 seconds."""
-    angle = -360 * (1 - max(0, 1 - t / 1.2) ** 2.3)
-    return Matrix.Rotation(math.radians(angle), 4, Vector((0.12, 1, 0.1)).normalized())
-
-
-def fly(o, frames: int, start: Vector, speed: Vector, axis: Vector, spin: float, drag: float, fall: float, size, base=None) -> None:
-    """Thrown from there: the air stops it, it falls, and it has shrunk to nothing before it's over."""
-
-    def where(t: float) -> Matrix:
-        t = max(0, t)
-        go = (1 - math.exp(-drag * t)) / drag
-        at = start + speed * go + Vector((0, -fall * t * t, 0))
-        left = 1 - min(1, max(0, (t - 0.38) / 0.22)) ** 1.6
-        m = Matrix.Translation(at) @ Matrix.Rotation(spin * go, 4, axis) @ Matrix.Scale(max(1e-3, left * size(t, at)), 4)
-        return m @ base if base else m
-
-    move(o, frames, where)
-
-
-def some(r: random.Random) -> Vector:
-    return Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1)))
 
 
 # --- what there is to draw ----------------------------------------------------------------------------------------------
@@ -458,17 +459,8 @@ def draw_logo(to: Pictures) -> None:
         to.draw("logo")
 
 
-def draw_stills(to: Pictures) -> None:
-    # how far apart its pieces are, how much light there is inside, and in the studio
-    for name, apart, inside, light in (("stone", 0, 0, 1.4), ("crack1", 0.016, 5, 1.4), ("crack2", 0.05, 16, 1.2), ("crack3", 0.1, 26, 1.1)):
-        if to.missing(name):
-            to.studio(1024, 48, light=light)
-            pieces(apart)
-            if inside:
-                dumbbell(solid("#a566ff", 0.5, glow=inside))
-                lamp((0, 0, 0.1), 0.5, 14 * inside**0.5, "#c89bff")
-            to.draw(name)
-    # the light that goes from the left to the right: other faces shine
+def draw_light(to: Pictures) -> None:
+    # it goes from the left to the right: other faces shine
     for name, light, at, color in (
         ("lit1", (-0.85, 0.1, 0.5), (-4.5, 0.4, 3.4), "#ffffff"),
         ("lit2", (0.2, 0.75, 0.62), (0.8, 4.6, 3.6), "#fff4ff"),
@@ -481,56 +473,24 @@ def draw_stills(to: Pictures) -> None:
             to.draw(name)
 
 
-SPIN, BITS = range(37), range(1, 20)
-
-
-def draw_spin(to: Pictures) -> None:
-    left = [i for i in SPIN if to.missing(f"spin/{i:03d}")]
-    if left:
-        to.studio(512, 32)
-        by = add("turn", None)
-        dumbbell(gem(), by)
-        move(by, len(SPIN), turning)
-        for i in left:
-            to.draw(f"spin/{i:03d}", i)
-
-
-def draw_bits(to: Pictures) -> None:
-    left = [i for i in BITS if to.missing(f"bits/{i:03d}")]
+def draw_growth(to: Pictures) -> None:
+    left = [i for i in GROWTH if to.missing(f"grow/{i:03d}")]
     if not left:
         return
-    to.studio(436, 32, wide=3.4, high=7, light=1.5)
-    n = len(BITS) + 2
-    lamp((0, 0, 0.1), 0.5, 60, "#c89bff")  # what comes out of it when it breaks
-    r = random.Random(7)
-    for o, way, at in pieces():
-        speed = way * r.uniform(4.94, 7.98) + Vector((at.x, at.y, at.z * 0.8)).normalized() * r.uniform(3.04, 5.7)
-        speed.z *= 0.8
-        axis = some(r).normalized()
-        # what comes closer gets bigger: this camera doesn't do it
-        fly(o, n, at, speed, axis, r.uniform(5.25, 13.5), 1.5, 3.2, lambda t, at: 1 / max(0.35, 1 - at.z / 7), Matrix.Translation(-at) @ TILT)
-    # chips of the rock, and splinters of the gem
-    r = random.Random(21)
-    materials = [gem(0.6), rock()]
-    for i in range(46):
-        z = r.choice((-1, 1)) * r.uniform(0.2, 0.75)
-        th = r.uniform(0, 2 * math.pi)
-        at, k = turned((math.cos(th) * 0.5, math.sin(th) * 0.5, z)), r.uniform(0.02, 0.055)
-        shape = hull([np.array(some(r)) * (1, 1, 1.6) * k * 0.7 for _ in range(7)]) if i % 2 else splinter(k * 2.2, k * 1.5, i)
-        speed = at.normalized() * r.uniform(6.75, 13.5) + (some(r) + Vector((0, 1, 0))) * 1.65
-        axis = some(r).normalized()
-        fly(mesh(*shape, materials[i % 2]), n, at, speed, axis, r.uniform(8, 20), 2.2, 4.5, lambda t, at: min(1, 0.2 + t * 20))
-    # the gem isn't in these pictures, but it hides what's behind it
-    hole = bpy.data.materials.new("hole")
-    hole.use_nodes = True
-    q = Nodes(hole.node_tree)
-    q.new("OutputMaterial", _0=q.new("Holdout").outputs[0])
+    to.studio(PIXELS, 40)
     by = add("turn", None)
-    for o in dumbbell(hole, by):
-        o.visible_diffuse = o.visible_shadow = o.visible_glossy = o.visible_transmission = False
-    move(by, n, turning)
+    move(by, len(GROWTH), turning)
+    material, growth = gem(), Growth()
+    node = lambda kind: next(n for n in material.node_tree.nodes if n.type == kind)
+    tone, power, deep = node("EMISSION").inputs[1], node("MATH").inputs[1], node("VOLUME_ABSORPTION").inputs[1]
     for i in left:
-        to.draw(f"bits/{i:03d}", i)
+        t = i / FPS
+        # it's born in light; and while it's only thin points they have more colour, which they'd lose for being thin
+        thin = 1 - soft(t, 0.5, 0.98)
+        tone.default_value, power.default_value, deep.default_value = 1 + 1.3 * (1 - fast(t, 0, 0.42, 1.5)), 1.4 + 0.8 * thin, 1 + 3.5 * thin
+        crystal = joined(growth.at(t), material, by)
+        to.draw(f"grow/{i:03d}", i)
+        away(crystal)
 
 
 # --- from those pictures to the app's files -----------------------------------------------------------------------------
@@ -611,7 +571,7 @@ def rounded(im: Image.Image) -> Image.Image:
 
 
 def small(im: Image.Image) -> Image.Image:
-    return im.convert("RGBA").resize((768, 768), Image.LANCZOS)
+    return im.convert("RGBA").resize((PIXELS, PIXELS), Image.LANCZOS)
 
 
 def put_logo(to: Pictures, icons: Path, opening: Path) -> None:
@@ -628,28 +588,22 @@ def put_logo(to: Pictures, icons: Path, opening: Path) -> None:
     picture(graded(layers(small(im)))).save(opening / "logo.webp", quality=88)
 
 
-def put_stills(to: Pictures, _icons: Path, opening: Path) -> None:
-    for name in ("stone", "crack1", "crack2", "crack3", "lit1", "lit2", "lit3"):
+def put_light(to: Pictures, _icons: Path, opening: Path) -> None:
+    for name in ("lit1", "lit2", "lit3"):
         picture(graded(layers(small(Image.open(to.path(name)))))).save(opening / f"{name}.webp", quality=80, method=6, alpha_quality=92)
 
 
-def put_reel(to: Pictures, opening: Path, name: str, frames: range, strip: int) -> None:
-    """Its pictures side by side, a few in each file: a phone gets one ready faster than all of them."""
-    for k in range(0, len(frames), strip):
-        ims = [picture(graded(layers(Image.open(to.path(f"{name}/{i:03d}"))))) for i in frames[k : k + strip]]
-        w, h = ims[0].size
-        sheet = Image.new("RGBA", (w * len(ims), h))
-        for i, im in enumerate(ims):
-            sheet.paste(im, (i * w, 0))
-        sheet.save(opening / f"{name}-{k // strip}.webp", quality=74, method=6, alpha_quality=90)
+def put_growth(to: Pictures, _icons: Path, opening: Path) -> None:
+    """Each picture cut to what's in it, the same from each side: public/opening-reel.js puts it back in the middle."""
+    for i in GROWTH:
+        q = graded(layers(Image.open(to.path(f"grow/{i:03d}"))))
+        h, w = q.shape[:2]
+        ys, xs = np.where(q[..., 3] > 0.01)
+        x, y = min(xs.min(), w - 1 - xs.max()), min(ys.min(), h - 1 - ys.max())
+        picture(q[y : h - y, x : w - x]).save(opening / f"grow-{i:02d}.webp", quality=80, method=6, alpha_quality=90)
 
 
-WHAT = {
-    "logo": (draw_logo, put_logo),
-    "stills": (draw_stills, put_stills),
-    "spin": (draw_spin, lambda to, _icons, opening: put_reel(to, opening, "spin", SPIN, 7)),
-    "bits": (draw_bits, lambda to, _icons, opening: put_reel(to, opening, "bits", BITS, 5)),
-}
+WHAT = {"logo": (draw_logo, put_logo), "light": (draw_light, put_light), "grow": (draw_growth, put_growth)}
 
 
 def main() -> None:

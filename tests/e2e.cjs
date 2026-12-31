@@ -1508,10 +1508,18 @@ async function confirmDialog(page, ok) {
   assert(thumbOk, 'offline: thumbnails load from the precache')
 
   console.log('13a. The opening, without a connection too')
-  // it leaves a note if the long one ever starts, and of the taps that reach the app
+  // it leaves a note of when the long one starts, if it does, and is gone, of the pictures it draws and of the taps that reach the app
   await page.addInitScript(() => {
-    window.seen = { long: false, taps: 0 }
-    new MutationObserver(() => (seen.long ||= !!document.querySelector('#splash canvas'))).observe(document, { childList: true, subtree: true })
+    window.seen = { long: 0, gone: 0, pictures: 0, taps: 0 }
+    new MutationObserver(() => {
+      if (document.querySelector('#splash canvas')) seen.long ||= performance.now()
+      else if (seen.long) seen.gone ||= performance.now()
+    }).observe(document, { childList: true, subtree: true })
+    const draw = CanvasRenderingContext2D.prototype.drawImage
+    CanvasRenderingContext2D.prototype.drawImage = function (...what) {
+      if (this.canvas.closest('#splash')) seen.pictures++
+      return draw.apply(this, what)
+    }
     addEventListener('click', (e) => e.target.closest('#splash') || seen.taps++, true)
   })
   const cover = page.locator('#splash')
@@ -1522,11 +1530,11 @@ async function confirmDialog(page, ok) {
   }
   const opening = async () => {
     await cover.waitFor({ state: 'detached' })
-    return page.evaluate(() => ({ ...seen, ms: performance.now() }))
+    return page.evaluate(() => ({ ...seen, ms: seen.gone - seen.long }))
   }
   await openAgain()
   let was = await opening()
-  assert(was.long && was.ms > 2600, `the app opens with the stone that breaks into the logo (${(was.ms / 1000).toFixed(1)} s)`)
+  assert(was.long && was.pictures > 34 && was.ms > 2000 && was.ms < 2500, `the app opens with a crystal that grows into the logo (${was.pictures} pictures, ${(was.ms / 1000).toFixed(2)} s)`)
   assert(await page.locator('.home-figure').isVisible(), 'and then Home')
   await page.reload({ waitUntil: 'commit' })
   assert(!(await opening()).long, "a page that reloads doesn't play it again")
@@ -1535,7 +1543,7 @@ async function confirmDialog(page, ok) {
   const start = await page.getByRole('button', { name: 'Start workout' }).boundingBox()
   await page.touchscreen.tap(start.x + start.width / 2, start.y + start.height / 2)
   was = await opening()
-  assert(was.long && was.ms < 2600 && was.taps === 0 && (await page.locator('.sheet').count()) === 0, `a tap skips it (${(was.ms / 1000).toFixed(1)} s), and doesn't touch what's under it`)
+  assert(was.long && was.ms < 2000 && was.taps === 0 && (await page.locator('.sheet').count()) === 0, `a tap skips it (${(was.ms / 1000).toFixed(1)} s), and doesn't touch what's under it`)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await openAgain()
   assert(!(await opening()).long, 'with less movement, only the logo')

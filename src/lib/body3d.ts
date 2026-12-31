@@ -7,6 +7,7 @@
 
 import type { HairData } from './hair'
 import { MUSCLE_ORDER } from './muscles'
+import { calm } from './splash'
 
 export type Vec3 = [number, number, number]
 export type Sex = 'm' | 'f'
@@ -95,7 +96,7 @@ export function parseFat(buf: ArrayBuffer, vertices: number): Record<Sex, Float3
 let loading: Promise<BodyData> | null = null
 export function loadBody(base = ''): Promise<BodyData> {
   const get = (file: string) => fetch(`${base}data/${file}`)
-  loading ??= Promise.all([get('body.json').then((r) => r.json()), get('body.bin').then((r) => r.arrayBuffer()), get('fat.bin').then((r) => r.arrayBuffer())])
+  loading ??= Promise.all([get('body.json').then((r) => r.json()), get('body.bin').then((r) => r.arrayBuffer()), get('fat.bin').then((r) => r.arrayBuffer()), calm])
     .then(([meta, buf, fat]) => ({ ...parseBody(meta as Meta, buf), fat: parseFat(fat, (meta as Meta).vertices) }))
     .catch((e) => {
       loading = null
