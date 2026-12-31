@@ -111,10 +111,10 @@ li::marker {
   margin-top: 12px;
   padding: 30px 26px 26px;
 }
-.hero svg {
+/* the air around the logo is in its picture */
+.hero img {
   display: block;
-  width: 116px;
-  margin-bottom: 20px;
+  margin: -24px 0 -6px -11px;
 }
 .hero h1 {
   margin: 0 0 8px;

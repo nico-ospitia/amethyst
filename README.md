@@ -105,6 +105,10 @@ To send the emails, the function needs two secrets in the project: `MAIL_USER`, 
 
 The exercises without a photo use the same body, posed. `tools/curation/poses.txt` has the positions of each one, written as angles, places for the hands and feet and pieces of equipment (its header explains how; `instructions.txt` has the pages each move follows), and `python3 tools/build_poses.py` turns them into `public/data/poses.json`. In the app, `src/lib/pose.ts` finds how each joint turns so that hands and feet land where they should on that body, whatever its proportions, and the way from one position to the next; `gear.ts` makes the equipment out of simple shapes; `reel.ts` turns an exercise into frames and draws them; `tempo.ts` sets the pace; and `stills.ts` draws and keeps the pictures for the lists. `tests/moves.test.ts` checks every exercise on both bodies: hands, feet and knees land where their position says, nothing goes under the floor, planted feet don't slide, a loop ends where it began, and the picture fits all of it.
 
+### The logo
+
+The logo comes from a 3D scene, drawn with Blender's Cycles: `python3 tools/build_logo.py` (its header says what it needs and what it makes: `public/icons/logo-*.png`).
+
 ### Exercise data
 
 `public/data/exercises.json`, `public/data/instructions.json`, `public/data/instructions-es.json` and `public/img/ex/` are generated and committed. To rebuild them:

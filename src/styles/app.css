@@ -5286,8 +5286,7 @@ body:has(.violet) {
   gap: 14px;
   min-height: 52px;
 }
-.first-steps span,
-.first-install span {
+.first-steps span {
   flex: none;
   display: grid;
   place-items: center;
@@ -5301,12 +5300,6 @@ body:has(.violet) {
   justify-items: center;
   gap: 14px;
   text-align: center;
-}
-.first-install span {
-  width: 76px;
-  height: 76px;
-  border-radius: 19px;
-  background: #150f2b;
 }
 .first-install p {
   margin: 0;
@@ -5649,6 +5642,14 @@ body:has(.violet) {
   padding-top: 10vh;
   display: grid;
   gap: 14px;
+}
+.logo {
+  display: block;
+  flex: none;
+}
+/* the air around it is in its picture */
+.ob-step .logo {
+  margin: -20px 0 -30px -11px;
 }
 .ob-step h1 {
   margin: 8px 0 0;

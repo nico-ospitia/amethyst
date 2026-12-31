@@ -5,8 +5,8 @@ import { cleanEmail, isEmail, isPassword, isUsername } from '../../supabase/func
 import { usernameRule } from '../components/account'
 import { drawHead } from '../components/face'
 import { EmailField, NameField, nameRule, PasswordField, passwordRule, Submit, useForm, UsernameField } from '../components/fields'
-import { Gem } from '../components/gem'
 import { fmtHeight } from '../components/health'
+import { Logo } from '../components/logo'
 import { sexOptions } from '../components/profile'
 import { Ruler } from '../components/ruler'
 import { Sky, Stars } from '../components/sky'
@@ -281,9 +281,7 @@ function Question({ page, a }: { page: Ask; a: Answers }) {
     case 'home':
       return offer.value ? (
         <div class="first-install">
-          <span>
-            <Gem size={46} />
-          </span>
+          <Logo size={80} />
           <p>{tr('Opens full screen, like any other app')}</p>
         </div>
       ) : (

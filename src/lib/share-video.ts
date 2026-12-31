@@ -1,6 +1,6 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { bodyAnimator } from '../components/body3d'
-import { CARD, type CardAnim, CARD_W, type CardData, cardFonts, cardTheme, drawCardBase, drawCardInfo, easeOutCubic, FLOOR, span } from './share-card'
+import { CARD, type CardAnim, CARD_W, type CardData, cardParts, cardTheme, drawCardBase, drawCardInfo, easeOutCubic, FLOOR, span } from './share-card'
 import { seeded } from './util'
 
 /*
@@ -102,7 +102,7 @@ const breathe = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 
 /** Make the video of a workout. `onProgress` gets 0–1; `signal` stops it (rejects with an AbortError). */
 export async function makeWorkoutVideo(d: CardData, onProgress: (p: number) => void, signal?: AbortSignal): Promise<WorkoutVideo> {
-  await cardFonts()
+  await cardParts()
   // what doesn't move is drawn once
   const base = document.createElement('canvas')
   base.width = CARD_W

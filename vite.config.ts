@@ -12,7 +12,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icons/*.png', 'icons/*.svg'],
+      includeManifestIcons: false,
       manifest: {
         name: 'Amethyst — Workout Log',
         short_name: 'Amethyst',
@@ -22,17 +22,19 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0a0610',
+        background_color: '#4316b0',
         theme_color: '#0a0610',
         icons: [
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/logo-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/logo-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/logo-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
-        // App shell, data (exercises, 3D body and its hairstyles) and list thumbnails are precached so the app works fully offline.
-        globPatterns: ['**/*.{js,css,html,woff2,png,svg}', 'data/*.json', 'data/*.bin', 'data/hair/*.bin', 'img/ex/*/t.webp'],
+        // App shell, data (exercises, 3D body and its hairstyles), the opening and list thumbnails are precached so the app works fully offline.
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg}', 'data/*.json', 'data/*.bin', 'data/hair/*.bin', 'img/opening/*.webp', 'img/ex/*/t.webp'],
+        // the ones only the phone uses, when the app is put on it
+        globIgnores: ['icons/logo-{180,192,512,maskable-512}.png'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
         runtimeCaching: [

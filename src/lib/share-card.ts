@@ -47,7 +47,7 @@ export const CARD: Record<CardSize, Places> = {
 }
 interface Places {
   h: number
-  /** the middle of the header; without one, the date goes beside the workout's name and the gem at the foot */
+  /** the middle of the header; without one, the date goes beside the workout's name and the logo at the foot */
   head: number | null
   /** first line of the workout's name; the others go as far apart as its size */
   name: number
@@ -84,7 +84,6 @@ export interface CardTheme {
   shadow: string
   /** records */
   gold: string
-  gem: [string, string]
   confetti: string[]
 }
 
@@ -98,7 +97,6 @@ export function cardTheme(bg: string): CardTheme {
       tileLine: 'rgba(30, 12, 46, 0.13)',
       shadow: 'rgba(30, 12, 46, 0.3)',
       gold: '#7a4d00',
-      gem: ['#b06bf5', '#5a14a8'],
       confetti: ['#ffb400', '#9a4fe6', '#5a14a8', '#ff3d78', '#ffb400'],
     }
   // the floor shadow: the background, much darker
@@ -112,7 +110,6 @@ export function cardTheme(bg: string): CardTheme {
     tileLine: 'rgba(255, 255, 255, 0.2)',
     shadow: `rgba(${dark((n >> 16) & 255)}, ${dark((n >> 8) & 255)}, ${dark(n & 255)}, 0.5)`,
     gold: '#ffcf5a',
-    gem: ['#ffffff', '#d9bcff'],
     confetti: ['#ffcf5a', '#ffffff', '#d9bcff', '#ffe7a3', '#ffcf5a'],
   }
 }
@@ -156,19 +153,12 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath()
 }
 
-function gem(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, colors: [string, string]) {
-  const g = ctx.createLinearGradient(x, y, x + size, y + size)
-  g.addColorStop(0, colors[0])
-  g.addColorStop(1, colors[1])
-  ctx.fillStyle = g
-  ctx.beginPath()
-  ctx.moveTo(x + size * 0.2, y + size * 0.12)
-  ctx.lineTo(x + size * 0.8, y + size * 0.12)
-  ctx.lineTo(x + size, y + size * 0.38)
-  ctx.lineTo(x + size / 2, y + size * 0.95)
-  ctx.lineTo(x, y + size * 0.38)
-  ctx.closePath()
-  ctx.fill()
+/** The app's icon, loaded by `cardParts`. */
+let logo: HTMLImageElement | null = null
+function mark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  if (!logo) return
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(logo, x, y, size, size)
 }
 
 /** Where the parts of the card go. */
@@ -220,8 +210,12 @@ function reveal(ctx: CanvasRenderingContext2D, p: number, fn: () => void) {
   ctx.restore()
 }
 
-export async function cardFonts(): Promise<void> {
-  await document.fonts.load(`500 80px ${DISPLAY}`).catch(() => {})
+/** What has to be here before the card is drawn: its font and the logo. Without one of them, it's drawn all the same. */
+export async function cardParts(): Promise<void> {
+  const img = new Image()
+  img.src = 'icons/logo-round-192.png'
+  const drawn = logo ? null : img.decode().then(() => void (logo = img))
+  await Promise.allSettled([document.fonts.load(`500 80px ${DISPLAY}`), drawn])
 }
 
 /** Everything behind the body: background, header, the workout's name and the floor shadow. */
@@ -246,12 +240,12 @@ export function drawCardBase(ctx: CanvasRenderingContext2D, d: CardData): CardLa
 
   // header
   if (at.head != null) {
-    gem(ctx, 72, at.head - 30, 52, th.gem)
+    mark(ctx, 72, at.head - 29, 56)
     ctx.fillStyle = th.ink
     ctx.font = `600 40px ${DISPLAY}`
     track(ctx, -0.5)
     ctx.textBaseline = 'middle'
-    ctx.fillText('Amethyst', 140, at.head)
+    ctx.fillText('Amethyst', 146, at.head)
     track(ctx, 0)
   }
   ctx.font = `500 32px ${TEXT}`
@@ -404,15 +398,15 @@ export function drawCardInfo(ctx: CanvasRenderingContext2D, d: CardData, a: Card
       const rec = records > 1 ? `${plural(records, 'new record')}: ${d.records[0]}` : tr('New record: {record}', { record: d.records[0] })
       wrap(ctx, rec, W - 144, 1).forEach((line) => ctx.fillText(line, 72, at.records))
     })
-  const brand = at.head == null ? 42 : 0
-  if (brand) gem(ctx, 72, at.foot - 24, 30, th.gem)
+  const brand = at.head == null ? 48 : 0
+  if (brand) mark(ctx, 72, at.foot - 26, 36)
   ctx.fillStyle = th.ink2
   ctx.font = `500 28px ${TEXT}`
   ctx.fillText(tr('Logged with Amethyst · {url}', { url: d.appUrl }), 72 + brand, at.foot)
 }
 
 export async function drawWorkoutCard(d: CardData): Promise<HTMLCanvasElement> {
-  await cardFonts()
+  await cardParts()
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = CARD[d.size].h

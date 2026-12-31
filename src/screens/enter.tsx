@@ -6,7 +6,7 @@ import { usernameRule } from '../components/account'
 import { toastRestored } from '../components/cloud'
 import { EmailField, Field, type Form, PasswordField, passwordRule, PLAIN, Submit, useForm, useNewPassword, UsernameField, WhoField } from '../components/fields'
 import { OpenInApp } from '../components/friends-ui'
-import { Gem } from '../components/gem'
+import { Logo } from '../components/logo'
 import { confirm, toast } from '../components/ui'
 import { accountErrorText, forgot } from '../lib/account'
 import { isInstalled, onIPhone } from '../lib/device'
@@ -89,7 +89,7 @@ function Hello({ go }: { go: (s: Step) => void }) {
   const old = hasData() && !account.value.id && !settings.value.level
   return (
     <div class="ob-step">
-      <Gem size={64} />
+      <Logo size={148} bare />
       <h1>Amethyst</h1>
       {old && <p class="ob-lead">{tr('Amethyst now has accounts')}</p>}
       <Invited />

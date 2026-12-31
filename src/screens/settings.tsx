@@ -4,8 +4,8 @@ import { AccountCard } from '../components/account'
 import { AvatarRow } from '../components/avatar-editor'
 import { EquipmentRow } from '../components/body-state-ui'
 import { nameRule, NameField } from '../components/fields'
-import { Gem } from '../components/gem'
 import { fmtHeight, ProfileSheet } from '../components/health'
+import { Logo } from '../components/logo'
 import { PhotoButton } from '../components/photo'
 import { sexOptions, WeightSheet } from '../components/profile'
 import { RestSettings } from '../components/rest-ui'
@@ -167,7 +167,7 @@ export function SettingsScreen() {
 
         <section class="card about">
           <div class="row-gap">
-            <Gem size={36} />
+            <Logo size={40} />
             <div>
               <h2>Amethyst</h2>
               <p class="muted small-text">{tr('Version {version} · works offline · no ads, no tracking', { version: __APP_VERSION__ })}</p>
