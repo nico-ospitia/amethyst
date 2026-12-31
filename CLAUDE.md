@@ -146,6 +146,7 @@ Don't bring back: a save button next to *Share* · a strip behind the phone's st
 ## Pending (31 Dec 2026)
 
 - Tested only on emulated phones; the owner hasn't said how it goes on the iPhone: the strip under the tabs is gone, bars and sheets stay in place, *Share* offers *Save Image*, ticking a set is felt, the 3D exercises, the reactions and everybody's avatars together move smoothly, a profile photo from the camera comes in upright, the phone offers to save the password, its dots are small and shake when it's wrong, the first run's rulers follow the finger and the keyboard doesn't cover what's typed.
+- Fifteen designs wait for the owner's choice, on a private page: five Homes, five changes to the avatar's looks that can be added up, and five History tabs. None is in the app. The ten logos wait too.
 - For later, by the owner's decision: two phones in use at once. Each one's copy is of what it has: what's logged on the other comes only when logging in or restoring a copy.
 - Explained to the owner, who hasn't said to build them: a link by email that verifies the address, without which everything works the same, and *Continue with Google*. The link goes first: without it, whoever had registered somebody else's address would share an account with them once they come in with Google. The code for a forgotten password stays.
 - Idea without a decision: a notification when a friend trains or tags you. Today Friends counts the new reactions when the app opens.
