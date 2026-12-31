@@ -9,7 +9,7 @@ import { asking, StartSheet } from '../components/start'
 import { TaggedCards } from '../components/together'
 import { useScrolled } from '../components/ui'
 import { isInstalled, onIPhone } from '../lib/device'
-import { listAnd, msg, tr, trIn } from '../lib/i18n'
+import { listAnd, tr } from '../lib/i18n'
 import { install, offer } from '../lib/install'
 import { cameBack, go } from '../lib/router'
 import { activeSession, history, settings, updateSettings } from '../lib/state'
@@ -127,9 +127,12 @@ function WeekCard() {
   )
 }
 
+const greeting = (h: number) => (h >= 5 && h < 12 ? tr('Good morning') : h >= 12 && h < 18 ? tr('Good afternoon') : tr('Good evening'))
+
 /** The week, your body as it is now and one button: what doesn't fit under them is a scroll away. */
 export function HomeScreen() {
-  const first = settings.value.name?.trim()[0]
+  const name = settings.value.name?.trim().split(/\s+/)[0]
+  const hello = greeting(new Date().getHours())
   const down = useScrolled(4)
   useState(() => {
     if (!cameBack) asking.value = null
@@ -138,11 +141,19 @@ export function HomeScreen() {
     <>
       <div class="home">
         <div class={`under-clock ${down ? 'on' : ''}`} />
-        <h1 class="sr-only">{trIn('tab', msg('Workout'))}</h1>
         <header class="home-head">
+          <h1 class="hello">
+            {name ? (
+              <>
+                <small>{hello},</small> {name}
+              </>
+            ) : (
+              hello
+            )}
+          </h1>
           <FriendsButton />
           <button class="avatar" aria-label={tr('Settings')} onClick={() => go('settings')}>
-            <Face>{first ? first.toUpperCase() : <UserRound size={20} />}</Face>
+            <Face>{name ? name[0].toUpperCase() : <UserRound size={20} />}</Face>
           </button>
         </header>
         <TaggedCards few />

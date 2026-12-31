@@ -1502,8 +1502,25 @@ button.link-like::after {
 }
 .home-head {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(59px + var(--safe-t));
   padding-top: calc(11px + var(--safe-t));
+}
+.hello {
+  flex: 1;
+  padding-left: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 27px/1.2 var(--display);
+  letter-spacing: -0.035em;
+}
+.hello small {
+  display: block;
+  font: 400 15px/1.25 var(--display);
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
 }
 .avatar {
   flex: none;

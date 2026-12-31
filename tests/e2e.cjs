@@ -1535,6 +1535,8 @@ async function confirmDialog(page, ok) {
   await shot(p2, 'first-ready')
   await begin(p2)
   await p2.getByRole('button', { name: 'Start workout' }).waitFor()
+  const hello = (await p2.getByRole('heading', { level: 1 }).innerText()).replace(/\s+/g, ' ')
+  assert(/^Good (morning|afternoon|evening), Ana$/.test(hello), `Home says hello (${hello})`)
   assert(/^0\/4 workouts$/i.test((await p2.locator('.week-stats > div').first().innerText()).replace(/\s+/g, ' ').trim()), 'Home counts the workouts of the week against hers')
   await p2.locator('.tabbar').getByRole('button', { name: 'Exercises' }).click()
   await p2.getByRole('radio', { name: 'Routines', exact: true }).click()
