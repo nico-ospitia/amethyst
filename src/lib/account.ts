@@ -13,6 +13,7 @@ export interface Who {
   id: string
   username: string
   email: string
+  proved?: boolean
 }
 
 export const signedIn = computed(() => !!account.value.secret)
@@ -67,15 +68,19 @@ async function asMe<T>(run: (secret: string) => Promise<T>): Promise<T> {
 export const accountCall = <T>(fn: string, args: Record<string, unknown> = {}): Promise<T> => asMe((p_secret) => rpc<T>(`amethyst_${fn}`, { p_secret, ...args }))
 const fromInside = <T>(request: { do: string } & Record<string, unknown>): Promise<T> => asMe((secret) => door<T>({ ...request, secret }))
 
-/** What the server says of the account. */
-const take = ({ id, username, email }: Who) => saveAccount({ ...account.peek(), id, username, email, checked: Date.now() })
+/** What the server says of the account, and whether it has just sent the link for its email. */
+const take = ({ id, username, email, proved }: Who, sent = false) =>
+  saveAccount({ ...account.peek(), id, username, email, proved, checked: Date.now(), ...(proved ? { link: undefined } : sent && { link: Date.now() }) })
 
 // ------------------------------------------------------------------ actions
 /** Sends a code to whoever forgot the password. It says the same whether that account exists or not. */
 export const forgot = (who: string): Promise<unknown> => door({ do: 'forgot', who, lang: settings.peek().lang })
 
 export const changeUsername = async (username: string): Promise<void> => take(await accountCall<Who>('account_rename', { p_username: username }))
-export const changeEmail = async (email: string, password: string): Promise<void> => take(await fromInside<Who>({ do: 'email', email, password }))
+/** The new one gets its link. */
+export const changeEmail = async (email: string, password: string): Promise<void> => take(await fromInside<Who>({ do: 'email', email, password, lang: settings.peek().lang }), true)
+/** Sends the link that says that the email is theirs, unless it's been said already. */
+export const sendLink = async (): Promise<void> => take(await fromInside<Who>({ do: 'link', lang: settings.peek().lang }), true)
 /** The other phones have to log in again. */
 export const changePassword = async (current: string, password: string): Promise<void> => take(await fromInside<Who>({ do: 'password', current, password }))
 export const removeAccount = (password: string): Promise<unknown> => fromInside({ do: 'delete', password })
@@ -85,9 +90,9 @@ export const bring = (old: { key?: string; friends?: string }): Promise<{ copies
   accountCall('account_bring', { p_key: old.key ?? null, p_friends: old.friends ?? null })
 
 /** A light request now and then: what changed on another phone, and a sign of life so that Supabase doesn't pause a free project. */
-export async function checkAccount(): Promise<void> {
+export async function checkAccount(now = false): Promise<void> {
   const { secret, checked = 0 } = account.peek()
-  if (!secret || Date.now() - checked < 6 * 3_600_000) return
+  if (!secret || (!now && Date.now() - checked < 6 * 3_600_000)) return
   const who = await accountCall<Who>('account_me')
   if (account.peek().secret === secret) await take(who)
 }

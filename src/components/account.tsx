@@ -1,8 +1,8 @@
-import { AtSign, Ellipsis, KeyRound, LoaderCircle, LogIn, LogOut, Mail, RefreshCw, Trash2 } from 'lucide-preact'
+import { AtSign, BadgeCheck, Ellipsis, KeyRound, LoaderCircle, LogIn, LogOut, Mail, RefreshCw, Trash2 } from 'lucide-preact'
 import type { JSX } from 'preact'
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import { cleanEmail, isEmail, isUsername } from '../../supabase/functions/amethyst-account/rules'
-import { changeEmail, changePassword, changeUsername, signedIn } from '../lib/account'
+import { accountErrorText, changeEmail, changePassword, changeUsername, checkAccount, sendLink, signedIn } from '../lib/account'
 import { cloudMessage, cloudStatus } from '../lib/cloud'
 import { deleteAccount, gate, logOut, saveNow } from '../lib/enter'
 import { tr } from '../lib/i18n'
@@ -136,12 +136,45 @@ function NobodyIn() {
   )
 }
 
+/** It isn't known yet that the email is theirs. Nothing waits for it, so this is the only place that says so. */
+function Unverified() {
+  const [busy, setBusy] = useState(false)
+  // (a link works for a week)
+  const sent = Date.now() - (account.value.link ?? 0) < 7 * 86_400_000
+  useEffect(() => {
+    if (!sent) return
+    // whoever comes back from opening it sees it done
+    const look = () => void (document.visibilityState === 'visible' && checkAccount(true).catch(() => {}))
+    look()
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [sent])
+  const send = async () => {
+    setBusy(true)
+    try {
+      await sendLink()
+    } catch (e) {
+      toast(accountErrorText(e), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <span class="verify small-text">
+      {sent && tr('Open the link in the email we sent you.')}
+      <button type="button" class="link-like" disabled={busy} onClick={send}>
+        {sent ? tr('Send it again') : tr('Verify my email')} {busy && <LoaderCircle size={14} class="spin" />}
+      </button>
+    </span>
+  )
+}
+
 /** Settings: who you are, how the backup is doing, and what can be done with the account. */
 export function AccountCard() {
   const [open, setOpen] = useState<Open | null>(null)
   const [leaving, setLeaving] = useState(false)
   if (!signedIn.value) return <NobodyIn />
-  const { username = '', email } = account.value
+  const { username = '', email, proved } = account.value
   const done = () => setOpen(null)
   const leave = async () => {
     const body = tr('Your workouts leave this phone but stay in your account: log in to have them back.')
@@ -174,7 +207,10 @@ export function AccountCard() {
       </InfoHeading>
       <p class="account-who">
         <strong>@{username}</strong>
-        <span class="muted small-text">{email}</span>
+        <span class="muted small-text">
+          {email} {proved && <BadgeCheck size={16} aria-label={tr('Verified')} />}
+        </span>
+        {!proved && <Unverified />}
       </p>
       <p class="cloud-status">
         <CloudStatusText />

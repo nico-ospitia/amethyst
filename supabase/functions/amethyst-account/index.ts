@@ -5,12 +5,12 @@ import { answer, No, type Outside } from './door.ts'
  * Edge Function `amethyst-account`: the only door for passwords (../../accounts.sql says how accounts work, door.ts what
  * it does with each request). It's deployed without the JWT check: whoever calls it isn't in yet.
  *
- * Its secrets, in the project's settings: MAIL_USER and MAIL_PASSWORD, the address that sends the codes and its password
+ * Its secrets, in the project's settings: MAIL_USER and MAIL_PASSWORD, the address that sends the emails and its password
  * (in Gmail an app password, never the account's own), and MAIL_HOST if it isn't Gmail. Without them everything else
  * works, and whoever forgot their password is told that it isn't ready.
  */
 
-/** Supabase's: what's still to be done once it has answered. */
+/** Supabase's. */
 declare const EdgeRuntime: { waitUntil(rest: Promise<unknown>): void }
 
 const env = (name: string) => Deno.env.get(name) ?? ''
@@ -67,7 +67,7 @@ const outside: Outside = {
       const r = await call('/auth/v1/token?grant_type=password', { email, password })
       if (r.ok) {
         // the phone has its own way in: this one isn't left open
-        EdgeRuntime.waitUntil(call('/auth/v1/logout?scope=local', undefined, 'POST', { Authorization: `Bearer ${r.data.access_token}` }).catch(() => {}))
+        outside.later(call('/auth/v1/logout?scope=local', undefined, 'POST', { Authorization: `Bearer ${r.data.access_token}` }).catch(() => {}))
         return true
       }
       if (r.status === 429) throw new No('too_many', 429)
@@ -112,6 +112,9 @@ const outside: Outside = {
       }
     },
   }),
+
+  key: KEY,
+  later: (rest) => EdgeRuntime.waitUntil(rest),
 
   code() {
     let code = ''

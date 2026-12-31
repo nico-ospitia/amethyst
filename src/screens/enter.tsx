@@ -124,7 +124,7 @@ function Create({ go, onDone }: { go: (s: Step) => void; onDone: () => void }) {
     >
       <Head title={tr('Create my account')} back={() => go('hello')} />
       <UsernameField value={username} onChange={form.typed(setUsername)} error={form.at('username')} />
-      <EmailField value={email} onChange={form.typed(setEmail)} error={form.at('email')} hint={tr('Only to get back in if you forget your password.')} />
+      <EmailField value={email} onChange={form.typed(setEmail)} error={form.at('email')} hint={tr("Only to get back in if you forget your password. You'll get a link to verify it.")} />
       <PasswordField fresh label={tr('Password')} value={password} onChange={form.typed(setPassword)} error={form.at('password')} hint={passwordRule()} />
       <Submit form={form} disabled={!username || !email || !password}>
         {tr('Create my account')}

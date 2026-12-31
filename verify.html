@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f2f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0610" media="(prefers-color-scheme: dark)" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="icons/logo-round-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="icons/logo-180.png" />
+    <title>Amethyst</title>
+    <script src="/page.js"></script>
+    <link rel="stylesheet" href="/src/styles/page.css" />
+    <script type="module" src="/src/verify.ts"></script>
+  </head>
+  <body>
+    <header>
+      <a class="home" href="./"><img src="icons/logo-round-192.png" alt="" width="24" height="24" />Amethyst</a>
+    </header>
+
+    <main class="short hero" role="status">
+      <img src="img/opening/logo.webp" alt="" width="150" height="150" />
+      <div data-when="wait">
+        <h1><span lang="en">One moment…</span><span lang="es">Un momento…</span></h1>
+      </div>
+      <div data-when="done" hidden>
+        <h1><span lang="en">Your email is verified</span><span lang="es">Tu correo está verificado</span></h1>
+        <p><b data-who></b><span lang="en">, you can go back to Amethyst.</span><span lang="es">, ya puedes volver a Amethyst.</span></p>
+      </div>
+      <div data-when="bad" hidden>
+        <h1><span lang="en">This link no longer works</span><span lang="es">Este enlace ya no sirve</span></h1>
+        <p><span lang="en">In Amethyst, <b>Settings → Your account</b> sends you another.</span><span lang="es">En Amethyst, <b>Configuración → Tu cuenta</b> te envía otro.</span></p>
+      </div>
+      <div data-when="away" hidden>
+        <h1><span lang="en">It couldn't be verified</span><span lang="es">No se pudo verificar</span></h1>
+        <p><span lang="en">Check your connection.</span><span lang="es">Revisa tu conexión.</span></p>
+        <button class="go" type="button"><span lang="en">Try again</span><span lang="es">Intentar de nuevo</span></button>
+      </div>
+    </main>
+  </body>
+</html>

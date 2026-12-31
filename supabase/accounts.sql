@@ -1,8 +1,9 @@
 -- Amethyst accounts (Supabase project "amethyst"): a username, an email and a password, for the backup and Friends.
 --
 -- * Supabase Auth keeps the email and the password. Only the Edge Function `amethyst-account` (functions/ here) sees a
---   password: it signs people up, lets them in, sends a code to whoever forgot it and deletes accounts. The
---   `amethyst_admin_*` functions below are its own: only the server's secret key can call them.
+--   password: it signs people up, lets them in, sends a link to verify the email and a code to whoever forgot the
+--   password, and deletes accounts. The `amethyst_admin_*` functions below are its own: only the server's secret key can
+--   call them.
 -- * Once in, each phone has a secret of its own (24 characters, Crockford base32, 120 bits) that goes with every call.
 --   Only its SHA-256 is stored. Logging out deletes it, and a new password deletes those of the other phones.
 -- * Each account has its own copies of the backup. Friends is still for whoever turns it on, and now it hangs from the
@@ -703,3 +704,39 @@ begin
   return private.friend_state(v_me) || jsonb_build_object('person', v_them);
 end;
 $$;
+
+-- ------------------------------------------------------------------ the email is theirs
+-- An email with a link says it, and nothing waits for that: until it's opened, only Settings says that it isn't. The
+-- link carries whose it is and which address, signed by the Edge Function: nothing about it is kept here.
+
+-- The address its owner proved to have. It's only that one: a new email isn't proved until its own link is opened.
+alter table private.accounts add column proved text;
+
+create or replace function private.account_state(p_account uuid)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select jsonb_build_object('id', a.id, 'username', a.username, 'email', u.email, 'proved', coalesce(a.proved = u.email, false))
+  from private.accounts a
+  join auth.users u on u.id = a.id
+  where a.id = p_account
+$$;
+
+-- Somebody opened the link that was sent to that address, or typed the code that was. Null if the account has another
+-- one by now, or is gone. The same again changes nothing.
+create function public.amethyst_admin_prove(p_user uuid, p_email text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update private.accounts a set proved = u.email from auth.users u where u.id = a.id and a.id = p_user and u.email = p_email;
+  return case when found then private.account_state(p_user) end;
+end;
+$$;
+
+revoke all on function public.amethyst_admin_prove(uuid, text) from public, anon, authenticated, service_role;
+grant execute on function public.amethyst_admin_prove(uuid, text) to service_role;

@@ -7251,6 +7251,20 @@ button.fr-pal:active {
 .account-who strong {
   font: 650 19px/1.3 var(--display);
 }
+.account-who svg {
+  vertical-align: -3px;
+  color: var(--brand-text);
+}
+.verify {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+.verify .link-like {
+  color: var(--brand-text);
+}
 .form-error {
   margin: 0 0 10px;
   color: var(--bad);

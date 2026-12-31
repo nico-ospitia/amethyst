@@ -1,4 +1,4 @@
-/** The email with the code, for whoever forgot their password: in the language of their app. */
+/** The emails, in the language of the app of whoever asked: the code for a forgotten password, and the link that says the email is theirs. */
 
 export interface Letter {
   subject: string
@@ -8,34 +8,69 @@ export interface Letter {
 
 const WORDS = {
   en: {
-    subject: 'Your Amethyst code: {code}',
     hi: 'Hi @{username},',
-    code: 'Your code to set a new password in Amethyst is',
-    how: 'Type it in the app. It works for one hour.',
-    not: "If it wasn't you, there's nothing to do: your password is still the same.",
+    code: {
+      subject: 'Your Amethyst code: {code}',
+      what: 'Your code to set a new password in Amethyst is',
+      how: 'Type it in the app. It works for one hour.',
+      not: "If it wasn't you, there's nothing to do: your password is still the same.",
+    },
+    link: {
+      subject: 'Verify your email for Amethyst',
+      what: 'Tap the button to say that this email is yours.',
+      button: 'Verify my email',
+      how: 'The link works for a week. You can go on using the app meanwhile.',
+      not: "If you didn't make this account, ignore this email.",
+    },
   },
   es: {
-    subject: 'Tu código de Amethyst: {code}',
     hi: 'Hola, @{username}:',
-    code: 'Tu código para poner una contraseña nueva en Amethyst es',
-    how: 'Escríbelo en la app. Sirve durante una hora.',
-    not: 'Si no fuiste tú, no hagas nada: tu contraseña sigue siendo la misma.',
+    code: {
+      subject: 'Tu código de Amethyst: {code}',
+      what: 'Tu código para poner una contraseña nueva en Amethyst es',
+      how: 'Escríbelo en la app. Sirve durante una hora.',
+      not: 'Si no fuiste tú, no hagas nada: tu contraseña sigue siendo la misma.',
+    },
+    link: {
+      subject: 'Verifica tu correo de Amethyst',
+      what: 'Toca el botón para confirmar que este correo es tuyo.',
+      button: 'Verificar mi correo',
+      how: 'El enlace sirve durante una semana. Mientras tanto puedes seguir usando la app.',
+      not: 'Si no creaste esta cuenta, ignora este correo.',
+    },
   },
 }
+export const langOf = (lang: unknown): 'en' | 'es' => (lang === 'es' ? 'es' : 'en')
+
+const p = (s: string, more = '') => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;${more}">${s}</p>`
+const page = (lang: string, rest: string) =>
+  `<!doctype html><html lang="${lang}"><body style="margin:0;padding:32px 20px;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;color:#1c1b22;background:#ffffff"><div style="max-width:420px;margin:0 auto">${rest}</div></body></html>`
+const SMALL = 'color:#6b6876;font-size:14px'
 
 /** Nothing to tap: a link would open Safari instead of the app, and what opens the links of a mail to check them would spend it. */
-export function letter(code: string, username: string, lang: unknown): Letter {
-  const w = WORDS[lang === 'es' ? 'es' : 'en']
-  const put = (s: string) => s.replace('{code}', code).replace('{username}', username)
-  const [hi, how, not] = [put(w.hi), w.how, w.not]
-  const p = (s: string, more = '') => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;${more}">${s}</p>`
+export function codeLetter(code: string, username: string, lang: unknown): Letter {
+  const { hi, code: w } = WORDS[langOf(lang)]
+  const hello = hi.replace('{username}', username)
   return {
-    subject: put(w.subject),
-    text: `${hi}\n\n${w.code} ${code}\n\n${how}\n\n${not}\n`,
-    html: `<!doctype html><html lang="${lang === 'es' ? 'es' : 'en'}"><body style="margin:0;padding:32px 20px;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;color:#1c1b22;background:#ffffff"><div style="max-width:420px;margin:0 auto">${p(
-      hi,
-    )}${p(w.code)}<p style="margin:0 0 20px;padding:18px;border-radius:16px;background:#f3edff;color:#5b21b6;font-size:32px;font-weight:700;letter-spacing:4px;text-align:center">${code}</p>${p(
-      how,
-    )}${p(not, 'color:#6b6876;font-size:14px')}</div></body></html>`,
+    subject: w.subject.replace('{code}', code),
+    text: `${hello}\n\n${w.what} ${code}\n\n${w.how}\n\n${w.not}\n`,
+    html: page(
+      langOf(lang),
+      `${p(hello)}${p(w.what)}<p style="margin:0 0 20px;padding:18px;border-radius:16px;background:#f3edff;color:#5b21b6;font-size:32px;font-weight:700;letter-spacing:4px;text-align:center">${code}</p>${p(w.how)}${p(w.not, SMALL)}`,
+    ),
+  }
+}
+
+/** This one does have a link: wherever it's opened, all it does is say that somebody reads that mail. */
+export function linkLetter(link: string, username: string, lang: unknown): Letter {
+  const { hi, link: w } = WORDS[langOf(lang)]
+  const hello = hi.replace('{username}', username)
+  return {
+    subject: w.subject,
+    text: `${hello}\n\n${w.what}\n\n${w.button}: ${link}\n\n${w.how}\n\n${w.not}\n`,
+    html: page(
+      langOf(lang),
+      `${p(hello)}${p(w.what)}<p style="margin:0 0 20px"><a href="${link}" style="display:block;padding:16px;border-radius:999px;background:#5a14a8;color:#ffffff;font-size:17px;font-weight:600;text-align:center;text-decoration:none">${w.button}</a></p>${p(w.how)}${p(w.not, SMALL)}`,
+    ),
   }
 }

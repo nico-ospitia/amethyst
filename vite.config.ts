@@ -48,6 +48,6 @@ export default defineConfig({
       },
     }),
   ],
-  // the app, and the pages anybody can read without an account (Google asks for them)
-  build: { target: 'es2022', sourcemap: false, rolldownOptions: { input: ['index.html', 'about.html', 'privacy.html', 'terms.html'] } },
+  // the app, the pages anybody can read without an account (Google asks for them), and the one that the link of an email opens
+  build: { target: 'es2022', sourcemap: false, rolldownOptions: { input: ['index.html', 'about.html', 'privacy.html', 'terms.html', 'verify.html'] } },
 })

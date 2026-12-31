@@ -192,7 +192,7 @@ function Pages({ a }: { a: Answers }) {
           {page === 'account' ? (
             <>
               <UsernameField value={who.username} onChange={(username) => type({ username })} error={form.at('username')} />
-              <EmailField value={who.email} onChange={(email) => type({ email })} error={form.at('email')} hint={tr('Only to get back in if you forget your password.')} />
+              <EmailField value={who.email} onChange={(email) => type({ email })} error={form.at('email')} hint={tr("Only to get back in if you forget your password. You'll get a link to verify it.")} />
               <PasswordField fresh label={tr('Password')} value={who.password} onChange={(password) => type({ password })} error={form.at('password')} hint={passwordRule()} />
             </>
           ) : page === 'name' ? (

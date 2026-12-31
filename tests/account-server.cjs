@@ -53,7 +53,7 @@ async function createServer() {
   const taken = (e) => {
     throw e.code === '23505' ? new No('email_taken', 422) : e
   }
-  const outside = () => ({
+  const outside = (rest) => ({
     auth: {
       create: async (email, password) => (await asAuth('insert into auth.users (email, encrypted_password) values ($1, $2) returning id', [email, hash(password)]).catch(taken))[0].id,
       check: async (email, password) => (await asAuth('select 1 from auth.users where email = $1 and encrypted_password = $2', [email, hash(password)])).length > 0,
@@ -70,13 +70,19 @@ async function createServer() {
       }),
     ...(state.mail && { mail: async (to, letter) => void letters.push({ to, ...letter }) }),
     code: () => String(Math.floor(Math.random() * 1e8)).padStart(8, '0'),
+    key: 'the server’s key',
+    later: (more) => void rest.push(more),
   })
 
   const calls = []
   /** A request to the Edge Function. `ip`: where it comes from. */
-  const door = (body, ip = 'somewhere') => {
+  const door = async (body, ip = 'somewhere') => {
     calls.push({ fn: `door:${body?.do}`, args: body })
-    return answer(body, ip, outside())
+    const rest = []
+    const said = await answer(body, ip, outside(rest))
+    // (the real one answers first; here, the mail is already there to be looked at)
+    await Promise.all(rest)
+    return said
   }
   /** A function of the database, called by the app. */
   async function rpc(fn, args) {

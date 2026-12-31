@@ -5,7 +5,7 @@ import { allSaved, backUpNow, catchUp, cloud, cloudStatus, couldNot, openCloud, 
 import { forgetFriends, friends, resumeFriends } from './friends'
 import { go, route } from './router'
 import { newSecret } from './secret'
-import { account, activeSession, hasData, ready, saveAccount, wipeAll } from './state'
+import { account, activeSession, hasData, ready, saveAccount, settings, wipeAll } from './state'
 import { door, RpcError } from './supabase'
 
 /*
@@ -36,7 +36,7 @@ let trying: string | undefined
 
 async function getIn(request: { do: string } & Record<string, unknown>): Promise<void> {
   const secret = (trying ??= newSecret())
-  const { id, username, email } = await door<Who>({ ...request, secret })
+  const { id, username, email, proved } = await door<Who>({ ...request, secret, lang: settings.peek().lang })
   trying = undefined
   const was = account.peek()
   const other = !!was.id && was.id !== id
@@ -46,7 +46,8 @@ async function getIn(request: { do: string } & Record<string, unknown>): Promise
     await resetCloud()
   }
   await openCloud()
-  await saveAccount({ id, username, email, secret, checked: Date.now(), ...(other && hasData() && { whose: was.username }) })
+  // (signing up sends the link that says that the email is theirs)
+  await saveAccount({ id, username, email, proved, secret, checked: Date.now(), ...(request.do === 'signup' && !proved && { link: Date.now() }), ...(other && hasData() && { whose: was.username }) })
 }
 export const signUp = (username: string, email: string, password: string): Promise<void> => getIn({ do: 'signup', username, email, password })
 export const logIn = (who: string, password: string): Promise<void> => getIn({ do: 'login', who, password })

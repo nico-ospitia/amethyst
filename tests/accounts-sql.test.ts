@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import servers from './account-server.cjs'
 
@@ -47,7 +47,7 @@ describe('accounts: getting in', () => {
   it('signs up, and logs in with the username or the email, in any case', async () => {
     const s = secret()
     const r = await door({ do: 'signup', username: ' Nico.01 ', email: 'Nico@Example.com', password: PASSWORD, secret: s })
-    expect(r).toEqual({ id: expect.any(String), username: 'nico.01', email: 'nico@example.com' })
+    expect(r).toEqual({ id: expect.any(String), username: 'nico.01', email: 'nico@example.com', proved: false })
     expect(await call('account_me', { secret: s })).toEqual(r)
     for (const who of ['nico.01', '@Nico.01', 'NICO@example.com '])
       expect(await door({ do: 'login', who, password: PASSWORD, secret: secret() })).toEqual(r)
@@ -204,7 +204,7 @@ describe('accounts: the password', () => {
     expect(await change('new@example.com', 'nope nope 1')).toBe('wrong')
     expect(await change('max@example.com')).toBe('email_taken')
     expect(await change('New@example.com')).toMatchObject({ email: 'new@example.com', username: 'kai-2' })
-    expect(await call('account_me', { secret: kai.s })).toEqual({ id: kai.id, username: 'kai-2', email: 'new@example.com' })
+    expect(await call('account_me', { secret: kai.s })).toEqual({ id: kai.id, username: 'kai-2', email: 'new@example.com', proved: false })
     // one that was left half done is nobody's
     await server.asAuth(`insert into auth.users (email, encrypted_password) values ('halfway@example.com', 'x')`)
     expect(await change('halfway@example.com')).toMatchObject({ id: kai.id, email: 'halfway@example.com' })
@@ -223,6 +223,91 @@ describe('accounts: the password', () => {
     const jon = await person('jon', phones[19])
     expect(await call('account_me', { secret: phones[19] })).toMatchObject({ id: jon.id })
     expect(await count('account_phones', `account = '${ivy.id}'`)).toBe(18)
+  })
+})
+
+describe('accounts: the link that says the email is theirs', () => {
+  const token = () => server.letters.at(-1)!.text.match(/verify\.html#(?:en|es)\.(\S+)/)![1]
+  const open = (t: string) => door({ do: 'verify', token: t })
+  const proved = async (s: string) => ((await call('account_me', { secret: s })) as { proved: boolean }).proved
+
+  it('goes out on its own when somebody signs up, and nothing waits for it', async () => {
+    const s = secret()
+    const pia = { do: 'signup', username: 'pia', email: 'pia@example.com', password: PASSWORD, secret: s, lang: 'es' }
+    expect(await door(pia)).toMatchObject({ username: 'pia', proved: false })
+    const mail = server.letters.at(-1)!
+    expect(mail.to).toBe('pia@example.com')
+    expect(mail.subject).toBe('Verifica tu correo de Amethyst')
+    expect(mail.text).toContain(`https://nico-ospitia.github.io/amethyst/verify.html#es.${token()}`)
+    expect(mail.html).toContain(`href="https://nico-ospitia.github.io/amethyst/verify.html#es.${token()}"`)
+    // the same sign up again (the answer got lost) doesn't send another
+    const n = server.letters.length
+    expect(await door(pia)).toMatchObject({ username: 'pia' })
+    expect(server.letters.length).toBe(n)
+    // whoever opens it doesn't have to be in; opening it again says the same
+    expect(await proved(s)).toBe(false)
+    expect(await open(token())).toEqual({ username: 'pia' })
+    expect(await proved(s)).toBe(true)
+    expect(await open(token())).toEqual({ username: 'pia' })
+    // an app from before links gets none, and signing up works without mail too
+    await person('quo')
+    expect(server.letters.length).toBe(n)
+    server.state.mail = false
+    expect(await door({ ...pia, username: 'rui', email: 'rui@example.com', secret: secret() })).toMatchObject({ username: 'rui' })
+    server.state.mail = true
+  })
+
+  it('is only good for that address, for a week and as it was sent', async () => {
+    const gil = await person('gil')
+    expect(await door({ do: 'link', secret: gil.s })).toMatchObject({ username: 'gil', proved: false })
+    const first = token()
+    expect(server.letters.at(-1)!.subject).toBe('Verify your email for Amethyst')
+    const [body, sum] = first.split('.')
+    const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, 'base64url').toString()), email: 'max@example.com' })).toString('base64url')
+    for (const t of ['', 'nope', body, `${body}.`, `${forged}.${sum}`, `${body}.${sum.slice(0, -2)}AA`, first.slice(1)]) expect(await open(t), t).toBe('bad_link')
+    vi.setSystemTime(Date.now() + 8 * 86_400_000)
+    expect(await open(first)).toBe('bad_link')
+    vi.useRealTimers()
+    // the email is another one by now: that link says nothing about it, and the new one brings its own
+    expect(await door({ do: 'email', secret: gil.s, email: 'gil2@example.com', password: PASSWORD, lang: 'en' })).toMatchObject({ email: 'gil2@example.com', proved: false })
+    expect(server.letters.at(-1)!.to).toBe('gil2@example.com')
+    expect(await open(first)).toBe('bad_link')
+    expect(await open(token())).toEqual({ username: 'gil' })
+    // already verified: there's nothing to send
+    const n = server.letters.length
+    expect(await door({ do: 'link', secret: gil.s })).toMatchObject({ proved: true })
+    expect(server.letters.length).toBe(n)
+    // the same address again keeps it; another one has to be verified
+    expect(await door({ do: 'email', secret: gil.s, email: 'gil2@example.com', password: PASSWORD, lang: 'en' })).toMatchObject({ proved: true })
+    expect(await door({ do: 'email', secret: gil.s, email: 'gil3@example.com', password: PASSWORD, lang: 'en' })).toMatchObject({ proved: false })
+    expect(await proved(gil.s)).toBe(false)
+    // the account is gone, and with it what its links say
+    await door({ do: 'delete', secret: gil.s, password: PASSWORD })
+    expect(await open(token())).toBe('bad_link')
+  })
+
+  it('is asked for from inside, three an hour, without taking the ones for a forgotten password', async () => {
+    const hal = await person('hal')
+    const ask = () => door({ do: 'link', secret: hal.s })
+    for (let i = 0; i < 3; i++) expect(await ask()).toMatchObject({ username: 'hal' })
+    expect(await ask()).toBe('too_many')
+    expect(await door({ do: 'forgot', who: 'hal' })).toEqual({ sent: true })
+    expect(await door({ do: 'link', secret: secret() })).toBe('unknown_secret')
+    server.state.mail = false
+    expect(await ask()).toBe('no_mail')
+    server.state.mail = true
+  })
+
+  it('the code for a forgotten password says it too, but only of the address it went to', async () => {
+    const code = () => server.letters.at(-1)!.text.match(/\b\d{8}\b/)![0]
+    const iris = await person('iris')
+    await door({ do: 'forgot', who: 'iris' })
+    const old = code()
+    await door({ do: 'email', secret: iris.s, email: 'iris2@example.com', password: PASSWORD })
+    const reset = (c: string) => door({ do: 'reset', who: 'iris', code: c, password: 'dominadas 12', secret: iris.s })
+    expect(await reset(old)).toBe('wrong_code')
+    await door({ do: 'forgot', who: 'iris' })
+    expect(await reset(code())).toMatchObject({ email: 'iris2@example.com', proved: true })
   })
 })
 
@@ -417,6 +502,6 @@ describe('accounts: who can do what', () => {
       expect(r.definer, String(r.f)).toBe(r.schema === 'public' || /_unfriended$/.test(String(r.f)))
       expect(r.path, String(r.f)).toEqual(['search_path=""'])
     }
-    expect(fns.filter((r) => String(r.f).startsWith('amethyst_admin_'))).toHaveLength(7)
+    expect(fns.filter((r) => String(r.f).startsWith('amethyst_admin_'))).toHaveLength(8)
   })
 })

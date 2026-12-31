@@ -1,5 +1,6 @@
-import { letter, type Letter } from './letter.ts'
+import { codeLetter, langOf, linkLetter, type Letter } from './letter.ts'
 import { cleanCode, cleanEmail, cleanUsername, CODE_LENGTH, isEmail, isPassword, isUsername } from './rules.ts'
+import { seal, unseal } from './seal.ts'
 
 /*
  * What the function does with each request. Nothing of Deno's or Supabase's is here (index.ts puts it), so that
@@ -14,6 +15,8 @@ interface Person {
   email: string
   /** without one, an account that was left half done: a person in Supabase Auth and nothing else */
   username: string | null
+  /** whether they've proved that the email is theirs (amethyst_admin_find doesn't say it) */
+  proved?: boolean
 }
 
 export interface Outside {
@@ -32,7 +35,16 @@ export interface Outside {
   mail?(to: string, letter: Letter): Promise<void>
   /** eight digits */
   code(): string
+  /** the server's, to sign what goes out and has to come back */
+  key: string
+  /** what's still to be done once it has answered */
+  later(rest: Promise<unknown>): void
 }
+
+/** Where the app is. The links of the emails open its verify.html (src/verify.ts). */
+const APP = 'https://nico-ospitia.github.io/amethyst/'
+/** in minutes */
+const WEEK = 7 * 24 * 60
 
 /** Something the person can be told. */
 export class No extends Error {
@@ -46,7 +58,9 @@ export class No extends Error {
 }
 
 type Ask = Record<string, unknown>
-const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 300) : '')
+const text = (v: unknown, max = 300) => (typeof v === 'string' ? v.slice(0, max) : '')
+/** A code is only good for the address it went to: if the account's is another by then, it isn't its code. */
+const sent = (code: string, u: Person) => `${code} ${u.email}`
 
 function secretOf(ask: Ask): string {
   const secret = text(ask.secret)
@@ -67,11 +81,33 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
     await may('login', u.id)
     return out.auth.check(u.email, password)
   }
-  /** Whose phone it is, for what also asks for the password. */
-  const me = async (password: string) => {
+  /** Whose phone it is. */
+  const phone = async () => {
     const u = await out.db<Person | null>('amethyst_admin_phone', { p_secret: secretOf(ask) })
     if (!u) throw new No('unknown_secret')
+    return u
+  }
+  /** The same, for what also asks for the password. */
+  const me = async (password: string) => {
+    const u = await phone()
     if (!(await right(u, password))) throw new No('wrong')
+    return u
+  }
+  /** They have that address: they opened its link, or typed its code. Null if it isn't their account's any more. */
+  const prove = (id: string, email: string) => out.db<Person | null>('amethyst_admin_prove', { p_user: id, p_email: email })
+  /** The link that says it. It's counted with the codes, but apart from those of whoever asks for one. */
+  const sendLink = async (u: Person) => {
+    if (!out.mail) throw new No('no_mail', 503)
+    await may('forgot', `link ${u.id}`)
+    await may('mail')
+    // (after the #, so that it isn't in the records of whoever serves the page)
+    const link = `${APP}verify.html#${langOf(ask.lang)}.${await seal(out.key, 'email', { id: u.id, email: u.email }, WEEK)}`
+    await out.mail(u.email, linkLetter(link, u.username!, ask.lang))
+  }
+  /** On its way while they go on: if it can't be sent, there's a button in Settings. An app from before links doesn't say
+   *  its language, and doesn't have the page they open either. */
+  const linkLater = (u: Person) => {
+    if (ask.lang && !u.proved) out.later(sendLink(u).catch((e) => console.error('link', e instanceof Error ? e.message : e)))
     return u
   }
 
@@ -94,7 +130,7 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
       const id = there ? there.id : await out.auth.create(email, password)
       if (there) await out.auth.change(id, { email, password })
       try {
-        return await open(id, username)
+        return linkLater(await open(id, username))
       } catch (e) {
         // somebody took the username meanwhile
         if (!there) await out.auth.remove(id).catch(() => {})
@@ -123,8 +159,8 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
       if (u?.username) {
         await may('mail')
         const code = out.code()
-        await out.db('amethyst_admin_code', { p_user: u.id, p_code: code })
-        await out.mail(u.email, letter(code, u.username, ask.lang))
+        await out.db('amethyst_admin_code', { p_user: u.id, p_code: sent(code, u) })
+        await out.mail(u.email, codeLetter(code, u.username, ask.lang))
       }
       return { sent: true }
     },
@@ -134,8 +170,9 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
       secretOf(ask)
       if (!isPassword(password)) throw new No('weak_password')
       const u = await find(who)
-      if (!u?.username || code.length !== CODE_LENGTH || !(await out.db<boolean>('amethyst_admin_check', { p_user: u.id, p_code: code }))) throw new No('wrong_code')
+      if (!u?.username || code.length !== CODE_LENGTH || !(await out.db<boolean>('amethyst_admin_check', { p_user: u.id, p_code: sent(code, u) }))) throw new No('wrong_code')
       await out.auth.change(u.id, { password })
+      await prove(u.id, u.email)
       await out.db('amethyst_admin_shut', { p_user: u.id })
       return open(u.id)
     },
@@ -161,8 +198,24 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
         // (one left half done, as in signup)
         if (there) await out.auth.remove(there.id)
         await out.auth.change(u.id, { email })
+        return linkLater({ ...u, email, proved: false })
       }
-      return { ...u, email }
+      return u
+    },
+
+    /** The link again, or for the first time to whoever had the account from before. */
+    async link() {
+      const u = await phone()
+      if (!u.proved) await sendLink(u)
+      return u
+    },
+
+    /** Whoever opens it: on this phone, or on any other. */
+    async verify() {
+      const it = await unseal<{ id: string; email: string }>(out.key, 'email', text(ask.token, 1000))
+      const u = it && (await prove(it.id, it.email))
+      if (!u) throw new No('bad_link')
+      return { username: u.username }
     },
 
     /** Everything of theirs goes with them: copies, phones and their place in Friends. */

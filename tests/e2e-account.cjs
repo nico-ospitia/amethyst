@@ -38,14 +38,14 @@ async function shot(page, name) {
 let server
 const errors = []
 
-async function phone(browser, before) {
+async function phone(browser, before, at = '') {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: DPR })
   await serve(ctx, server)
   const page = await ctx.newPage()
   page.setDefaultTimeout(10_000)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(m.text()) && errors.push(m.text()))
-  await page.goto(BASE, { waitUntil: 'networkidle' })
+  await page.goto(BASE + at, { waitUntil: 'networkidle' })
   if (before) {
     await page.evaluate(before.run, before.with)
     await page.reload({ waitUntil: 'networkidle' })
@@ -68,6 +68,11 @@ const option = async (page, name) => {
   await page.getByRole('dialog', { name }).waitFor()
 }
 const back = (page) => btn(page, 'Back').click()
+/** The link of the newest email that has one, opened where the phone opens them: in its browser, that knows nothing of the app. */
+async function openLink(browser, link = server.letters.map((l) => /verify\.html#\S+/.exec(l.text)?.[0]).filter(Boolean).at(-1)) {
+  const { page } = await phone(browser, undefined, link)
+  return page
+}
 /** The app closed and opened again. */
 async function reopen(page) {
   await page.goto('about:blank')
@@ -144,7 +149,21 @@ async function finishWorkout(page, exercise, w, r) {
   await status(a.page).filter({ hasText: 'Backed up today' }).waitFor()
   const who = await card(a.page).innerText()
   assert(who.includes('@eva') && who.includes('eva@example.com') && who.includes('0 workouts'), 'Settings says who it is, and that it is backed up')
+  assert(who.includes('Open the link in the email we sent you.') && server.letters.length === 1 && server.letters[0].to === 'eva@example.com', 'and that the email has to be verified: its link is on its way')
   await shot(a.page, 'settings')
+  server.state.down = true
+  const link = await openLink(browser)
+  await says(link, "It couldn't be verified")
+  await shot(link, 'link-away')
+  server.state.down = false
+  await press(link, 'Try again')
+  await says(link, 'Your email is verified')
+  assert((await link.locator('main').innerText()).includes('@eva, you can go back to Amethyst.'), 'the link opens a page that says it is verified, without being in')
+  await shot(link, 'link')
+  await a.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await a.page.getByLabel('Verified').waitFor()
+  assert(!(await card(a.page).innerText()).includes('Open the link'), 'and back in the app, so does Settings')
+  await shot(a.page, 'verified')
 
   console.log('2. Finishing a workout saves a copy by itself')
   await back(a.page)
@@ -261,6 +280,12 @@ async function finishWorkout(page, exercise, w, r) {
   await btn(b.page, 'Save').click()
   await toast(b.page, 'Email changed')
   assert((await card(b.page).innerText()).includes('eva.lifts@example.com'), 'the username and the email')
+  const sent = server.letters.length
+  await press(b.page, 'Send it again')
+  await until(() => server.letters.length > sent, 'which has its own link, and another if it gets lost')
+  const stale = await openLink(browser, /verify\.html#\S+/.exec(server.letters[0].text)[0].replace('#en', '#es'))
+  await says(stale, 'Este enlace ya no sirve')
+  await shot(stale, 'link-old')
   await option(b.page, 'Change my password')
   await field(b.page, 'Your password now').fill('other1234')
   await field(b.page, 'New password').fill(PASSWORD)

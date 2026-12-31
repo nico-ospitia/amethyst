@@ -156,6 +156,10 @@ export interface Account {
   id?: string
   username?: string
   email?: string
+  /** they've said that the email is theirs, with its link or with a code */
+  proved?: boolean
+  /** when they were last sent the link that says it */
+  link?: number
   /** what this phone says who it is with. Without it nobody is in */
   secret?: string
   /** the data on this phone is of this other username, and it's still to be said what happens to it */
