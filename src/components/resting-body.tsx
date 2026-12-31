@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { lookKey, lookOf } from '../lib/avatar'
-import type { MuscleLooks } from '../lib/body3d'
+import { looksKey, type MuscleLooks } from '../lib/body3d'
 import type { GroupState } from '../lib/body-state'
 import { place, type Placed, type Resting, resting } from '../lib/callouts'
 import { BODY } from '../lib/flight'
 import { tr } from '../lib/i18n'
 import { settings } from '../lib/state'
 import { plural } from '../lib/util'
-import { Body3D, bodyPoster, looksKey, type Where } from './body3d'
+import { Body3D, bodyPoster, type Where } from './body3d'
 import { groupName, muscleTip } from './body-state-ui'
 
 /*
@@ -21,27 +21,34 @@ const H = 316
 const pictures = new Map<string, string>()
 export const NO_WORK = new Map<string, number>()
 
-/** Its still picture, until it's touched. It changes in steps, not every few minutes. */
-export function usePicture(looks: MuscleLooks) {
-  const look = lookOf(settings.value)
+/** The looks, changing in steps and not every few minutes. */
+export function useSteps(looks: MuscleLooks): MuscleLooks {
   const step = (m: Map<string, number>) => new Map([...m].map(([k, v]) => [k, Math.round(v * 8) / 8]))
-  const shown = useMemo(() => ({ ...looks, pump: step(looks.pump), idle: step(looks.idle) }), [looksKey(looks)])
-  const key = `${lookKey(look)}|${looksKey(shown)}`
+  const now = { ...looks, pump: step(looks.pump), idle: step(looks.idle) }
+  return useMemo(() => now, [looksKey(now)])
+}
+
+/** The picture of the body with those looks, as it stands on its own page or, `alive`, on Home. */
+const keyOf = (looks: MuscleLooks, alive: boolean) => `${lookKey(lookOf(settings.value))}|${looksKey(looks)}|${alive}`
+export async function takePicture(looks: MuscleLooks, alive = false): Promise<string | null> {
+  const key = keyOf(looks, alive)
+  const have = pictures.get(key)
+  if (have) return have
+  const px = Math.min(3, Math.max(2, devicePixelRatio))
+  const url = await bodyPoster(NO_WORK, lookOf(settings.value), W * px, H * px, { looks, alive }).catch(() => null)
+  if (url) pictures.set(key, url)
+  return url
+}
+
+/** The same, for whoever shows it. */
+export function usePicture(looks: MuscleLooks, alive = false) {
+  const key = keyOf(looks, alive)
   const [src, setSrc] = useState(() => pictures.get(key) ?? null)
   useEffect(() => {
-    const have = pictures.get(key)
-    if (have) return setSrc(have)
-    let alive = true
-    const px = Math.min(3, Math.max(2, devicePixelRatio))
-    bodyPoster(NO_WORK, look, W * px, H * px, { looks: shown })
-      .then((url) => {
-        if (!url) return
-        pictures.set(key, url)
-        if (alive) setSrc(url)
-      })
-      .catch(() => {})
+    let on = true
+    void takePicture(looks, alive).then((url) => on && url && setSrc(url))
     return () => {
-      alive = false
+      on = false
     }
   }, [key])
   return src
@@ -68,7 +75,7 @@ function around(el: HTMLElement, list: Resting[], where: Where | null): Placed[]
 /** `now`: its looks at this moment, for its picture; `looks` and `groups`, at the moment on the screen. */
 export function RestingBody(props: { now: MuscleLooks; looks: MuscleLooks; groups: GroupState[]; everTrained: boolean; label: string }) {
   const { groups } = props
-  const src = usePicture(props.now)
+  const src = usePicture(useSteps(props.now))
   const box = useRef<HTMLDivElement>(null)
   /** how to find the muscles in the picture; null while it turns */
   const [still, setStill] = useState<{ where: Where | null } | null>(null)

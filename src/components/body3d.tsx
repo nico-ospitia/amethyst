@@ -1,13 +1,14 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { type Look, lookKey } from '../lib/avatar'
-import { type MuscleLooks, regionScales, vertexLevels } from '../lib/body3d'
-import { buildMesh, cameraOf, draw, type Framing, free, type GLState, type Mesh, onLost, setup, upload, uploadShape, uploadStatic } from '../lib/body-gl'
+import { looksKey, type MuscleLooks, regionScales, vertexLevels } from '../lib/body3d'
+import { breathe, buildMesh, cameraOf, draw, type Framing, free, type GLState, type Mesh, onLost, setup, upload, uploadShape, uploadStance, uploadStatic } from '../lib/body-gl'
 import { type Hit, hitPoint, muscleLevels, pickMuscle, project, type Spot, spotsOf } from '../lib/body-pick'
 import { bodyAt, type Finale } from '../lib/finale'
 import type { HairStyle } from '../lib/hair'
 import { tr } from '../lib/i18n'
 import { clamp, reducedMotion } from '../lib/motion'
+import type { Stance } from '../lib/stance'
 
 /*
  * The 3D body on the screen (body-gl.ts draws it): drag to turn it, tap a muscle to light it up and read about it,
@@ -15,9 +16,12 @@ import { clamp, reducedMotion } from '../lib/motion'
  * share video, come from here too.
  */
 
+/** How it stands when it's `alive`: comes with all the poses, so only then. */
+const stances = () => import('../lib/stance')
+
 /**
  * The body drawn once into an offscreen canvas of `w` × `h` pixels (for the share image). `amount` as in regionScales;
- * with `looks`, the body as its muscles are now instead of the workout.
+ * with `looks`, the body as its muscles are now instead of the workout, and `alive`, as it stands on Home.
  */
 export async function renderBodySnapshot(
   work: Map<string, number>,
@@ -28,14 +32,17 @@ export async function renderBodySnapshot(
   amount = 1,
   looks?: MuscleLooks,
   framing: Framing = 'body',
+  alive = false,
 ): Promise<HTMLCanvasElement | null> {
   const mesh = await buildMesh(look)
+  const stance = alive && looks ? await (await stances()).stanceOf(mesh, looks) : null
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
   const st = setup(canvas, true)
   if (!st) return null
-  upload(st, mesh, work, amount, looks)
+  if (stance) uploadStance(st, mesh, looks!, stance)
+  else upload(st, mesh, work, amount, looks)
   draw(st, angle, true, framing)
   // the phone took the context away: the picture is empty
   return st.gl.isContextLost() ? null : canvas
@@ -79,8 +86,8 @@ export async function bodyAnimator(work: Map<string, number>, look: Look, w: num
 const CARD_ANGLE = 0.5
 
 /** A still picture of the body for a card (Body3D's `poster`), as a PNG data URL. The WebGL context is freed right away. */
-export async function bodyPoster(work: Map<string, number>, look: Look, w: number, h: number, o: { looks?: MuscleLooks; angle?: number; amount?: number } = {}): Promise<string | null> {
-  const canvas = await renderBodySnapshot(work, look, w, h, o.angle ?? CARD_ANGLE, o.amount, o.looks, 'card')
+export async function bodyPoster(work: Map<string, number>, look: Look, w: number, h: number, o: { looks?: MuscleLooks; angle?: number; amount?: number; alive?: boolean } = {}): Promise<string | null> {
+  const canvas = await renderBodySnapshot(work, look, w, h, o.angle ?? CARD_ANGLE, o.amount, o.looks, 'card', o.alive)
   if (!canvas) return null
   try {
     return canvas.toDataURL('image/png')
@@ -129,12 +136,12 @@ export async function hairThumbnails(look: Look, styles: readonly HairStyle[], o
   }
 }
 
-/** A short key that changes when the looks do. */
-export const looksKey = (l?: MuscleLooks) =>
-  l ? [...l.pump, ...[...l.idle].map(([m, v]) => [`${l.fat ? '+' : '-'}${m}`, v] as const)].map(([m, v]) => `${m}:${v.toFixed(2)}`).join() : ''
-
 /** Where some muscles are in the picture now, at the left and at the right of the body. */
 export type Where = (muscles: string[]) => [Spot | null, Spot | null]
+
+/** The one who breathes: how long after its picture it takes its place, and between two frames of it (ms). */
+const WAKE = 450
+const FRAME = 30
 
 /** How long a touch can last and still be a tap (ms), and how far it can go (px). */
 const TAP = 500
@@ -145,7 +152,8 @@ const SLOP = 7
  * `amount` (0–1) grows it only part of the way, like regionScales. With `looks`, the body as its muscles are now.
  * With `finale`, it grows into the workout as you watch, once.
  * With `tip`, tapping a muscle lights it up and shows what `tip` says about it in a bubble, which follows it as it turns.
- * With `poster`, that picture (bodyPoster) stands in for it until it's touched, and it doesn't turn by itself.
+ * With `poster`, that picture (bodyPoster) stands in for it until it's touched, and it doesn't turn by itself. If it's
+ * also `alive`, it stands like somebody alive, and takes the place of its picture by itself to breathe (stance.ts).
  * `onTap`, in place of `tip`, gets a tap anywhere. `onTurn` is told when a finger starts to turn it, and `onStill` when
  * it's drawn and each time it stops turning, with how to find the muscles in the picture (null: there's no 3D).
  */
@@ -158,6 +166,7 @@ export function Body3D(props: {
   finale?: Finale | null
   tip?: (muscle: string) => ComponentChildren
   poster?: string | null
+  alive?: boolean
   onTap?: () => void
   onTurn?: () => void
   onStill?: (where: Where | null) => void
@@ -186,6 +195,14 @@ export function Body3D(props: {
   const idleUntil = useRef(0)
   const dragging = useRef(false)
   const [live, setLive] = useState(!card || !!props.onStill)
+  /** it's breathing by itself */
+  const breathes = props.alive && !reducedMotion()
+  const pictured = !!props.poster
+  useEffect(() => {
+    if (!breathes || !pictured) return
+    const t = setTimeout(setLive, WAKE, true)
+    return () => clearTimeout(t)
+  }, [breathes, pictured])
   const [failed, setFailed] = useState<string | null>(null)
   const fail = (why: string) => {
     setFailed(why)
@@ -204,7 +221,7 @@ export function Body3D(props: {
     if (!live || !cv) return
     let s: GLState | null = null
     try {
-      s = setup(cv)
+      s = setup(cv, false, breathes)
     } catch {
       s = null
     }
@@ -240,7 +257,11 @@ export function Body3D(props: {
     const s = st.current
     const el = box.current
     const p = latest.current
-    if (p.onTap) return p.onTap()
+    if (p.onTap) {
+      // drawn again in the frame that's kept while the next page comes
+      dirty.current = true
+      return p.onTap()
+    }
     if (!el || !p.tip) return
     if (!s?.mesh) {
       early.current = [x, y]
@@ -272,10 +293,11 @@ export function Body3D(props: {
   useEffect(() => {
     if (!ready) return
     let alive = true
-    const reshape = (mesh: Mesh) => {
+    const reshape = (mesh: Mesh, stance?: Stance) => {
       const s = st.current
       if (!alive || !s) return
-      upload(s, mesh, props.work, props.amount ?? 1, props.looks)
+      if (stance) uploadStance(s, mesh, props.looks!, stance)
+      else upload(s, mesh, props.work, props.amount ?? 1, props.looks)
       if (props.finale && !props.finale.over) {
         growing.current = { height: s.height, width: s.width, amount: 1 }
         props.finale.start()
@@ -288,10 +310,11 @@ export function Body3D(props: {
       early.current = null
     }
     const have = st.current?.mesh
-    if (have && lookKey(have.look) === key) reshape(have)
+    const same = have && lookKey(have.look) === key
+    if (same && !props.alive) reshape(have)
     else
-      buildMesh(props.look)
-        .then(reshape)
+      Promise.resolve(same ? have : buildMesh(props.look))
+        .then(async (mesh) => reshape(mesh, props.alive && props.looks ? await (await stances()).stanceOf(mesh, props.looks) : undefined))
         .catch(() => alive && fail(tr("Couldn't load the 3D body.")))
     return () => {
       alive = false
@@ -363,6 +386,9 @@ export function Body3D(props: {
     let visible = true
     let last = performance.now()
     let size = 0
+    /** how long it has been breathing (s), and when it was last drawn */
+    let lived = 0
+    let drawn = 0
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame)
       const dt = Math.min(t - last, 64)
@@ -386,6 +412,14 @@ export function Body3D(props: {
         dirty.current = true
       } else if (!calm && !card && idle) {
         angle.current += dt * 0.00045
+        dirty.current = true
+      }
+      // half of the frames are enough to breathe, and none under a sheet: then it goes on from there
+      const since = t - drawn
+      if (s.life && since > FRAME && !document.querySelector('[aria-modal="true"]')) {
+        lived += (since < 100 ? since : FRAME) / 1000
+        drawn = t
+        breathe(s.life, lived)
         dirty.current = true
       }
       // the light comes on fast, breathes while the bubble is open and goes out

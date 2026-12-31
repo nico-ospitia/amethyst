@@ -298,8 +298,8 @@ interface Spot {
 
 const rigs = new WeakMap<object, Partial<Record<Sex, Rig>>>()
 
-/** `scales`: for a body of another build than the usual. */
-export function rigOf(body: BodyData, sex: Sex, scales?: Record<string, Scale>): Rig {
+/** `scales`: for a body of another build than the usual. `shift`: how far each vertex goes from there (body-fat.ts). */
+export function rigOf(body: BodyData, sex: Sex, scales?: Record<string, Scale>, shift?: Float32Array | null): Rig {
   const known = rigs.get(scales ?? body.pos)?.[sex]
   if (known && (!scales || known.body === body)) return known
   const parts = regionTransforms(body, sex, scales ?? regionScales(evenWork(), NORMAL_BUILD))
@@ -308,6 +308,7 @@ export function rigOf(body: BodyData, sex: Sex, scales?: Record<string, Scale>):
   const joint = body.regions.map((r, i) => apply(parts[i], ...r[sex].head))
   const tip = body.regions.map((r, i) => apply(parts[i], ...r[sex].tail))
   const open = blend(body, sex, parts as Affine[])
+  if (shift) for (let i = 0; i < open.length; i++) open[i] += shift[i]
   const core = body.core ?? body.vertices
   const own: number[][] = body.regions.map(() => [])
   for (let v = 0; v < core; v++) if (body.regionW[v * 4] > 140) own[body.regionIdx[v * 4]].push(v)

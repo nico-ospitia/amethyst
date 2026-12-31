@@ -1770,15 +1770,6 @@ button.link-like::after {
   bottom: 1px;
   height: 30px;
 }
-.home-figure img {
-  transform-origin: 51% 95%;
-  animation: breathe 3.4s ease-in-out infinite alternate;
-}
-@keyframes breathe {
-  to {
-    transform: scale(1.005, 1.01);
-  }
-}
 /* around the body on its own page: a label at its side for each part that's recovering, with a line to it */
 .says {
   position: absolute;
@@ -1857,7 +1848,6 @@ button.link-like::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-figure img,
   .going {
     animation: none;
   }

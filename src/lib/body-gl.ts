@@ -9,6 +9,7 @@ import { type BodyData, bounds, deform, loadBody, type MuscleLooks, pumpLevels, 
 import type { Camera } from './body-pick'
 import { HAIR, loadHair, STUBBLE, TIE } from './hair'
 import { outfitField } from './outfit'
+import type { Stance } from './stance'
 
 const VS = `
 attribute vec3 aPos;
@@ -26,14 +27,28 @@ varying vec3 vWorld;
 varying vec4 vWear;
 varying vec2 vGlow;
 varying vec4 vHair;
+#ifdef ALIVE
+// how far it goes with a breath and with its weight on one leg (stance.ts)
+attribute vec3 breath;
+attribute vec3 sway;
+attribute vec3 turn;
+attribute vec3 breathNormal;
+attribute vec3 swayNormal;
+uniform vec2 uLife;
+#endif
 void main() {
+  vec3 p = aPos;
   vN = aNormal;
+#ifdef ALIVE
+  p += uLife.x * breath + uLife.y * (sway + uLife.y * turn);
+  vN += uLife.x * breathNormal + uLife.y * swayNormal;
+#endif
   vColor = aColor;
-  vWorld = aPos;
+  vWorld = p;
   vWear = aWear;
   vGlow = vec2(aGlow, aLit);
   vHair = aHair;
-  gl_Position = uProj * uView * vec4(aPos, 1.0);
+  gl_Position = uProj * uView * vec4(p, 1.0);
 }`
 
 export const FS = `
@@ -212,6 +227,8 @@ export async function buildMesh(look: Look): Promise<Mesh> {
 }
 
 // ------------------------------------------------------------------ WebGL
+const MOVES = ['breath', 'sway', 'turn', 'breathNormal', 'swayNormal'] as const
+
 export interface GLState {
   gl: WebGLRenderingContext
   prog: WebGLProgram
@@ -236,6 +253,8 @@ export interface GLState {
   red: number
   /** 0–1: the light on the muscle under the finger */
   light: number
+  /** only when it moves by itself: how far each point goes (stance.ts), and how much of it now */
+  life: { at: [breath: number, sway: number]; go: Record<(typeof MOVES)[number], WebGLBuffer> } | null
   height: number
   width: number
   /** box around the head (without its hair), and the top of the hair */
@@ -250,27 +269,29 @@ export function compile(gl: WebGLRenderingContext, type: number, src: string): W
   return s
 }
 
-export function setup(canvas: HTMLCanvasElement, keep = false): GLState | null {
+/** `alive`: it will breathe (stance.ts). */
+export function setup(canvas: HTMLCanvasElement, keep = false, alive = false): GLState | null {
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: keep })
   if (!gl) return null
   // pixel-wide outfit edges where the GPU can tell how fast the field changes
   const aa = !!gl.getExtension('OES_standard_derivatives')
   const prog = gl.createProgram()!
-  gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS))
+  gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, alive ? `#define ALIVE 1\n${VS}` : VS))
   gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, aa ? `#extension GL_OES_standard_derivatives : enable\n#define AA 1\n${FS}` : FS))
   gl.linkProgram(prog)
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link')
+  const buffer = () => gl.createBuffer()!
   return {
     gl,
     prog,
-    pos: gl.createBuffer()!,
-    nrm: gl.createBuffer()!,
-    col: gl.createBuffer()!,
-    wear: gl.createBuffer()!,
-    hair: gl.createBuffer()!,
-    levels: gl.createBuffer()!,
-    lit: gl.createBuffer()!,
-    idx: gl.createBuffer()!,
+    pos: buffer(),
+    nrm: buffer(),
+    col: buffer(),
+    wear: buffer(),
+    hair: buffer(),
+    levels: buffer(),
+    lit: buffer(),
+    idx: buffer(),
     count: 0,
     mesh: null,
     shape: new Float32Array(0),
@@ -278,6 +299,7 @@ export function setup(canvas: HTMLCanvasElement, keep = false): GLState | null {
     glow: 0,
     red: 0,
     light: 0,
+    life: alive ? { at: [0, 0], go: { breath: buffer(), sway: buffer(), turn: buffer(), breathNormal: buffer(), swayNormal: buffer() } } : null,
     height: 1.7,
     width: 0.6,
     head: { min: [-0.1, 1.5, -0.1], max: [0.1, 1.75, 0.1], top: 1.75 },
@@ -351,6 +373,26 @@ export function upload(st: GLState, mesh: Mesh, work: Map<string, number>, amoun
   uploadShape(st, looks ? stateScales(looks) : regionScales(work, amount), looks?.fat ? fatShift(mesh.body, mesh.look.sex, looks.idle) : null)
 }
 
+/** How each muscle is doing now, on the body standing like somebody alive; and when it moves, how far each point goes. */
+export function uploadStance(st: GLState, mesh: Mesh, looks: MuscleLooks, { pos, go }: Stance) {
+  const { gl, life } = st
+  st.red = 1
+  uploadStatic(st, mesh, pumpLevels(mesh.body, mesh.look.sex, looks.pump))
+  uploadPositions(st, (out) => out.set(pos))
+  if (life)
+    for (const name of MOVES) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, life.go[name])
+      gl.bufferData(gl.ARRAY_BUFFER, go[name], gl.STATIC_DRAW)
+    }
+}
+
+/** Seconds a breath takes, and going to the other leg and back. */
+const BREATH = 2.4
+const SWAY = 4.8
+/** Puts it as it is after breathing for so many seconds: at 0, still, as in its picture. */
+export const breathe = (life: NonNullable<GLState['life']>, seconds: number) =>
+  (life.at = [Math.sin((seconds * 2 * Math.PI) / BREATH), Math.sin((seconds * 2 * Math.PI) / SWAY)])
+
 /** The whole body with some air around it, closer (small, on a card) or only its head. */
 export type Framing = 'body' | 'card' | 'head'
 const FOV = (28 * Math.PI) / 180
@@ -386,7 +428,8 @@ export function draw(st: GLState, angle: number, fixed = false, framing: Framing
   let w = canvas.width
   let h = canvas.height
   if (!fixed) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    // the small one takes the place of a picture as sharp as the screen
+    const dpr = Math.min(window.devicePixelRatio || 1, framing === 'card' ? 3 : 2)
     w = Math.round(canvas.clientWidth * dpr)
     h = Math.round(canvas.clientHeight * dpr)
     if (canvas.width !== w || canvas.height !== h) {
@@ -412,7 +455,9 @@ export function draw(st: GLState, angle: number, fixed = false, framing: Framing
   gl.uniform3fv(gl.getUniformLocation(prog, 'uRedColor'), RED)
   gl.uniform1f(gl.getUniformLocation(prog, 'uLit'), st.light)
   gl.uniform1f(gl.getUniformLocation(prog, 'uTurn'), angle - LIT_AT)
+  if (st.life) gl.uniform2fv(gl.getUniformLocation(prog, 'uLife'), st.life.at)
   for (const [name, buf, size] of [
+    ...(st.life ? MOVES.map((name) => [name, st.life!.go[name], 3] as const) : []),
     ['aPos', st.pos, 3],
     ['aNormal', st.nrm, 3],
     ['aColor', st.col, 3],

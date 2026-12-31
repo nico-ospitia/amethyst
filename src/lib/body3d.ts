@@ -223,6 +223,9 @@ export interface MuscleLooks {
   /** the idle ones get fat (body-fat.ts) instead of thin */
   fat?: boolean
 }
+/** A short key that changes when the looks do. */
+export const looksKey = (l?: MuscleLooks) =>
+  l ? [...l.pump, ...[...l.idle].map(([m, v]) => [`${l.fat ? '+' : '-'}${m}`, v] as const)].map(([m, v]) => `${m}:${v.toFixed(2)}`).join() : ''
 
 /** How much thicker a fully pumped part gets, and how much thinner a fully idle one. */
 const PUMP = 0.42

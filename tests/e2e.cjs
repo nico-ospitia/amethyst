@@ -626,7 +626,29 @@ async function confirmDialog(page, ok) {
 
   console.log('6b. Body status: what is recovering, what to train, and exercises for it')
   const homeBody = page.locator('.home-body')
-  await homeBody.locator('img').waitFor({ timeout: 60_000 })
+  const alive = homeBody.locator('canvas')
+  await alive.waitFor({ timeout: 60_000 })
+  await homeBody.locator('img').waitFor({ state: 'detached' })
+  const breath = await alive.screenshot()
+  await page.waitForTimeout(500)
+  assert(!breath.equals(await alive.screenshot()), 'the body on Home breathes by itself')
+  await page.getByRole('button', { name: 'Start workout', exact: true }).click()
+  await page.waitForTimeout(400)
+  const held = await alive.evaluate((c) => new Promise((done) => {
+    const real = WebGLRenderingContext.prototype.drawElements
+    let n = 0
+    WebGLRenderingContext.prototype.drawElements = function (...a) {
+      if (this.canvas === c) n++
+      return real.apply(this, a)
+    }
+    setTimeout(() => {
+      WebGLRenderingContext.prototype.drawElements = real
+      done(n)
+    }, 300)
+  }))
+  assert(held === 0, 'but not under a sheet')
+  await page.keyboard.press('Escape')
+  await page.locator('.sheet-wrap').waitFor({ state: 'detached' })
   // standing still, so the chest is where it's tapped
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await homeBody.locator('.home-figure').click()
