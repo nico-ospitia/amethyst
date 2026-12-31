@@ -31,11 +31,13 @@ function useMorph(ref: RefObject<HTMLElement | null>, key: string) {
       return
     }
     const [dx, dy] = [from.x - now.x, from.y - now.y]
-    move(el.querySelector('.isle-glass'), [{ transform: `translate(${dx}px, ${dy}px) scale(${from.w / now.w}, ${from.h / now.h})` }, { transform: 'none' }], 380)
+    // up and down, along with the tabs (--draw)
+    const [ms, ease] = dy ? [550, EASE.calm] : [380, EASE.out]
+    move(el.querySelector('.isle-glass'), [{ transform: `translate(${dx}px, ${dy}px) scale(${from.w / now.w}, ${from.h / now.h})` }, { transform: 'none' }], ms, ease)
     for (const p of parts) {
       const x = from.at.get(p.dataset.k!)
       if (x == null) move(p, [{ transform: 'translateY(7px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220, EASE.out, 110)
-      else move(p, [{ transform: `translate(${dx + x - now.at.get(p.dataset.k!)!}px, ${dy}px)` }, { transform: 'none' }], 380)
+      else move(p, [{ transform: `translate(${dx + x - now.at.get(p.dataset.k!)!}px, ${dy}px)` }, { transform: 'none' }], ms, ease)
     }
   })
 }

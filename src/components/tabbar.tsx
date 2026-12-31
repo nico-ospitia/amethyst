@@ -59,8 +59,11 @@ export function TabBar({ current }: { current: string }) {
     if (from === i) return
     const far = Math.abs(i - from)
     const at = (n: number, x = 1, y = 1) => `translateX(${n * 100}%) scale(${x}, ${y})`
+    const lens = nav.current!.querySelector('.tab-lens')!
+    // its styles would still be taking it there when this ends
+    for (const a of lens.getAnimations?.() ?? []) a.finish()
     move(
-      nav.current!.querySelector('.tab-lens'),
+      lens,
       [
         { transform: at(from) },
         { transform: at(lerp(from, i, 0.58), 1.2 + 0.16 * far, 0.88 - 0.02 * far), offset: 0.36 },

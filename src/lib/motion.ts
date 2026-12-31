@@ -8,6 +8,8 @@ export const EASE = {
   std: 'cubic-bezier(0.2, 0, 0, 1)',
   /** arriving with a small bounce */
   back: 'cubic-bezier(0.34, 1.45, 0.64, 1)',
+  /** something big, without hurry */
+  calm: 'cubic-bezier(0.3, 0.5, 0, 1)',
   leave: 'cubic-bezier(0.4, 0, 1, 1)',
 } as const
 

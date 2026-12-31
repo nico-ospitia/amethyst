@@ -116,6 +116,7 @@ LAYOUT  one column ≤ 640px, floating glass tab bar, 44px touch targets, 22px c
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-std: cubic-bezier(0.2, 0, 0, 1);
   --ease-back: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-calm: cubic-bezier(0.3, 0.5, 0, 1);
   --ease-photo: cubic-bezier(0.3, 0.9, 0.25, 1);
   --ease-leave: cubic-bezier(0.4, 0, 1, 1);
   --font: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -628,6 +629,8 @@ html[data-flight='land']::view-transition-new(photo) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   height: 64px;
   padding: 5px;
+  /* drawing in and out, without hurry: what moves has to be seen (island.tsx goes along) */
+  --draw: 0.55s var(--ease-calm);
 }
 .tabs-glass {
   position: absolute;
@@ -637,8 +640,8 @@ html[data-flight='land']::view-transition-new(photo) {
   height: 100%;
   border-radius: 999px;
   transition:
-    width 0.34s var(--ease-out),
-    height 0.34s var(--ease-out);
+    width var(--draw),
+    height var(--draw);
 }
 .tab-lens {
   position: absolute;
@@ -656,8 +659,8 @@ html[data-flight='land']::view-transition-new(photo) {
     0 1px 5px var(--lens-lo);
   transform: translateX(calc(var(--i) * 100%));
   transition:
-    transform 0.34s var(--ease-out),
-    opacity 0.2s;
+    transform var(--draw),
+    opacity 0.32s;
 }
 .tabbar button {
   position: relative;
@@ -672,8 +675,8 @@ html[data-flight='land']::view-transition-new(photo) {
   letter-spacing: 0;
   /* on the way back, each one shows as the glass gets to it */
   transition:
-    transform 0.34s var(--ease-out),
-    opacity 0.18s calc(30ms + var(--n) * 30ms),
+    transform var(--draw),
+    opacity 0.28s calc(40ms + var(--n) * 50ms),
     color 0.2s;
 }
 .tabbar button.on {
@@ -683,8 +686,8 @@ html[data-flight='land']::view-transition-new(photo) {
 .tab-name {
   display: block;
   transition:
-    transform 0.34s var(--ease-out),
-    opacity 0.16s;
+    transform var(--draw),
+    opacity 0.26s;
 }
 .tab-icon svg {
   display: block;
@@ -706,8 +709,9 @@ html[data-flight='land']::view-transition-new(photo) {
 .tabbar.small button {
   opacity: 0;
   visibility: hidden;
+  /* and on the way out, they go before the glass leaves them */
   transition:
-    transform 0.34s var(--ease-out),
+    transform var(--draw),
     opacity 0.12s,
     visibility 0s 0.12s;
 }
