@@ -140,10 +140,19 @@ export function App() {
     if (s && route.value.name === 'workout') go('session', s.id)
   }, [loaded])
 
-  // the gem in index.html covers the screen until there is something to show
+  // the opening covers the app until there's something to show, and longer; never with a workout in progress, now or the next time
   useLayoutEffect(() => {
-    if (loaded) endSplash()
+    if (loaded) endSplash(!!activeId)
   }, [loaded])
+  useEffect(() => {
+    if (!loaded) return
+    try {
+      if (activeId) localStorage.setItem('training', '1')
+      else localStorage.removeItem('training')
+    } catch {
+      /* without storage it plays */
+    }
+  }, [loaded, activeId])
   if (!loaded) return null
 
   const memory = memoryOnly.value && <div class="warn-banner">{tr('This browser is blocking storage — workouts won\'t be saved after you close it.')}</div>

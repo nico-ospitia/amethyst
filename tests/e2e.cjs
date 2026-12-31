@@ -1470,6 +1470,44 @@ async function confirmDialog(page, ok) {
   assert(/row/i.test(offlineFirst), `offline: app loads and search works ("${offlineFirst}")`)
   const thumbOk = await page.locator('.ex-row img').first().evaluate((img) => img.complete && img.naturalWidth > 0)
   assert(thumbOk, 'offline: thumbnails load from the precache')
+
+  console.log('13a. The opening, without a connection too')
+  // it leaves a note if the long one ever starts, and of the taps that reach the app
+  await page.addInitScript(() => {
+    window.seen = { long: false, taps: 0 }
+    new MutationObserver(() => (seen.long ||= !!document.querySelector('#splash canvas'))).observe(document, { childList: true, subtree: true })
+    addEventListener('click', (e) => e.target.closest('#splash') || seen.taps++, true)
+  })
+  const cover = page.locator('#splash')
+  /** The app again, as after closing it; and whether it played the long one, and for how long it was covered. */
+  const openAgain = async () => {
+    await page.evaluate(() => (sessionStorage.clear(), sessionStorage.setItem('e2e-opening', '1')))
+    await page.goto(BASE, { waitUntil: 'commit' })
+  }
+  const opening = async () => {
+    await cover.waitFor({ state: 'detached' })
+    return page.evaluate(() => ({ ...seen, ms: performance.now() }))
+  }
+  await openAgain()
+  let was = await opening()
+  assert(was.long && was.ms > 2600, `the app opens with the stone that breaks into the logo (${(was.ms / 1000).toFixed(1)} s)`)
+  assert(await page.locator('.home-figure').isVisible(), 'and then Home')
+  await page.reload({ waitUntil: 'commit' })
+  assert(!(await opening()).long, "a page that reloads doesn't play it again")
+  await openAgain()
+  await page.locator('#splash canvas').first().waitFor({ state: 'attached' })
+  const start = await page.getByRole('button', { name: 'Start workout' }).boundingBox()
+  await page.touchscreen.tap(start.x + start.width / 2, start.y + start.height / 2)
+  was = await opening()
+  assert(was.long && was.ms < 2600 && was.taps === 0 && (await page.locator('.sheet').count()) === 0, `a tap skips it (${(was.ms / 1000).toFixed(1)} s), and doesn't touch what's under it`)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openAgain()
+  assert(!(await opening()).long, 'with less movement, only the logo')
+  await page.emulateMedia({ reducedMotion: null })
+  await startEmpty(page)
+  await page.locator('.session').waitFor()
+  await openAgain()
+  assert(!(await opening()).long, 'and with a workout in progress it goes straight to it')
   await ctx.setOffline(false)
 
   console.log('14. The first run, on a new phone')

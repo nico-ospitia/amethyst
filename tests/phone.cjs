@@ -5,15 +5,20 @@
 const PROJECT = 'https://hqbixzagwbttxqropqgr.supabase.co'
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'apikey,content-type', 'access-control-allow-methods': 'POST,OPTIONS' }
 
-/** For the phones of that browser context. */
-const serve = (ctx, server) =>
-  ctx.route(`${PROJECT}/**`, async (route) => {
+/** For the phones of that browser context. The opening would only make each page wait: only who tests it (`e2e-opening`) sees it. */
+const serve = async (ctx, server) => {
+  await ctx.addInitScript(() => {
+    if (location.protocol === 'about:' || sessionStorage.getItem('e2e-opening')) return
+    sessionStorage.setItem('opened', '1')
+  })
+  await ctx.route(`${PROJECT}/**`, async (route) => {
     const req = route.request()
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
     if (server.state.down) return route.abort()
     const { status, body } = await server.handle(req.url().slice(PROJECT.length), JSON.parse(req.postData() || '{}'))
     await route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: body === undefined ? '' : JSON.stringify(body) })
   })
+}
 
 const PASSWORD = 'gym12345'
 const field = (page, label) => page.getByLabel(label, { exact: true })

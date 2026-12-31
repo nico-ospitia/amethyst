@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hook
 import { type Geode, geodes, grown, type Point, pointsOf, POINTS } from '../lib/geode'
 import { tr } from '../lib/i18n'
 import { EASE, move, reducedMotion } from '../lib/motion'
+import { covered } from '../lib/splash'
 import { geodeSeen, history, saveGeodeSeen } from '../lib/state'
 import { weekStreak } from '../lib/stats'
 import { capitalize, dateFormat, plural, WEEK_START } from '../lib/util'
@@ -136,6 +137,9 @@ function span(g: Geode): string {
   return ya !== yb ? `${ma} ${ya} – ${mb} ${yb}` : ma === mb ? `${ma} ${ya}` : `${ma} – ${mb} ${ya}`
 }
 
+/** Home is there: how long until something happens in it (ms). */
+const WAIT = 260
+
 /** The streak on Home's week card: how many weeks in a row, and the geode they've grown. A tap opens all of them. */
 export function StreakGeode() {
   const [open, setOpen] = useState(false)
@@ -151,7 +155,7 @@ export function StreakGeode() {
   const from = Math.max(0, seen - now.index * POINTS)
   // the last one was complete: it's put away first
   const old = seen && seen === now.index * POINTS && total > seen ? now.index - 1 : -1
-  const wait = useRef(document.getElementById('splash') ? 1000 : 260).current
+  const hidden = covered.value
   const away = useRef<HTMLDivElement>(null)
   const count = useRef<HTMLSpanElement>(null)
   useEffect(() => {
@@ -159,14 +163,14 @@ export function StreakGeode() {
   }, [total])
   useLayoutEffect(() => {
     const el = away.current
-    if (!el) return
+    if (!el || hidden) return
     const [a, b] = [el.getBoundingClientRect(), count.current!.getBoundingClientRect()]
     const go = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - a.height / 2}px)`
-    const gone = move(el, [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: `${go} scale(0.08)`, opacity: 0 }], 520, EASE.std, wait)
+    const gone = move(el, [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: `${go} scale(0.08)`, opacity: 0 }], 520, EASE.std, WAIT)
     if (gone) gone.onfinish = () => el.remove()
     else el.remove()
-    move(count.current, [{ transform: 'none' }, { transform: 'scale(1.35)', offset: 0.35 }, { transform: 'none' }], 360, EASE.out, wait + 480)
-  }, [])
+    move(count.current, [{ transform: 'none' }, { transform: 'scale(1.35)', offset: 0.35 }, { transform: 'none' }], 360, EASE.out, WAIT + 480)
+  }, [hidden])
 
   return (
     <>
@@ -190,7 +194,7 @@ export function StreakGeode() {
           </span>
         </span>
         <span class="streak-art">
-          <GeodeArt index={now.index} weeks={now.weeks} from={from} delay={wait + (old < 0 ? 0 : 420)} />
+          <GeodeArt index={now.index} weeks={hidden ? from : now.weeks} from={from} delay={WAIT + (old < 0 ? 0 : 420)} />
           {old >= 0 && (
             <span ref={away} class="streak-old">
               <GeodeArt index={old} weeks={POINTS} />
