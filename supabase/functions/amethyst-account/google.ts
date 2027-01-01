@@ -34,7 +34,7 @@ export function whoIs(token: string | null, client: string): Google | null {
     const email = cleanEmail(says.email)
     if (!/^(https:\/\/)?accounts\.google\.com$/.test(says.iss) || says.aud !== client || !(says.exp * 1000 > Date.now())) return null
     if (typeof says.sub !== 'string' || !says.sub || says.email_verified !== true || !isEmail(email)) return null
-    return { google: says.sub, email, sure: email.endsWith('@gmail.com') || !!says.hd }
+    return { google: says.sub, email, sure: /@(gmail|googlemail)\.com$/.test(email) || !!says.hd }
   } catch {
     return null
   }

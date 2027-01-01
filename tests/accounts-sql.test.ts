@@ -71,6 +71,29 @@ describe('accounts: getting in', () => {
     expect(await count('accounts', `username like 'eva%'`)).toBe(1)
   })
 
+  it('a Gmail is the same one with its dots or without them', async () => {
+    const perla = (await door({ do: 'signup', username: 'perla', email: 'perla.gem@gmail.com', password: PASSWORD, secret: secret() }, 'perla')) as Account
+    const again = { do: 'signup', username: 'perla2', password: PASSWORD, secret: secret() }
+    for (const email of ['perlagem@gmail.com', 'P.e.r.l.a.Gem@gmail.com', 'perlagem@googlemail.com']) {
+      expect(await door({ ...again, email }), email).toBe('email_taken')
+      expect(await door({ do: 'login', who: email, password: PASSWORD, secret: secret() }), email).toMatchObject({ id: perla.id, email: 'perla.gem@gmail.com' })
+    }
+    // the code goes to the address as they wrote it, whichever way they ask for it
+    await door({ do: 'forgot', who: 'perlagem@gmail.com' })
+    const mail = server.letters.at(-1)!
+    expect(mail.to).toBe('perla.gem@gmail.com')
+    expect(await door({ do: 'reset', who: 'p.erlagem@gmail.com', code: mail.text.match(/\b\d{8}\b/)![0], password: 'zancadas 40', secret: secret() })).toMatchObject({ id: perla.id })
+    // one that was left half done is whoever's comes with it, however it was written
+    await server.asAuth(`insert into auth.users (email, encrypted_password) values ('opal.gem@gmail.com', 'x')`)
+    expect(await door({ ...again, username: 'opal', email: 'opalgem@gmail.com' }, 'opal')).toMatchObject({ username: 'opal', email: 'opalgem@gmail.com' })
+    expect(await server.query(`select email from auth.users where email like 'opal%gem@gmail.com'`)).toEqual([{ email: 'opalgem@gmail.com' }])
+    // with a + it's another one on purpose, and everywhere else a dot is a letter like any other
+    expect(await door({ ...again, email: 'perla.gem+2@gmail.com' }, 'perla2')).toMatchObject({ username: 'perla2' })
+    await door({ ...again, username: 'perla3', email: 'perla.gem@example.com' }, 'perla3')
+    expect(await door({ ...again, username: 'perla4', email: 'perlagem@example.com' }, 'perla4')).toMatchObject({ username: 'perla4' })
+    for (const who of ['per.lagem@example.com', 'perla@gem@gmail.com', '.@gmail.com']) expect(await door({ do: 'login', who, password: PASSWORD, secret: secret() }), who).toBe('wrong')
+  })
+
   it('says what is wrong with a username, an email or a password', async () => {
     const ask = { do: 'signup', username: 'marta', email: 'marta@example.com', password: PASSWORD, secret: secret() }
     for (const username of ['ma', '', 'marta perez', 'márta', '1marta', '_marta', 'marta_', 'mar__ta', 'marta😀', 'a'.repeat(21), "mar'ta"])
@@ -441,6 +464,29 @@ describe('accounts: continue with Google', () => {
     const { ticket } = await google({ sub: '1008', email: 'ada@company.com' })
     expect(await door({ do: 'join', ticket, username: 'ada', secret: secret(), lang: 'en' })).toMatchObject({ proved: false })
     expect(server.letters.at(-1)!).toMatchObject({ to: 'ada@company.com', subject: 'Verify your email for Amethyst' })
+  })
+
+  it('knows the Gmail of an account, whoever of the two left the dots out', async () => {
+    const s = secret()
+    const nora = (await door({ do: 'signup', username: 'nora', email: 'noragem@gmail.com', password: PASSWORD, secret: s }, 'nora')) as Account
+    const says = { sub: '1020', email: 'nora.gem@gmail.com' }
+    const first = await google(says)
+    expect(first).toMatchObject({ email: 'nora.gem@gmail.com', account: true })
+    expect(await door({ do: 'join', ticket: first.ticket, username: 'nora2', secret: secret() })).toBe('email_taken')
+    expect(await door({ do: 'login', who: first.email, password: PASSWORD, ticket: first.ticket, secret: secret() })).toMatchObject({ id: nora.id, email: 'noragem@gmail.com', proved: true })
+    expect(await google(says)).toMatchObject({ id: nora.id })
+    // it can be written as Google does, and it goes on being verified and getting in
+    expect(await door({ do: 'email', secret: s, email: 'nora.gem@gmail.com', password: PASSWORD })).toEqual({ id: nora.id, username: 'nora', email: 'nora.gem@gmail.com', proved: true, password: true })
+    expect(await google(says)).toMatchObject({ id: nora.id, email: 'nora.gem@gmail.com', proved: true })
+    // once it's verified, whoever comes with Google gets in at once
+    const jade = (await door({ do: 'signup', username: 'jade', email: 'jade.gem@gmail.com', password: PASSWORD, secret: secret(), lang: 'en' }, 'jade')) as Account
+    await door({ do: 'verify', token: server.letters.at(-1)!.text.match(/#en\.(\S+)/)![1] })
+    expect(await google({ sub: '1021', email: 'jadegem@googlemail.com' })).toMatchObject({ id: jade.id, email: 'jade.gem@gmail.com', proved: true })
+    // and if it wasn't, writing it another way sends the link again, to that one
+    const ruth = secret()
+    await door({ do: 'signup', username: 'ruth', email: 'ruthgem@gmail.com', password: PASSWORD, secret: ruth }, 'ruth')
+    expect(await door({ do: 'email', secret: ruth, email: 'ruth.gem@gmail.com', password: PASSWORD, lang: 'en' })).toMatchObject({ email: 'ruth.gem@gmail.com', proved: false })
+    expect(server.letters.at(-1)!).toMatchObject({ to: 'ruth.gem@gmail.com', subject: 'Verify your email for Amethyst' })
   })
 
   it('starts clean where an account was left half done, and leaves nothing behind when it fails', async () => {

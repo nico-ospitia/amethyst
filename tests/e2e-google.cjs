@@ -52,10 +52,10 @@ async function phone(browser, setUp, at = '') {
   return { ctx, page }
 }
 /** Who that phone is at Google's page. Nobody: they say no there. */
-const google = (who) => (ctx) =>
+const google = (who, email = `${who}@gmail.com`) => (ctx) =>
   ctx.route(THERE, (route) => {
     const url = route.request().url()
-    const back = who ? new URL(server.atGoogle(url, { sub: who, email: `${who}@gmail.com` })).search : `?error=access_denied&state=${new URL(url).searchParams.get('state')}`
+    const back = who ? new URL(server.atGoogle(url, { sub: who, email })).search : `?error=access_denied&state=${new URL(url).searchParams.get('state')}`
     return route.fulfill({ status: 302, headers: { location: BASE + back } })
   })
 
@@ -106,14 +106,14 @@ const phones = async (who) => (await server.query('select 1 from private.account
   await press(b.page, 'Continue with Google')
   await until(async () => (await phones('mia')) === 2, 'it is in at once')
 
-  console.log('3. An account that was there')
+  console.log('3. An account that was there, whose Gmail Google writes with a dot')
   await server.door({ do: 'signup', username: 'ana', email: 'ana@gmail.com', password: PASSWORD, secret: 'A'.repeat(24) })
-  const c = await phone(browser, google('ana'))
+  const c = await phone(browser, google('ana', 'a.na@gmail.com'))
   await press(c.page, 'I already have an account')
   await press(c.page, 'Continue with Google')
   await title(c.page, 'You already have an account')
   await press(c.page, 'I forgot my password')
-  assert((await field(c.page, 'Username or email').inputValue()) === 'ana@gmail.com', 'who forgot the password goes on with that email')
+  assert((await field(c.page, 'Username or email').inputValue()) === 'a.na@gmail.com', 'who forgot the password goes on with that email')
   await press(c.page, 'Back')
   await title(c.page, 'You already have an account')
   await field(c.page, 'Your password').fill('nope1234')

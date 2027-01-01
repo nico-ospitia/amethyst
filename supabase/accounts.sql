@@ -841,3 +841,41 @@ revoke all on function public.amethyst_admin_link(uuid, text, boolean) from publ
 grant execute on function public.amethyst_admin_google(text) to service_role;
 grant execute on function public.amethyst_admin_join(uuid, text, text, boolean) to service_role;
 grant execute on function public.amethyst_admin_link(uuid, text, boolean) to service_role;
+
+-- ------------------------------------------------------------------ a Gmail, however it's written
+-- To Gmail the dots of an address are nothing, and googlemail.com is gmail.com. Somebody may write theirs without the dots
+-- that Google says it with, and it's still one person with one account. What comes after a + does count: it's how whoever
+-- makes an account for somebody else uses their own mail.
+
+create function private.account_mailbox(p_email text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_email ~ '^[^@]+@(gmail|googlemail)\.com$' then replace(split_part(p_email, '@', 1), '.', '') || '@gmail.com'
+    else p_email
+  end
+$$;
+
+-- As before, and an email is found however it was written.
+create or replace function public.amethyst_admin_find(p_who text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'id', u.id, 'email', u.email, 'username', a.username, 'proved', coalesce(a.proved = u.email, false), 'google', a.google is not null
+  )
+  from auth.users u
+  left join private.accounts a on a.id = u.id
+  where case when p_who like '%@%' then private.account_mailbox(u.email) = private.account_mailbox(lower(btrim(p_who))) else a.username = lower(btrim(p_who)) end
+  -- the one that's written just like that, if there were two
+  order by u.email = lower(btrim(p_who)) desc, a.id is null, u.created_at
+  limit 1
+$$;
+
+revoke all on function private.account_mailbox(text) from public, anon, authenticated, service_role;

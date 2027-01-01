@@ -133,7 +133,7 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
   /** They've got in as before, but they had come with Google: next time that's enough. Only for the account that has its email. */
   const nextTime = async (u: Person) => {
     const it = ask.ticket ? await ticket() : null
-    if (it?.email === u.email) await out.db('amethyst_admin_link', { p_user: u.id, p_google: it.google, p_sure: it.sure })
+    if (it && (await find(it.email))?.id === u.id) await out.db('amethyst_admin_link', { p_user: u.id, p_google: it.google, p_sure: it.sure })
   }
 
   const does: Record<string, () => Promise<unknown>> = {
@@ -274,17 +274,20 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
       const u = await me(text(ask.password))
       // Google will stop getting in: they need another way first (the app doesn't offer it to them)
       if (u.password === false) throw new No('no_password')
-      if (email !== u.email) {
-        const there = await find(email)
-        if (there?.username) throw new No('email_taken')
-        // (one left half done, as in signup)
-        if (there) await out.auth.remove(there.id)
-        // the Google that got in was the one of the address they're leaving
-        await out.db('amethyst_admin_link', { p_user: u.id, p_google: null })
+      if (email === u.email) return u
+      const there = await find(email)
+      if (there?.id === u.id) {
+        // the one they had, written another way (a Gmail's dots): the rest stays as it was
         await out.auth.change(u.id, { email })
-        return linkLater({ ...u, email, proved: false })
+        return u.proved ? prove(u.id, email) : linkLater({ ...u, email })
       }
-      return u
+      if (there?.username) throw new No('email_taken')
+      // (one left half done, as in signup)
+      if (there) await out.auth.remove(there.id)
+      // the Google that got in was the one of the address they're leaving
+      await out.db('amethyst_admin_link', { p_user: u.id, p_google: null })
+      await out.auth.change(u.id, { email })
+      return linkLater({ ...u, email, proved: false })
     },
 
     /** The link again, or for the first time to whoever had the account from before. */
