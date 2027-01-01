@@ -10,13 +10,16 @@
   const COUNT = 68
   const AHEAD = 14
 
+  /** From the service worker or, until it begins, from what it has stored so far (see opening.js). */
+  const bring = async (picture) => (self.name === 'kept' && (await caches.match(picture, { ignoreSearch: true }))) || fetch(picture)
+
   let next = 0
   let waiting = 0
   const more = () => {
     while (next < COUNT && waiting < AHEAD) {
       const i = next++
       waiting++
-      fetch(`img/opening/grow-${String(i).padStart(2, '0')}.webp`)
+      bring(`img/opening/grow-${String(i).padStart(2, '0')}.webp`)
         .then((file) => file.blob())
         .then((blob) => createImageBitmap(blob))
         .then((picture) => postMessage([i, picture], [picture]))

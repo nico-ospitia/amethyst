@@ -35,6 +35,13 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}', 'data/*.json', 'data/*.bin', 'data/hair/*.bin', 'img/opening/*.webp', 'img/ex/*/t.webp'],
         // the ones only the phone uses, when the app is put on it
         globIgnores: ['icons/logo-{180,192,512,maskable-512}.png'],
+        // They're stored one after the other, and it takes minutes. First the opening, which plays as soon as its last one is there (public/opening.js).
+        manifestTransforms: [
+          (files) => {
+            const opening = files.filter((f) => f.url.startsWith('img/opening/')).sort((a, b) => (a.url < b.url ? -1 : 1))
+            return { manifest: [...opening, ...files.filter((f) => !opening.includes(f))] }
+          },
+        ],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
         runtimeCaching: [

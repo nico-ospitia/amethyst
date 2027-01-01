@@ -145,7 +145,7 @@ async function confirmDialog(page, ok) {
   await serve(ctx, server)
   // tests can make the exercise list arrive late (sessionStorage flag), as on a slow connection
   await ctx.addInitScript(() => {
-    if (!sessionStorage.getItem('e2e-slow-list')) return
+    if (location.protocol === 'about:' || !sessionStorage.getItem('e2e-slow-list')) return
     const fetch0 = window.fetch
     window.fetch = (input, init) =>
       String(input).includes('data/exercises.json') ? new Promise((r) => setTimeout(r, 1500)).then(() => fetch0(input, init)) : fetch0(input, init)
@@ -1510,7 +1510,9 @@ async function confirmDialog(page, ok) {
   console.log('13a. The opening, without a connection too')
   // it leaves a note of when the long one starts, if it does, and is gone, of the pictures it draws and of the taps that reach the app
   await page.addInitScript(() => {
-    window.seen = { long: 0, gone: 0, pictures: 0, taps: 0 }
+    if (location.protocol === 'about:') return
+    if (sessionStorage.getItem('e2e-installed')) Object.defineProperty(navigator, 'standalone', { value: true })
+    window.seen = { long: 0, gone: 0, pictures: 0, taps: 0, served: !!navigator.serviceWorker.controller }
     new MutationObserver(() => {
       if (document.querySelector('#splash canvas')) seen.long ||= performance.now()
       else if (seen.long) seen.gone ||= performance.now()
@@ -1523,10 +1525,12 @@ async function confirmDialog(page, ok) {
     addEventListener('click', (e) => e.target.closest('#splash') || seen.taps++, true)
   })
   const cover = page.locator('#splash')
-  /** The app again, as after closing it; and whether it played the long one, and for how long it was covered. */
-  const openAgain = async () => {
-    await page.evaluate(() => (sessionStorage.clear(), sessionStorage.setItem('e2e-opening', '1')))
-    await page.goto(BASE, { waitUntil: 'commit' })
+  /** The app again, closed a moment ago, at that address; and whether it played the long one, and for how long it was covered. */
+  await page.evaluate(() => sessionStorage.setItem('e2e-opening', '1'))
+  const openAgain = async (at = '') => {
+    await page.goto('about:blank')
+    await page.waitForTimeout(1100)
+    await page.goto(BASE + at, { waitUntil: 'commit' })
   }
   const opening = async () => {
     await cover.waitFor({ state: 'detached' })
@@ -1538,6 +1542,26 @@ async function confirmDialog(page, ok) {
   assert(await page.locator('.home-figure').isVisible(), 'and then Home')
   await page.reload({ waitUntil: 'commit' })
   assert(!(await opening()).long, "a page that reloads doesn't play it again")
+  await page.evaluate(() => sessionStorage.setItem('e2e-installed', '1'))
+  await page.reload({ waitUntil: 'commit' })
+  assert((await opening()).long, 'the installed app plays it each time it starts')
+  await openAgain('?state=x&code=y')
+  assert((await opening()).long && !(await page.evaluate(() => location.search)), 'an iPhone may open it at the address it once came back from Google with')
+  await page.evaluate((at) => localStorage.setItem('google', JSON.stringify({ state: 'x', verifier: 'v', hash: '', at })), Date.now())
+  await openAgain('?state=x&error=access_denied')
+  assert(!(await opening()).long, "but not when it's back from there")
+  await page.evaluate(() => sessionStorage.removeItem('e2e-installed'))
+  // a phone that hasn't stored the whole app yet: the files are there, and nobody to bring them
+  await ctx.setOffline(false)
+  const files = (await page.evaluate(() => fetch('sw.js').then((file) => file.text()))).match(/(?<=url:")[^"]+/g)
+  const ofIt = files.filter((file) => file.startsWith('img/opening/'))
+  assert(ofIt.length === 72 && ofIt.join() === files.slice(0, 72).join() && ofIt.at(-1) === 'img/opening/logo.webp', 'its pictures are the first thing the phone stores')
+  await page.evaluate(async () => Promise.all((await navigator.serviceWorker.getRegistrations()).map((one) => one.unregister())))
+  await openAgain()
+  was = await opening()
+  assert(was.long && was.pictures > 34 && !was.served, `so it plays before the rest is there (${was.pictures} pictures)`)
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}))
+  await ctx.setOffline(true)
   await openAgain()
   await page.locator('#splash canvas').first().waitFor({ state: 'attached' })
   const start = await page.getByRole('button', { name: 'Start workout' }).boundingBox()

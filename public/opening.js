@@ -3,8 +3,12 @@
  * before anything else, so that it plays while the app loads under it. It leaves when it's over and the app is there
  * (src/lib/splash.ts says so), or at a tap. With leaving and all, it's under 2.3 seconds.
  *
- * It's for an app that was closed. A page that reloads, a workout in progress, the first visit (its pictures aren't on the phone
- * yet), who wants less movement and an iPhone from before iOS 15 get only the logo, for as long as the app takes.
+ * It's for an app that was closed: the installed one plays it each time it starts. A page that reloads in a browser, whoever is
+ * back from Google's page, a workout in progress, the first visit (its pictures aren't on the phone yet), who wants less movement
+ * and an iPhone from before iOS 15 get only the logo, for as long as the app takes.
+ *
+ * The service worker brings its pictures. It doesn't begin until it has stored the whole app, which takes minutes of having it
+ * open, but they're the first thing it stores (vite.config.ts): until it begins, they're taken from there.
  *
  * What moves has a single animation, as long as the whole, of its transform and its opacity: the phone plays them by itself,
  * however busy the app is. The growth, drawn in 3D, is played picture by picture: opening-reel.js gets them ready, and what takes
@@ -25,9 +29,9 @@
   const RATE = 60
 
   const cover = document.getElementById('splash')
-  const stored = (store, key) => {
+  const stored = (key) => {
     try {
-      return window[store].getItem(key)
+      return localStorage.getItem(key)
     } catch {
       return null
     }
@@ -37,10 +41,13 @@
     parent.append(el)
     return el
   }
+  const served = navigator.serviceWorker?.controller
+  const kept = async (name) => caches.match(`img/opening/${name}.webp`, { ignoreSearch: true })
   const picture = async (name) => {
     const img = new Image()
     img.alt = ''
-    img.src = `img/opening/${name}.webp`
+    const file = served ? null : await kept(name).catch(() => null)
+    img.src = file ? URL.createObjectURL(await file.blob()) : `img/opening/${name}.webp`
     await img.decode()
     return img
   }
@@ -49,16 +56,24 @@
   const ground = add(all, 'ground')
   const stage = add(all, 'stage')
 
-  const plays =
-    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-    'createImageBitmap' in window &&
-    navigator.serviceWorker?.controller &&
-    !stored('sessionStorage', 'opened') &&
-    !stored('localStorage', 'training') &&
-    // (they're back from Google's page)
-    !location.search
+  // An iPhone may open the installed app with what it had when it was closed: its sessionStorage, and the address it came back from
+  // Google's page with. So what says that a page reloads is that it was here less than a second ago, and that it's back from Google,
+  // the answer that it's waiting for (src/lib/google.ts).
+  const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches
+  const reloads = !installed && Date.now() - stored('closed') < 1000
+  const state = new URLSearchParams(location.search).get('state')
+  const fromGoogle = state && (!installed || stored('google')?.includes(state))
+  addEventListener('pagehide', () => {
+    try {
+      localStorage.setItem('closed', Date.now())
+    } catch {
+      /* without storage it plays every time */
+    }
+  })
+  let plays =
+    !matchMedia('(prefers-reduced-motion: reduce)').matches && 'createImageBitmap' in window && !stored('training') && !reloads && !fromGoogle
   /** There's nothing left to see; the app is there; it was tapped; it's leaving. */
-  let over = !plays
+  let over = false
   let ready = false
   let tapped = false
   let left = false
@@ -105,13 +120,6 @@
   })
 
   const play = async () => {
-    try {
-      sessionStorage.setItem('opened', '1')
-    } catch {
-      /* without storage it plays every time */
-    }
-
-    cover.classList.add('growing')
     setTimeout(grown, STOP)
     let clock = null
     /** Everything one element does: when, what, and how it goes to the next. */
@@ -171,7 +179,7 @@
     canvas.width = canvas.height = PIXELS
     const ctx = canvas.getContext('2d')
     const pictures = new Map()
-    const reel = new Worker('opening-reel.js')
+    const reel = new Worker('opening-reel.js', { name: served ? 'served' : 'kept' })
     reel.onmessage = ({ data: [i, picture] }) => pictures.set(i, picture)
     cover.addEventListener('gone', () => reel.terminate())
     let first = null
@@ -237,16 +245,16 @@
       ])
     }
 
-    // whatever happens to them, it ends
-    setTimeout(finish, END + 400)
     await clock.finished
     finish()
     // the app is slow today: the light breathes while it comes
     if (!left) light.animate([{ opacity: 0.55 }, { opacity: 1 }, { opacity: 0.55 }], { duration: 1600, iterations: Infinity, easing: SOFT })
   }
 
-  if (plays) play().catch(finish)
-  else
+  /** Only the logo, for as long as the app takes. */
+  const still = () => {
+    plays = false
+    finish()
     picture('logo').then(
       (logo) => {
         stage.append(logo)
@@ -254,4 +262,14 @@
       },
       () => {},
     )
+  }
+
+  if (plays) {
+    cover.classList.add('growing')
+    // whatever happens, it ends
+    setTimeout(finish, END + 400)
+    // the logo is the last of its pictures to be stored
+    const here = served ? play() : kept('logo').then((logo) => over || (logo ? play() : still()))
+    here.catch(still)
+  } else still()
 }

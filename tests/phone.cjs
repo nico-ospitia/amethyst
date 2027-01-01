@@ -5,11 +5,11 @@
 const PROJECT = 'https://hqbixzagwbttxqropqgr.supabase.co'
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'apikey,content-type', 'access-control-allow-methods': 'POST,OPTIONS' }
 
-/** For the phones of that browser context. The opening would only make each page wait: only who tests it (`e2e-opening`) sees it. */
+/** For the phones of that browser context. The opening would only make each page wait: as if it reloaded, unless it's being tested (`e2e-opening`). */
 const serve = async (ctx, server) => {
   await ctx.addInitScript(() => {
     if (location.protocol === 'about:' || sessionStorage.getItem('e2e-opening')) return
-    sessionStorage.setItem('opened', '1')
+    localStorage.setItem('closed', Date.now())
   })
   await ctx.route(`${PROJECT}/**`, async (route) => {
     const req = route.request()

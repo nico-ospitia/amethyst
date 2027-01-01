@@ -47,7 +47,7 @@ A workout log for your phone that works without internet. Log sets live, keep ro
 
 1. Open the site (GitHub Pages URL) on your phone.
 2. **iPhone (Safari):** Share → *Add to Home Screen*. **Android (Chrome):** menu → *Install app*.
-3. Open it from the home screen icon. After the first visit it works offline. The photos of an exercise stay on the phone once you've seen them.
+3. Open it from the home screen icon. It works offline once it has stored itself on the phone, which takes one to three minutes of having it open. The photos of an exercise stay on the phone once you've seen them.
 
 ### Cómo usarla (español)
 
