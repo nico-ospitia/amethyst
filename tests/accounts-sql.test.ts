@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import servers from './account-server.cjs'
@@ -47,7 +48,7 @@ describe('accounts: getting in', () => {
   it('signs up, and logs in with the username or the email, in any case', async () => {
     const s = secret()
     const r = await door({ do: 'signup', username: ' Nico.01 ', email: 'Nico@Example.com', password: PASSWORD, secret: s })
-    expect(r).toEqual({ id: expect.any(String), username: 'nico.01', email: 'nico@example.com', proved: false })
+    expect(r).toEqual({ id: expect.any(String), username: 'nico.01', email: 'nico@example.com', proved: false, password: true })
     expect(await call('account_me', { secret: s })).toEqual(r)
     for (const who of ['nico.01', '@Nico.01', 'NICO@example.com '])
       expect(await door({ do: 'login', who, password: PASSWORD, secret: secret() })).toEqual(r)
@@ -204,7 +205,7 @@ describe('accounts: the password', () => {
     expect(await change('new@example.com', 'nope nope 1')).toBe('wrong')
     expect(await change('max@example.com')).toBe('email_taken')
     expect(await change('New@example.com')).toMatchObject({ email: 'new@example.com', username: 'kai-2' })
-    expect(await call('account_me', { secret: kai.s })).toEqual({ id: kai.id, username: 'kai-2', email: 'new@example.com', proved: false })
+    expect(await call('account_me', { secret: kai.s })).toEqual({ id: kai.id, username: 'kai-2', email: 'new@example.com', proved: false, password: true })
     // one that was left half done is nobody's
     await server.asAuth(`insert into auth.users (email, encrypted_password) values ('halfway@example.com', 'x')`)
     expect(await change('halfway@example.com')).toMatchObject({ id: kai.id, email: 'halfway@example.com' })
@@ -308,6 +309,183 @@ describe('accounts: the link that says the email is theirs', () => {
     expect(await reset(old)).toBe('wrong_code')
     await door({ do: 'forgot', who: 'iris' })
     expect(await reset(code())).toMatchObject({ email: 'iris2@example.com', proved: true })
+  })
+})
+
+describe('accounts: continue with Google', () => {
+  const random = () => randomBytes(32).toString('base64url')
+  type Says = Record<string, unknown> & { sub: string; email: string }
+  type Missing = { ticket: string; email: string; account: boolean }
+  /** To Google's page and back: what the phone asks for then. */
+  async function trip(says: Says, more: Record<string, unknown> = {}) {
+    const [state, verifier] = [random(), random()]
+    const { url } = (await door({ do: 'ask_google', state, challenge: createHash('sha256').update(verifier).digest('base64url') })) as unknown as { url: string }
+    const q = new URL(server.atGoogle(url, says)).searchParams
+    expect(q.get('state')).toBe(state)
+    return { do: 'google', code: q.get('code'), verifier, secret: secret(), ...more }
+  }
+  const google = async (says: Says, more = {}) => (await door(await trip(says, more))) as unknown as Account & Missing
+  const code = () => server.letters.at(-1)!.text.match(/\b\d{8}\b/)![0]
+
+  it('asks it only for the email, and its answer is good once and for whoever asked', async () => {
+    const [state, challenge] = [random(), random()]
+    const { url } = (await door({ do: 'ask_google', state, challenge })) as unknown as { url: string }
+    expect(url).toMatch(/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/)
+    expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
+      client_id: 'the app',
+      redirect_uri: 'https://nico-ospitia.github.io/amethyst/',
+      response_type: 'code',
+      scope: 'openid email',
+      state,
+      code_challenge: challenge,
+      code_challenge_method: 'S256',
+      prompt: 'select_account',
+    })
+    for (const more of [{ state: 'short' }, { challenge: '' }, { state: `${'a'.repeat(42)}&` }]) expect(await door({ do: 'ask_google', state, challenge, ...more })).toBe('bad_request')
+    const lia = { sub: 'lia', email: 'lia@gmail.com' }
+    const mine = await trip(lia)
+    expect(await door({ ...mine, verifier: random() })).toBe('bad_google')
+    const again = await trip(lia)
+    expect(await door(again)).toMatchObject({ email: 'lia@gmail.com', account: false })
+    expect(await door(again)).toBe('bad_google')
+    expect(await door({ ...(await trip(lia)), secret: 'mine' })).toBe('bad_secret')
+    server.state.google = false
+    expect(await door({ do: 'ask_google', state, challenge })).toBe('no_google')
+    expect(await door(again)).toBe('no_google')
+    server.state.google = true
+  })
+
+  it('believes only what Google says to us, now and of an email it has verified', async () => {
+    const it = { sub: 'odd', email: 'odd@gmail.com' }
+    for (const more of [{ aud: 'another app' }, { iss: 'https://example.com' }, { iss: 'https://accounts.google.com.example.com' }, { exp: Date.now() / 1000 - 1 }, { email_verified: false }, { email_verified: 'no' }, { sub: '' }, { sub: 7 }, { email: 'odd' }, { email: null }])
+      expect(await google({ ...it, ...more } as Says), JSON.stringify(more)).toBe('bad_google')
+  })
+
+  it('asks somebody new only for a username', async () => {
+    const [says, s] = [{ sub: '1001', email: 'Noa@Gmail.com' }, secret()]
+    const { ticket, ...rest } = await google(says)
+    expect(rest).toEqual({ email: 'noa@gmail.com', account: false })
+    const n = server.letters.length
+    const join = (username: string, more = {}) => door({ do: 'join', ticket, username, secret: s, lang: 'en', ...more })
+    expect(await join('n')).toBe('bad_username')
+    expect(await join('eva')).toBe('username_taken')
+    expect(await join('noa', { secret: 'mine' })).toBe('bad_secret')
+    const [body, sum] = ticket.split('.')
+    const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, 'base64url').toString()), google: 'eva' })).toString('base64url')
+    for (const t of ['', undefined, `${forged}.${sum}`]) expect(await join('noa', { ticket: t })).toBe('bad_google')
+    vi.setSystemTime(Date.now() + 61 * 60_000)
+    expect(await join('noa')).toBe('bad_google')
+    vi.useRealTimers()
+    const noa = (await join('Noa')) as Account
+    expect(noa).toEqual({ id: expect.any(String), username: 'noa', email: 'noa@gmail.com', proved: true, password: false })
+    expect(await call('account_me', { secret: s })).toEqual(noa)
+    // the email is Google's own: there's nothing to verify
+    expect(server.letters.length).toBe(n)
+    // the answer got lost: the same again is still them
+    expect(await join('other')).toMatchObject({ id: noa.id, username: 'noa' })
+    // from then on Google is enough, even if the email there is another by then
+    expect(await google(says)).toMatchObject({ id: noa.id })
+    expect(await google({ ...says, email: 'noa.new@gmail.com' })).toMatchObject({ id: noa.id, email: 'noa@gmail.com' })
+    expect(await door({ do: 'login', who: 'noa', password: PASSWORD, secret: secret() })).toBe('wrong')
+    expect(await count('accounts', `username = 'other'`)).toBe(0)
+  })
+
+  it('takes nobody into an account that was there, until its password says that it is theirs', async () => {
+    const [sol, says] = [await person('sol'), { sub: '1002', email: 'sol@gmail.com' }]
+    await door({ do: 'email', secret: sol.s, email: 'sol@gmail.com', password: PASSWORD })
+    const first = await google(says)
+    expect(first).toMatchObject({ email: 'sol@gmail.com', account: true })
+    expect(first).not.toHaveProperty('username')
+    expect(await door({ do: 'join', ticket: first.ticket, username: 'sol2', secret: secret() })).toBe('email_taken')
+    const login = (password: string, more = {}) => door({ do: 'login', who: 'sol@gmail.com', password, ticket: first.ticket, secret: secret(), ...more })
+    expect(await login('nope nope 1')).toBe('wrong')
+    expect(await google(says)).toMatchObject({ account: true })
+    // the ticket is of that email: it opens no other account
+    const max = await person('max2')
+    expect(await login(PASSWORD, { who: 'max2' })).toMatchObject({ id: max.id })
+    expect(await google(says)).toMatchObject({ account: true })
+    expect(await login(PASSWORD)).toMatchObject({ id: sol.id, proved: true, password: true })
+    expect(await google(says)).toMatchObject({ id: sol.id })
+    // somebody else has that address now: it isn't the same Google
+    expect(await google({ ...says, sub: '1003' })).toMatchObject({ account: true })
+    // when they change the email, the Google of the one before gets in no more
+    await door({ do: 'email', secret: sol.s, email: 'sol@example.com', password: PASSWORD })
+    expect(await google(says)).toMatchObject({ account: false })
+  })
+
+  it('or until the code that goes to their email does, if they forgot it', async () => {
+    const says = { sub: '1004', email: 'uma@gmail.com' }
+    await door({ do: 'signup', username: 'uma', email: 'uma@gmail.com', password: PASSWORD, secret: secret() })
+    const { ticket } = await google(says)
+    await door({ do: 'forgot', who: 'uma@gmail.com' })
+    expect(await door({ do: 'reset', who: 'uma@gmail.com', code: code(), password: 'zancadas 40', ticket, secret: secret() })).toMatchObject({ username: 'uma', proved: true })
+    expect(await google(says)).toMatchObject({ username: 'uma' })
+  })
+
+  it('takes them in at once when the email was verified, if it is of Google itself', async () => {
+    const make = async (username: string, email: string) => {
+      const r = (await door({ do: 'signup', username, email, password: PASSWORD, secret: secret(), lang: 'en' }, username)) as Account
+      await door({ do: 'verify', token: server.letters.at(-1)!.text.match(/#en\.(\S+)/)![1] })
+      return r.id
+    }
+    expect(await google({ sub: '1005', email: 'axel@gmail.com' })).toMatchObject({ account: false })
+    const axel = await make('axel', 'axel@gmail.com')
+    expect(await google({ sub: '1005', email: 'axel@gmail.com' })).toMatchObject({ id: axel, proved: true, password: true })
+    // of any other address, Google only knows whose it was once: unless the company has its mail there
+    const [lea, tom] = [await make('lea', 'lea@company.com'), await make('tom', 'tom@company.com')]
+    expect(await google({ sub: '1006', email: 'lea@company.com' })).toMatchObject({ account: true })
+    expect(await google({ sub: '1006', email: 'lea@company.com', hd: 'company.com' })).toMatchObject({ id: lea })
+    expect(await google({ sub: '1007', email: 'tom@company.com' })).toMatchObject({ account: true })
+    expect((await server.query('select google from private.accounts where id = $1', [tom]))[0].google).toBeNull()
+    // and somebody new with one of those gets the link, as everybody
+    const { ticket } = await google({ sub: '1008', email: 'ada@company.com' })
+    expect(await door({ do: 'join', ticket, username: 'ada', secret: secret(), lang: 'en' })).toMatchObject({ proved: false })
+    expect(server.letters.at(-1)!).toMatchObject({ to: 'ada@company.com', subject: 'Verify your email for Amethyst' })
+  })
+
+  it('starts clean where an account was left half done, and leaves nothing behind when it fails', async () => {
+    await server.asAuth(`insert into auth.users (email, encrypted_password) values ('mid@gmail.com', 'known to who began it')`)
+    const half = (await server.query(`select id from auth.users where email = 'mid@gmail.com'`))[0].id
+    const { ticket } = await google({ sub: '1009', email: 'mid@gmail.com' })
+    await server.exec(`create function private.late() returns trigger language plpgsql as $$ begin raise unique_violation; end $$;
+      create trigger late before insert on private.accounts for each row execute function private.late()`)
+    expect(await door({ do: 'join', ticket, username: 'mid', secret: secret() })).toBe('username_taken')
+    await server.exec('drop trigger late on private.accounts; drop function private.late()')
+    expect(await server.query(`select 1 from auth.users where email = 'mid@gmail.com'`)).toEqual([])
+    const mid = (await door({ do: 'join', ticket, username: 'mid', secret: secret() })) as Account
+    expect(mid).toMatchObject({ username: 'mid' })
+    expect(mid.id).not.toBe(half)
+  })
+
+  it('who has no password makes one, or deletes the account, with a code from their email', async () => {
+    const begin = async (username: string, sub: string) => {
+      const { ticket } = await google({ sub, email: `${username}@gmail.com` })
+      const s = secret()
+      expect(await door({ do: 'join', ticket, username, secret: s }, username)).toMatchObject({ password: false })
+      return s
+    }
+    const [s, other] = [await begin('abel', '1010'), secret()]
+    expect(await google({ sub: '1010', email: 'abel@gmail.com' }, { secret: other })).toMatchObject({ username: 'abel' })
+    expect(await door({ do: 'delete', secret: s, password: '' })).toBe('wrong_code')
+    expect(await door({ do: 'password', secret: s, current: 'anything 1', password: 'gemelos 90' })).toBe('wrong_code')
+    await door({ do: 'forgot', who: 'abel' })
+    expect(server.letters.at(-1)!.to).toBe('abel@gmail.com')
+    // without a password and without Google they'd have no way in
+    expect(await door({ do: 'email', secret: s, email: 'abel@example.com', code: code() })).toBe('no_password')
+    expect(await door({ do: 'password', secret: s, code: code(), password: 'corta1' })).toBe('weak_password')
+    expect(await door({ do: 'password', secret: s, code: ` ${code()} `, password: 'gemelos 90' })).toMatchObject({ username: 'abel', password: true })
+    expect(await call('account_me', { secret: s })).toMatchObject({ password: true })
+    expect(await call('account_me', { secret: other })).toBe('unknown_secret')
+    expect(await door({ do: 'login', who: 'abel', password: 'gemelos 90', secret: other })).toMatchObject({ username: 'abel' })
+    // both get in, and from now on it's the password that's asked for
+    expect(await google({ sub: '1010', email: 'abel@gmail.com' })).toMatchObject({ username: 'abel' })
+    expect(await door({ do: 'delete', secret: s, code: code() })).toBe('wrong')
+
+    const bea = await begin('bea', '1011')
+    await door({ do: 'forgot', who: 'bea' })
+    expect(await door({ do: 'delete', secret: bea, code: '00000000' })).toBe('wrong_code')
+    expect(await door({ do: 'delete', secret: bea, code: code() })).toEqual({ deleted: true })
+    expect(await google({ sub: '1011', email: 'bea@gmail.com' })).toMatchObject({ account: false })
   })
 })
 
@@ -502,6 +680,6 @@ describe('accounts: who can do what', () => {
       expect(r.definer, String(r.f)).toBe(r.schema === 'public' || /_unfriended$/.test(String(r.f)))
       expect(r.path, String(r.f)).toEqual(['search_path=""'])
     }
-    expect(fns.filter((r) => String(r.f).startsWith('amethyst_admin_'))).toHaveLength(8)
+    expect(fns.filter((r) => String(r.f).startsWith('amethyst_admin_'))).toHaveLength(11)
   })
 })

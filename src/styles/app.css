@@ -5044,8 +5044,11 @@ body:has(.violet) {
 .first:has(.first-link + .card) {
   --art: clamp(72px, 100dvh - 640px - var(--safe-t) - var(--safe-b), 290px);
 }
+.first:has([data-page='account']) {
+  --art: clamp(56px, 100dvh - 566px - var(--safe-t) - var(--safe-b), 200px);
+}
 .first.away {
-  --art: clamp(64px, 100dvh - 584px - var(--safe-t) - var(--safe-b), 200px);
+  --art: clamp(56px, 100dvh - 650px - var(--safe-t) - var(--safe-b), 200px);
 }
 .first-bar {
   position: relative;
@@ -5730,6 +5733,59 @@ body:has(.violet) {
 }
 .enter-invite {
   margin: 0;
+}
+/* over a form: Google's button, in its own colours in both themes, and a line to what's under it */
+.google {
+  display: grid;
+  gap: 8px;
+}
+.google .btn {
+  background: #fff;
+  color: #1f1f1f;
+}
+.google .btn:active {
+  background: rgb(255 255 255 / 82%);
+}
+.google > .form-error {
+  margin: 0;
+  text-align: center;
+}
+.google .field {
+  margin: 0;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.first .google {
+  margin-bottom: 8px;
+}
+.first .google .btn {
+  min-height: 58px;
+  font-size: 18px;
+  box-shadow: none;
+}
+.enter-stray {
+  margin: 0;
+  font: 500 15px/1.5 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+/* the code of who has no password, in Settings */
+.field + .code-again {
+  margin: 4px 0 20px;
 }
 .enter-code {
   font: 600 22px/1.2 var(--display) !important;

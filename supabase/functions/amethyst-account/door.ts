@@ -1,3 +1,4 @@
+import { askUrl, type Google, whoIs } from './google.ts'
 import { codeLetter, langOf, linkLetter, type Letter } from './letter.ts'
 import { cleanCode, cleanEmail, cleanUsername, CODE_LENGTH, isEmail, isPassword, isUsername } from './rules.ts'
 import { seal, unseal } from './seal.ts'
@@ -15,15 +16,19 @@ interface Person {
   email: string
   /** without one, an account that was left half done: a person in Supabase Auth and nothing else */
   username: string | null
-  /** whether they've proved that the email is theirs (amethyst_admin_find doesn't say it) */
+  /** they've proved that the email is theirs */
   proved?: boolean
+  /** some Google gets in (only amethyst_admin_find says it) */
+  google?: boolean
+  /** false: it began with Google, and has none (amethyst_admin_find doesn't say it) */
+  password?: boolean
 }
 
 export interface Outside {
   /** Supabase Auth: it keeps the emails and the passwords */
   auth: {
-    /** says their id. No('email_taken') if somebody has it */
-    create(email: string, password: string): Promise<string>
+    /** says their id. No('email_taken') if somebody has it. Without a password it makes up one that nobody knows */
+    create(email: string, password?: string): Promise<string>
     /** whether it's their password */
     check(email: string, password: string): Promise<boolean>
     change(id: string, to: { email?: string; password?: string }): Promise<void>
@@ -33,6 +38,12 @@ export interface Outside {
   db<T>(fn: string, args: Record<string, unknown>): Promise<T>
   /** missing while there's no address to send from */
   mail?(to: string, letter: Letter): Promise<void>
+  /** missing while its keys aren't there */
+  google?: {
+    client: string
+    /** what Google says in exchange for a code (its ID token). Null if the code is no good */
+    token(code: string, verifier: string, redirect: string): Promise<string | null>
+  }
   /** eight digits */
   code(): string
   /** the server's, to sign what goes out and has to come back */
@@ -41,10 +52,12 @@ export interface Outside {
   later(rest: Promise<unknown>): void
 }
 
-/** Where the app is. The links of the emails open its verify.html (src/verify.ts). */
+/** Where the app is, and where Google sends people back to (it knows no other address). The links of the emails open its
+ *  verify.html (src/verify.ts). */
 const APP = 'https://nico-ospitia.github.io/amethyst/'
 /** in minutes */
-const WEEK = 7 * 24 * 60
+const HOUR = 60
+const WEEK = 7 * 24 * HOUR
 
 /** Something the person can be told. */
 export class No extends Error {
@@ -81,16 +94,20 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
     await may('login', u.id)
     return out.auth.check(u.email, password)
   }
+  /** Whether it's the code they were sent. Each time is one of its five tries. */
+  const isCode = async (u: Person, code: string) => code.length === CODE_LENGTH && out.db<boolean>('amethyst_admin_check', { p_user: u.id, p_code: sent(code, u) })
   /** Whose phone it is. */
   const phone = async () => {
     const u = await out.db<Person | null>('amethyst_admin_phone', { p_secret: secretOf(ask) })
     if (!u) throw new No('unknown_secret')
     return u
   }
-  /** The same, for what also asks for the password. */
+  /** The same, for what also asks for the password. Who came with Google and has none sends the code from their email instead. */
   const me = async (password: string) => {
     const u = await phone()
-    if (!(await right(u, password))) throw new No('wrong')
+    if (u.password === false) {
+      if (!(await isCode(u, cleanCode(text(ask.code))))) throw new No('wrong_code')
+    } else if (!(await right(u, password))) throw new No('wrong')
     return u
   }
   /** They have that address: they opened its link, or typed its code. Null if it isn't their account's any more. */
@@ -109,6 +126,14 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
   const linkLater = (u: Person) => {
     if (ask.lang && !u.proved) out.later(sendLink(u).catch((e) => console.error('link', e instanceof Error ? e.message : e)))
     return u
+  }
+
+  /** What Google said a moment ago (see `google`, below), signed so that it can come back with what was missing. */
+  const ticket = () => unseal<Google>(out.key, 'google', text(ask.ticket, 1000))
+  /** They've got in as before, but they had come with Google: next time that's enough. Only for the account that has its email. */
+  const nextTime = async (u: Person) => {
+    const it = ask.ticket ? await ticket() : null
+    if (it?.email === u.email) await out.db('amethyst_admin_link', { p_user: u.id, p_google: it.google, p_sure: it.sure })
   }
 
   const does: Record<string, () => Promise<unknown>> = {
@@ -147,7 +172,61 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
         throw new No('wrong')
       }
       if (!(await right(u, text(ask.password)))) throw new No('wrong')
+      await nextTime(u)
       return open(u.id)
+    },
+
+    /** Where to go to be asked by Google who they are. It sends them back to the app with a code. */
+    async ask_google() {
+      if (!out.google) throw new No('no_google', 503)
+      const [state, challenge] = [text(ask.state), text(ask.challenge)]
+      if (![state, challenge].every((v) => /^[\w-]{43}$/.test(v))) throw new No('bad_request')
+      return { url: askUrl(out.google.client, APP, state, challenge) }
+    },
+
+    /**
+     * They're back. In, if their account is known; if it isn't, a ticket and what's missing: a username, or the password of
+     * the account that has that email, once. Without it, whoever had made an account with somebody else's address would share
+     * it with them.
+     */
+    async google() {
+      if (!out.google) throw new No('no_google', 503)
+      secretOf(ask)
+      const it = whoIs(await out.google.token(text(ask.code, 2000), text(ask.verifier), APP), out.google.client)
+      if (!it) throw new No('bad_google')
+      const mine = await out.db<Person | null>('amethyst_admin_google', { p_google: it.google })
+      if (mine) return open(mine.id)
+      const there = await find(it.email)
+      if (there?.username && there.proved && it.sure && !there.google) {
+        await out.db('amethyst_admin_link', { p_user: there.id, p_google: it.google, p_sure: true })
+        return open(there.id)
+      }
+      return { ticket: await seal(out.key, 'google', it, HOUR), email: it.email, account: !!there?.username }
+    },
+
+    /** Somebody new who came with Google: only the username was missing. */
+    async join() {
+      const username = cleanUsername(text(ask.username))
+      secretOf(ask)
+      if (!isUsername(username)) throw new No('bad_username')
+      const it = await ticket()
+      if (!it) throw new No('bad_google')
+      const [mine, there, named] = await Promise.all([out.db<Person | null>('amethyst_admin_google', { p_google: it.google }), find(it.email), find(username)])
+      // the answer got lost
+      if (mine) return open(mine.id)
+      if (there?.username) throw new No('email_taken')
+      if (named) throw new No('username_taken')
+      await may('signup')
+      // (one left half done, as in signup; but whoever began it may know its password)
+      if (there) await out.auth.remove(there.id)
+      const id = await out.auth.create(it.email)
+      try {
+        await out.db('amethyst_admin_join', { p_user: id, p_username: username, p_google: it.google, p_sure: it.sure })
+      } catch (e) {
+        await out.auth.remove(id).catch(() => {})
+        throw e
+      }
+      return linkLater(await open(id))
     },
 
     /** The answer is the same whether somebody has that name or not. */
@@ -170,14 +249,15 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
       secretOf(ask)
       if (!isPassword(password)) throw new No('weak_password')
       const u = await find(who)
-      if (!u?.username || code.length !== CODE_LENGTH || !(await out.db<boolean>('amethyst_admin_check', { p_user: u.id, p_code: sent(code, u) }))) throw new No('wrong_code')
+      if (!u?.username || !(await isCode(u, code))) throw new No('wrong_code')
       await out.auth.change(u.id, { password })
       await prove(u.id, u.email)
       await out.db('amethyst_admin_shut', { p_user: u.id })
+      await nextTime(u)
       return open(u.id)
     },
 
-    /** A new password, from inside: the other phones have to log in again. */
+    /** A new password, or the first one of who came with Google, from inside: the other phones have to log in again. */
     async password() {
       const [current, password] = [text(ask.current), text(ask.password)]
       if (!isPassword(password)) throw new No('weak_password')
@@ -185,18 +265,22 @@ export async function answer(raw: unknown, ip: string, out: Outside): Promise<{ 
       const u = await me(current)
       await out.auth.change(u.id, { password })
       await out.db('amethyst_admin_shut', { p_user: u.id, p_secret: secretOf(ask) })
-      return u
+      return { ...u, password: true }
     },
 
     async email() {
       const email = cleanEmail(text(ask.email))
       if (!isEmail(email)) throw new No('bad_email')
       const u = await me(text(ask.password))
+      // Google will stop getting in: they need another way first (the app doesn't offer it to them)
+      if (u.password === false) throw new No('no_password')
       if (email !== u.email) {
         const there = await find(email)
         if (there?.username) throw new No('email_taken')
         // (one left half done, as in signup)
         if (there) await out.auth.remove(there.id)
+        // the Google that got in was the one of the address they're leaving
+        await out.db('amethyst_admin_link', { p_user: u.id, p_google: null })
         await out.auth.change(u.id, { email })
         return linkLater({ ...u, email, proved: false })
       }

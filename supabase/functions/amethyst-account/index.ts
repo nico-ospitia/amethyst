@@ -5,9 +5,11 @@ import { answer, No, type Outside } from './door.ts'
  * Edge Function `amethyst-account`: the only door for passwords (../../accounts.sql says how accounts work, door.ts what
  * it does with each request). It's deployed without the JWT check: whoever calls it isn't in yet.
  *
- * Its secrets, in the project's settings: MAIL_USER and MAIL_PASSWORD, the address that sends the emails and its password
- * (in Gmail an app password, never the account's own), and MAIL_HOST if it isn't Gmail. Without them everything else
- * works, and whoever forgot their password is told that it isn't ready.
+ * Its secrets, in the project's settings. Without them everything else works, and who needs them is told that it isn't ready:
+ * - MAIL_USER and MAIL_PASSWORD, the address that sends the emails and its password (in Gmail an app password, never the
+ *   account's own), and MAIL_HOST if it isn't Gmail.
+ * - GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, the app's own at Google (Google Auth Platform → Clients), for whoever
+ *   continues with Google.
  */
 
 /** Supabase's. */
@@ -57,10 +59,11 @@ async function auth(path: string, body?: unknown, method?: string) {
 }
 
 const [MAIL_USER, MAIL_PASSWORD, MAIL_HOST] = [env('MAIL_USER').trim(), env('MAIL_PASSWORD').replace(/\s/g, ''), env('MAIL_HOST').trim() || 'smtp.gmail.com']
+const [GOOGLE_ID, GOOGLE_SECRET] = [env('GOOGLE_CLIENT_ID').trim(), env('GOOGLE_CLIENT_SECRET').trim()]
 
 const outside: Outside = {
   auth: {
-    async create(email, password) {
+    async create(email, password = crypto.randomUUID() + crypto.randomUUID()) {
       return (await auth('admin/users', { email, password, email_confirm: true })).id
     },
     async check(email, password) {
@@ -110,6 +113,24 @@ const outside: Outside = {
       } finally {
         post.close()
       }
+    },
+  }),
+
+  ...(GOOGLE_ID && GOOGLE_SECRET && {
+    google: {
+      client: GOOGLE_ID,
+      async token(code, verifier, redirect) {
+        const res = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirect, client_id: GOOGLE_ID, client_secret: GOOGLE_SECRET }),
+          signal: AbortSignal.timeout(10_000),
+        })
+        const says = await res.json().catch(() => null)
+        if (res.ok) return says?.id_token ?? null
+        // too old, used already or made up. Anything else is ours to put right
+        if (says?.error === 'invalid_grant') return null
+        throw new Error(`google ${res.status} ${says?.error ?? ''}`)
+      },
     },
   }),
 

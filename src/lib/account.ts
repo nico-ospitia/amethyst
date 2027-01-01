@@ -14,6 +14,7 @@ export interface Who {
   username: string
   email: string
   proved?: boolean
+  password?: boolean
 }
 
 export const signedIn = computed(() => !!account.value.secret)
@@ -33,6 +34,8 @@ const SAYS: Record<string, string> = {
   full: msg("There's no room for new accounts right now. Try again tomorrow."),
   no_mail: msg("Emails can't be sent yet. Try again another day."),
   mail_failed: msg("The email couldn't be sent. Try again in a while."),
+  no_google: msg("Google isn't ready yet. Use your email."),
+  bad_google: msg("Google's answer is no longer good. Try again."),
   unknown_secret: msg('This phone is no longer in your account. Log in again.'),
 }
 
@@ -69,11 +72,11 @@ export const accountCall = <T>(fn: string, args: Record<string, unknown> = {}): 
 const fromInside = <T>(request: { do: string } & Record<string, unknown>): Promise<T> => asMe((secret) => door<T>({ ...request, secret }))
 
 /** What the server says of the account, and whether it has just sent the link for its email. */
-const take = ({ id, username, email, proved }: Who, sent = false) =>
-  saveAccount({ ...account.peek(), id, username, email, proved, checked: Date.now(), ...(proved ? { link: undefined } : sent && { link: Date.now() }) })
+const take = ({ id, username, email, proved, password }: Who, sent = false) =>
+  saveAccount({ ...account.peek(), id, username, email, proved, password, checked: Date.now(), ...(proved ? { link: undefined } : sent && { link: Date.now() }) })
 
 // ------------------------------------------------------------------ actions
-/** Sends a code to whoever forgot the password. It says the same whether that account exists or not. */
+/** Sends a code to whoever forgot the password, or never had one. It says the same whether that account exists or not. */
 export const forgot = (who: string): Promise<unknown> => door({ do: 'forgot', who, lang: settings.peek().lang })
 
 export const changeUsername = async (username: string): Promise<void> => take(await accountCall<Who>('account_rename', { p_username: username }))
@@ -81,9 +84,11 @@ export const changeUsername = async (username: string): Promise<void> => take(aw
 export const changeEmail = async (email: string, password: string): Promise<void> => take(await fromInside<Who>({ do: 'email', email, password, lang: settings.peek().lang }), true)
 /** Sends the link that says that the email is theirs, unless it's been said already. */
 export const sendLink = async (): Promise<void> => take(await fromInside<Who>({ do: 'link', lang: settings.peek().lang }), true)
+/** Whoever came with Google may have no password: what's asked for in its place is the code that was sent to their email. */
+export const hasPassword = (): boolean => account.value.password !== false
 /** The other phones have to log in again. */
-export const changePassword = async (current: string, password: string): Promise<void> => take(await fromInside<Who>({ do: 'password', current, password }))
-export const removeAccount = (password: string): Promise<unknown> => fromInside({ do: 'delete', password })
+export const changePassword = async (proof: string, password: string): Promise<void> => take(await fromInside<Who>({ do: 'password', [hasPassword() ? 'current' : 'code']: proof, password }))
+export const removeAccount = (proof: string): Promise<unknown> => fromInside({ do: 'delete', [hasPassword() ? 'password' : 'code']: proof })
 
 /** What a phone had from before accounts goes to the account: the copies of its backup key, and its place in Friends. */
 export const bring = (old: { key?: string; friends?: string }): Promise<{ copies: number; friends: boolean }> =>

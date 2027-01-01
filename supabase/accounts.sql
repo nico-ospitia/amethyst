@@ -740,3 +740,104 @@ $$;
 
 revoke all on function public.amethyst_admin_prove(uuid, text) from public, anon, authenticated, service_role;
 grant execute on function public.amethyst_admin_prove(uuid, text) to service_role;
+
+-- ------------------------------------------------------------------ Continue with Google
+-- Google says who somebody is with a number of its own that never changes, whatever their email is by then: the account that
+-- has it lets them in. Only the Edge Function asks Google (functions/amethyst-account/google.ts).
+
+alter table private.accounts
+  add column google text unique,
+  -- it began with Google, and nobody has made a password for it yet: a code by email does for what asks for one
+  add column no_password boolean not null default false;
+
+create or replace function private.account_state(p_account uuid)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'id', a.id, 'username', a.username, 'email', u.email, 'proved', coalesce(a.proved = u.email, false), 'password', not a.no_password
+  )
+  from private.accounts a
+  join auth.users u on u.id = a.id
+  where a.id = p_account
+$$;
+
+-- As before, and whether the email is proved and some Google gets in already.
+create or replace function public.amethyst_admin_find(p_who text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'id', u.id, 'email', u.email, 'username', a.username, 'proved', coalesce(a.proved = u.email, false), 'google', a.google is not null
+  )
+  from auth.users u
+  left join private.accounts a on a.id = u.id
+  where case when p_who like '%@%' then u.email = lower(btrim(p_who)) else a.username = lower(btrim(p_who)) end
+  limit 1
+$$;
+
+-- As before, and from then on it has a password.
+create or replace function public.amethyst_admin_shut(p_user uuid, p_secret text default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from private.account_phones
+  where account = p_user and (p_secret is null or secret_hash <> private.friend_hash(p_secret));
+  delete from private.account_codes where account = p_user;
+  update private.accounts set no_password = false where id = p_user and no_password;
+end;
+$$;
+
+-- Whose Google it is, or null.
+create function public.amethyst_admin_google(p_google text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.account_state(a.id) from private.accounts a where a.google = p_google
+$$;
+
+-- An account that begins with Google, for somebody who's already in Supabase Auth. p_sure: that address is of Google's own,
+-- so it's proved. Fails with bad_username or username_taken.
+create function public.amethyst_admin_join(p_user uuid, p_username text, p_google text, p_sure boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into private.accounts (id, username, google, no_password, proved)
+  select u.id, private.account_username(p_username), p_google, true, case when p_sure then u.email end
+  from auth.users u where u.id = p_user;
+exception when unique_violation then
+  raise exception 'username_taken';
+end;
+$$;
+
+-- From now on that Google gets into this account; with null, none does.
+create function public.amethyst_admin_link(p_user uuid, p_google text, p_sure boolean default false)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update private.accounts a set google = p_google, proved = case when p_sure then u.email else a.proved end
+  from auth.users u where u.id = a.id and a.id = p_user
+$$;
+
+revoke all on function public.amethyst_admin_google(text) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_admin_join(uuid, text, text, boolean) from public, anon, authenticated, service_role;
+revoke all on function public.amethyst_admin_link(uuid, text, boolean) from public, anon, authenticated, service_role;
+grant execute on function public.amethyst_admin_google(text) to service_role;
+grant execute on function public.amethyst_admin_join(uuid, text, text, boolean) to service_role;
+grant execute on function public.amethyst_admin_link(uuid, text, boolean) to service_role;

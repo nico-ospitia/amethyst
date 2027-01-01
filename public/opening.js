@@ -54,7 +54,9 @@
     'createImageBitmap' in window &&
     navigator.serviceWorker?.controller &&
     !stored('sessionStorage', 'opened') &&
-    !stored('localStorage', 'training')
+    !stored('localStorage', 'training') &&
+    // (they're back from Google's page)
+    !location.search
   /** There's nothing left to see; the app is there; it was tapped; it's leaving. */
   let over = !plays
   let ready = false

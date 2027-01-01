@@ -1,7 +1,7 @@
 import { Eye, EyeOff, LoaderCircle } from 'lucide-preact'
 import type { ComponentChildren, JSX } from 'preact'
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { breaksUsername, cleanUsername, isPassword, USERNAME_MAX } from '../../supabase/functions/amethyst-account/rules'
+import { breaksUsername, cleanCode, cleanUsername, CODE_LENGTH, isPassword, USERNAME_MAX } from '../../supabase/functions/amethyst-account/rules'
 import { accountErrorText, saysNo } from '../lib/account'
 import { breaksName, NAME_MAX } from '../lib/friend-data'
 import { tr } from '../lib/i18n'
@@ -12,7 +12,7 @@ import { move } from '../lib/motion'
  * what's only missing (too short, no number yet) is said when it's sent.
  */
 
-/** What's wrong in a form: the field it's about, and whether it's only that the server isn't there. */
+/** What's wrong in a form: the field or the button it's about, and whether it's only that the server isn't there. */
 export interface Wrong {
   at?: string
   text: string
@@ -21,10 +21,12 @@ export interface Wrong {
 
 /** Sends a form. What the server says no to is said under the field it's about: `places` says which, by its word. */
 export function useForm(places: Record<string, string> = {}) {
-  const [busy, setBusy] = useState(false)
+  const [by, setBy] = useState<string | null>(null)
   const [wrong, setWrong] = useState<Wrong | null>(null)
   return {
-    busy,
+    busy: by !== null,
+    /** the button it's being sent with: '' is its own (`Submit`) */
+    by,
     wrong,
     setWrong,
     /** what to say under that field */
@@ -36,17 +38,17 @@ export function useForm(places: Record<string, string> = {}) {
         set(v)
         setWrong(null)
       },
-    send: async (run: () => Promise<unknown>): Promise<boolean> => {
-      setBusy(true)
+    send: async (run: () => Promise<unknown>, button = ''): Promise<boolean> => {
+      setBy(button)
       setWrong(null)
       try {
         await run()
         return true
       } catch (e) {
-        setWrong({ at: saysNo(e) ? places[e.code] : undefined, text: accountErrorText(e), away: !saysNo(e) })
+        setWrong({ at: (saysNo(e) && places[e.code]) || button || undefined, text: accountErrorText(e), away: !saysNo(e) })
         return false
       } finally {
-        setBusy(false)
+        setBy(null)
       }
     },
   }
@@ -151,6 +153,27 @@ export function PasswordField({ label, value, onChange, error, hint, fresh }: Fi
   )
 }
 
+export const codeRule = () => tr('The code has {n} digits.', { n: CODE_LENGTH })
+/** The one that was sent to their email: iPhones offer it over the keyboard. */
+export function CodeField({ value, onChange, error, hint }: FieldProps) {
+  return (
+    <Field label={tr('Code')} hint={hint} error={error}>
+      {(a) => (
+        <input
+          {...a}
+          {...PLAIN}
+          class="enter-code"
+          inputMode="numeric"
+          autocomplete="one-time-code"
+          maxLength={CODE_LENGTH + 4}
+          value={value}
+          onInput={(e) => onChange((e.currentTarget.value = cleanCode(e.currentTarget.value).slice(0, CODE_LENGTH)))}
+        />
+      )}
+    </Field>
+  )
+}
+
 export const passwordRule = () => tr('At least 8 characters, with letters and numbers.')
 
 /** A new password, twice. `wrong` looks at both before sending them. */
@@ -175,7 +198,7 @@ export function useNewPassword(form: Form) {
 
 /** The button of a form, and over it what's wrong that isn't about one field. */
 export function Submit(props: { form: Form; icon?: JSX.Element; children: ComponentChildren; danger?: boolean; disabled?: boolean }) {
-  const { busy, wrong } = props.form
+  const { busy, by, wrong } = props.form
   return (
     <>
       {wrong && !wrong.at && (
@@ -184,7 +207,7 @@ export function Submit(props: { form: Form; icon?: JSX.Element; children: Compon
         </p>
       )}
       <button class={`btn ${props.danger ? 'btn-danger' : 'btn-primary'} wide`} type="submit" disabled={busy || props.disabled}>
-        {busy ? <LoaderCircle size={18} class="spin" /> : props.icon} {props.children}
+        {by === '' ? <LoaderCircle size={18} class="spin" /> : props.icon} {props.children}
       </button>
     </>
   )

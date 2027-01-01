@@ -1,4 +1,7 @@
-/** The emails, in the language of the app of whoever asked: the code for a forgotten password, and the link that says the email is theirs. */
+/**
+ * The emails, in the language of the app of whoever asked: the code that does for a forgotten password, or for the one that who
+ * came with Google never had, and the link that says the email is theirs.
+ */
 
 export interface Letter {
   subject: string
@@ -11,9 +14,9 @@ const WORDS = {
     hi: 'Hi @{username},',
     code: {
       subject: 'Your Amethyst code: {code}',
-      what: 'Your code to set a new password in Amethyst is',
-      how: 'Type it in the app. It works for one hour.',
-      not: "If it wasn't you, there's nothing to do: your password is still the same.",
+      what: 'Your Amethyst code is',
+      how: "Type it in the app. It works for one hour. Don't give it to anybody.",
+      not: "If you didn't ask for it, there's nothing to do: your account is as it was.",
     },
     link: {
       subject: 'Verify your email for Amethyst',
@@ -27,9 +30,9 @@ const WORDS = {
     hi: 'Hola, @{username}:',
     code: {
       subject: 'Tu código de Amethyst: {code}',
-      what: 'Tu código para poner una contraseña nueva en Amethyst es',
-      how: 'Escríbelo en la app. Sirve durante una hora.',
-      not: 'Si no fuiste tú, no hagas nada: tu contraseña sigue siendo la misma.',
+      what: 'Tu código de Amethyst es',
+      how: 'Escríbelo en la app. Sirve durante una hora. No se lo des a nadie.',
+      not: 'Si no lo pediste, no hagas nada: tu cuenta sigue como estaba.',
     },
     link: {
       subject: 'Verifica tu correo de Amethyst',

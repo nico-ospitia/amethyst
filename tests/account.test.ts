@@ -63,6 +63,7 @@ async function open(again?: Phone) {
     ...(await import('../src/lib/cloud')),
     ...(await import('../src/lib/friends')),
     ...(await import('../src/lib/enter')),
+    ...(await import('../src/lib/google')),
     RpcError: (await import('../src/lib/supabase')).RpcError,
   }
   await phone.loadAll()
@@ -183,6 +184,148 @@ describe('getting in', () => {
     await phone.resetPassword(username, code, 'other1234')
     await phone.settle()
     expect(ids(phone)).toEqual(['a'])
+  })
+})
+
+describe('continue with Google', () => {
+  const PAGE = 'https://nico-ospitia.github.io/amethyst/'
+  /** Where the browser is, and what it keeps for the app. */
+  let url = ''
+  let kept = new Map<string, string>()
+  const inBrowser = (userAgent = '', standalone = false) => vi.stubGlobal('navigator', { onLine: true, userAgent, standalone })
+  beforeEach(() => {
+    kept = new Map()
+    url = PAGE
+    inBrowser()
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) })
+    vi.stubGlobal('history', { replaceState: (_: unknown, __: string, to: string) => void (url = new URL(to, url).href) })
+    vi.stubGlobal('location', {
+      assign: (to: string) => void (url = to),
+      get search() {
+        return new URL(url).search
+      },
+      get pathname() {
+        return new URL(url).pathname
+      },
+      get hash() {
+        return new URL(url).hash
+      },
+    })
+  })
+  afterEach(() => {
+    vi.stubGlobal('location', undefined)
+    vi.stubGlobal('navigator', { onLine: true })
+  })
+
+  type Says = { sub: string; email: string }
+  /** Leaves for Google's page, where they say who they are: the address that takes them back. */
+  async function away(phone: Phone, says: Says) {
+    void phone.toGoogle()
+    await vi.waitFor(() => expect(url).toMatch(/^https:\/\/accounts\.google\.com\//))
+    return server.atGoogle(url, says)
+  }
+  /** And back: the app opens again. */
+  async function trip(phone: Phone, says: Says) {
+    url = await away(phone, says)
+    return open(phone)
+  }
+
+  it('somebody new says only a username, and their other phones nothing', async () => {
+    url = `${PAGE}#/friends/eva`
+    const says = { sub: 'g1', email: 'gina@gmail.com' }
+    const phone = await trip(await open(), says)
+    // the address is as it was, with the invitation it came with
+    expect([url, kept.size]).toEqual([`${PAGE}#/friends/eva`, 0])
+    expect([phone.gate.value, phone.account.value]).toEqual([true, {}])
+    await phone.withGoogle()
+    expect(phone.missing.value).toMatchObject({ email: 'gina@gmail.com', account: false })
+    expect(phone.account.value).toEqual({})
+    const { username } = await inside()
+    expect(await phone.joinGoogle(username).catch(phone.accountErrorText)).toMatch(/^Somebody already has/)
+    await phone.joinGoogle('gina')
+    expect([phone.missing.value, phone.answer.value, phone.hasPassword()]).toEqual([null, null, false])
+    expect(phone.account.value).toMatchObject({ username: 'gina', email: 'gina@gmail.com', proved: true, password: false })
+    expect(phone.account.value.link).toBeUndefined()
+    phone.upsertSession(workout('a'), true)
+    await phone.settle()
+    await saved(phone)
+
+    const other = await trip(await open(), says)
+    await other.withGoogle()
+    await other.settle()
+    expect([other.account.value.username, other.missing.value, ids(other)]).toEqual(['gina', null, ['a']])
+  })
+
+  it('who had an account types its password, once', async () => {
+    const { username, id } = await inside(workout('a'))
+    const says = { sub: 'g2', email: `${username}@example.com` }
+    const phone = await trip(await open(), says)
+    await phone.withGoogle()
+    expect(phone.missing.value).toMatchObject({ email: says.email, account: true })
+    expect(await phone.logIn(says.email, 'nope1234').catch(phone.accountErrorText)).toMatch(/don't match/)
+    await phone.logIn(says.email, PASSWORD)
+    expect([phone.account.value.id, phone.missing.value, phone.hasPassword()]).toEqual([id, null, true])
+    const other = await trip(await open(), says)
+    await other.withGoogle()
+    expect(other.account.value.id).toBe(id)
+  })
+
+  it('an answer that never got to the server goes again, and one that is no good is asked for again', async () => {
+    const phone = await trip(await open(), { sub: 'g3', email: 'gus@gmail.com' })
+    network = 'down'
+    expect(phone.saysNo(await phone.withGoogle().catch((e) => e))).toBe(false)
+    network = 'up'
+    await phone.withGoogle()
+    expect(phone.missing.value).toMatchObject({ email: 'gus@gmail.com' })
+
+    phone.answer.value = { code: 'made up', verifier: 'too' }
+    expect(await phone.withGoogle().catch(phone.accountErrorText)).toBe("Google's answer is no longer good. Try again.")
+    expect(url).toBe(PAGE)
+    void phone.withGoogle()
+    await vi.waitFor(() => expect(url).toMatch(/^https:\/\/accounts\.google\.com\//))
+  })
+
+  it('takes no answer that this phone did not ask for', async () => {
+    const phone = await open()
+    const back = await away(phone, { sub: 'g4', email: 'gala@gmail.com' })
+    const state = new URL(back).searchParams.get('state')!
+    const mine = new Map(kept)
+    // they said no there
+    url = `${PAGE}?error=access_denied&state=${state}`
+    expect([(await open()).answer.value, url, kept.size]).toEqual([null, PAGE, 0])
+    // of another phone, or too late
+    url = back
+    expect([(await open()).answer.value, url]).toEqual([null, PAGE])
+    kept = new Map([['google', JSON.stringify({ ...JSON.parse(mine.get('google')!), at: Date.now() - 3_700_000 })]])
+    url = back
+    expect([(await open()).answer.value, url]).toEqual([null, PAGE])
+    // nothing of Google in the address: it's left alone
+    url = `${PAGE}?utm_source=x#/history`
+    expect([(await open()).answer.value, url]).toEqual([null, `${PAGE}?utm_source=x#/history`])
+  })
+
+  it('on an iPhone that comes back to Safari, it is taken to the app by hand', async () => {
+    inBrowser('iPhone', true)
+    const phone = await open()
+    expect(phone.inSafari()).toBe(false)
+    const back = await away(phone, { sub: 'g5', email: 'gael@gmail.com' })
+    expect(phone.inSafari()).toBe(true)
+    const app = kept
+    // Safari knows nothing of what the app keeps
+    kept = new Map()
+    inBrowser('iPhone')
+    url = back
+    const safari = await open()
+    const { stray } = safari.answer.value as { stray: string }
+    expect([safari.gate.value, safari.inSafari(), url]).toEqual([true, false, PAGE])
+    kept = app
+    inBrowser('iPhone', true)
+    expect([phone.fromSafari('hello'), phone.fromSafari(`x${stray}`), phone.fromSafari(stray.split('.')[0])]).toEqual([false, false, false])
+    expect(phone.fromSafari(` ${stray}\n`)).toBe(true)
+    expect([phone.inSafari(), phone.fromSafari(stray)]).toEqual([false, false])
+    await phone.withGoogle()
+    expect(phone.missing.value).toMatchObject({ email: 'gael@gmail.com', account: false })
   })
 })
 

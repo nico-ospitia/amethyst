@@ -1,18 +1,21 @@
-import { ArrowRight, ChevronLeft, LoaderCircle, LogIn, Mail, Trash2 } from 'lucide-preact'
+import { ArrowRight, ChevronLeft, Copy, LoaderCircle, LogIn, Mail, Trash2 } from 'lucide-preact'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { cleanCode, cleanEmail, CODE_LENGTH, isEmail, isPassword, isUsername } from '../../supabase/functions/amethyst-account/rules'
-import { usernameRule } from '../components/account'
+import { cleanEmail, CODE_LENGTH, isEmail, isPassword, isUsername } from '../../supabase/functions/amethyst-account/rules'
+import { notMine, usernameRule } from '../components/account'
 import { toastRestored } from '../components/cloud'
-import { EmailField, Field, type Form, PasswordField, passwordRule, PLAIN, Submit, useForm, useNewPassword, UsernameField, WhoField } from '../components/fields'
+import { CodeField, codeRule, EmailField, type Form, PasswordField, passwordRule, Submit, useForm, useNewPassword, UsernameField, WhoField } from '../components/fields'
 import { OpenInApp } from '../components/friends-ui'
+import { WithGoogle } from '../components/google'
 import { Logo } from '../components/logo'
 import { confirm, toast } from '../components/ui'
-import { accountErrorText, forgot } from '../lib/account'
+import { accountErrorText, forgot, saysNo } from '../lib/account'
+import { copyText } from '../lib/clipboard'
 import { isInstalled, onIPhone } from '../lib/device'
-import { keepData, later, logIn, resetPassword, settle, signUp } from '../lib/enter'
+import { gate, joinGoogle, keepData, later, logIn, missing, resetPassword, settle, signUp, withGoogle } from '../lib/enter'
 import { entered, entering } from '../lib/first-run'
 import { at, readFriend } from '../lib/friends'
+import { answer } from '../lib/google'
 import { tr } from '../lib/i18n'
 import { move } from '../lib/motion'
 import { route } from '../lib/router'
@@ -20,19 +23,40 @@ import { account, hasData, history, settings } from '../lib/state'
 import { plural } from '../lib/util'
 
 /**
- * In place of the app while this phone isn't in an account: making one, getting into it, and getting back in without
- * the password. What each thing does to the data on the phone is in lib/enter.ts. A phone with nothing on it begins with
- * the first run (screens/first.tsx), which comes here only for who already has an account.
+ * In place of the app while this phone isn't in an account: making one, getting into it, with Google or not, and getting
+ * back in without the password. What each thing does to the data on the phone is in lib/enter.ts. A phone with nothing on it
+ * begins with the first run (screens/first.tsx), which comes here only for who already has an account or is back from Google.
  */
-type Step = 'hello' | 'create' | 'login' | 'forgot' | 'code' | 'whose' | 'settle'
+type Step = 'hello' | 'create' | 'login' | 'forgot' | 'code' | 'google' | 'once' | 'name' | 'stray' | 'whose' | 'settle'
+
+function begins(): Step {
+  const { whose, secret, username } = account.peek()
+  const back = answer.peek()
+  if (back && 'stray' in back) return 'stray'
+  if (whose) return 'whose'
+  if (secret) return 'settle'
+  if (back) return 'google'
+  return username || entering.peek() ? 'login' : 'hello'
+}
 
 export function EnterScreen() {
-  const [step, set] = useState<Step>(() => (account.peek().whose ? 'whose' : account.peek().secret ? 'settle' : account.peek().username || entering.peek() ? 'login' : 'hello'))
-  // back to where they came from: the first run has its own hello
-  const setStep = (s: Step) => (s === 'hello' && entering.peek() ? void (entering.value = false) : set(s))
+  const [step, set] = useState<Step>(begins)
+  const setStep = (s: Step) => {
+    if (s !== 'hello') return set(s)
+    // from the beginning: what Google said was for another way in
+    missing.value = null
+    // back to where they came from: the first run has its own hello
+    if (entering.peek()) entering.value = false
+    else set(s)
+  }
   // the username or the email goes along from one step to the next
   const [who, setWho] = useState(account.peek().username ?? '')
-  const inside = () => setStep(account.peek().whose ? 'whose' : 'settle')
+  const inside = () => {
+    const more = missing.peek()
+    if (!more) return setStep(account.peek().whose ? 'whose' : 'settle')
+    if (more.account) setWho(more.email)
+    setStep(more.account ? 'once' : 'name')
+  }
   const box = useRef<HTMLDivElement>(null)
   const first = useRef(true)
   useLayoutEffect(() => {
@@ -47,6 +71,10 @@ export function EnterScreen() {
         {step === 'login' && <LogInForm who={who} setWho={setWho} go={setStep} onDone={inside} />}
         {step === 'forgot' && <Forgot who={who} setWho={setWho} go={setStep} />}
         {step === 'code' && <Code who={who} go={setStep} onDone={inside} />}
+        {step === 'google' && <Google go={setStep} onDone={inside} />}
+        {step === 'once' && <Once who={who} go={setStep} onDone={inside} />}
+        {step === 'name' && <Name go={setStep} onDone={inside} />}
+        {step === 'stray' && <Stray onLeave={() => (account.peek().secret ? (gate.value = false) : setStep('hello'))} />}
         {step === 'whose' && <Whose onDone={() => setStep('settle')} />}
         {step === 'settle' && <Settle />}
       </div>
@@ -123,6 +151,7 @@ function Create({ go, onDone }: { go: (s: Step) => void; onDone: () => void }) {
       }}
     >
       <Head title={tr('Create my account')} back={() => go('hello')} />
+      <WithGoogle form={form} onBack={() => go('google')} />
       <UsernameField value={username} onChange={form.typed(setUsername)} error={form.at('username')} />
       <EmailField value={email} onChange={form.typed(setEmail)} error={form.at('email')} hint={tr("Only to get back in if you forget your password. You'll get a link to verify it.")} />
       <PasswordField fresh label={tr('Password')} value={password} onChange={form.typed(setPassword)} error={form.at('password')} hint={passwordRule()} />
@@ -156,6 +185,7 @@ function LogInForm({ who, setWho, go, onDone }: WhoStep & { onDone: () => void }
       <Head title={tr('Log in')} back={() => go('hello')}>
         {was && tr('This phone is no longer in the account of @{username}: its password was changed on another phone, or the account was deleted. Your workouts are still here.', { username: was })}
       </Head>
+      <WithGoogle form={form} onBack={() => go('google')} />
       <WhoField value={who} onChange={form.typed(setWho)} />
       <PasswordField label={tr('Password')} value={password} onChange={form.typed(setPassword)} error={form.at('password')} />
       <Submit form={form} icon={<LogIn size={18} />} disabled={!who.trim() || !password}>
@@ -180,7 +210,7 @@ function Forgot({ who, setWho, go }: WhoStep) {
         if (await form.send(() => forgot(who))) go('code')
       }}
     >
-      <Head title={tr('Get back in')} back={() => go('login')}>
+      <Head title={tr('Get back in')} back={() => go(missing.peek()?.account ? 'once' : 'login')}>
         {tr('We send a code to the email of your account, to choose a new password.')}
       </Head>
       <WhoField value={who} onChange={form.typed(setWho)} />
@@ -202,7 +232,7 @@ function Code({ who, go, onDone }: { who: string; go: (s: Step) => void; onDone:
       noValidate
       onSubmit={async (e) => {
         e.preventDefault()
-        if (code.length !== CODE_LENGTH) return form.setWrong({ at: 'code', text: tr('The code has {n} digits.', { n: CODE_LENGTH }) })
+        if (code.length !== CODE_LENGTH) return form.setWrong({ at: 'code', text: codeRule() })
         const no = fresh.wrong()
         if (no) return form.setWrong(no)
         if (await form.send(() => resetPassword(who, code, fresh.password))) onDone()
@@ -212,11 +242,7 @@ function Code({ who, go, onDone }: { who: string; go: (s: Step) => void; onDone:
         {tr("If {who} has an account, a code is on its way. It can take a couple of minutes; if it doesn't arrive, look in spam.", { who: who.trim() })}
       </Head>
       <input type="text" hidden autocomplete="username" value={who} readOnly />
-      <Field label={tr('Code')} error={form.at('code')}>
-        {(a) => (
-          <input {...a} {...PLAIN} class="enter-code" inputMode="numeric" autocomplete="one-time-code" maxLength={CODE_LENGTH + 4} value={code} onInput={(e) => form.typed(setCode)((e.currentTarget.value = cleanCode(e.currentTarget.value).slice(0, CODE_LENGTH)))} />
-        )}
-      </Field>
+      <CodeField value={code} onChange={form.typed(setCode)} error={form.at('code')} />
       {fresh.fields}
       <Submit form={form} icon={<LogIn size={18} />} disabled={!code || fresh.empty}>
         {tr('Save and log in')}
@@ -225,6 +251,111 @@ function Code({ who, go, onDone }: { who: string; go: (s: Step) => void; onDone:
         {tr('Send it again')}
       </button>
     </form>
+  )
+}
+
+/** They're back from Google's page, and what it said goes to the server. */
+function Google({ go, onDone }: { go: (s: Step) => void; onDone: () => void }) {
+  const form = useForm()
+  const run = async () => (await form.send(withGoogle)) && onDone()
+  useEffect(() => void run(), [])
+  return form.wrong ? (
+    <div class="ob-step ob-form">
+      <Head title={tr('Continue with Google')} back={() => go('hello')}>
+        {form.wrong.text}
+      </Head>
+      <button class="btn btn-primary wide" onClick={run}>
+        {tr('Try again')}
+      </button>
+      <Later form={form} />
+    </div>
+  ) : (
+    <Wait>{tr('Getting in with Google…')}</Wait>
+  )
+}
+
+/** There's an account with that email, but nobody has shown yet that it's of who has that Google. */
+function Once({ who, go, onDone }: { who: string; go: (s: Step) => void; onDone: () => void }) {
+  const [password, setPassword] = useState('')
+  const form = useForm({ wrong: 'password' })
+  return (
+    <form
+      class="ob-step ob-form"
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (await form.send(() => logIn(who, password))) onDone()
+      }}
+    >
+      <Head title={tr('You already have an account')} back={() => go('hello')}>
+        {tr('Type the password of {email} this once: next time, Google is enough.', { email: who })}
+      </Head>
+      <input type="text" hidden autocomplete="username" value={who} readOnly />
+      <PasswordField label={tr('Your password')} value={password} onChange={form.typed(setPassword)} error={form.at('password') && notMine()} />
+      <Submit form={form} icon={<LogIn size={18} />} disabled={!password}>
+        {tr('Log in')}
+      </Submit>
+      <Later form={form} />
+      <button type="button" class="link-like enter-link" onClick={() => go('forgot')}>
+        {tr('I forgot my password')}
+      </button>
+    </form>
+  )
+}
+
+/** Somebody new, with Google. */
+function Name({ go, onDone }: { go: (s: Step) => void; onDone: () => void }) {
+  const [username, setUsername] = useState('')
+  const form = useForm({ bad_username: 'username', username_taken: 'username' })
+  return (
+    <form
+      class="ob-step ob-form"
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (!isUsername(username)) return form.setWrong({ at: 'username', text: usernameRule() })
+        // (they took so long that Google has to say it again)
+        const again = (e: unknown) => {
+          if (saysNo(e) && e.code === 'bad_google') go('google')
+          throw e
+        }
+        if (await form.send(() => joinGoogle(username).catch(again))) onDone()
+      }}
+    >
+      <Head title={tr('Choose your username')} back={() => go('hello')}>
+        {missing.value?.email}
+      </Head>
+      <UsernameField value={username} onChange={form.typed(setUsername)} error={form.at('username')} />
+      <Submit form={form} disabled={!username}>
+        {tr('Create my account')}
+      </Submit>
+      <Later form={form} />
+      <button type="button" class="link-like enter-link" onClick={() => go('login')}>
+        {tr('I already have an account')}
+      </button>
+    </form>
+  )
+}
+
+/** In Safari, with what Google said to the app on the Home Screen: they have to take it there. */
+function Stray({ onLeave }: { onLeave: () => void }) {
+  const [code] = useState(() => (answer.peek() as { stray: string }).stray)
+  return (
+    <div class="ob-step ob-form">
+      <Head
+        title={tr('Go back to Amethyst')}
+        back={() => {
+          answer.value = null
+          onLeave()
+        }}
+      >
+        {tr("Copy this code and paste it in Amethyst, on your Home Screen. Don't give it to anybody.")}
+      </Head>
+      <p class="card enter-stray">{code}</p>
+      <button class="btn btn-primary wide" onClick={async () => ((await copyText(code)) ? toast(tr('Copied')) : toast(tr("Couldn't copy — write it down instead"), 'error'))}>
+        <Copy size={18} /> {tr('Copy the code')}
+      </button>
+    </div>
   )
 }
 
@@ -278,28 +409,28 @@ function Settle() {
     }
   }
   useEffect(() => void run(), [])
-  return (
+  return err ? (
     <div class="ob-step enter-wait" role="status">
-      {err ? (
-        <>
-          <Head title={tr("Your data isn't here yet")}>
-            {err} {tr("You're in @{username}, and what's missing comes by itself when there's a connection.", { username: account.value.username ?? '' })}
-          </Head>
-          <div class="ob-actions">
-            <button class="btn btn-primary wide" onClick={run}>
-              {tr('Try again')}
-            </button>
-            <button class="btn btn-ghost wide" onClick={entered}>
-              {tr('Continue')}
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <LoaderCircle size={32} class="spin" aria-hidden="true" />
-          <p class="ob-lead">{tr('Bringing your workouts…')}</p>
-        </>
-      )}
+      <Head title={tr("Your data isn't here yet")}>
+        {err} {tr("You're in @{username}, and what's missing comes by itself when there's a connection.", { username: account.value.username ?? '' })}
+      </Head>
+      <div class="ob-actions">
+        <button class="btn btn-primary wide" onClick={run}>
+          {tr('Try again')}
+        </button>
+        <button class="btn btn-ghost wide" onClick={entered}>
+          {tr('Continue')}
+        </button>
+      </div>
     </div>
+  ) : (
+    <Wait>{tr('Bringing your workouts…')}</Wait>
   )
 }
+
+const Wait = ({ children }: { children: ComponentChildren }) => (
+  <div class="ob-step enter-wait" role="status">
+    <LoaderCircle size={32} class="spin" aria-hidden="true" />
+    <p class="ob-lead">{children}</p>
+  </div>
+)

@@ -1,3 +1,4 @@
+import './lib/google'
 import { render } from 'preact'
 import { App } from './app'
 import { loadLibrary } from './lib/exercises'

@@ -6,6 +6,7 @@ import { isInstalled, onIPhone } from './device'
 import { gate } from './enter'
 import { isName, tidyName } from './friend-data'
 import { bmi, type Sex } from './health'
+import { answer } from './google'
 import { offer } from './install'
 import { account, body, deleteBody, ready, saveBody, sessions, settings, updateSettings } from './state'
 import type { Level, Place } from './templates'
@@ -106,9 +107,9 @@ async function begin() {
   // a phone nobody has used speaks its own language; after logging out, it's still the one that was chosen
   if (!(await db.getKV('settings'))) await updateSettings({ lang: /^es/i.test(navigator.language) ? 'es' : 'en' })
   batch(() => {
-    // it was in an account, or what's in it hasn't come yet
+    // it was in an account, or what's in it hasn't come yet; or they're back from Google
     const { username, secret } = account.peek()
-    if (username && (!secret || cloud.peek().behind)) entering.value = true
+    if ((username && (!secret || cloud.peek().behind)) || answer.peek()) entering.value = true
     answers.value ??= { ...blankAnswers(), ...kept }
   })
 }

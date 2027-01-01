@@ -2,16 +2,50 @@ import { AtSign, BadgeCheck, Ellipsis, KeyRound, LoaderCircle, LogIn, LogOut, Ma
 import type { JSX } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { cleanEmail, isEmail, isUsername } from '../../supabase/functions/amethyst-account/rules'
-import { accountErrorText, changeEmail, changePassword, changeUsername, checkAccount, sendLink, signedIn } from '../lib/account'
+import { accountErrorText, changeEmail, changePassword, changeUsername, checkAccount, forgot, hasPassword, sendLink, signedIn } from '../lib/account'
 import { cloudMessage, cloudStatus } from '../lib/cloud'
 import { deleteAccount, gate, logOut, saveNow } from '../lib/enter'
 import { tr } from '../lib/i18n'
 import { account } from '../lib/state'
 import { CloudStatusText } from './cloud'
-import { EmailField, Field, PasswordField, PLAIN, Submit, useForm, useNewPassword, UsernameField } from './fields'
+import { CodeField, EmailField, Field, type Form, PasswordField, PLAIN, Submit, useForm, useNewPassword, UsernameField } from './fields'
 import { confirm, InfoHeading, openMenu, Sheet, toast } from './ui'
 
-const notMine = () => tr("That's not your password.")
+export const notMine = () => tr("That's not your password.")
+
+/** The words that mean that it isn't them. */
+const NOT_ME = { wrong: 'proof', wrong_code: 'proof' }
+/** What says that it's them: their password or, for who came with Google and has none, a code that goes to their email. The
+ *  rest of the form waits until it has gone (`asked`). */
+function useProof(form: Form, label: string) {
+  const [proof, setProof] = useState('')
+  const [sent, setSent] = useState(false)
+  const { username = '', email = '' } = account.value
+  const send = async () => {
+    if (!(await form.send(() => forgot(username), 'code'))) return
+    if (sent) toast(tr('Sent again. Only the last code works.'))
+    setSent(true)
+  }
+  return {
+    proof,
+    asked: hasPassword() || sent,
+    field: hasPassword() ? (
+      <PasswordField label={label} value={proof} onChange={form.typed(setProof)} error={form.at('proof') && notMine()} />
+    ) : (
+      <>
+        {sent && <CodeField value={proof} onChange={form.typed(setProof)} error={form.at('proof')} hint={tr('We sent it to {email}.', { email })} />}
+        {form.at('code') && (
+          <p class="form-error" role="alert">
+            {form.at('code')}
+          </p>
+        )}
+        <button type="button" class={sent ? 'link-like code-again' : 'btn btn-primary wide'} disabled={form.busy} onClick={send}>
+          {!sent && (form.by === 'code' ? <LoaderCircle size={18} class="spin" /> : <Mail size={18} />)} {sent ? tr('Send it again') : tr('Send me the code')}
+        </button>
+      </>
+    ),
+  }
+}
 
 function ChangeUsername({ onDone }: { onDone: () => void }) {
   const [username, setUsername] = useState(account.peek().username ?? '')
@@ -58,9 +92,10 @@ function ChangeEmail({ onDone }: { onDone: () => void }) {
   )
 }
 
+/** Or the first one, for who came with Google. */
 function ChangePassword({ onDone }: { onDone: () => void }) {
-  const [current, setCurrent] = useState('')
-  const form = useForm({ wrong: 'current', weak_password: 'password', same_password: 'password' })
+  const form = useForm({ ...NOT_ME, weak_password: 'password', same_password: 'password' })
+  const me = useProof(form, tr('Your password now'))
   const fresh = useNewPassword(form)
   return (
     <form
@@ -68,43 +103,52 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
         e.preventDefault()
         const no = fresh.wrong()
         if (no) return form.setWrong(no)
-        if (!(await form.send(() => changePassword(current, fresh.password)))) return
-        toast(tr('Password changed'))
+        const had = hasPassword()
+        if (!(await form.send(() => changePassword(me.proof, fresh.password)))) return
+        toast(had ? tr('Password changed') : tr('Password saved'))
         onDone()
       }}
     >
       {/* so that the phone knows whose password it's keeping */}
       <input type="text" hidden autocomplete="username" value={account.value.username} readOnly />
-      <PasswordField label={tr('Your password now')} value={current} onChange={form.typed(setCurrent)} error={form.at('current') && notMine()} />
-      {fresh.fields}
-      <p class="muted small-text">{tr('Your other phones will have to log in again.')}</p>
-      <Submit form={form} disabled={!current || fresh.empty}>
-        {tr('Save')}
-      </Submit>
+      {me.field}
+      {me.asked && (
+        <>
+          {fresh.fields}
+          <p class="muted small-text">{tr('Your other phones will have to log in again.')}</p>
+          <Submit form={form} disabled={!me.proof || fresh.empty}>
+            {tr('Save')}
+          </Submit>
+        </>
+      )}
     </form>
   )
 }
 
 function DeleteAccount() {
-  const [password, setPassword] = useState('')
   const [typed, setTyped] = useState('')
-  const form = useForm({ wrong: 'password' })
+  const form = useForm(NOT_ME)
+  const me = useProof(form, tr('Your password'))
   const word = tr('DELETE')
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault()
-        if (await form.send(() => deleteAccount(password))) toast(tr('Your account is deleted'))
+        if (await form.send(() => deleteAccount(me.proof))) toast(tr('Your account is deleted'))
       }}
     >
       <p>{tr('Your account, its copies, your place in Friends and everything on this phone are deleted for good.')}</p>
-      <PasswordField label={tr('Your password')} value={password} onChange={form.typed(setPassword)} error={form.at('password') && notMine()} />
-      <Field label={tr('Type {word} to confirm', { word })}>
-        {(a) => <input {...a} {...PLAIN} autocapitalize="characters" autocomplete="off" value={typed} onInput={(e) => setTyped(e.currentTarget.value)} />}
-      </Field>
-      <Submit form={form} danger icon={<Trash2 size={18} />} disabled={!password || typed.trim().toUpperCase() !== word}>
-        {tr('Delete my account')}
-      </Submit>
+      {me.field}
+      {me.asked && (
+        <>
+          <Field label={tr('Type {word} to confirm', { word })}>
+            {(a) => <input {...a} {...PLAIN} autocapitalize="characters" autocomplete="off" value={typed} onInput={(e) => setTyped(e.currentTarget.value)} />}
+          </Field>
+          <Submit form={form} danger icon={<Trash2 size={18} />} disabled={!me.proof || typed.trim().toUpperCase() !== word}>
+            {tr('Delete my account')}
+          </Submit>
+        </>
+      )}
     </form>
   )
 }
@@ -114,7 +158,7 @@ const titleOf = (what: Open) =>
   ({
     username: tr('Change my username'),
     email: tr('Change my email'),
-    password: tr('Change my password'),
+    password: hasPassword() ? tr('Change my password') : tr('Create a password'),
     delete: tr('Delete my account'),
   })[what]
 
@@ -193,7 +237,8 @@ export function AccountCard() {
     openMenu(
       [
         item('username', <AtSign size={18} />),
-        item('email', <Mail size={18} />),
+        // (Google gets into the account that has its email: whoever leaves it needs a password first)
+        ...(hasPassword() ? [item('email', <Mail size={18} />)] : []),
         item('password', <KeyRound size={18} />),
         item('delete', <Trash2 size={18} />),
       ],

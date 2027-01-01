@@ -5,7 +5,7 @@
  */
 const fs = require('fs')
 const path = require('path')
-const { createHash } = require('crypto')
+const { createHash, randomUUID } = require('crypto')
 
 const SQL = (name) => fs.readFileSync(path.join(__dirname, '../supabase', name), 'utf8')
 const RPC = '/rest/v1/rpc/'
@@ -42,7 +42,9 @@ async function createServer() {
   const query = async (sql, values) => (await db.query(sql, values)).rows
 
   const letters = []
-  const state = { mail: true, authDown: false }
+  const state = { mail: true, authDown: false, google: true }
+  /** Who has been through Google's page, by the code it sent them back with: { sub, email, email_verified, hd… }. */
+  const guests = new Map()
   const hash = (password) => createHash('sha256').update(password).digest('hex')
   const asAuth = (sql, values) =>
     db.transaction(async (tx) => {
@@ -55,7 +57,7 @@ async function createServer() {
   }
   const outside = (rest) => ({
     auth: {
-      create: async (email, password) => (await asAuth('insert into auth.users (email, encrypted_password) values ($1, $2) returning id', [email, hash(password)]).catch(taken))[0].id,
+      create: async (email, password = randomUUID()) => (await asAuth('insert into auth.users (email, encrypted_password) values ($1, $2) returning id', [email, hash(password)]).catch(taken))[0].id,
       check: async (email, password) => (await asAuth('select 1 from auth.users where email = $1 and encrypted_password = $2', [email, hash(password)])).length > 0,
       change: async (id, to) => {
         // (as the real one, that doesn't say it's somebody else's: it breaks)
@@ -69,6 +71,19 @@ async function createServer() {
         throw e.code === 'P0001' ? new No(e.message) : e
       }),
     ...(state.mail && { mail: async (to, letter) => void letters.push({ to, ...letter }) }),
+    // (it gives each code once, and only to who has what its challenge was made from)
+    ...(state.google && {
+      google: {
+        client: 'the app',
+        token: async (code, verifier, redirect) => {
+          const guest = guests.get(code)
+          guests.delete(code)
+          if (!guest || redirect !== guest.redirect || createHash('sha256').update(verifier).digest('base64url') !== guest.challenge) return null
+          const says = { iss: 'https://accounts.google.com', aud: 'the app', exp: Date.now() / 1000 + 3600, email_verified: true, ...guest.says }
+          return `e30.${Buffer.from(JSON.stringify(says)).toString('base64url')}.signed`
+        },
+      },
+    }),
     code: () => String(Math.floor(Math.random() * 1e8)).padStart(8, '0'),
     key: 'the server’s key',
     later: (more) => void rest.push(more),
@@ -98,7 +113,15 @@ async function createServer() {
   /** Any request of the app, by its address after the project's. */
   const handle = (url, body) => (url === DOOR ? door(body) : url.startsWith(RPC) ? rpc(url.slice(RPC.length), body) : Promise.resolve({ status: 404, body: { message: 'Not found' } }))
 
-  return { handle, door, rpc, run, query, asAuth, calls, letters, state, exec: (sql) => db.exec(sql), close: () => db.close() }
+  /** Google's page: whoever is there says who they are, and this is the address it sends them back to. */
+  function atGoogle(url, says) {
+    const q = new URL(url).searchParams
+    const code = `4/0A${randomUUID()}`
+    guests.set(code, { redirect: q.get('redirect_uri'), challenge: q.get('code_challenge'), says })
+    return `${q.get('redirect_uri')}?${new URLSearchParams({ state: q.get('state'), code, scope: 'email openid', authuser: '0', prompt: 'none' })}`
+  }
+
+  return { handle, door, rpc, run, query, asAuth, calls, letters, state, atGoogle, exec: (sql) => db.exec(sql), close: () => db.close() }
 }
 
 module.exports = { createServer, SUPABASE }

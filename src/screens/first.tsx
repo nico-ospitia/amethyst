@@ -5,6 +5,7 @@ import { cleanEmail, isEmail, isPassword, isUsername } from '../../supabase/func
 import { usernameRule } from '../components/account'
 import { drawHead } from '../components/face'
 import { EmailField, NameField, nameRule, PasswordField, passwordRule, Submit, useForm, UsernameField } from '../components/fields'
+import { WithGoogle } from '../components/google'
 import { fmtHeight } from '../components/health'
 import { Logo } from '../components/logo'
 import { sexOptions } from '../components/profile'
@@ -191,6 +192,7 @@ function Pages({ a }: { a: Answers }) {
           </h1>
           {page === 'account' ? (
             <>
+              <WithGoogle form={form} onBack={() => (entering.value = true)} />
               <UsernameField value={who.username} onChange={(username) => type({ username })} error={form.at('username')} />
               <EmailField value={who.email} onChange={(email) => type({ email })} error={form.at('email')} hint={tr("Only to get back in if you forget your password. You'll get a link to verify it.")} />
               <PasswordField fresh label={tr('Password')} value={who.password} onChange={(password) => type({ password })} error={form.at('password')} hint={passwordRule()} />
