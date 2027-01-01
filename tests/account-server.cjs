@@ -116,7 +116,7 @@ async function createServer() {
   /** Google's page: whoever is there says who they are, and this is the address it sends them back to. */
   function atGoogle(url, says) {
     const q = new URL(url).searchParams
-    const code = `4/0A${randomUUID()}`
+    const code = `4/0A.${randomUUID()}`
     guests.set(code, { redirect: q.get('redirect_uri'), challenge: q.get('code_challenge'), says })
     return `${q.get('redirect_uri')}?${new URLSearchParams({ state: q.get('state'), code, scope: 'email openid', authuser: '0', prompt: 'none' })}`
   }

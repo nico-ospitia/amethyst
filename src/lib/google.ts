@@ -74,7 +74,8 @@ export const inSafari = (): boolean => onIPhone() && isInstalled() && !!trip()
 
 /** What was pasted. False if it isn't what this phone is waiting for. */
 export function fromSafari(pasted: string): boolean {
-  const [state, code] = pasted.trim().split('.')
+  // (the state has no dots, and Google's code may)
+  const [, state, code] = /^([\w-]+)\.(.+)$/.exec(pasted.trim()) ?? []
   const kept = trip()
   if (!code || kept?.state !== state) return false
   localStorage.removeItem(KEY)
